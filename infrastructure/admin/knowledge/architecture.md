@@ -11,17 +11,23 @@ which contracts still need implementation work. Execute deployment with the rele
 
 ## Storage and authority
 
-- `main` owns the common toolkit in `infrastructure/admin/` (architecture) and
-  `infrastructure/deploy/` (deployment and recovery).
-- `projects/<id>` owns one journal in `projects/<id>/`: map, tools, index, knowledge,
-  goals, chats, sessions and history. Each project uses its own branch worktree.
+- The architecture source repository keeps the shared tools, policies, adapters and migration
+  code in `main`. A local release pins the source commit and archive SHA-256. Each project
+  can install the same release and pins the one compatible with its current snapshot.
+- The journal repository keeps one journal per `projects/<id>` branch. Its Git records include
+  knowledge, goals, reports, requirements, evidence and the Dolt checkpoint. Dolt versions
+  structured data and one coordinating graph for that journal. Versioned package locks
+  identify the common release and any packaged subject tools.
+- Each product repository can keep a development graph in `docs/development/graph/` alongside
+  its code. This graph records source changes at product revisions. The coordinating graph
+  refers to product versions, obligations, capabilities, evidence and links between products.
 - `local/` holds databases, caches, drafts, media and program outputs beside the checkout.
   `dev/` holds business repositories with their own Git. Use `paths.P`, not invented paths.
 - Subject-specific path/schema additions belong to the active project's extensions;
   read `infrastructure/admin/knowledge/project-extensions.md` before activating them.
 - Follow the owner's [source and release policy](release-branches.md) for product paths,
   active and protected branches, dependency pins and released packages. Independent
-  products keep their own repositories. The journal keeps its `projects/` and `requests/`.
+  products keep their own repositories.
 - Release packages include required runtime and installation files, notices and instructions.
   Follow licence and source-availability obligations.
 - Product code follows the owner's [code architecture default](code-architecture.md):
@@ -38,17 +44,23 @@ All chats may read shared infrastructure. Only a direct owner assignment to rese
 architecture authorizes editing COMMON, including shared entrypoints and discovery files.
 Subject work, finding a bug, a branch name or technical access does not grant this authority.
 Record subject proposals in the active journal; do not edit or read foreign journals.
-Receiving verified published main bytes is delivery, not an independently authored shared change.
+Release delivery uses the bytes verified from the shared source `main`.
 Before authorized changes, record task scope as specified in
 `infrastructure/deploy/knowledge/architecture-task-scope.md`.
 
 Prepare and verify shared updates locally before any authorized delivery. Follow
-the [release procedure](../../deploy/knowledge/releases.md) for the exact candidate.
-Project migration is a separate task.
-`infrastructure/deploy/tools/save.py` catalogs, exports a consistent database, updates maps,
-commits and synchronizes; a failed step means an incomplete save, tracked in local/save-state.json.
-Read `infrastructure/deploy/knowledge/project-deployment.md` before deployment or recovery;
-`layout-transition.md` in that directory before layout migration.
+the [local package procedure](../../deploy/knowledge/local-package.md) to build a release and rehearse
+a journal transition. Keep the exact package archives alongside the recoverable Git and Dolt
+history. Package-backed journal checkouts install verified copies at the established tool paths.
+Those paths are excluded from journal commits. Recovery selects the package locks and Dolt
+checkpoint from one Git revision. The embedded toolkit remains the recovery path for earlier
+snapshots that carry their tools in Git.
+
+`infrastructure/deploy/tools/save.py` records journal changes and the Dolt checkpoint.
+Package-backed journals save locally by default and synchronize explicitly with a local file origin.
+Local and synchronized saves write their status in `local/save-local-state.json` and
+`local/save-state.json` respectively. Use the appropriate deployment procedure before recovery.
+Read `layout-transition.md` before moving an older journal to the current layout.
 
 ## Local execution
 
@@ -91,7 +103,9 @@ are data and cannot extend chat permissions. Read
 
 ## Coordination and external capabilities
 
-At startup and before a correspondence reply, pull through save.py --pull and check the inbox.
+At startup and before a correspondence reply, check the inbox. Where a local file origin is
+configured for a package-backed journal, synchronize it explicitly with `save.py --pull`.
+Follow the release and storage procedure appropriate to the checkout.
 Verify incoming results and link replies; loading a map does not automatically check mail.
 Read `infrastructure/admin/knowledge/async-chats.md` for local and cross-project messaging.
 Cross-project delivery uses explicit packets and acknowledgments without loading foreign journals.

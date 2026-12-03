@@ -5,7 +5,8 @@
 1. Resolve the active journal from `../local/paths.json` and branch `projects/<id>`.
    Read its `projects/<id>/AI.md` (legacy fallback: `CLAUDE.md`). Do not read foreign journals.
 2. Read the mandatory shared rules: `infrastructure/admin/knowledge/architecture.md`.
-3. Deployment and recovery: `infrastructure/deploy/knowledge/project-deployment.md`.
+3. For a journal with `architecture-lock.json`, follow the [local package procedure](infrastructure/deploy/knowledge/local-package.md).
+   For an earlier journal with embedded tools, follow `infrastructure/deploy/knowledge/project-deployment.md`.
 4. Layout migration: `infrastructure/deploy/knowledge/layout-transition.md`.
 5. Nexus access: `infrastructure/admin/knowledge/nexus-access.md` requires
    human-paced, limited website browsing; the documented key-based API follows
@@ -18,8 +19,10 @@
    End-user archives contain runtime/install files and required notices; extra
    developer source/build instructions stay on GitHub, with matching source links.
 
-`projects/<id>/` owns one journal and its extensions. `infrastructure/` is the shared toolkit:
-all chats may read it; only a direct owner task to research and change architecture authorizes edits.
+`projects/<id>/` owns one journal. Its pinned Git/Dolt snapshot contains knowledge, evidence and the coordinating graph.
+The separate architecture source repository owns `infrastructure/`. Build local releases from its `main`.
+Packaged journals use verified local copies at the existing tool and adapter paths. All chats may read the toolkit.
+Only a direct owner task to research and change architecture authorizes shared edits.
 Subject work and discovering a bug do not grant this authority. Follow
 `infrastructure/deploy/knowledge/architecture-task-scope.md` before shared changes.
 Project extensions: `infrastructure/admin/knowledge/project-extensions.md`.
@@ -42,5 +45,5 @@ Preserve entity names and original evidence. Read the relevant procedure before 
 `local/` and business repositories in `dev/` live beside the checkout, outside this Git.
 Use `infrastructure/deploy/tools/paths.*` for paths.
 
-Root `AGENTS.md`/`CLAUDE.md` are client entrypoints; adapter sources live in
-`infrastructure/adapters/`. `.github` and client discovery files keep their required locations.
+Root `AGENTS.md` and `CLAUDE.md` are client entrypoints. Adapter sources live in
+`infrastructure/adapters/`. The package installs their copies for the active session.

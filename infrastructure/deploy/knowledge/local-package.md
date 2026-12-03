@@ -1,0 +1,112 @@
+# Local architecture packages
+
+Tags: architecture, deployment, storage, verification
+
+The architecture source repository owns the common tools, rules, client adapters and migrations.
+Build immutable releases from its `main`. Keep the archives in a local release directory backed
+up with the journal. Use a separate package for project-owned tools when a journal carries
+subject-specific code. Product repositories continue to version their own code and development
+graphs. Each chat-project journal versions its own knowledge, evidence, requirements and
+coordinating graph. Git stores journal files and checkpoints. Dolt stores structured records,
+history and the graph across products. Run calculations and verification locally.
+
+A package-backed journal's root `architecture-lock.json` identifies the exact common source
+commit and ZIP SHA-256. A journal whose tools are packaged also has
+`projects/<id>/index/extension-lock.json`. The archive name is its SHA-256 followed by `.zip`.
+The installer checks the archive, the pinned source identity and each file's digest. It lays out
+the verified tools at their normal paths in the local worktree, where Git ignores them. This
+keeps existing launcher paths and adapters usable while the tracked journal holds data and locks.
+The journal keeps its Git attributes and ignore rules. A fresh installation needs the archives
+for the selected snapshot. Retain old archives for as long as their snapshots must be recoverable.
+
+## Build a release
+
+Use a local architecture source checkout on the reviewed `main` commit. Keep the release
+directory and pin output files outside both source and journal worktrees. Run the shared release
+checks locally and record the exact source SHA and results before selecting the archive for a
+journal. In the PowerShell commands below, `$source`, `$releaseDir`, `$architecturePinFile`
+and `$extensionPinFile` are absolute paths. The pin output directories already exist.
+
+```powershell
+$packageTool = Join-Path $source 'infrastructure/deploy/tools/package_runtime.py'
+$architecturePin = python $packageTool build --repo $source --revision main --release-dir $releaseDir
+if ($LASTEXITCODE) { throw 'Architecture package build failed' }
+$architecturePin | Set-Content -LiteralPath $architecturePinFile -Encoding utf8
+```
+
+For an existing project that has its own tools, build the extension from the exact Git commit
+that will be converted. Set `$legacy` to the source journal checkout, `$projectId` to the
+current ID, and `$legacyCommit` to the recorded source SHA. The extension includes project tool
+and adapter files and recognized source files under its index. The data contracts and indexes
+stay in the journal.
+
+```powershell
+$extensionPin = python $packageTool build --repo $legacy --revision $legacyCommit --project $projectId --release-dir $releaseDir
+if ($LASTEXITCODE) { throw 'Project extension build failed' }
+$extensionPin | Set-Content -LiteralPath $extensionPinFile -Encoding utf8
+```
+
+## Convert a journal on a copy
+
+Preserve the starting Git SHA, Dolt revision and transport ref. Back up local settings, pending
+journal files and the database with a consistent snapshot. Keep the original running checkout
+available for rollback. Use an isolated primary checkout of the journal repository with a clean
+index and worktree. Convert the storage `main` on its own checkout branch, then each selected
+`projects/<id>` branch on its own exact starting revision. A journal on an older directory
+layout first follows [layout transition](layout-transition.md).
+
+Set `$storageMain` to the isolated storage checkout on `main` and `$projectCopy` to the
+isolated project checkout on `projects/<id>`. Run each conversion only for its intended checkout.
+
+```powershell
+python $packageTool convert --repo $storageMain --release-dir $releaseDir --architecture $architecturePinFile
+if ($LASTEXITCODE) { throw 'Storage main conversion failed' }
+git -C $storageMain diff --cached --stat
+
+python $packageTool convert --repo $projectCopy --release-dir $releaseDir --architecture $architecturePinFile --project $projectId --extension $extensionPinFile
+if ($LASTEXITCODE) { throw 'Project conversion failed' }
+git -C $projectCopy diff --cached --stat
+```
+
+Omit `--extension` for a project without packaged subject tools. Inspect the full staged
+diff and verify that only the selected package files, ignore rules and locks change. Keep
+the journal map, stable IDs, requirements, history, evidence, native data contract and exact
+Dolt checkpoint. Commit the reviewed migration in the isolated repository. Keep Git ancestry
+and Dolt history. Transfer the candidate and exact Dolt checkpoint to a disposable local file
+origin before cold recovery. Keep its previously available checkpoints for historic recovery.
+
+## Restore and use the exact snapshot
+
+Run the installer from a verified architecture source checkout or from the trusted architecture
+archive extracted outside the journal repository. Before running an extracted launcher, compare
+the archive SHA-256 with the trusted lock. Use a primary journal checkout in `$journalStore`
+that selects the intended project branch from a local file origin. This origin must hold its
+Dolt transport ref when restoring without a local database. Set `$root` to a separate, empty
+session directory. The same release directory must provide the archive for every lock in the
+selected journal snapshot.
+
+```powershell
+$init = Join-Path $source 'infrastructure/deploy/tools/init-project.py'
+python $init --journal-store $journalStore --release-dir $releaseDir --root $root --id $projectId --adapter codex --formal-tools off
+```
+
+For a second fresh root, choose `--formal-tools install` to enable local proof replay. Use an
+already provisioned pinned Z3 runtime or stage the required dependencies before testing offline.
+If an archive is missing or altered, recover the exact file before retrying. The installer
+selects the lock files, data contract and Dolt checkpoint from the same Git revision. For an
+older snapshot whose tools are embedded in Git, use its [original deployment procedure](project-deployment.md).
+
+Before adopting a converted snapshot, compare the journal Git SHA, Dolt HEAD and original
+checkpoint. Compare typed rows, views and graph relationships, then exercise the product's
+working entry points and a local save. With proofs enabled, use the restored tools to replay
+the saved claims using `formal-verify.py --commit HEAD --strict --mode auto`. Its receipt
+includes both the journal commit and architecture package identity. With proofs off, confirm
+`disabled` and access to the same stored data and evidence. During read-only restoration,
+confirm the source refs and stored checkpoint are stable. Keep the evidence locally.
+
+Use the normal `save.py "<message>"` entry point in a package-backed checkout. It saves the
+journal and checkpoints Dolt locally by default. Explicit synchronization uses a configured
+`file://` origin. For a new release or a journal with pending work, repeat recovery in a
+separate root and compare against the actual working state before switching. If recovery or
+verification fails, resume from the retained original root and exact pair. Keep new journal
+facts as separate work until the transition is verified.

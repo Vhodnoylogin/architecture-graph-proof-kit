@@ -86,6 +86,8 @@ from functools import partial
 from pathlib import Path
 
 from checkout_setup import install_hook, sparse_checkout
+from contextlib import contextmanager
+import package_runtime
 import publication_protocol
 from save_lock import SaveLock
 from storage_io import atomic_write
@@ -439,17 +441,21 @@ def own_journals(tree: Path) -> list:
     return [j for j in journal_dirs(tree) if j not in common]
 
 
-def lay_journal(repo_project: Path) -> None:
+def lay_journal(repo_project: Path, *, detached=False) -> None:
     """Empty journal: folders, paths.* shims and extension scaffolds; preserve existing files."""
-    for d in ("tools", "index", "knowledge", "history", "chats"):
+    for d in ("index", "knowledge", "history", "chats"):
         (repo_project / d).mkdir(parents=True, exist_ok=True)
-    for fn, body in SHIMS.items():
-        p = repo_project / "tools" / fn
-        if not p.exists():
-            p.write_text(body, encoding="utf-8", newline="")
+    if not detached:
+        (repo_project / "tools").mkdir(exist_ok=True)
+        for fn, body in SHIMS.items():
+            p = repo_project / "tools" / fn
+            if not p.exists():
+                p.write_text(body, encoding="utf-8", newline="")
     # Create extension scaffolds so the project knows where to declare subject-specific settings
     # while admin stays shared. Empty scaffolds change nothing.
     for rel, body in SCAFFOLD.items():
+        if detached and rel.startswith("tools/"):
+            continue
         p = repo_project / rel
         if p.exists():
             continue
@@ -499,12 +505,14 @@ def prepare_database(tools: Path, db: Path, export: Path) -> None:
                    check=True, stdout=subprocess.DEVNULL)
 
 
-def save_initial_project(tools: Path, name: str) -> int:
+def save_initial_project(tools: Path, name: str, *, detached=False) -> int:
     result = subprocess.run([sys.executable, str(tools / "save.py"),
-                             'Deploy the architecture of a чат-проект: %s' % name, "--push"], check=False)
+                             'Deploy the architecture of a чат-проект: %s' % name,
+                             "--local-only" if detached else "--push"], check=False)
     if result.returncode:
         print('Initial save failed (exit %d). Project files are available locally. '
-              'Fix the reported error, then retry save.py with a message and --push.' % result.returncode,
+              'Fix the reported error, then retry save.py with a message and %s.'
+              % (result.returncode, "--local-only" if detached else "--push"),
               file=sys.stderr)
     return result.returncode
 
@@ -514,12 +522,12 @@ def initialize_new_database(repo: Path, pid: str) -> None:
     ProjectStore(repo, pid, provision=True).bootstrap()
 
 
-def restore_subject_database(repo: Path, pid: str, revision: str) -> None:
-    """Restore a native subject schema using its project snapshot's toolkit and Git pins."""
-    if not has_ref(f'{revision}:projects/{pid}/index/dolt-head.json', cwd=repo):
-        raise SystemExit('The project snapshot declares a native dataset but has no Dolt checkpoint.')
-    # Keep the launcher's modules and uncommitted checkout files out of the
-    # restoration process. The toolkit imports both deploy and admin tools.
+@contextmanager
+def snapshot_toolkit(repo, pid, revision):
+    with package_runtime.snapshot_files(repo, revision, pid) as package:
+        if package is not None:
+            yield package / 'infrastructure/deploy/tools'
+            return
     with tempfile.TemporaryDirectory(prefix='dolt-attach-') as stage:
         stage = Path(stage)
         archive = stage / 'tools.tar'
@@ -530,6 +538,14 @@ def restore_subject_database(repo: Path, pid: str, revision: str) -> None:
             'infrastructure/admin/tools', cwd=repo)
         with tarfile.open(archive) as snapshot:
             snapshot.extractall(snapshot_repo, filter='data')
+        yield snapshot_repo / 'infrastructure/deploy/tools'
+
+
+def restore_subject_database(repo: Path, pid: str, revision: str) -> None:
+    """Restore a native subject schema using its project snapshot's toolkit and Git pins."""
+    if not has_ref(f'{revision}:projects/{pid}/index/dolt-head.json', cwd=repo):
+        raise SystemExit('The project snapshot declares a native dataset but has no Dolt checkpoint.')
+    with snapshot_toolkit(repo, pid, revision) as tools:
         code = """
 from pathlib import Path
 import subprocess
@@ -546,7 +562,6 @@ database = ProjectStore(Path(repo), pid, provision=True)
 database.bootstrap()
 database.require_readable()
 """
-        tools = snapshot_repo / 'infrastructure/deploy/tools'
         result = subprocess.run([sys.executable, '-I', '-B', '-c', code, str(tools),
                                  str(repo), pid, revision])
         if result.returncode:
@@ -561,7 +576,10 @@ def setup_local_checkout(repo: Path, pid: str, cfg: dict) -> None:
 
 def setup_attached_project(tools: Path, pid: str, cfg: dict) -> None:
     # Use the launcher's local setup, independent of the restored save.py version.
-    setup_local_checkout(tools.parents[2], pid, cfg)
+    if package_runtime.runtime_active(tools.parents[2]):
+        install_hook(tools.parents[2], partial(git, cwd=tools.parents[2]))
+    else:
+        setup_local_checkout(tools.parents[2], pid, cfg)
     catalog = tools.parent.parent / "admin" / "tools" / "catalog.py"
     subprocess.run([sys.executable, str(catalog)], check=True)
 
@@ -843,9 +861,13 @@ def main() -> int:
                     help='cloud session: clone already exists in the session root; deploy local and the database')
     ap.add_argument("--new", default="", metavar="ID",
                     help='with --cloud: create a new project from the cloud session (projects/<ID> from main)')
+    ap.add_argument("--journal-store", type=Path, help='existing separate Git checkout containing journal data')
+    ap.add_argument("--release-dir", type=Path, help='directory containing the pinned local ZIP releases')
     ap.add_argument("--if-remote", action="store_true",
                     help='for SessionStart: only when CLAUDE_CODE_REMOTE=true; print errors without blocking')
     a = ap.parse_args()
+    if bool(a.journal_store) != bool(a.release_dir) or (a.journal_store and a.cloud):
+        ap.error('--journal-store and --release-dir are a pair for local deployment')
     if a.cloud and not a.new and a.db_backend is not None:
         ap.error('--db-backend with --cloud requires --new')
     if a.cloud and a.new and a.db_backend == 'sqlite':
@@ -865,7 +887,15 @@ def main() -> int:
     if a.cloud:
         return cloud_new(a) if a.new else cloud(a)
 
-    store = store_dir()
+    detached = a.journal_store is not None
+    store = a.journal_store.resolve() if detached else store_dir()
+    if detached:
+        if not (store / '.git').is_dir():
+            raise SystemExit('--journal-store needs an existing primary Git checkout')
+        origin = git('remote', 'get-url', 'origin', cwd=store, check=False)
+        if origin.returncode == 0 and not origin.stdout.strip().startswith('file://'):
+            raise SystemExit('Packaged deployment uses a local journal store or an explicit file:// origin')
+        os.environ['GIT_ALLOW_PROTOCOL'] = 'file'
     root = Path(a.root).resolve() if a.root else Path.cwd().resolve()
     if root == store or store in root.parents or root in store.parents:
         raise SystemExit('the чат-проект root and repository must be separate folders, with neither '
@@ -904,7 +934,7 @@ def main() -> int:
     else:
         was = SELF.read_bytes()
         update_main(store)
-        if SELF.read_bytes() != was:
+        if not detached and SELF.read_bytes() != was:
             # Deployment changed with main; continue with the new version instead of the code
             # already loaded into memory. Restart using the same arguments.
             print('   deployment updated with main - restarting')
@@ -947,6 +977,14 @@ def main() -> int:
         require_current_layout(store, source, bra, pid)
         if new_project and has_ref(source + ":" + bra, cwd=store):
             raise SystemExit('project ID %s already has a journal in %s; restore its project branch' % (pid, source))
+    snapshot_repo, snapshot_revision = (wt, 'HEAD') if args is None else (store, source)
+    if detached:
+        try:
+            package_runtime.preflight(snapshot_repo, snapshot_revision, pid, a.release_dir)
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
+    elif package_runtime.read_pin(snapshot_repo, snapshot_revision):
+        raise SystemExit('This journal needs --journal-store and --release-dir to restore its pinned architecture')
 
     if new_project and a.db_backend == 'sqlite':
         ap.error('new projects require direct Dolt')
@@ -964,6 +1002,13 @@ def main() -> int:
         if refresh_to is not None:
             git("merge", "--ff-only", "-q", refresh_to, cwd=wt)
         print("   " + why)
+    if detached:
+        try:
+            if not package_runtime.local_state(wt).exists():
+                sparse_checkout(pid, cfg, partial(git, cwd=wt))
+            package_runtime.install_projection(wt, pid, a.release_dir)
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
     tools = wt / "infrastructure" / "deploy" / "tools"
     subject_revision = None
     if not new_project:
@@ -1016,7 +1061,7 @@ def main() -> int:
 
     step(4, 'project journal -> %s' % repo_project)
     if new_project:
-        lay_journal(repo_project)
+        lay_journal(repo_project, detached=detached)
 
     step(5, 'temporary files -> %s' % local)
     for d in ("index", "scratch", "chats", "history"):
@@ -1037,8 +1082,8 @@ def main() -> int:
             prepare_database(tools, local / "index" / "index.db", repo_project / "index" / "db-text")
 
     if new_project:
-        step(7, 'first commit and push')
-        saved = save_initial_project(tools, name)
+        step(7, 'first local commit' if detached else 'first commit and push')
+        saved = save_initial_project(tools, name, detached=detached)
     else:
         step(7, 'local setup without publishing')
         setup_attached_project(tools, pid, cfg)

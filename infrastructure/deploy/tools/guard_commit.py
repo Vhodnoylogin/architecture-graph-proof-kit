@@ -19,15 +19,42 @@ def reject(reason, paths=()):
         print(path)
     return 1
 
+def check_package_paths(own, paths, projected):
+    from package_runtime import LOCK, belongs, extension_pin_path
+
+    prefix = f"projects/{own}/"
+    for path in paths:
+        if path == extension_pin_path(own) or path == LOCK:
+            raise ValueError(f"Change package pins through the architecture installer: {path}")
+        if path in projected or belongs(path, own):
+            raise ValueError(f"Version this file in the package source repository: {path}")
+        if not path.startswith(prefix):
+            raise ValueError(f"A package-backed journal saves only its own data: {path}")
+
+
 def check(repo):
     repo = Path(repo)
-    staged = run(repo, "diff", "--cached", "--name-only", "-z").stdout.decode("utf-8").split("\0")
+    from package_runtime import runtime_active, verify_projection
+
+    try:
+        package_mode = runtime_active(repo)
+    except (ValueError, OSError, subprocess.SubprocessError) as error:
+        return reject(str(error))
+    renames = ("--no-renames",) if package_mode else ()
+    staged = run(repo, "diff", "--cached", *renames, "--name-only", "-z").stdout.decode("utf-8").split("\0")
     staged = [p for p in staged if p]
     branch = run(repo, "symbolic-ref", "--short", "-q", "HEAD").stdout.decode().strip()
     own = branch.split("/", 1)[1] if branch.startswith(("projects/", "requests/")) else ""
     cfg_path = repo.parent / "local/paths.json"
     if not own and cfg_path.exists():
         own = json.loads(cfg_path.read_text(encoding="utf-8-sig")).get("projectId", "")
+    if package_mode:
+        try:
+            if not own or branch != f"projects/{own}":
+                raise ValueError("Save a package-backed journal on its canonical projects/<id> branch")
+            check_package_paths(own, staged, verify_projection(repo, own))
+        except (ValueError, OSError, subprocess.SubprocessError) as error:
+            return reject(str(error))
     main = next((ref for ref in ("origin/main", "main") if run(repo, "rev-parse", "-q", "--verify", ref).returncode == 0), "")
     for path in staged:
         parts = path.split("/")
@@ -100,7 +127,7 @@ def check(repo):
             if run(repo, "diff", "--cached", "--quiet", "--", contract).returncode:
                 raise ValueError("изменение контракта Dolt требует отдельной миграции схемы")
             pointer = f"projects/{own}/{POINTER}"
-            committed_pointer = run(repo, "show", ":" + pointer) if pointer in staged else None
+            committed_pointer = run(repo, "show", ":" + pointer) if package_mode or pointer in staged else None
             if committed_pointer and committed_pointer.returncode:
                 return reject("нельзя удалить закреплённый коммит Dolt", [pointer])
             store = ProjectStore(repo, own)

@@ -1,5 +1,6 @@
 """Check declared knowledge claims with Z3. Emit a JSON receipt without writing to Git or SQLite."""
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -45,36 +46,69 @@ class Snapshot:
     def __init__(self, repo, revision):
         self.repo = repo
         self.commit = None
+        self.package = None
         if revision is not None:
             if revision != 'HEAD' and not re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}', revision):
                 raise ValueError('--commit accepts HEAD or a full Git commit SHA')
             self.commit = git(repo, 'rev-parse', '--verify', revision + '^{commit}').stdout.decode('ascii').strip()
 
     def read(self, rel, limit=MAX_INPUT, *, optional=False):
-        if self.commit:
-            entry = git(self.repo, 'ls-tree', '-z', self.commit, '--', rel).stdout
-            if not entry and optional:
-                return None
-            match = re.fullmatch(rb'100(?:644|755) blob ([0-9a-f]+)\t' + re.escape(rel.encode('ascii')) + rb'\0',
-                                 entry)
-            if not match:
-                raise ValueError(f'Missing or non-regular file in {self.commit}: {rel}')
-            oid = match[1].decode('ascii')
-            if int(git(self.repo, 'cat-file', '-s', oid).stdout) <= limit:
-                return git(self.repo, 'cat-file', 'blob', oid).stdout
-        else:
-            path = self.repo / rel
-            if path.resolve() != path or path.is_symlink():
-                raise ValueError(f'Input must stay in the checkout without symlinks: {rel}')
-            if not path.exists() and optional:
-                return None
-            if not path.is_file():
-                raise ValueError(f'Missing or non-regular working file: {rel}')
-            with path.open('rb') as stream:
-                data = stream.read(limit + 1)
-            if len(data) <= limit:
-                return data
+        if self.package and rel.startswith('infrastructure/'):
+            return self.read_file(self.package, rel, limit, optional=optional)
+        project_file = self.package and rel.startswith('projects/')
+        if not self.commit:
+            root = self.package if project_file and (self.package / rel).exists() else self.repo
+            return self.read_file(root, rel, limit, optional=optional)
+        entry = git(self.repo, 'ls-tree', '-z', self.commit, '--', rel).stdout
+        if not entry and project_file:
+            return self.read_file(self.package, rel, limit, optional=optional)
+        if not entry and optional:
+            return None
+        match = re.fullmatch(rb'100(?:644|755) blob ([0-9a-f]+)\t' + re.escape(rel.encode('ascii')) + rb'\0',
+                             entry)
+        if not match:
+            raise ValueError(f'Missing or non-regular file in {self.commit}: {rel}')
+        oid = match[1].decode('ascii')
+        if int(git(self.repo, 'cat-file', '-s', oid).stdout) <= limit:
+            return git(self.repo, 'cat-file', 'blob', oid).stdout
         raise ValueError(f'Input exceeds {limit} bytes: {rel}')
+
+    @staticmethod
+    def read_file(root, rel, limit, *, optional):
+        path = root / rel
+        if path.resolve() != path or path.is_symlink():
+            raise ValueError(f'Input must stay in the checkout or verified package without symlinks: {rel}')
+        if not path.exists() and optional:
+            return None
+        if not path.is_file():
+            raise ValueError(f'Missing or non-regular working file: {rel}')
+        with path.open('rb') as stream:
+            data = stream.read(limit + 1)
+        if len(data) <= limit:
+            return data
+        raise ValueError(f'Input exceeds {limit} bytes: {rel}')
+
+
+@contextmanager
+def package_inputs(snapshot, report, pid):
+    revision = snapshot.commit
+    if revision is None and (snapshot.repo / '.git').exists():
+        head = git(snapshot.repo, 'rev-parse', '--verify', 'HEAD^{commit}', check=False)
+        if head.returncode == 0:
+            revision = head.stdout.decode('ascii').strip()
+    if revision is not None:
+        from package_runtime import read_pin, snapshot_files
+
+        pin = read_pin(snapshot.repo, revision)
+        if pin is not None:
+            report['architecturePackage'] = pin
+            with snapshot_files(snapshot.repo, revision, pid=pid) as package:
+                if package is None:
+                    raise ValueError('The locked architecture package is unavailable')
+                snapshot.package = package.resolve()
+                yield
+            return
+    yield
 
 
 def settings(repo):
@@ -211,62 +245,70 @@ def verify(repo, *, shared=False, selected=None, revision=None, mode=None, stric
             selected = set(identifiers)
         snapshot = Snapshot(repo, revision)
         report['commit'] = snapshot.commit
-        # Verify the project-scope resolver before relying on it for an immutable replay.
-        policy = snapshot.read(TOOL_DIR + '/layout.py') if snapshot.commit else None
-        if policy is not None:
-            if policy != (TOOLS / 'layout.py').read_bytes():
-                raise ValueError('Check out the requested commit to replay its project layout policy')
-        if shared:
-            declared = [(SHARED_CLAIM, SHARED_NOTE, SHARED_SOURCE, 'decisionSource', [])]
-            if selected and SHARED_CLAIM not in selected:
-                declared = []
-            inputs = {}
-        else:
-            project = own_project(repo, cfg, project_id)
-            report['project'] = project.removeprefix('projects/') if project else None
-            declared, inputs = claims(snapshot, project, selected)
-        if selected:
-            missing = selected - {claim[0] for claim in declared}
-            if missing:
-                return {**report, 'status': 'no-claims',
-                        'detail': 'Unknown claim IDs: ' + ', '.join(sorted(missing))}, 1
-        if not declared:
-            return {**report, 'status': 'no-claims'}, int(strict or bool(selected))
-        tool_data = {}
-        for name in TOOL_FILES:
-            rel = TOOL_DIR + '/' + name
-            data = policy if name == 'layout.py' and policy is not None else snapshot.read(rel)
-            if snapshot.commit and data != (TOOLS / name).read_bytes():
-                raise ValueError(f'Check out the requested commit to replay its verifier: {rel}')
-            inputs[rel] = digest(data)
-            tool_data[name] = data
-        runtime = solver(repo)
-        report['inputs'] = inputs
-        if runtime is not None:
-            report['runtime'] = runtime.platform
-        deadline = time.monotonic() + RUN_SECONDS
-        source_digests = {}
-        for claim_id, note, model, source_key, sources in declared:
-            model_data = snapshot.read(model)
-            detail = {'id': claim_id, 'knowledge': note, 'model': model,
-                      'inputs': {note: digest(snapshot.read(note, MAX_KNOWLEDGE)), model: digest(model_data)}}
-            for path in sources:
-                if path not in source_digests:
-                    source_digests[path] = digest(snapshot.read(path, MAX_KNOWLEDGE))
-                detail['inputs'][path] = source_digests[path]
-            remaining = deadline - time.monotonic()
-            if runtime is None:
-                outcome = {'status': 'unavailable', 'detail': 'Run formal-install.py to install pinned Z3'}
-            elif remaining <= 0:
-                outcome = {'status': 'unknown', 'detail': 'Verification run reached its time budget'}
-            else:
-                outcome = solve(runtime, tool_data['formal_solver.py'], source_key, model_data, min(remaining, 5))
-            report['results'].append({**detail, **outcome})
-        statuses = {result['status'] for result in report['results']}
-        status = next(iter(statuses)) if len(statuses) == 1 else 'mixed'
-        return {**report, 'status': status}, int(bool(statuses - ({'proved'} if strict else {'proved', 'unavailable'})))
+        project = None if shared else own_project(repo, cfg, project_id)
+        pid = project.removeprefix('projects/') if project else None
+        if not shared:
+            report['project'] = pid
+        with package_inputs(snapshot, report, pid):
+            return verify_inputs(snapshot, report, project, shared, selected, strict)
     except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as error:
         return {**report, 'status': 'invalid', 'detail': str(error)}, 1
+
+
+def verify_inputs(snapshot, report, project, shared, selected, strict):
+    # Verify the project-scope resolver before relying on it for an immutable replay.
+    policy = snapshot.read(TOOL_DIR + '/layout.py') if snapshot.commit or snapshot.package else None
+    if policy is not None:
+        if policy != (TOOLS / 'layout.py').read_bytes():
+            raise ValueError('Use the verifier for the requested snapshot to replay its project layout policy')
+    if shared:
+        declared = [(SHARED_CLAIM, SHARED_NOTE, SHARED_SOURCE, 'decisionSource', [])]
+        if selected and SHARED_CLAIM not in selected:
+            declared = []
+        inputs = {}
+    else:
+        declared, inputs = claims(snapshot, project, selected)
+    if selected:
+        missing = selected - {claim[0] for claim in declared}
+        if missing:
+            return {**report, 'status': 'no-claims',
+                    'detail': 'Unknown claim IDs: ' + ', '.join(sorted(missing))}, 1
+    if not declared:
+        return {**report, 'status': 'no-claims'}, int(strict or bool(selected))
+    tool_data = {}
+    tool_names = (*TOOL_FILES, 'package_runtime.py') if snapshot.package else TOOL_FILES
+    for name in tool_names:
+        rel = TOOL_DIR + '/' + name
+        data = policy if name == 'layout.py' and policy is not None else snapshot.read(rel)
+        if (snapshot.commit or snapshot.package) and data != (TOOLS / name).read_bytes():
+            raise ValueError(f'Use the verifier for the requested snapshot to replay: {rel}')
+        inputs[rel] = digest(data)
+        tool_data[name] = data
+    runtime = solver(snapshot.repo)
+    report['inputs'] = inputs
+    if runtime is not None:
+        report['runtime'] = runtime.platform
+    deadline = time.monotonic() + RUN_SECONDS
+    source_digests = {}
+    for claim_id, note, model, source_key, sources in declared:
+        model_data = snapshot.read(model)
+        detail = {'id': claim_id, 'knowledge': note, 'model': model,
+                  'inputs': {note: digest(snapshot.read(note, MAX_KNOWLEDGE)), model: digest(model_data)}}
+        for path in sources:
+            if path not in source_digests:
+                source_digests[path] = digest(snapshot.read(path, MAX_KNOWLEDGE))
+            detail['inputs'][path] = source_digests[path]
+        remaining = deadline - time.monotonic()
+        if runtime is None:
+            outcome = {'status': 'unavailable', 'detail': 'Run formal-install.py to install pinned Z3'}
+        elif remaining <= 0:
+            outcome = {'status': 'unknown', 'detail': 'Verification run reached its time budget'}
+        else:
+            outcome = solve(runtime, tool_data['formal_solver.py'], source_key, model_data, min(remaining, 5))
+        report['results'].append({**detail, **outcome})
+    statuses = {result['status'] for result in report['results']}
+    status = next(iter(statuses)) if len(statuses) == 1 else 'mixed'
+    return {**report, 'status': status}, int(bool(statuses - ({'proved'} if strict else {'proved', 'unavailable'})))
 
 
 def save_receipt(repo, report):

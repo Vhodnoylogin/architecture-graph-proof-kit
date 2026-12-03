@@ -1,10 +1,12 @@
 """Verification policy, registry scope and immutable input checks."""
+from contextlib import contextmanager
 import importlib.util
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -117,6 +119,76 @@ class FormalVerifyTests(unittest.TestCase):
                 report, code = formal.verify(root, revision='HEAD', mode='auto')
                 self.assertEqual((report['status'], code), ('invalid', 1))
                 self.assertIn('non-regular file', report['detail'])
+
+    def test_package_replay_uses_pinned_shared_and_extension_bytes_with_exact_journal_git(self):
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder).resolve()
+            root = directory / 'journal'
+            package = directory / 'package'
+            root.mkdir()
+            formal.git(root, 'init', '-q', '-b', 'projects/demo')
+            pin = {'version': 1, 'kind': 'architecture', 'sourceCommit': '1' * 40, 'sha256': '2' * 64}
+            shared_source = 'infrastructure/example.py'
+            extension_source = 'projects/demo/tools/extension.py'
+            journal_source = 'projects/demo/knowledge/formal/test.smt2'
+            journal = {
+                'architecture-lock.json': json.dumps(pin).encode('ascii'),
+                'projects/demo/knowledge/formal/claims.json': json.dumps({'version': 1, 'claims': [{
+                    'id': 'test', 'knowledge': 'knowledge/test.md', 'model': 'test.smt2',
+                    'sources': [shared_source, extension_source],
+                }]}).encode('ascii'),
+                'projects/demo/knowledge/test.md': b'A claim from the journal Git commit',
+                journal_source: b'(assert true)',
+            }
+            release = {shared_source: b'example = 1', extension_source: b'extension = 1'}
+            for name in formal.TOOL_FILES:
+                release[f'{formal.TOOL_DIR}/{name}'] = (TOOLS / name).read_bytes()
+            release[f'{formal.TOOL_DIR}/package_runtime.py'] = b'# Fixture runtime loader'
+            for destination, files in ((root, journal), (package, release)):
+                for relative, data in files.items():
+                    path = destination / relative
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(data)
+            formal.git(root, '-c', 'core.autocrlf=false', '-c', 'core.eol=lf', 'add', '.')
+            formal.git(root, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                       '-c', 'core.hooksPath=unused', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'fixture')
+            expected = formal.git(root, 'rev-parse', 'HEAD').stdout.decode('ascii').strip()
+            (root / 'architecture-lock.json').write_text('{}', encoding='utf-8')
+            (root / journal_source).write_bytes(b'(assert false)')
+            for relative in (shared_source, extension_source):
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b'unverified projected input')
+
+            def read_pin(repo, commit):
+                self.assertEqual((repo, commit), (root, expected))
+                return json.loads(formal.git(root, 'show', f'{commit}:architecture-lock.json').stdout)
+
+            @contextmanager
+            def snapshot_files(repo, commit, *, pid):
+                self.assertEqual((repo, commit, pid), (root, expected, 'demo'))
+                yield package
+
+            package_runtime = SimpleNamespace(read_pin=read_pin, snapshot_files=snapshot_files)
+            with (patch.dict(sys.modules, {'package_runtime': package_runtime}),
+                  patch.object(formal, 'TOOLS', package / formal.TOOL_DIR),
+                  patch.object(formal, 'solver', return_value=None)):
+                report, code = formal.verify(root, revision='HEAD', mode='auto')
+            self.assertEqual((report['status'], code), ('unavailable', 0))
+            self.assertEqual(report['architecturePackage'], pin)
+            self.assertEqual(report['commit'], expected)
+            self.assertEqual(report['results'][0]['inputs'][journal_source], formal.digest(journal[journal_source]))
+            for relative in (shared_source, extension_source):
+                self.assertEqual(report['results'][0]['inputs'][relative], formal.digest(release[relative]))
+
+            with (patch.dict(sys.modules, {'package_runtime': package_runtime}),
+                  patch.object(package_runtime, 'snapshot_files',
+                               side_effect=ValueError('The locked architecture package is unavailable')),
+                  patch.object(formal, 'solver', side_effect=AssertionError('Solver must not start'))):
+                error, exit_code = formal.verify(root, revision='HEAD', mode='auto')
+            self.assertEqual((error['status'], exit_code, error['results']), ('invalid', 1, []))
+            self.assertEqual(error['architecturePackage'], pin)
+            self.assertIn('architecture package is unavailable', error['detail'])
 
     def test_claim_sources_cannot_reference_another_project_or_escape_the_checkout(self):
         for source in ('projects/foreign/knowledge/note.md', '../local/index.db', 'local/index.db'):

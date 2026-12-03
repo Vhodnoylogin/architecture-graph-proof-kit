@@ -80,6 +80,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from paths import P  # noqa: E402
@@ -89,6 +90,7 @@ import publication_protocol
 from save_network import NET, NET_STALL, NET_CAP, NET_PAUSE, net_down, run_net
 from dolt_project import POINTER as DOLT_POINTER, STORAGE as STORAGE_DESCRIPTOR, activation_marker, descriptor as dolt_enabled
 from storage_io import atomic_write
+from package_runtime import LOCK as PACKAGE_LOCK, runtime_active, verify_projection
 import save_state
 
 try:
@@ -155,6 +157,8 @@ def sparse():
 
 
 def pathspecs():
+    if runtime_active(REPO):
+        return [project_branch()]
     tracked = git("ls-files", "-z", "--", *COMMON).stdout.split("\0")
     roots = {name.partition("/")[0] for name in tracked}
     specs = [name for name in COMMON if name in roots or (REPO / name).exists() or (REPO / name).is_symlink()]
@@ -364,6 +368,30 @@ def session_branch(cur):
     return "/" in cur and cur.split("/", 1)[0] not in ("projects", "requests")
 
 
+def require_package_storage_origin():
+    """Permit fixture and local storage transfers, with one file destination in either direction."""
+    if not has_remote():
+        return
+    pull = git("remote", "get-url", "--all", "origin", check=False).stdout.splitlines()
+    push = git("remote", "get-url", "--push", "--all", "origin", check=False).stdout.splitlines()
+    if len(pull) == 1 and pull == push:
+        origin = pull[0]
+        if origin.startswith("file://"):
+            address = urlsplit(origin)
+            local_file = unquote(address.path)
+            if os.name == "nt" and re.match(r"^/[A-Za-z]:/", local_file):
+                local_file = local_file[1:]
+            if address.netloc or address.query or address.fragment:
+                local_file = ""
+        else:
+            local_file = origin
+        if Path(local_file).is_absolute() and not local_file.startswith(("\\", "//")):
+            # Enforce the protocol for Git and the Git subprocesses started by Dolt.
+            os.environ["GIT_ALLOW_PROTOCOL"] = "file"
+            return
+    raise ValueError("Package-backed transfer requires a single local file origin. Use a local save for this journal.")
+
+
 def journal_side(p, ref):
     """Конфликт в журнале при слиянии работы другой машины: цель и знание берутся со стороны, где файл
     правили позже (время коммита; равно - своя); код и прочее - человеку (П27, 30.09.2026). '' - не решить."""
@@ -445,6 +473,12 @@ def merge_project(cur):
     if git("merge-base", "--is-ancestor", target, "HEAD", check=False).returncode == 0:
         return "up-to-date", None
     before = git("rev-parse", "HEAD").stdout.strip()
+    packaged = runtime_active(REPO)
+    if packaged:
+        from guard_commit import check_package_paths
+
+        changes = git("diff", "--no-renames", "--name-only", "-z", before, target).stdout.split("\0")
+        check_package_paths(P.project_id, filter(None, changes), verify_projection(REPO, P.project_id))
     storage = (P.repo_project / STORAGE_DESCRIPTOR).relative_to(REPO).as_posix()
     here = git("show", before + ":" + storage, check=False)
     there = git("show", target + ":" + storage, check=False)
@@ -454,7 +488,7 @@ def merge_project(cur):
     r = git("merge", "-q", "--no-edit", target, check=False)
     if r.returncode != 0:
         clash = [p for p in git("diff", "--name-only", "-z", "--diff-filter=U", check=False).stdout.split("\0") if p]
-        settled = settle_journal(target, clash) if clash else []
+        settled = settle_journal(target, clash) if clash and not packaged else []
         if settled:
             NOTES.extend("слияние решило конфликт: " + s for s in settled)
             print("конфликт решён (правлено позже): " + "; ".join(settled))
@@ -536,7 +570,7 @@ def recover_merge_db(cur):
 def merge_all(cur):
     """main и ветка проекта -> текущая ветка. Возвращает (состояние main, тронуто ли общее
     пришедшей работой другой машины)."""
-    state = merge_main(cur)
+    state = "no-main" if runtime_active(REPO) else merge_main(cur)
     recover_merge_db(cur)
     proj, before = merge_project(cur)
     recover_merge_db(cur)
@@ -860,7 +894,7 @@ def save(message, force_push=False, *, local_only=False):
         # when the owner has only requested a local save and there is no code yet.
         from product_controls import read_policy
 
-        if product_changes or (store.direct and read_policy(REPO, P.project_id)):
+        if runtime_active(REPO) or product_changes or (store.direct and read_policy(REPO, P.project_id)):
             store.write_pointer(head)
     elif P.db.exists():
         run(sys.executable, str(P.deploy_tools / "db-export.py"), echo=True)
@@ -1176,6 +1210,14 @@ def _main() -> int:
     if local_only and (not message or do_push or do_pull or do_promote):
         print('для --local-only нужно сообщение; --push, --pull и --promote несовместимы с локальным сохранением')
         return 2
+    packaged = runtime_active(REPO)
+    if packaged:
+        if do_promote:
+            raise ValueError("Release architecture changes from the package source repository")
+        if do_push or do_pull:
+            require_package_storage_origin()
+        elif message:
+            local_only = True
     if db_recovery_pending(local_only=local_only):
         return 1
     global NET_SKIP
@@ -1196,7 +1238,8 @@ def _main() -> int:
             return 0
         if db_recovery_pending(local_only=local_only):
             return 1
-        install_hook()
+        if not packaged:
+            install_hook()
         cur = branch()
         if cur == "HEAD":
             raise SystemExit("HEAD отсоединён: переключись на ветку проекта (git switch projects/<id>) и повтори")
@@ -1209,10 +1252,24 @@ def _main() -> int:
                              "(в облаке --cloud) или ключ projectId в local\\paths.json" % (P.project_id, P.repo_project))
         common_changes = git("diff", "HEAD", "--name-only", "--", *COMMON).stdout.strip()
         common_untracked = git("ls-files", "--others", "--exclude-standard", "--", *COMMON).stdout.strip()
-        if common_changes or common_untracked:
+        if packaged:
+            from guard_commit import check_package_paths
+
+            if cur != project_branch():
+                raise ValueError("Save a package-backed journal on its canonical projects/<id> branch")
+            staged = git("diff", "--cached", "--no-renames", "--name-only", "-z").stdout
+            work = git("diff", "--no-renames", "--name-only", "-z", "--", project_branch(), PACKAGE_LOCK).stdout
+            new = git("ls-files", "--others", "--exclude-standard", "-z", "--", project_branch()).stdout
+            candidates = sorted(set(filter(None, (staged + work + new).split("\0"))))
+            check_package_paths(P.project_id, candidates, verify_projection(REPO, P.project_id))
+            if common_changes or common_untracked:
+                raise ValueError("Edit architecture files in the package source repository")
+            install_hook()
+        elif common_changes or common_untracked:
             from architecture_scope import require
             require(REPO)
-        sparse()
+        if not packaged:
+            sparse()
         session = session_branch(cur)
         if do_promote and session:
             raise SystemExit("из ветки облачной сессии запрос в main не открывается: общее доставляется в %s, "
@@ -1267,7 +1324,9 @@ def main() -> int:
         reason = str(exc) or type(exc).__name__
         FAILS.append(reason)
         try:
-            record(False, local_only="--local-only" in sys.argv[1:])
+            args = sys.argv[1:]
+            record(False, local_only="--local-only" in args or (
+                runtime_active(REPO) and not {"--push", "--pull", "--promote"}.intersection(args)))
         except Exception as state_error:
             print("не удалось записать статус сохранения: %s" % state_error, file=sys.stderr)
         print("сохранение не завершено: %s" % reason, file=sys.stderr)

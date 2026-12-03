@@ -6,6 +6,7 @@ The [common map](AI.md) is the entry point when the toolkit is installed into a 
 
 - [Architecture and administration](infrastructure/admin/README.md)
 - [Deployment and recovery](infrastructure/deploy/README.md)
+- [Adopt the package in a project](infrastructure/deploy/knowledge/project-adoption.md)
 - [Pinned releases and data stores](infrastructure/deploy/knowledge/local-package.md)
 - [Formal verification](infrastructure/deploy/knowledge/formal-verification.md)
 - [Release and rollback](infrastructure/deploy/knowledge/releases.md)

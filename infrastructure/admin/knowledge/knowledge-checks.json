@@ -361,34 +361,32 @@
         "infrastructure/deploy/tools/optional_runtime.py": "6c6d88d4dae59cc233e0a620231ab13c5e6ad6af7c4bd5d4a9b131572f77365c",
         "infrastructure/deploy/tools/dolt_contract.py": "76b296be895969b44c351372b8fab77d6a35a8eebb7f3e1965b88ed38763be02",
         "infrastructure/admin/tools/tests/test_dolt_subject.py": "409859c3b382bfd1912397fde27fdd150d94ef367432041a21a2d7d68e572679",
-        "infrastructure/deploy/tools/product-development.py": "4d7bffffd96b5960c3f14e1cdca9a694eab5f8b3dff1714a1f6ad0b90d132355",
+        "infrastructure/deploy/tools/product-development.py": "6f8fbf63248ea4d14bdc60d6dcb5c040c609b8e589affe113e50672e5923792f",
         "infrastructure/deploy/tools/product_development.py": "06731c7e290219172dc053b666f595e2afea4ade96c16a1c4eb4cf555285a94d",
         "infrastructure/admin/tools/tests/test_product_development.py": "64e7504bfa5af11d0bcee30f1f916a438db5aa0ad5311670c3bc5f09e0a7dbd5",
         "infrastructure/admin/knowledge/dependency-graph.md": "0b828ca73818252678b1ea5209281ae62215d7bda8508169fff4d50820bfc32d",
         "infrastructure/deploy/knowledge/product-controls.md": "40e387cc09187f919a9b52dd1331748a8de1e3a56b1d9e3a62cf80a2a2afdc29",
         "infrastructure/deploy/tools/product-gate.py": "43786f84dea11fe00558a2c7fc4017590b9bcf606b82b85e2fbf68ddba6378fa",
         "infrastructure/deploy/tools/product_controls.py": "3785c54c5f0460125b255e0a3bae82c3dfaeff3ed43d3ebe661337acdab938a6",
-        "infrastructure/deploy/tools/product_plan.py": "b51ad4214f3065f7e3228dc978e3c6dc77032e7508bdcbe5595f21e6f8979f6e",
+        "infrastructure/deploy/tools/product_plan.py": "3ccfdd60adca54bb6dd162dd487a41e7c9c760dd32530a939528442a6b29ee85",
         "infrastructure/deploy/tools/product_acceptance.py": "12a9d3238a09dd68205ad0866f3038c1c5484040d2b5f2a0896b75a76ea21612",
         "infrastructure/deploy/tools/product_source_graph.py": "9e80eced599fb884541232f9598b18553360f35287d9d70472379a9414a7c6f3",
         "infrastructure/deploy/tools/product_test_run.py": "65efc2a3da2ae8a447de40dda123a7f26c2362ba8b722190cdf08b9f949a070d",
-        "infrastructure/admin/tools/release-verify.py": "569fdc1411440a62dbbeeb23ce776c6eb63245807a70a14e288d658cbaf89a78",
+        "infrastructure/admin/tools/release-verify.py": "d5c702e248948bcc40339c83609258b925d58e3af12d4cd6bdb725d37f53ad7a",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
-        "infrastructure/deploy/knowledge/local-package.md": "ff8b165b53392371068e762c13da4ee4043f8d4f63b004555f97f6179a116407",
-        "infrastructure/deploy/tools/package_runtime.py": "70565f4b191d77e50dfcace50994a9cec96e6bbb15ac039cbe365c35a697823b",
-        "infrastructure/admin/tools/package_selftest.py": "e1350760faf73e7b0d14299af7368aa0983fec49b22d0764e8ec18275a16349d",
-        "infrastructure/deploy/knowledge/architecture-development.md": "e14155e97b1bc326ff288bf96f2862e207db85a5a96cc4708126c5adc9777474",
-        "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e"
+        "infrastructure/deploy/knowledge/local-package.md": "0fcf395ff6f235422e770065d37aed1d2452f302aa71faaace846fe3c6296cc9",
+        "infrastructure/deploy/tools/package_runtime.py": "d27573c34e01996d012f58f0b1bec375615f1fd1b05433c6557ec930e9a19ea5",
+        "infrastructure/admin/tools/package_selftest.py": "224db8e521a3b9a44e2aad51ec85eebfb853c049f027aff1081587711f67bcdc",
+        "infrastructure/deploy/knowledge/architecture-development.md": "caf227b1eae10ff1d053a629053c7d02fd6d4352774c7effdfa2b5dd41f127f2",
+        "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e",
+        "infrastructure/deploy/knowledge/project-adoption.md": "4b8de63c251696780943b35e47026f659d6c50deec4ab41c0bb17f302bd0242d",
+        "infrastructure/admin/tools/product_workflow_selftest.py": "2bd926557b9ea063ccf17d9c6f4c10be342c93c506254933e23741957775adae"
       },
-      "checkedAt": "2026-12-03T16:03:53.384044+00:00",
-      "actor": "Local architecture self-review",
+      "checkedAt": "2026-12-03T17:16:56.432774+00:00",
+      "actor": "Architecture adoption audit",
       "evidence": [
-        "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation.",
-        "Reviewed the explicit local package upgrade and path restrictions.",
-        "Reviewed reproducible ZIP member metadata.",
-        "Kept core maps concise for the existing context budget.",
-        "Reviewed the required common map against the exact source, local runner, versioned installation and recovered Codex context."
+        "Manually traced the documented packaged setup, rollback, product workflow and saved evidence checks against the updated entry points."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -420,33 +418,31 @@
         "infrastructure/admin/knowledge/dependency-graph.md": "0b828ca73818252678b1ea5209281ae62215d7bda8508169fff4d50820bfc32d",
         "infrastructure/deploy/tools/checkout_setup.py": "8493d4f86a36022671d461ac7bc29e4a094af6dd69abe0ee7169758cc8c6d24b",
         "infrastructure/deploy/knowledge/tool-runtime-placement.md": "54c95c35762c38748d37c2b4741978a202334cfa425a7f5e9ea8390d90b5a720",
-        "infrastructure/deploy/tools/product-development.py": "4d7bffffd96b5960c3f14e1cdca9a694eab5f8b3dff1714a1f6ad0b90d132355",
+        "infrastructure/deploy/tools/product-development.py": "6f8fbf63248ea4d14bdc60d6dcb5c040c609b8e589affe113e50672e5923792f",
         "infrastructure/deploy/tools/product_development.py": "06731c7e290219172dc053b666f595e2afea4ade96c16a1c4eb4cf555285a94d",
         "infrastructure/admin/tools/tests/test_product_development.py": "64e7504bfa5af11d0bcee30f1f916a438db5aa0ad5311670c3bc5f09e0a7dbd5",
         "infrastructure/deploy/knowledge/product-controls.md": "40e387cc09187f919a9b52dd1331748a8de1e3a56b1d9e3a62cf80a2a2afdc29",
         "infrastructure/deploy/tools/product-gate.py": "43786f84dea11fe00558a2c7fc4017590b9bcf606b82b85e2fbf68ddba6378fa",
         "infrastructure/deploy/tools/product_controls.py": "3785c54c5f0460125b255e0a3bae82c3dfaeff3ed43d3ebe661337acdab938a6",
-        "infrastructure/deploy/tools/product_plan.py": "b51ad4214f3065f7e3228dc978e3c6dc77032e7508bdcbe5595f21e6f8979f6e",
+        "infrastructure/deploy/tools/product_plan.py": "3ccfdd60adca54bb6dd162dd487a41e7c9c760dd32530a939528442a6b29ee85",
         "infrastructure/deploy/tools/product_acceptance.py": "12a9d3238a09dd68205ad0866f3038c1c5484040d2b5f2a0896b75a76ea21612",
         "infrastructure/deploy/tools/product_source_graph.py": "9e80eced599fb884541232f9598b18553360f35287d9d70472379a9414a7c6f3",
         "infrastructure/deploy/tools/product_test_run.py": "65efc2a3da2ae8a447de40dda123a7f26c2362ba8b722190cdf08b9f949a070d",
-        "infrastructure/admin/tools/release-verify.py": "569fdc1411440a62dbbeeb23ce776c6eb63245807a70a14e288d658cbaf89a78",
+        "infrastructure/admin/tools/release-verify.py": "d5c702e248948bcc40339c83609258b925d58e3af12d4cd6bdb725d37f53ad7a",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
-        "infrastructure/deploy/knowledge/local-package.md": "ff8b165b53392371068e762c13da4ee4043f8d4f63b004555f97f6179a116407",
-        "infrastructure/deploy/tools/package_runtime.py": "70565f4b191d77e50dfcace50994a9cec96e6bbb15ac039cbe365c35a697823b",
-        "infrastructure/admin/tools/package_selftest.py": "e1350760faf73e7b0d14299af7368aa0983fec49b22d0764e8ec18275a16349d",
-        "infrastructure/deploy/knowledge/architecture-development.md": "e14155e97b1bc326ff288bf96f2862e207db85a5a96cc4708126c5adc9777474",
-        "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e"
+        "infrastructure/deploy/knowledge/local-package.md": "0fcf395ff6f235422e770065d37aed1d2452f302aa71faaace846fe3c6296cc9",
+        "infrastructure/deploy/tools/package_runtime.py": "d27573c34e01996d012f58f0b1bec375615f1fd1b05433c6557ec930e9a19ea5",
+        "infrastructure/admin/tools/package_selftest.py": "224db8e521a3b9a44e2aad51ec85eebfb853c049f027aff1081587711f67bcdc",
+        "infrastructure/deploy/knowledge/architecture-development.md": "caf227b1eae10ff1d053a629053c7d02fd6d4352774c7effdfa2b5dd41f127f2",
+        "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e",
+        "infrastructure/deploy/knowledge/project-adoption.md": "4b8de63c251696780943b35e47026f659d6c50deec4ab41c0bb17f302bd0242d",
+        "infrastructure/admin/tools/product_workflow_selftest.py": "2bd926557b9ea063ccf17d9c6f4c10be342c93c506254933e23741957775adae"
       },
-      "checkedAt": "2026-12-03T16:03:53.574148+00:00",
-      "actor": "Local architecture self-review",
+      "checkedAt": "2026-12-03T17:16:56.487989+00:00",
+      "actor": "Architecture adoption audit",
       "evidence": [
-        "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation.",
-        "Reviewed the explicit local package upgrade and path restrictions.",
-        "Reviewed reproducible ZIP member metadata.",
-        "Kept core maps concise for the existing context budget.",
-        "Checked local execution, separate source and data responsibilities, exact package identity and explicit adoption."
+        "Manually traced the documented packaged setup, rollback, product workflow and saved evidence checks against the updated entry points."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {
@@ -3212,37 +3208,56 @@
       ]
     },
     "infrastructure/deploy/knowledge/local-package.md": {
-      "documentSha256": "ff8b165b53392371068e762c13da4ee4043f8d4f63b004555f97f6179a116407",
+      "documentSha256": "0fcf395ff6f235422e770065d37aed1d2452f302aa71faaace846fe3c6296cc9",
       "sources": {
-        "infrastructure/deploy/tools/package_runtime.py": "70565f4b191d77e50dfcace50994a9cec96e6bbb15ac039cbe365c35a697823b",
+        "infrastructure/deploy/tools/package_runtime.py": "d27573c34e01996d012f58f0b1bec375615f1fd1b05433c6557ec930e9a19ea5",
         "infrastructure/deploy/tools/init-project.py": "7601273dd8725a9d2fad5702fccf19a67472b275a20768ef0e882e0aec0bfa64",
         "infrastructure/deploy/tools/save.py": "e57cf1b486a1b9a772305302d6218d8367a29f7e6b0d917a2f37a7098673cb89",
         "infrastructure/deploy/tools/formal-verify.py": "49385211f74e6adf0966f8b92a67c87609646133db5553780a85598c6a947028",
-        "infrastructure/admin/tools/release-verify.py": "569fdc1411440a62dbbeeb23ce776c6eb63245807a70a14e288d658cbaf89a78",
-        "infrastructure/admin/tools/package_selftest.py": "e1350760faf73e7b0d14299af7368aa0983fec49b22d0764e8ec18275a16349d",
-        "infrastructure/deploy/knowledge/architecture-development.md": "e14155e97b1bc326ff288bf96f2862e207db85a5a96cc4708126c5adc9777474",
-        "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e"
+        "infrastructure/admin/tools/release-verify.py": "d5c702e248948bcc40339c83609258b925d58e3af12d4cd6bdb725d37f53ad7a",
+        "infrastructure/admin/tools/package_selftest.py": "224db8e521a3b9a44e2aad51ec85eebfb853c049f027aff1081587711f67bcdc",
+        "infrastructure/deploy/knowledge/architecture-development.md": "caf227b1eae10ff1d053a629053c7d02fd6d4352774c7effdfa2b5dd41f127f2",
+        "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e",
+        "infrastructure/deploy/knowledge/project-adoption.md": "4b8de63c251696780943b35e47026f659d6c50deec4ab41c0bb17f302bd0242d",
+        "infrastructure/deploy/templates/journal.gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e"
       },
-      "checkedAt": "2026-12-03T16:03:53.669645+00:00",
-      "actor": "Local architecture self-review",
+      "checkedAt": "2026-12-03T17:16:56.519263+00:00",
+      "actor": "Architecture adoption audit",
       "evidence": [
-        "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation.",
-        "Reviewed the explicit local package upgrade and path restrictions.",
-        "Reviewed reproducible ZIP member metadata.",
-        "Reviewed exact archive qualification, cold generic and native recovery, staged pin update and explicit formal installation errors."
+        "Manually traced the documented packaged setup, rollback, product workflow and saved evidence checks against the updated entry points."
       ]
     },
     "infrastructure/deploy/knowledge/architecture-development.md": {
-      "documentSha256": "e14155e97b1bc326ff288bf96f2862e207db85a5a96cc4708126c5adc9777474",
+      "documentSha256": "caf227b1eae10ff1d053a629053c7d02fd6d4352774c7effdfa2b5dd41f127f2",
       "sources": {
-        "infrastructure/admin/tools/release-verify.py": "569fdc1411440a62dbbeeb23ce776c6eb63245807a70a14e288d658cbaf89a78",
-        "infrastructure/admin/tools/package_selftest.py": "e1350760faf73e7b0d14299af7368aa0983fec49b22d0764e8ec18275a16349d",
-        "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e"
+        "infrastructure/admin/tools/release-verify.py": "d5c702e248948bcc40339c83609258b925d58e3af12d4cd6bdb725d37f53ad7a",
+        "infrastructure/admin/tools/package_selftest.py": "224db8e521a3b9a44e2aad51ec85eebfb853c049f027aff1081587711f67bcdc",
+        "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e",
+        "infrastructure/admin/tools/product_workflow_selftest.py": "2bd926557b9ea063ccf17d9c6f4c10be342c93c506254933e23741957775adae",
+        "infrastructure/deploy/knowledge/project-adoption.md": "4b8de63c251696780943b35e47026f659d6c50deec4ab41c0bb17f302bd0242d"
       },
-      "checkedAt": "2026-12-03T16:03:53.692214+00:00",
-      "actor": "Local architecture self-review",
+      "checkedAt": "2026-12-03T17:16:56.533367+00:00",
+      "actor": "Architecture adoption audit",
       "evidence": [
-        "Reviewed the development workflow against the model, verification runner, CLI package acceptance and source graph."
+        "Manually traced the documented packaged setup, rollback, product workflow and saved evidence checks against the updated entry points."
+      ]
+    },
+    "infrastructure/deploy/knowledge/project-adoption.md": {
+      "documentSha256": "4b8de63c251696780943b35e47026f659d6c50deec4ab41c0bb17f302bd0242d",
+      "sources": {
+        "infrastructure/deploy/tools/init-project.py": "7601273dd8725a9d2fad5702fccf19a67472b275a20768ef0e882e0aec0bfa64",
+        "infrastructure/deploy/tools/package_runtime.py": "d27573c34e01996d012f58f0b1bec375615f1fd1b05433c6557ec930e9a19ea5",
+        "infrastructure/deploy/tools/formal-verify.py": "49385211f74e6adf0966f8b92a67c87609646133db5553780a85598c6a947028",
+        "infrastructure/deploy/tools/product-development.py": "6f8fbf63248ea4d14bdc60d6dcb5c040c609b8e589affe113e50672e5923792f",
+        "infrastructure/deploy/tools/product-gate.py": "43786f84dea11fe00558a2c7fc4017590b9bcf606b82b85e2fbf68ddba6378fa",
+        "infrastructure/deploy/tools/dependency-graph.py": "59b50d8e7c2971938ca15a8e1d1d7a2396deb58c78fc0c50bf6ae00c5b24722c",
+        "infrastructure/admin/tools/package_selftest.py": "224db8e521a3b9a44e2aad51ec85eebfb853c049f027aff1081587711f67bcdc",
+        "infrastructure/admin/tools/product_workflow_selftest.py": "2bd926557b9ea063ccf17d9c6f4c10be342c93c506254933e23741957775adae"
+      },
+      "checkedAt": "2026-12-03T17:16:56.551558+00:00",
+      "actor": "Architecture adoption audit",
+      "evidence": [
+        "Manually traced the documented packaged setup, rollback, product workflow and saved evidence checks against the updated entry points."
       ]
     }
   }

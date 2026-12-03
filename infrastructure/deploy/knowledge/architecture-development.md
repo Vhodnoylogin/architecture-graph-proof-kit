@@ -35,8 +35,11 @@ SMT and TLC models, and package acceptance on a clean pair of sessions. The outp
 command, exit code and log hash, plus unit-test skips and missing runtime inputs. Hyperon is
 optional and reported separately. Provide `--metta-python` for changes that affect it.
 
-Package acceptance runs the extracted archive's installer and journal commands against a
-disposable local source. It checks the exact Git/Dolt pins, graph, local save and proof modes.
+Package acceptance runs the extracted archive against disposable local repositories.
+It checks creation from an empty store, version upgrade and rollback, exact Git/Dolt
+recovery, local save and proof modes. An enrolled product runs the model, source graph,
+commit hook, implementation test, acceptance scenario and saved delivery verification.
+A consumer sees the new provider version while retaining its current pin.
 The release command copies the accepted bytes only after all required stages pass.
 Inspect `local/release-verification/<run>/result.json` and the package-specific receipt.
 Use a qualified package from the exact candidate that moves to `main`. Adopting it in any

@@ -95,6 +95,9 @@ For a second fresh root, choose `--formal-tools install` to enable local proof r
 already provisioned pinned Z3 runtime or stage the required dependencies before testing offline.
 An explicit installation failure returns a failure code and leaves the recovered workspace
 available for retry.
+To start with an empty storage repository, follow [the adoption guide](project-adoption.md).
+Current archives carry the default storage attributes. Conversion seeds them in a storage
+main without an attributes file and preserves an existing file.
 If an archive is missing or altered, recover the exact file before retrying. The installer
 selects the lock files, data contract and Dolt checkpoint from the same Git revision. For an
 older snapshot whose tools are embedded in Git, use its [original deployment procedure](project-deployment.md).

@@ -83,6 +83,8 @@ class LocalReleaseVerificationTests(unittest.TestCase):
         actual = Path((self.logs / 'temporary.log').read_text(encoding='utf-8').strip())
         self.assertEqual(actual, Path(report['scratch']))
         self.assertEqual(actual.parent, scratch)
+        self.assertTrue(report['scratchRemoved'])
+        self.assertFalse(actual.exists())
 
     def test_defaults_keep_common_checks_and_require_an_exact_explicit_tlc_jar(self):
         args = SimpleNamespace(checks=tool.DEFAULT_CHECKS, commit=self.commit,

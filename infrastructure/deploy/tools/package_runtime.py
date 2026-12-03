@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 import hashlib
 import json
 import os
@@ -22,6 +22,7 @@ from storage_io import atomic_write
 
 LOCK = "architecture-lock.json"
 MANIFEST = "package-manifest.json"
+STORAGE_TEMPLATE = "infrastructure/deploy/templates/journal.gitattributes"
 STORAGE_FILES = {".gitattributes", ".gitignore"}
 SHARED_PATHS = set(COMMON) - STORAGE_FILES - {".github"}
 EXTENSION_TREES = {"tools", ".agents", ".claude"}
@@ -317,6 +318,29 @@ def snapshot_files(repo, revision, pid=None):
         yield root
 
 
+@contextmanager
+def snapshot_members(repo, revision, pid=None):
+    """Read verified package members at a Git snapshot without projecting files."""
+    pins = package_pins(repo, revision, pid)
+    bundles = {}
+    with ExitStack() as stack:
+        if pins:
+            release_dir, _ = state_release_dir(repo)
+            for pin in pins:
+                archive, files = stack.enter_context(package(pin, release_dir))
+                bundles.update(dict.fromkeys(files, archive))
+
+        def read(name, limit):
+            if name not in bundles:
+                return None
+            archive = bundles[name]
+            if archive.getinfo(name).file_size > limit:
+                raise ValueError(f"Package input exceeds {limit} bytes: {name}")
+            return archive.read(name)
+
+        yield read
+
+
 def convert_checkout(repo, architecture, release_dir, pid=None, extension=None):
     """Stage a storage-format transition in an isolated, clean checkout."""
     root = Path(repo).resolve()
@@ -328,9 +352,10 @@ def convert_checkout(repo, architecture, release_dir, pid=None, extension=None):
     if current != (project_relative(pid) if pid else "main"):
         raise ValueError("Convert the selected project branch or data-store main")
     validate_pin(architecture, "architecture")
-    with package(architecture, release_dir) as (_, shared_files):
+    with package(architecture, release_dir) as (bundle, shared_files):
         if not shared_files:
             raise ValueError("Missing shared package files")
+        attributes = bundle.read(STORAGE_TEMPLATE).decode("utf-8") if STORAGE_TEMPLATE in shared_files else None
     drop = git(root, "ls-files", "-z", "--", *sorted(SHARED_PATHS)).stdout.decode().split("\0")
     extension_files = {}
     if pid:
@@ -353,6 +378,9 @@ def convert_checkout(repo, architecture, release_dir, pid=None, extension=None):
                  + "\n".join(rules) + "\n")
     pins = [LOCK]
     atomic_write(root / LOCK, encode(architecture))
+    if attributes is not None and not pid and not (root / ".gitattributes").exists():
+        atomic_write(root / ".gitattributes", attributes)
+        pins.append(".gitattributes")
     if extension_files:
         pin_path = extension_pin_path(pid)
         atomic_write(root / pin_path, encode(extension))

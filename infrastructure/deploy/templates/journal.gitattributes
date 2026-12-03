@@ -1,0 +1,9 @@
+* -text
+infrastructure/admin/tools/hooks/* text eol=lf
+infrastructure/deploy/tools/hooks/* text eol=lf
+# Выгрузку базы ведут две машины (ПК и облачная сессия): их строки сливаются построчно, без
+# конфликта. id у машин разные (префикс облачной сессии), дубли и порядок чинит save.py -
+# после слияния он возвращает строки в базу и выгружает заново.
+projects/*/index/db-text/*.jsonl merge=union
+# Хронику цели дописывают в конец обе машины: строки обеих сторон остаются, без конфликта (П27, 30.09.2026)
+projects/*/goals/*/log.md merge=union

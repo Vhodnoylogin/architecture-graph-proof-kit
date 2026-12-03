@@ -8,7 +8,7 @@ import platform
 import re
 import subprocess
 import sys
-from tempfile import mkdtemp, NamedTemporaryFile
+from tempfile import mkdtemp, NamedTemporaryFile, TemporaryDirectory
 from time import monotonic
 
 
@@ -132,11 +132,17 @@ def annotate_log(result, output):
 
 
 def verify(repo, commit, steps, logs, env, *, metta=None, scratch_root=None):
-    baseline = snapshot(repo, commit, env)
     destination = (scratch_root or logs).resolve(strict=True)
     if not destination.is_dir() or destination.is_relative_to(repo.resolve()):
         raise ValueError('Use a local scratch directory outside the checkout')
-    staging = Path(mkdtemp(prefix='rv-', dir=destination))
+    with TemporaryDirectory(prefix='rv-', dir=destination) as scratch:
+        report = verify_in_scratch(repo, commit, steps, logs, env, Path(scratch), metta=metta)
+    report['scratchRemoved'] = True
+    return report
+
+
+def verify_in_scratch(repo, commit, steps, logs, env, staging, *, metta=None):
+    baseline = snapshot(repo, commit, env)
     results = []
     report = {'version': 2, 'commit': commit, 'cachedMain': baseline, 'python': sys.version.split()[0],
               'platform': platform.platform(), 'scratch': str(staging), 'results': results, 'status': 'passed'}

@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "id": "package-adoption",
+  "product": "architecture-toolkit",
+  "base": "c32ce89bc6ee675a61640b47c3dca92854128d9e",
+  "features": [
+    "new-packaged-journal",
+    "pinned-product-proof",
+    "local-product-qualification",
+    "release-scratch-cleanup"
+  ],
+  "requirements": [
+    "REQ-NEW-JOURNAL",
+    "REQ-PINNED-PLAN",
+    "REQ-PRODUCT-ACCEPTANCE",
+    "REQ-TEMP-CLEANUP"
+  ],
+  "obligations": [
+    "exact-historical-proof-inputs",
+    "end-to-end-package-workflow"
+  ],
+  "planSha256": "9c531ff33a9d540561fb0cf2b9ec6082740c2d6e23d7e8861643dff3c369107e",
+  "proofSha256": "3b55decfd7f462947ac74e04f438c0190b5c6f99c894759eb3691c59baf6830a",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "new-packaged-journal",
+        "kind": "feature"
+      },
+      {
+        "id": "pinned-product-proof",
+        "kind": "feature"
+      },
+      {
+        "id": "local-product-qualification",
+        "kind": "feature"
+      },
+      {
+        "id": "release-scratch-cleanup",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "new-packaged-journal",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "pinned-product-proof",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "local-product-qualification",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "release-scratch-cleanup",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "local-product-qualification",
+        "target_id": "new-packaged-journal"
+      },
+      {
+        "relation": "requires",
+        "source_id": "local-product-qualification",
+        "target_id": "pinned-product-proof"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "README.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/package-adoption.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/admin/knowledge/knowledge-checks.json",
+    "infrastructure/admin/tools/package_selftest.py",
+    "infrastructure/admin/tools/product_workflow_selftest.py",
+    "infrastructure/admin/tools/release-verify.py",
+    "infrastructure/admin/tools/tests/test_product_plan.py",
+    "infrastructure/admin/tools/tests/test_release_verify.py",
+    "infrastructure/deploy/knowledge/architecture-development.md",
+    "infrastructure/deploy/knowledge/local-package.md",
+    "infrastructure/deploy/knowledge/project-adoption.md",
+    "infrastructure/deploy/templates/journal.gitattributes",
+    "infrastructure/deploy/tools/dependency-graph.py",
+    "infrastructure/deploy/tools/package_runtime.py",
+    "infrastructure/deploy/tools/product-development.py",
+    "infrastructure/deploy/tools/product_plan.py"
+  ]
+}

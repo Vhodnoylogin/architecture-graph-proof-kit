@@ -13,11 +13,13 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 
 from dolt_selftest import Box, PC, binary, expect, seed_tool
+from product_workflow_selftest import run as run_product_workflow
 
 REPO = Path(__file__).resolve().parents[3]
 TOOLS = Path('infrastructure/deploy/tools')
 LEDGER = Path('infrastructure/admin/tools/ledger.py')
 PID = 'package-acceptance'
+NEW_PID = 'package-genesis'
 PROJECT = Path('projects') / PID
 BRANCH = PROJECT.as_posix()
 NOTE = 'knowledge/checkpoint.md'
@@ -91,19 +93,30 @@ class Fixture:
         self.steps.append({'check': label, 'status': 'passed', **evidence})
         print(f'{label} passed', flush=True)
 
-    def clone(self, store, *, branch='main'):
-        self.git(self.box.root, 'clone', '-q', '--branch', branch, self.box.bare.as_uri(), store)
+    def clone(self, store, *, branch='main', origin=None):
+        self.git(self.box.root, 'clone', '-q', '--branch', branch, (origin or self.box.bare).as_uri(), store)
 
-    def refs(self):
-        return self.git(self.box.bare, 'for-each-ref', '--format=%(refname):%(objectname)')
+    def refs(self, origin=None):
+        return self.git(origin or self.box.bare, 'for-each-ref', '--format=%(refname):%(objectname)')
 
-    def pinned_dolt(self, checkout):
-        return json.loads(self.git(checkout, 'show', f'HEAD:{BRANCH}/index/dolt-head.json'))['commit']
+    def pinned_dolt(self, checkout, pid=PID):
+        return json.loads(self.git(checkout, 'show', f'HEAD:projects/{pid}/index/dolt-head.json'))['commit']
 
-    def dolt_head(self, root):
-        repo = root / 'local/dolt/projects' / PID / 'repository'
+    def dolt_head(self, root, pid=PID):
+        repo = root / 'local/dolt/projects' / pid / 'repository'
         query = "SELECT HASHOF('HEAD') AS revision"
         return self.checked(repo, self.dolt, 'sql', '-r', 'csv', '-q', query).splitlines()[1]
+
+    def protect_source(self, origin):
+        hook = origin / 'hooks/pre-receive'
+        hook.write_text('#!/bin/sh\necho attempted >> attachment-write.log\nexit 1\n',
+                        encoding='utf-8', newline='\n')
+        hook.chmod(0o755)
+        return self.refs(origin)
+
+    def check_source(self, origin, before):
+        expect(self.refs(origin) == before and not (origin / 'attachment-write.log').exists(),
+               'A new project, restore or local save attempted to write to its source')
 
     def seed_legacy(self, commit):
         self.box.bare.parent.mkdir()
@@ -135,7 +148,7 @@ class Fixture:
         self.pass_step('embedded-save', dolt=before)
         return knowledge.read_bytes(), before
 
-    def convert(self, launcher, releases, pin):
+    def convert(self, launcher, releases, pin, previous):
         shared_lock = self.box.root / 'architecture.json'
         write_json(shared_lock, pin)
         storage_main = self.box.root / 'main'
@@ -152,8 +165,10 @@ class Fixture:
         extension = build_release(migration, old_revision, releases, PID)
         extension_lock = self.box.root / 'extension.json'
         write_json(extension_lock, extension)
+        previous_lock = self.box.root / 'previous.json'
+        write_json(previous_lock, previous)
         self.checked(launcher, sys.executable, package_tool, 'convert', '--repo', migration,
-                     '--release-dir', releases, '--architecture', shared_lock, '--project', PID,
+                     '--release-dir', releases, '--architecture', previous_lock, '--project', PID,
                      '--extension', extension_lock)
         self.git(migration, 'commit', '-qm', 'Convert fixture journal to locked packages')
         self.git(migration, 'push', '-q', 'origin', BRANCH)
@@ -161,14 +176,66 @@ class Fixture:
                'Converted journal still tracks packaged tools')
         new_revision = self.git(migration, 'rev-parse', 'HEAD')
         self.pass_step('journal-conversion', embeddedGit=old_revision, packagedGit=new_revision,
-                       extension=extension)
+                       architecture=previous, extension=extension)
         return new_revision
 
-    def restore(self, launcher, releases, mode, git_pin, dolt_pin, note, architecture):
-        root = self.box.root / mode
+    def upgrade(self, launcher, releases, old_git, dolt_pin):
+        checkout = self.box.root / 'update'
+        self.clone(checkout, branch=BRANCH)
+        expect(self.git(checkout, 'rev-parse', 'HEAD') == old_git, 'Upgrade selected a different input snapshot')
+        self.python(launcher, TOOLS / 'package_runtime.py', 'update', '--repo', checkout,
+                    '--release-dir', releases, '--architecture', self.box.root / 'architecture.json',
+                    '--project', PID)
+        expect(self.git(checkout, 'diff', '--cached', '--name-only') == 'architecture-lock.json',
+               'Package update staged journal content outside the architecture pin')
+        self.git(checkout, 'commit', '-qm', 'Select the candidate package')
+        new_git = self.git(checkout, 'rev-parse', 'HEAD')
+        expect(self.pinned_dolt(checkout) == dolt_pin, 'Package update moved the Dolt checkpoint')
+        self.git(checkout, 'push', '-q', 'origin', BRANCH)
+        self.pass_step('package-update', previousGit=old_git, git=new_git, dolt=dolt_pin)
+        return new_git
+
+    def create_packaged(self, launcher, releases, architecture):
+        root = self.box.root / 'new'
         root.mkdir()
-        store = self.box.root / ('store-' + mode)
-        self.clone(store)
+        store = self.box.root / 'store-new'
+        store.mkdir()
+        self.git(store, 'init', '-q', '-b', 'main')
+        self.git(store, 'commit', '--allow-empty', '-qm', 'Start a new journal repository')
+        self.python(launcher, TOOLS / 'package_runtime.py', 'convert', '--repo', store,
+                    '--release-dir', releases, '--architecture', self.box.root / 'architecture.json')
+        expect((store / '.gitattributes').read_bytes() == (REPO / '.gitattributes').read_bytes(),
+               'New data-only storage did not seed the common Git attributes')
+        self.git(store, 'commit', '-qm', 'Select the candidate package for new journals')
+        seed_tool(self.dolt, root / 'local')
+        binding = root / 'local/z3.json'
+        write_json(binding, {'version': 1, 'z3': {'python': str(self.z3_python)}})
+        env = dict(self.env, AI_TOOL_RUNTIME_CONFIG=str(binding))
+        self.python(launcher, TOOLS / 'init-project.py', '--root', root, '--id', NEW_PID,
+                    '--journal-store', store, '--release-dir', releases, '--adapter', 'codex',
+                    '--formal-tools', 'install', env=env)
+        checkout = root / ('wt-' + store.name)
+        expect(self.git(checkout, 'branch', '--show-current') == f'projects/{NEW_PID}'
+               and not self.git(checkout, 'status', '--porcelain'), 'New journal was not committed locally')
+        expect(json.loads(self.git(checkout, 'show', 'HEAD:architecture-lock.json')) == architecture
+               and not self.git(checkout, 'ls-tree', 'HEAD', '--', 'infrastructure'),
+               'New project did not inherit the data-only main package pin')
+        storage = json.loads(self.git(checkout, 'show', f'HEAD:projects/{NEW_PID}/index/db-storage.json'))
+        expect(storage == {'version': 1, 'backend': 'dolt', 'workingStore': 'dolt'},
+               'New packaged journal did not initialize direct Dolt')
+        dolt_pin = self.pinned_dolt(checkout, NEW_PID)
+        expect(self.dolt_head(root, NEW_PID) == dolt_pin and (root / 'AGENTS.md').is_file(),
+               'New journal did not activate its exact Dolt checkpoint and Codex entrypoint')
+        self.pass_step('packaged-genesis', project=NEW_PID, git=self.git(checkout, 'rev-parse', 'HEAD'),
+                       dolt=dolt_pin, architecture=architecture)
+        return checkout
+
+    def restore(self, launcher, releases, mode, git_pin, dolt_pin, note, architecture, *, label=None, origin=None):
+        label = label or mode
+        root = self.box.root / label
+        root.mkdir()
+        store = self.box.root / ('store-' + label)
+        self.clone(store, origin=origin)
         seed_tool(self.dolt, root / 'local')
         env = self.env
         if mode == 'auto':
@@ -184,6 +251,8 @@ class Fixture:
         checkout = root / self.box.wt.name
         expect(self.git(checkout, 'rev-parse', 'HEAD') == git_pin
                and not self.git(checkout, 'status', '--porcelain'), 'Restore changed the exact Git snapshot')
+        expect(json.loads(self.git(checkout, 'show', 'HEAD:architecture-lock.json')) == architecture,
+               'Restore used a different architecture lock')
         expect(self.dolt_head(root) == dolt_pin == self.pinned_dolt(checkout),
                'Restore did not open the Git-pinned Dolt revision')
         expect((checkout / PROJECT / NOTE).read_bytes() == note, 'Restore changed authored knowledge')
@@ -203,7 +272,7 @@ class Fixture:
             expect(proof['status'] == 'disabled' and not proof['results'],
                    'Off mode unexpectedly replayed a proof')
         expect((root / 'AGENTS.md').is_file(), 'Restore did not install the Codex entrypoint')
-        self.pass_step(f'recovery-{mode}', git=git_pin, dolt=dolt_pin, graph=actual_graph, proof=proof)
+        self.pass_step(f'recovery-{label}', git=git_pin, dolt=dolt_pin, graph=actual_graph, proof=proof)
         return checkout, actual_graph
 
     def run(self, commit, result):
@@ -220,24 +289,31 @@ class Fixture:
         fixture_releases.mkdir()
         archive = pin['sha256'] + '.zip'
         copy2(releases / archive, fixture_releases / archive)
-        git_pin = self.convert(launcher, fixture_releases, pin)
+        previous_commit = self.git(REPO, 'rev-parse', f'{commit}^')
+        previous = build_release(REPO, previous_commit, fixture_releases)
+        old_git = self.convert(launcher, fixture_releases, pin, previous)
+        rollback = self.box.root / 'rollback-source' / self.box.bare.name
+        rollback.parent.mkdir()
+        self.git(self.box.root, 'clone', '-q', '--mirror', '--no-local', self.box.bare.as_uri(), rollback)
+        rollback_before = self.protect_source(rollback)
+        git_pin = self.upgrade(launcher, fixture_releases, old_git, dolt_pin)
 
-        before = self.refs()
-        hook = self.box.bare / 'hooks/pre-receive'
-        hook.write_text('#!/bin/sh\necho attempted >> attachment-write.log\nexit 1\n',
-                        encoding='utf-8', newline='\n')
-        hook.chmod(0o755)
+        before = self.protect_source(self.box.bare)
+        new = self.create_packaged(launcher, fixture_releases, pin)
+        run_product_workflow(self, new, NEW_PID)
         off, off_graph = self.restore(launcher, fixture_releases, 'off', git_pin, dolt_pin, note, pin)
         _, auto_graph = self.restore(launcher, fixture_releases, 'auto', git_pin, dolt_pin, note, pin)
-        expect(off_graph == auto_graph, 'Restored graph depends on the local solver choice')
+        _, rollback_graph = self.restore(launcher, fixture_releases, 'off', old_git, dolt_pin, note,
+                                         previous, label='rollback', origin=rollback)
+        expect(off_graph == auto_graph == rollback_graph, 'Restored graph depends on the solver mode or release')
 
         self.python(off, LEDGER, 'journal-add', 'selftest', 'TEST', LOCAL_ROW)
         self.python(off, TOOLS / 'save.py', 'Checkpoint a local-only row')
         saved = self.pinned_dolt(off)
         expect(saved != dolt_pin and saved == self.dolt_head(off.parent), 'Local save did not checkpoint new data')
         expect(LOCAL_ROW in self.python(off, LEDGER, 'journal'), 'Fresh reader lost the locally saved row')
-        expect(self.refs() == before and not (self.box.bare / 'attachment-write.log').exists(),
-               'A restore or local save attempted to write to its source')
+        self.check_source(self.box.bare, before)
+        self.check_source(rollback, rollback_before)
         self.pass_step('local-save', git=self.git(off, 'rev-parse', 'HEAD'), dolt=saved)
         self.pass_step('read-only-source')
         write_json(result, {'version': 1, 'status': 'passed', 'architecture': pin,

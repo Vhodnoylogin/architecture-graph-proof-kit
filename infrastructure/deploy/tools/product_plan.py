@@ -9,6 +9,7 @@ from contract_correspondence import compare
 import dependency_graph as graph
 from dolt_project import HASH
 from layout import project_path, project_relative
+from package_runtime import snapshot_members
 from product_development import USES, ids, impact as affected_features, nonempty
 
 
@@ -22,7 +23,8 @@ MAX_MODELS = 4
 AUTHORITY = {'requirement', 'derived-requirement', 'invariant'}
 VERIFIER_FILES = ('product_plan.py', 'contract_correspondence.py', 'formal_solver.py',
                   'formal_runtime.py', 'formal-requirements.txt', 'optional_runtime.py',
-                  'dependency_graph.py', 'dependency-graph.py', 'product_development.py')
+                  'dependency_graph.py', 'dependency-graph.py', 'product_development.py',
+                  'package_runtime.py')
 
 
 @lru_cache(maxsize=1)
@@ -151,14 +153,20 @@ def receipt_inputs(repo, pid, receipt):
 
 
 def input_files(repo, pid, receipt):
-    """List the files whose checked bytes must be present in the saved journal."""
-    for path, closure, digest in receipt_inputs(repo, pid, receipt):
-        name = path.relative_to(repo).as_posix()
-        if not path.is_file():
-            raise ValueError(f'Missing product plan input: {name}')
-        if not closure and graph.digest(tools()[0].bounded_file(path)) != digest:
-            raise ValueError(f'The checked product plan input changed: {name}')
-        yield path
+    """Validate the working inputs, then list the files that must be saved in Git."""
+    cli, _, _ = tools()
+    with snapshot_members(repo, 'HEAD', pid) as read_package:
+        for path, closure, expected in receipt_inputs(repo, pid, receipt):
+            name = path.relative_to(repo).as_posix()
+            if not path.is_file():
+                raise ValueError(f'Missing product plan input: {name}')
+            if not closure and graph.digest(cli.bounded_file(path)) != expected:
+                raise ValueError(f'The checked product plan input changed: {name}')
+            packaged = read_package(name, cli.MAX_FILE)
+            if packaged is None:
+                yield path
+            elif closure or graph.digest(packaged) != expected:
+                raise ValueError(f'The checked product plan package input changed: {name}')
 
 
 def requirement_closure(entries, obligation):
@@ -182,18 +190,23 @@ def verify_saved_inputs(repo, pid, revision, receipt):
             or cli.git(repo, 'merge-base', '--is-ancestor', original, revision, check=False).returncode):
         raise ValueError('Saved plan does not refer to inputs in the journal history')
     journal = project_relative(pid) + '/'
-    for path, obligation, expected in receipt_inputs(repo, pid, receipt):
-        name = path.relative_to(repo).as_posix()
-        raw = cli.blob(repo, revision if name.startswith(journal) else original, name)
-        if obligation:
-            actual = sha(requirement_closure(requirements.load_entries(repo, pid, raw), obligation))
-        else:
-            actual = graph.digest(raw)
-        if actual != expected:
-            raise ValueError(f'Saved product plan input differs: {name}')
+    with (snapshot_members(repo, original, pid) as read_original,
+          snapshot_members(repo, revision, pid) as read_saved):
+        for path, obligation, expected in receipt_inputs(repo, pid, receipt):
+            name = path.relative_to(repo).as_posix()
+            if name.startswith(journal):
+                raw = cli.snapshot_input(repo, revision, name, read_saved)
+            else:
+                raw = cli.snapshot_input(repo, original, name, read_original)
+            if obligation:
+                actual = sha(requirement_closure(requirements.load_entries(repo, pid, raw), obligation))
+            else:
+                actual = graph.digest(raw)
+            if actual != expected:
+                raise ValueError(f'Saved product plan input differs: {name}')
 
 
-def _file_inputs(repo, pid, plan, revision):
+def _file_inputs(repo, pid, plan, revision, read_package):
     cli, requirements, _ = tools()
     journal = project_path(repo, pid)
     prefix = project_relative(pid) + '/'
@@ -210,7 +223,7 @@ def _file_inputs(repo, pid, plan, revision):
         if not source.is_file():
             raise ValueError(f'Missing or indirect evidence input: {name}')
         raw = cli.bounded_file(source)
-        if approved and raw != cli.blob(repo, revision, name):
+        if approved and raw != cli.snapshot_input(repo, revision, name, read_package):
             raise ValueError(f'The approved requirement or contract changed: {name}')
         hashes[name] = graph.digest(raw)
         return raw
@@ -352,7 +365,8 @@ def _fingerprint(repo, pid, store, plan, rows, edges, revision, product_commit, 
     historical_scope = _scope(plan, *store.native.graph_snapshot(pointer))
     if check_impact and _scope(plan, rows, edges) != historical_scope:
         raise ValueError('The scoped dependency graph changed after the plan snapshot; save and replan')
-    hashes, prepared = _file_inputs(repo, pid, plan, revision)
+    with snapshot_members(repo, revision, pid) as read_package:
+        hashes, prepared = _file_inputs(repo, pid, plan, revision, read_package)
     decisions = _decision_inputs(plan, store.native.snapshot(pointer), store.native.working_snapshot())
     return {
         'version': 1, 'id': plan['id'], 'product': plan['product'], 'productCommit': product_commit,

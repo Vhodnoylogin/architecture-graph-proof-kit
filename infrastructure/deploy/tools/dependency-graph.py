@@ -13,6 +13,7 @@ import dependency_graph as graph
 from dolt_project import POINTER, ProjectStore, checkpoint, direct
 from dolt_session import DoltSession
 from layout import project_path, project_relative
+from package_runtime import snapshot_members
 from save_lock import SaveLock
 
 REPO = Path(__file__).resolve().parents[3]
@@ -26,7 +27,7 @@ VERIFIER_FILES = (
     'deploy/tools/python_contract.py', 'deploy/tools/dolt_native.py', 'deploy/tools/dolt_project.py',
     'deploy/tools/dolt_runtime.py', 'deploy/tools/dolt-lock.json', 'deploy/tools/layout.py',
     'deploy/tools/dolt_projection.py', 'deploy/tools/storage_io.py', 'deploy/tools/save_lock.py',
-    'admin/tools/requirements_graph.py', 'admin/tools/knowledge_freshness.py',
+    'deploy/tools/package_runtime.py', 'admin/tools/requirements_graph.py', 'admin/tools/knowledge_freshness.py',
 )
 
 
@@ -125,6 +126,18 @@ def blob(repo, revision, name):
     return git(repo, 'cat-file', 'blob', oid).stdout
 
 
+def snapshot_input(repo, revision, name, read_package):
+    """Resolve a package member or a regular Git file from the same snapshot."""
+    packaged = read_package(name, MAX_FILE)
+    return blob(repo, revision, name) if packaged is None else packaged
+
+
+def check_working_input(repo, name, approved):
+    path = repo.resolve() / name
+    if path.resolve() != path or not path.is_file() or bounded_file(path) != approved:
+        raise ValueError(f'Check out the requested verifier version before replaying: {name}')
+
+
 def one(items, description):
     if len(items) != 1:
         raise ValueError(f'Expected exactly one {description} in the selected verification path')
@@ -195,11 +208,13 @@ def reviewed_inputs(repo, pid, current, approval, mapped):
             raise ValueError(f'{key}: the current manifest entry needs renewed approval')
         paths.add(approved_entries[key]['document'])
         paths.update(approved_entries[key]['sources'])
-    for name in sorted(paths):
-        raw = blob(repo, approval, name)
-        if raw != blob(repo, current, name):
-            raise ValueError(f'The approved statement changed: {name}')
-        inputs[name] = graph.digest(raw)
+    with (snapshot_members(repo, approval, pid) as read_approval,
+          snapshot_members(repo, current, pid) as read_current):
+        for name in sorted(paths):
+            raw = snapshot_input(repo, approval, name, read_approval)
+            if raw != snapshot_input(repo, current, name, read_current):
+                raise ValueError(f'The approved statement changed: {name}')
+            inputs[name] = graph.digest(raw)
     inputs[manifest + '#closure'] = graph.digest(graph.compact(
         {key: approved_entries[key] for key in closures[0]}).encode('utf-8'))
     contract = project + '/' + mapped['contract']['payload']['path']
@@ -249,12 +264,12 @@ def verify(repo, store, settings, identifier, revision, approval, product_checko
 
     current = commit_sha(repo, revision)
     tool_hashes = {}
-    for path in VERIFIER_FILES:
-        path = f'infrastructure/{path}'
-        approved_tool = blob(repo, current, path)
-        if approved_tool != (repo / path).read_bytes():
-            raise ValueError(f'Check out the requested verifier version before replaying: {path}')
-        tool_hashes[path] = graph.digest(approved_tool)
+    with snapshot_members(repo, current, store.pid) as read_package:
+        for path in VERIFIER_FILES:
+            path = f'infrastructure/{path}'
+            approved_tool = snapshot_input(repo, current, path, read_package)
+            check_working_input(repo, path, approved_tool)
+            tool_hashes[path] = graph.digest(approved_tool)
     if local_dolt is None:
         pin = git_pin(repo, store.pid, current)
     else:

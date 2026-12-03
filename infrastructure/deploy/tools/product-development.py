@@ -162,7 +162,9 @@ def main(argv=None):
     finish.add_argument('--check', action='store_true', help='validate without changing the native graph')
     args = parser.parse_args(argv)
     try:
-        pid, _ = graph_cli.active_project(REPO)
+        pid, settings = graph_cli.active_project(REPO)
+        if args.command == 'plan' and settings.get('formalVerification') == 'off':
+            raise ValueError('Formal verification is off in this workspace; enable it to prove a plan')
         store = ProjectStore(REPO, pid)
         code = 0
         if args.command == 'plan':
@@ -177,6 +179,8 @@ def main(argv=None):
         elif args.command == 'finish':
             record_path = Path(os.path.abspath(args.record))
             record = development.read_record(REPO, pid, record_path)
+            if record['version'] >= 2 and settings.get('formalVerification') == 'off':
+                raise ValueError('Formal verification is off in this workspace; enable it to replay the plan')
             edit = development.edit_for(record)
 
             def validate(*snapshots):

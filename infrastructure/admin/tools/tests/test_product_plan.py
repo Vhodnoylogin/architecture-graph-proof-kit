@@ -12,6 +12,7 @@ REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO / 'infrastructure/deploy/tools'))
 
 import dependency_graph as graph
+import package_runtime
 from product_development import edge
 import product_plan
 
@@ -48,8 +49,8 @@ def node(identifier, kind, **payload):
 
 
 class ProductPlanTests(unittest.TestCase):
-    def git(self, *args):
-        return subprocess.run(['git', '-C', str(self.repo), *args],
+    def git(self, *args, repo=None):
+        return subprocess.run(['git', '-C', str(repo or self.repo), *args],
                               capture_output=True, check=True).stdout.decode().strip()
 
     def file(self, name, data):
@@ -64,7 +65,8 @@ class ProductPlanTests(unittest.TestCase):
     def setUp(self):
         temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.repo = Path(temporary.name).resolve()
+        self.repo = Path(temporary.name).resolve() / 'journal'
+        self.repo.mkdir()
         self.git('init', '--initial-branch=projects/demo')
         self.git('config', 'core.autocrlf', 'false')
         self.git('config', 'user.name', 'Plan Test')
@@ -90,6 +92,7 @@ class ProductPlanTests(unittest.TestCase):
             'version': 1, 'requirement': 'nonnegative', 'obligation': 'counter-obligation',
             'observable': 'Counter after increment', 'assumptions': '(declare-const x Int)',
             'approved': '(>= x 0)', 'witness': '(= x 1)',
+            'entrypoints': [{'repository': 'https://github.com/test/counter', 'locator': 'counter.py:increment'}],
         }
         self.journal('knowledge/counter.json', json.dumps(self.contract))
         self.git('add', '.')
@@ -140,12 +143,76 @@ class ProductPlanTests(unittest.TestCase):
         return product_plan.verify(self.repo, 'demo', self.store, self.plan,
                                    self.rows if rows is None else rows, self.edges if edges is None else edges, BASE)
 
+    def install_fixture_package(self):
+        source = self.repo.parent / 'architecture'
+        source.mkdir()
+        self.git('init', '--initial-branch=main', repo=source)
+        self.git('config', 'core.autocrlf', 'false', repo=source)
+        self.git('config', 'user.name', 'Plan Test', repo=source)
+        self.git('config', 'user.email', 'test@example.invalid', repo=source)
+        for name in ['AI.md', *(path.relative_to(self.repo) for path in
+                                 (self.repo / 'infrastructure').rglob('*') if path.is_file())]:
+            target = source / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((self.repo / name).read_bytes())
+        self.git('add', '.', repo=source)
+        self.git('commit', '-m', 'Package verifier inputs', repo=source)
+        self.git('add', '.')
+        self.git('commit', '-m', 'Save candidate files')
+        releases = self.repo.parent / 'releases'
+        architecture = package_runtime.build_release(source, 'HEAD', releases)
+        extension = package_runtime.build_release(self.repo, 'HEAD', releases, 'demo')
+        package_runtime.convert_checkout(self.repo, architecture, releases, 'demo', extension)
+        self.git('commit', '-m', 'Pin architecture and extension packages')
+        package_runtime.install_projection(self.repo, 'demo', releases)
+        return releases / (architecture['sha256'] + '.zip')
+
     @staticmethod
     def solver(repo, assumptions, approved, candidate, witness, *, mode):
         if mode != 'auto':
             raise AssertionError(mode)
         result = 'weaker' if candidate == '(>= x (- 1))' else 'covers'
         return {'status': result, 'solverVersion': 'fixture', 'inputs': {}, 'checks': {}, 'tools': {}}
+
+    @patch.object(product_plan, 'compare', side_effect=solver)
+    def test_packaged_verifier_and_approved_sources_keep_distinct_provenance(self, spy):
+        approval = self.git('rev-parse', 'HEAD')
+        archive = self.install_fixture_package()
+        self.assertEqual('', self.git('ls-tree', 'HEAD', '--', 'infrastructure', 'AI.md', 'projects/demo/tools'))
+        cli, _, _ = product_plan.tools()
+        mapped = {
+            'features': ['counter-core'],
+            'interfaces': [{**self.contract['entrypoints'][0], 'symbols': ['increment']}],
+            'requirement': node('counter-requirement', 'requirement', entry='nonnegative'),
+            'contract': node('counter-contract', 'contract', path='knowledge/counter.json'),
+            'obligation': node('counter-obligation', 'obligation', entry='counter-obligation'),
+        }
+        reviewed, digests = cli.reviewed_inputs(self.repo, 'demo', self.git('rev-parse', 'HEAD'), approval, mapped)
+        self.assertEqual(reviewed, self.contract)
+        self.assertEqual(digests['AI.md'], graph.digest((self.repo / 'AI.md').read_bytes()))
+        receipt = self.verify()
+        self.assertEqual(['covers', 'weaker'],
+                         [receipt['checks'][0][variant]['status'] for variant in ('candidate', 'negative')])
+        files = receipt['inputs']['files']
+        self.assertIn('AI.md', files)
+        self.assertIn('projects/demo/tools/reviewed_input.py', files)
+        self.assertIn('infrastructure/deploy/tools/product_plan.py', files)
+        staged = {path.relative_to(self.repo).as_posix()
+                  for path in product_plan.input_files(self.repo, 'demo', receipt)}
+        self.assertTrue(staged)
+        self.assertTrue(all(path.startswith('projects/demo/knowledge/') for path in staged))
+
+        self.journal('knowledge/product-plans/counter-task.receipt.json', json.dumps(receipt))
+        self.git('add', '.')
+        self.git('commit', '-m', 'Register receipt')
+        registration = self.git('rev-parse', 'HEAD')
+        self.file('AI.md', 'Unapproved replacement')
+        product_plan.verify_saved_inputs(self.repo, 'demo', registration, receipt)
+        with self.assertRaisesRegex(ValueError, 'approved requirement or contract changed: AI.md'):
+            self.verify()
+        archive.unlink()
+        with self.assertRaisesRegex(ValueError, 'Pinned architecture package missing'):
+            product_plan.verify_saved_inputs(self.repo, 'demo', registration, receipt)
 
     @patch.object(product_plan, 'compare', side_effect=solver)
     def test_pins_scope_and_replays_without_invalidating_unrelated_work(self, spy):

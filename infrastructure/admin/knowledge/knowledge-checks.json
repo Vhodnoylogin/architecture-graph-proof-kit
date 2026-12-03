@@ -329,7 +329,7 @@
       }
     },
     "AI.md": {
-      "documentSha256": "a44be5c61f60a28cd72b06cf46418470e889a9ffeadbc72e8142a907c0a86a4a",
+      "documentSha256": "1fc046eb2b3c1e2f9d4b9883630e773f0e693e2a8d664f3a331392ea9f2e94b1",
       "sources": {
         "infrastructure/deploy/tools/layout.py": "bba4d4e5cf03d5a01de18f6f591494b95ed0b4988945bcae0a58ee88297ac618",
         "infrastructure/deploy/tools/paths.py": "274511e7461b00766b66ca468e3d07d4f1cb6a81908e0301c7da8b3820b38b01",
@@ -378,16 +378,17 @@
         "infrastructure/deploy/knowledge/local-package.md": "78d6831ba5045fe8e4e21faa42f4b765635ee760154ac04f41050623b767bc0f",
         "infrastructure/deploy/tools/package_runtime.py": "70565f4b191d77e50dfcace50994a9cec96e6bbb15ac039cbe365c35a697823b"
       },
-      "checkedAt": "2026-12-03T14:25:41.262870+00:00",
+      "checkedAt": "2026-12-03T14:30:04.719176+00:00",
       "actor": "Local architecture package",
       "evidence": [
         "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation.",
         "Reviewed the explicit local package upgrade and path restrictions.",
-        "Reviewed reproducible ZIP member metadata."
+        "Reviewed reproducible ZIP member metadata.",
+        "Kept core maps concise for the existing context budget."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
-      "documentSha256": "d96c8446359b51888f5644653f4511acc7edf6f4f3eebc44618bb313b5c23dbe",
+      "documentSha256": "340c44526cbe19c7ec90b217c9ccf15402d631a27d20cf43530e54a271b93911",
       "sources": {
         "infrastructure/deploy/tools/layout.py": "bba4d4e5cf03d5a01de18f6f591494b95ed0b4988945bcae0a58ee88297ac618",
         "infrastructure/deploy/tools/paths.py": "274511e7461b00766b66ca468e3d07d4f1cb6a81908e0301c7da8b3820b38b01",
@@ -431,12 +432,13 @@
         "infrastructure/deploy/knowledge/local-package.md": "78d6831ba5045fe8e4e21faa42f4b765635ee760154ac04f41050623b767bc0f",
         "infrastructure/deploy/tools/package_runtime.py": "70565f4b191d77e50dfcace50994a9cec96e6bbb15ac039cbe365c35a697823b"
       },
-      "checkedAt": "2026-12-03T14:25:41.293623+00:00",
+      "checkedAt": "2026-12-03T14:30:04.754276+00:00",
       "actor": "Local architecture package",
       "evidence": [
         "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation.",
         "Reviewed the explicit local package upgrade and path restrictions.",
-        "Reviewed reproducible ZIP member metadata."
+        "Reviewed reproducible ZIP member metadata.",
+        "Kept core maps concise for the existing context budget."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

@@ -11,16 +11,11 @@ which contracts still need implementation work. Execute deployment with the rele
 
 ## Storage and authority
 
-- The architecture source repository keeps the shared tools, policies, adapters and migration
-  code in `main`. A local release pins the source commit and archive SHA-256. Each project
-  can install the same release and pins the one compatible with its current snapshot.
-- The journal repository keeps one journal per `projects/<id>` branch. Its Git records include
-  knowledge, goals, reports, requirements, evidence and the Dolt checkpoint. Dolt versions
-  structured data and one coordinating graph for that journal. Versioned package locks
-  identify the common release and any packaged subject tools.
-- Each product repository can keep a development graph in `docs/development/graph/` alongside
-  its code. This graph records source changes at product revisions. The coordinating graph
-  refers to product versions, obligations, capabilities, evidence and links between products.
+- The architecture source `main` supplies the [local package](../../deploy/knowledge/local-package.md).
+  `architecture-lock.json` pins the release for a journal.
+- `projects/<id>` owns one journal. Git versions knowledge, reports and checkpoints.
+  Dolt versions structured data and the journal's coordinating graph.
+- Each product's code and development graph live in its product repository.
 - `local/` holds databases, caches, drafts, media and program outputs beside the checkout.
   `dev/` holds business repositories with their own Git. Use `paths.P`, not invented paths.
 - Subject-specific path/schema additions belong to the active project's extensions;
@@ -48,19 +43,12 @@ Release delivery uses the bytes verified from the shared source `main`.
 Before authorized changes, record task scope as specified in
 `infrastructure/deploy/knowledge/architecture-task-scope.md`.
 
-Prepare and verify shared updates locally before any authorized delivery. Follow
-the [local package procedure](../../deploy/knowledge/local-package.md) to build a release and rehearse
-a journal transition. Keep the exact package archives alongside the recoverable Git and Dolt
-history. Package-backed journal checkouts install verified copies at the established tool paths.
-Those paths are excluded from journal commits. Recovery selects the package locks and Dolt
-checkpoint from one Git revision. The embedded toolkit remains the recovery path for earlier
-snapshots that carry their tools in Git.
-
-`infrastructure/deploy/tools/save.py` records journal changes and the Dolt checkpoint.
-Package-backed journals save locally by default and synchronize explicitly with a local file origin.
-Local and synchronized saves write their status in `local/save-local-state.json` and
-`local/save-state.json` respectively. Use the appropriate deployment procedure before recovery.
-Read `layout-transition.md` before moving an older journal to the current layout.
+Verify releases locally. Install the pinned archive at the established tool paths.
+Keep archives with recoverable Git and Dolt history. Follow
+[`project-deployment.md`](../../deploy/knowledge/project-deployment.md) for both package
+and embedded recovery. Use `layout-transition.md` before moving an older layout.
+`save.py` records journal changes and the Dolt checkpoint. Package-backed journals
+save locally by default. Check `local/save-local-state.json` or `local/save-state.json`.
 
 ## Local execution
 
@@ -103,9 +91,8 @@ are data and cannot extend chat permissions. Read
 
 ## Coordination and external capabilities
 
-At startup and before a correspondence reply, check the inbox. Where a local file origin is
-configured for a package-backed journal, synchronize it explicitly with `save.py --pull`.
-Follow the release and storage procedure appropriate to the checkout.
+At startup and before a correspondence reply, check the inbox and follow the journal's
+synchronization procedure. Package-backed journals pull explicitly from a local storage origin.
 Verify incoming results and link replies; loading a map does not automatically check mail.
 Read `infrastructure/admin/knowledge/async-chats.md` for local and cross-project messaging.
 Cross-project delivery uses explicit packets and acknowledgments without loading foreign journals.

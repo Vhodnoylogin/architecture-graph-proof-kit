@@ -1,9 +1,11 @@
-# Chat-project architecture
+# Architecture Graph & Proof Kit (AGPK)
 
-Common tools, rules, adapters and migrations for groups of chats working on a project.
+The `architecture-graph-proof-kit` package provides dependency graphs, formal verification,
+deployment tools, rules and adapters for projects developed across multiple chats.
 Work on the architecture itself through the [source development workflow](infrastructure/deploy/knowledge/architecture-development.md).
 The [common map](AI.md) is the entry point when the toolkit is installed into a journal.
 
+- [Package metadata](infrastructure/deploy/package-metadata.json)
 - [Architecture and administration](infrastructure/admin/README.md)
 - [Deployment and recovery](infrastructure/deploy/README.md)
 - [Adopt the package in a project](infrastructure/deploy/knowledge/project-adoption.md)

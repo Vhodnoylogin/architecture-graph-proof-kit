@@ -22,6 +22,12 @@ PID = 'package-acceptance'
 NEW_PID = 'package-genesis'
 PROJECT = Path('projects') / PID
 BRANCH = PROJECT.as_posix()
+PACKAGE_METADATA = Path('infrastructure/deploy/package-metadata.json')
+EXPECTED_PACKAGE_METADATA = {
+    'name': 'architecture-graph-proof-kit',
+    'displayName': 'Architecture Graph & Proof Kit',
+    'shortName': 'AGPK',
+}
 NOTE = 'knowledge/checkpoint.md'
 ORIGINAL_ROW = 'Fixture from the embedded toolkit'
 LOCAL_ROW = 'Unpublished local fixture row'
@@ -279,10 +285,12 @@ class Fixture:
         releases = result.parent / 'candidate'
         pin = build_release(REPO, commit, releases)
         expect(pin['sourceCommit'] == commit, 'Build did not use the requested candidate commit')
-        self.pass_step('candidate-build', architecture=pin)
         launcher = self.box.root / 'launcher'
         launcher.mkdir()
         project_files(launcher, [pin], releases, install=True)
+        metadata = json.loads((launcher / PACKAGE_METADATA).read_bytes())
+        expect(metadata == EXPECTED_PACKAGE_METADATA, 'The archive has incorrect AGPK package metadata')
+        self.pass_step('candidate-build', architecture=pin, packageMetadata=metadata)
         note, dolt_pin = self.seed_legacy(commit)
         # Keep only the candidate archive outside of the isolated fixture.
         fixture_releases = self.box.root / 'releases'
@@ -302,10 +310,15 @@ class Fixture:
         new = self.create_packaged(launcher, fixture_releases, pin)
         run_product_workflow(self, new, NEW_PID)
         off, off_graph = self.restore(launcher, fixture_releases, 'off', git_pin, dolt_pin, note, pin)
-        _, auto_graph = self.restore(launcher, fixture_releases, 'auto', git_pin, dolt_pin, note, pin)
+        auto, auto_graph = self.restore(launcher, fixture_releases, 'auto', git_pin, dolt_pin, note, pin)
         _, rollback_graph = self.restore(launcher, fixture_releases, 'off', old_git, dolt_pin, note,
                                          previous, label='rollback', origin=rollback)
         expect(off_graph == auto_graph == rollback_graph, 'Restored graph depends on the solver mode or release')
+        name_bytes = (launcher / PACKAGE_METADATA).read_bytes()
+        for checkout in (new, off, auto):
+            expect((checkout / PACKAGE_METADATA).read_bytes() == name_bytes,
+                   'A clean installation differs from the archive package metadata')
+        self.pass_step('installed-package-metadata', packageMetadata=metadata)
 
         self.python(off, LEDGER, 'journal-add', 'selftest', 'TEST', LOCAL_ROW)
         self.python(off, TOOLS / 'save.py', 'Checkpoint a local-only row')

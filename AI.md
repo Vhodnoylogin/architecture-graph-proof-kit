@@ -1,4 +1,4 @@
-# Architecture of a чат-проект
+# Architecture Graph & Proof Kit (AGPK)
 
 **Чат-проект** is the owner's term for a group of sessions united by one project.
 

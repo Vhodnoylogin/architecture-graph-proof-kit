@@ -1,8 +1,9 @@
-# Local architecture packages
+# Local AGPK packages
 
 Tags: architecture, deployment, storage, verification
 
-The architecture source repository owns the common tools, rules, client adapters and migrations.
+The `architecture-graph-proof-kit` source repository owns the common tools, rules,
+client adapters and migrations.
 Build immutable releases from its `main`. Keep the archives in a local release directory backed
 up with the journal. Use a separate package for project-owned tools when a journal carries
 subject-specific code. Product repositories continue to version their own code and development
@@ -12,7 +13,9 @@ history and the graph across products. Run calculations and verification locally
 
 A package-backed journal's root `architecture-lock.json` identifies the exact common source
 commit and ZIP SHA-256. A journal whose tools are packaged also has
-`projects/<id>/index/extension-lock.json`. The archive name is its SHA-256 followed by `.zip`.
+`projects/<id>/index/extension-lock.json`. AGPK declares its name in the archived
+[package metadata](../package-metadata.json). The archive name is its SHA-256 followed by
+`.zip`. Existing pins still select their original archives, including releases without the metadata.
 The installer checks the archive, the pinned source identity and each file's digest. It lays out
 the verified tools at their normal paths in the local worktree, where Git ignores them. This
 keeps existing launcher paths and adapters usable while the tracked journal holds data and locks.

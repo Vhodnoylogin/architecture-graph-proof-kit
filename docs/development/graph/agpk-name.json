@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "id": "agpk-name",
+  "product": "architecture-toolkit",
+  "base": "3ba66419e53bac56a6e9f82d7af44121d1b7eecc",
+  "features": [
+    "named-architecture-package"
+  ],
+  "requirements": [
+    "REQ-AGPK-NAME",
+    "REQ-AGPK-HISTORICAL-PIN"
+  ],
+  "obligations": [
+    "verified-package-name",
+    "backward-compatible-package-selection"
+  ],
+  "planSha256": "049d82643dd7b1551ef59716989e099f293c22ba7c82585f8fca18b2b0e9ebd6",
+  "proofSha256": "d3fa88995f53769ecbe976474612a27427cf9949bf13b0e00402f7b40228814f",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "named-architecture-package",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "named-architecture-package",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "named-architecture-package",
+        "target_id": "local-product-qualification"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "AI.md",
+    "README.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/package-name.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/admin/knowledge/knowledge-checks.json",
+    "infrastructure/admin/tools/package_selftest.py",
+    "infrastructure/deploy/README.md",
+    "infrastructure/deploy/knowledge/architecture-development.md",
+    "infrastructure/deploy/knowledge/existing-project-rollout.md",
+    "infrastructure/deploy/knowledge/local-package.md",
+    "infrastructure/deploy/knowledge/project-adoption.md",
+    "infrastructure/deploy/package-metadata.json"
+  ]
+}

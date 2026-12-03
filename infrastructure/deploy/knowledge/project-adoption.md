@@ -1,6 +1,8 @@
-# Adopt the architecture in a project
+# Adopt AGPK in a project
 
-The architecture release is a ZIP built from one source commit and identified by SHA-256.
+An Architecture Graph & Proof Kit release is a ZIP built from one source commit and
+identified by SHA-256. The installer lives in the `architecture-graph-proof-kit` source
+checkout or the verified ZIP.
 Use a release qualified by the complete local release profile. Keep the archive, the
 qualification report and the other archives required by the journal's history.
 Use the package with a local journal store and local tools.

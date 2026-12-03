@@ -1,4 +1,4 @@
-# Развёртывание и синхронизация
+# Развёртывание и синхронизация AGPK
 
 `deploy` содержит общие инструменты и знания для новой машины, восстановления состояния и синхронизации проекта.
 
@@ -6,7 +6,8 @@
 - `tools/save.py` — сохранить, получить и отправить работу между машинами.
 - [Формальная проверка знаний](knowledge/formal-verification.md) — установка инструментария, проверка утверждений проекта и общая проверка жизненного цикла решений.
 - [Версионирование базы в Dolt](knowledge/dolt-storage.md) — рабочая база, синхронизация и восстановление.
-- [Перенос действующего проекта](knowledge/existing-project-rollout.md) — отдельная временная инструкция.
+- [Развёртывание и обновление пакета AGPK](knowledge/project-adoption.md).
+- [Миграция прежнего журнала на прямой Dolt](knowledge/existing-project-rollout.md).
 - `tools/paths.*` — определить общие пути и подключить расширения проекта.
 - `tools/claude_harness.py`, `tools/hooks/claude_*.py` — адаптер навыков и хуков Claude Code.
 - `tools/codex_harness.py`, `tools/hooks/codex_autosave.py`, `knowledge/codex.md` — карта, навыки и хуки Codex.

@@ -329,7 +329,7 @@
       }
     },
     "AI.md": {
-      "documentSha256": "1fc046eb2b3c1e2f9d4b9883630e773f0e693e2a8d664f3a331392ea9f2e94b1",
+      "documentSha256": "dc2cc99d48d93fc6440883bdb1454a4b287f8630f6f29c1dc65a99812b1d92ff",
       "sources": {
         "infrastructure/deploy/tools/layout.py": "bba4d4e5cf03d5a01de18f6f591494b95ed0b4988945bcae0a58ee88297ac618",
         "infrastructure/deploy/tools/paths.py": "274511e7461b00766b66ca468e3d07d4f1cb6a81908e0301c7da8b3820b38b01",
@@ -375,18 +375,20 @@
         "infrastructure/admin/tools/release-verify.py": "d5c702e248948bcc40339c83609258b925d58e3af12d4cd6bdb725d37f53ad7a",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
-        "infrastructure/deploy/knowledge/local-package.md": "0fcf395ff6f235422e770065d37aed1d2452f302aa71faaace846fe3c6296cc9",
+        "infrastructure/deploy/knowledge/local-package.md": "7b08598beaf6216b1c23d75c9059926e98590cca7332b82a0136165150a50159",
         "infrastructure/deploy/tools/package_runtime.py": "d27573c34e01996d012f58f0b1bec375615f1fd1b05433c6557ec930e9a19ea5",
-        "infrastructure/admin/tools/package_selftest.py": "224db8e521a3b9a44e2aad51ec85eebfb853c049f027aff1081587711f67bcdc",
-        "infrastructure/deploy/knowledge/architecture-development.md": "caf227b1eae10ff1d053a629053c7d02fd6d4352774c7effdfa2b5dd41f127f2",
+        "infrastructure/admin/tools/package_selftest.py": "25e147e24cf63ed5c8e08e59093a913905260bba112aaa3955fe95698d2b3472",
+        "infrastructure/deploy/knowledge/architecture-development.md": "0eedc411369804f1c331c7d285fe9760f13dcf128308a2fa9a2783aff7574f53",
         "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e",
-        "infrastructure/deploy/knowledge/project-adoption.md": "4b8de63c251696780943b35e47026f659d6c50deec4ab41c0bb17f302bd0242d",
-        "infrastructure/admin/tools/product_workflow_selftest.py": "2bd926557b9ea063ccf17d9c6f4c10be342c93c506254933e23741957775adae"
+        "infrastructure/deploy/knowledge/project-adoption.md": "1ac05624f279d5c279d56ece0b876a2504101112f7b6809f17e583d37d261f9b",
+        "infrastructure/admin/tools/product_workflow_selftest.py": "2bd926557b9ea063ccf17d9c6f4c10be342c93c506254933e23741957775adae",
+        "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c"
       },
-      "checkedAt": "2026-12-03T17:16:56.432774+00:00",
-      "actor": "Architecture adoption audit",
+      "checkedAt": "2026-12-03T18:31:09.272355+00:00",
+      "actor": "AGPK naming and rollout",
       "evidence": [
-        "Manually traced the documented packaged setup, rollback, product workflow and saved evidence checks against the updated entry points."
+        "Reviewed the updated entrypoint paths and package name against the archive selection and installed projection code. Historical v1 pins and SHA-256 archive lookup use the same protocol.",
+        "Replayed the naming model with pinned Z3 4.16.0, including qualification rejection for a missing name and an unnamed historical restore case."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -431,18 +433,20 @@
         "infrastructure/admin/tools/release-verify.py": "d5c702e248948bcc40339c83609258b925d58e3af12d4cd6bdb725d37f53ad7a",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
-        "infrastructure/deploy/knowledge/local-package.md": "0fcf395ff6f235422e770065d37aed1d2452f302aa71faaace846fe3c6296cc9",
+        "infrastructure/deploy/knowledge/local-package.md": "7b08598beaf6216b1c23d75c9059926e98590cca7332b82a0136165150a50159",
         "infrastructure/deploy/tools/package_runtime.py": "d27573c34e01996d012f58f0b1bec375615f1fd1b05433c6557ec930e9a19ea5",
-        "infrastructure/admin/tools/package_selftest.py": "224db8e521a3b9a44e2aad51ec85eebfb853c049f027aff1081587711f67bcdc",
-        "infrastructure/deploy/knowledge/architecture-development.md": "caf227b1eae10ff1d053a629053c7d02fd6d4352774c7effdfa2b5dd41f127f2",
+        "infrastructure/admin/tools/package_selftest.py": "25e147e24cf63ed5c8e08e59093a913905260bba112aaa3955fe95698d2b3472",
+        "infrastructure/deploy/knowledge/architecture-development.md": "0eedc411369804f1c331c7d285fe9760f13dcf128308a2fa9a2783aff7574f53",
         "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e",
-        "infrastructure/deploy/knowledge/project-adoption.md": "4b8de63c251696780943b35e47026f659d6c50deec4ab41c0bb17f302bd0242d",
-        "infrastructure/admin/tools/product_workflow_selftest.py": "2bd926557b9ea063ccf17d9c6f4c10be342c93c506254933e23741957775adae"
+        "infrastructure/deploy/knowledge/project-adoption.md": "1ac05624f279d5c279d56ece0b876a2504101112f7b6809f17e583d37d261f9b",
+        "infrastructure/admin/tools/product_workflow_selftest.py": "2bd926557b9ea063ccf17d9c6f4c10be342c93c506254933e23741957775adae",
+        "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c"
       },
-      "checkedAt": "2026-12-03T17:16:56.487989+00:00",
-      "actor": "Architecture adoption audit",
+      "checkedAt": "2026-12-03T18:31:09.414359+00:00",
+      "actor": "AGPK naming and rollout",
       "evidence": [
-        "Manually traced the documented packaged setup, rollback, product workflow and saved evidence checks against the updated entry points."
+        "Reviewed the updated entrypoint paths and package name against the archive selection and installed projection code. Historical v1 pins and SHA-256 archive lookup use the same protocol.",
+        "Replayed the naming model with pinned Z3 4.16.0, including qualification rejection for a missing name and an unnamed historical restore case."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {
@@ -3208,42 +3212,46 @@
       ]
     },
     "infrastructure/deploy/knowledge/local-package.md": {
-      "documentSha256": "0fcf395ff6f235422e770065d37aed1d2452f302aa71faaace846fe3c6296cc9",
+      "documentSha256": "7b08598beaf6216b1c23d75c9059926e98590cca7332b82a0136165150a50159",
       "sources": {
         "infrastructure/deploy/tools/package_runtime.py": "d27573c34e01996d012f58f0b1bec375615f1fd1b05433c6557ec930e9a19ea5",
         "infrastructure/deploy/tools/init-project.py": "7601273dd8725a9d2fad5702fccf19a67472b275a20768ef0e882e0aec0bfa64",
         "infrastructure/deploy/tools/save.py": "e57cf1b486a1b9a772305302d6218d8367a29f7e6b0d917a2f37a7098673cb89",
         "infrastructure/deploy/tools/formal-verify.py": "49385211f74e6adf0966f8b92a67c87609646133db5553780a85598c6a947028",
         "infrastructure/admin/tools/release-verify.py": "d5c702e248948bcc40339c83609258b925d58e3af12d4cd6bdb725d37f53ad7a",
-        "infrastructure/admin/tools/package_selftest.py": "224db8e521a3b9a44e2aad51ec85eebfb853c049f027aff1081587711f67bcdc",
-        "infrastructure/deploy/knowledge/architecture-development.md": "caf227b1eae10ff1d053a629053c7d02fd6d4352774c7effdfa2b5dd41f127f2",
+        "infrastructure/admin/tools/package_selftest.py": "25e147e24cf63ed5c8e08e59093a913905260bba112aaa3955fe95698d2b3472",
+        "infrastructure/deploy/knowledge/architecture-development.md": "0eedc411369804f1c331c7d285fe9760f13dcf128308a2fa9a2783aff7574f53",
         "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e",
-        "infrastructure/deploy/knowledge/project-adoption.md": "4b8de63c251696780943b35e47026f659d6c50deec4ab41c0bb17f302bd0242d",
-        "infrastructure/deploy/templates/journal.gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e"
+        "infrastructure/deploy/knowledge/project-adoption.md": "1ac05624f279d5c279d56ece0b876a2504101112f7b6809f17e583d37d261f9b",
+        "infrastructure/deploy/templates/journal.gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e",
+        "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c"
       },
-      "checkedAt": "2026-12-03T17:16:56.519263+00:00",
-      "actor": "Architecture adoption audit",
+      "checkedAt": "2026-12-03T18:31:09.522042+00:00",
+      "actor": "AGPK naming and rollout",
       "evidence": [
-        "Manually traced the documented packaged setup, rollback, product workflow and saved evidence checks against the updated entry points."
+        "Reviewed the updated entrypoint paths and package name against the archive selection and installed projection code. Historical v1 pins and SHA-256 archive lookup use the same protocol.",
+        "Replayed the naming model with pinned Z3 4.16.0, including qualification rejection for a missing name and an unnamed historical restore case."
       ]
     },
     "infrastructure/deploy/knowledge/architecture-development.md": {
-      "documentSha256": "caf227b1eae10ff1d053a629053c7d02fd6d4352774c7effdfa2b5dd41f127f2",
+      "documentSha256": "0eedc411369804f1c331c7d285fe9760f13dcf128308a2fa9a2783aff7574f53",
       "sources": {
         "infrastructure/admin/tools/release-verify.py": "d5c702e248948bcc40339c83609258b925d58e3af12d4cd6bdb725d37f53ad7a",
-        "infrastructure/admin/tools/package_selftest.py": "224db8e521a3b9a44e2aad51ec85eebfb853c049f027aff1081587711f67bcdc",
+        "infrastructure/admin/tools/package_selftest.py": "25e147e24cf63ed5c8e08e59093a913905260bba112aaa3955fe95698d2b3472",
         "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e",
         "infrastructure/admin/tools/product_workflow_selftest.py": "2bd926557b9ea063ccf17d9c6f4c10be342c93c506254933e23741957775adae",
-        "infrastructure/deploy/knowledge/project-adoption.md": "4b8de63c251696780943b35e47026f659d6c50deec4ab41c0bb17f302bd0242d"
+        "infrastructure/deploy/knowledge/project-adoption.md": "1ac05624f279d5c279d56ece0b876a2504101112f7b6809f17e583d37d261f9b",
+        "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c"
       },
-      "checkedAt": "2026-12-03T17:16:56.533367+00:00",
-      "actor": "Architecture adoption audit",
+      "checkedAt": "2026-12-03T18:31:09.466273+00:00",
+      "actor": "AGPK naming and rollout",
       "evidence": [
-        "Manually traced the documented packaged setup, rollback, product workflow and saved evidence checks against the updated entry points."
+        "Reviewed the updated entrypoint paths and package name against the archive selection and installed projection code. Historical v1 pins and SHA-256 archive lookup use the same protocol.",
+        "Replayed the naming model with pinned Z3 4.16.0, including qualification rejection for a missing name and an unnamed historical restore case."
       ]
     },
     "infrastructure/deploy/knowledge/project-adoption.md": {
-      "documentSha256": "4b8de63c251696780943b35e47026f659d6c50deec4ab41c0bb17f302bd0242d",
+      "documentSha256": "1ac05624f279d5c279d56ece0b876a2504101112f7b6809f17e583d37d261f9b",
       "sources": {
         "infrastructure/deploy/tools/init-project.py": "7601273dd8725a9d2fad5702fccf19a67472b275a20768ef0e882e0aec0bfa64",
         "infrastructure/deploy/tools/package_runtime.py": "d27573c34e01996d012f58f0b1bec375615f1fd1b05433c6557ec930e9a19ea5",
@@ -3251,13 +3259,15 @@
         "infrastructure/deploy/tools/product-development.py": "6f8fbf63248ea4d14bdc60d6dcb5c040c609b8e589affe113e50672e5923792f",
         "infrastructure/deploy/tools/product-gate.py": "43786f84dea11fe00558a2c7fc4017590b9bcf606b82b85e2fbf68ddba6378fa",
         "infrastructure/deploy/tools/dependency-graph.py": "59b50d8e7c2971938ca15a8e1d1d7a2396deb58c78fc0c50bf6ae00c5b24722c",
-        "infrastructure/admin/tools/package_selftest.py": "224db8e521a3b9a44e2aad51ec85eebfb853c049f027aff1081587711f67bcdc",
-        "infrastructure/admin/tools/product_workflow_selftest.py": "2bd926557b9ea063ccf17d9c6f4c10be342c93c506254933e23741957775adae"
+        "infrastructure/admin/tools/package_selftest.py": "25e147e24cf63ed5c8e08e59093a913905260bba112aaa3955fe95698d2b3472",
+        "infrastructure/admin/tools/product_workflow_selftest.py": "2bd926557b9ea063ccf17d9c6f4c10be342c93c506254933e23741957775adae",
+        "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c"
       },
-      "checkedAt": "2026-12-03T17:16:56.551558+00:00",
-      "actor": "Architecture adoption audit",
+      "checkedAt": "2026-12-03T18:31:09.543833+00:00",
+      "actor": "AGPK naming and rollout",
       "evidence": [
-        "Manually traced the documented packaged setup, rollback, product workflow and saved evidence checks against the updated entry points."
+        "Reviewed the updated entrypoint paths and package name against the archive selection and installed projection code. Historical v1 pins and SHA-256 archive lookup use the same protocol.",
+        "Replayed the naming model with pinned Z3 4.16.0, including qualification rejection for a missing name and an unnamed historical restore case."
       ]
     }
   }

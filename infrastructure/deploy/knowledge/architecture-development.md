@@ -1,8 +1,7 @@
-# Develop and qualify the architecture locally
+# Develop and qualify AGPK locally
 
-Use this workflow in the separate architecture source repository. Its `main` supplies the
-common ZIP. A journal pins the ZIP and versions its own data and coordinating graph. A package
-release and a journal upgrade are distinct operations.
+Use this workflow in the `architecture-graph-proof-kit` source repository. Its `main` supplies
+the common ZIP. A journal pins the ZIP and versions its own data and coordinating graph.
 
 1. Record the owner's direct assignment using [architecture task scope](architecture-task-scope.md).
    Inspect the baseline SHA and the changed capabilities, their consumers and saved evidence.
@@ -36,8 +35,8 @@ command, exit code and log hash, plus unit-test skips and missing runtime inputs
 optional and reported separately. Provide `--metta-python` for changes that affect it.
 
 Package acceptance runs the extracted archive against disposable local repositories.
-It checks creation from an empty store, version upgrade and rollback, exact Git/Dolt
-recovery, local save and proof modes. An enrolled product runs the model, source graph,
+It checks the AGPK package metadata, creation from an empty store, version upgrade and rollback,
+exact Git/Dolt recovery, local save and proof modes. An enrolled product runs the model, source graph,
 commit hook, implementation test, acceptance scenario and saved delivery verification.
 A consumer sees the new provider version while retaining its current pin.
 The release command copies the accepted bytes only after all required stages pass.

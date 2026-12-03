@@ -80,7 +80,6 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from paths import P  # noqa: E402
@@ -370,25 +369,16 @@ def session_branch(cur):
 
 def require_package_storage_origin():
     """Permit fixture and local storage transfers, with one file destination in either direction."""
+    from package_runtime import is_local_origin
+
     if not has_remote():
         return
     pull = git("remote", "get-url", "--all", "origin", check=False).stdout.splitlines()
     push = git("remote", "get-url", "--push", "--all", "origin", check=False).stdout.splitlines()
-    if len(pull) == 1 and pull == push:
-        origin = pull[0]
-        if origin.startswith("file://"):
-            address = urlsplit(origin)
-            local_file = unquote(address.path)
-            if os.name == "nt" and re.match(r"^/[A-Za-z]:/", local_file):
-                local_file = local_file[1:]
-            if address.netloc or address.query or address.fragment:
-                local_file = ""
-        else:
-            local_file = origin
-        if Path(local_file).is_absolute() and not local_file.startswith(("\\", "//")):
-            # Enforce the protocol for Git and the Git subprocesses started by Dolt.
-            os.environ["GIT_ALLOW_PROTOCOL"] = "file"
-            return
+    if len(pull) == 1 and pull == push and is_local_origin(pull[0]):
+        # Enforce the protocol for Git and the Git subprocesses started by Dolt.
+        os.environ["GIT_ALLOW_PROTOCOL"] = "file"
+        return
     raise ValueError("Package-backed transfer requires a single local file origin. Use a local save for this journal.")
 
 

@@ -892,8 +892,8 @@ def main() -> int:
     if detached:
         if not (store / '.git').is_dir():
             raise SystemExit('--journal-store needs an existing primary Git checkout')
-        origin = git('remote', 'get-url', 'origin', cwd=store, check=False)
-        if origin.returncode == 0 and not origin.stdout.strip().startswith('file://'):
+        origins = git('remote', 'get-url', '--all', 'origin', cwd=store, check=False).stdout.splitlines()
+        if origins and (len(origins) != 1 or not package_runtime.is_local_origin(origins[0])):
             raise SystemExit('Packaged deployment uses a local journal store or an explicit file:// origin')
         os.environ['GIT_ALLOW_PROTOCOL'] = 'file'
     root = Path(a.root).resolve() if a.root else Path.cwd().resolve()

@@ -335,9 +335,9 @@
         "infrastructure/deploy/tools/paths.py": "274511e7461b00766b66ca468e3d07d4f1cb6a81908e0301c7da8b3820b38b01",
         "infrastructure/deploy/tools/paths.ps1": "03780f6d6fc6477d9e365ce44276e849cdfd59ea73a300821539bfa65d84de3f",
         "infrastructure/deploy/tools/paths.sh": "e0942b646cc879fc7a2e5584548137246999f1741fa10be866f0dd0717d0bf2d",
-        "infrastructure/deploy/tools/save.py": "2d0512ff890c6bbb89394d35ea01a488af7ff3c987cf507c34c5960a47ab462d",
+        "infrastructure/deploy/tools/save.py": "e57cf1b486a1b9a772305302d6218d8367a29f7e6b0d917a2f37a7098673cb89",
         "infrastructure/deploy/tools/guard_commit.py": "e7959f71d39016b6eefde72f213f67acf66f5ab61b3bae12edb31fe141b7b713",
-        "infrastructure/deploy/tools/init-project.py": "c8e4fc7df88a1894902b6ca8840dc12d0e568da4ca3a1c062fd83ab701530b7c",
+        "infrastructure/deploy/tools/init-project.py": "d7dcd69bd46bb283c6fba041addb4056d563c57ecb7b7bf1844c984a925161f9",
         "infrastructure/admin/tools/catalog.py": "977cf3475b279ef9fb878b20a76500d823793b5163259e7b95c025a145d53148",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
         "infrastructure/admin/tools/context_packet.py": "70d4aa90aafb93cc699c40325ea67fff727878defae9df38124ced6a75b50d77",
@@ -375,13 +375,14 @@
         "infrastructure/admin/tools/release-verify.py": "1cee74a0cf6125d116f07d57e095373c508c1296769a0fcb41533e702c24fc5b",
         "infrastructure/deploy/knowledge/releases.md": "67e7f14598f6ba54bfc72cd41c6aa2f059b8fe46096284e2497d3cc4a242e8a5",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
-        "infrastructure/deploy/knowledge/local-package.md": "debb2dafaf7f98854a81c4d281106646cfcb2563206f4e3dfe63f98d281ed8f1",
-        "infrastructure/deploy/tools/package_runtime.py": "0499351b9e38b6dbee2b7d8aa0945c2d903307c4b8f3931db32a80aca6d51237"
+        "infrastructure/deploy/knowledge/local-package.md": "78d6831ba5045fe8e4e21faa42f4b765635ee760154ac04f41050623b767bc0f",
+        "infrastructure/deploy/tools/package_runtime.py": "0376f188f30d37895de34cad8c8e6aa4b7347b55810db7cd492c49c92cfb34a3"
       },
-      "checkedAt": "2026-12-03T14:11:18.301338+00:00",
+      "checkedAt": "2026-12-03T14:15:31.162497+00:00",
       "actor": "Local architecture package",
       "evidence": [
-        "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation."
+        "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation.",
+        "Reviewed the explicit local package upgrade and path restrictions."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -391,9 +392,9 @@
         "infrastructure/deploy/tools/paths.py": "274511e7461b00766b66ca468e3d07d4f1cb6a81908e0301c7da8b3820b38b01",
         "infrastructure/deploy/tools/paths.ps1": "03780f6d6fc6477d9e365ce44276e849cdfd59ea73a300821539bfa65d84de3f",
         "infrastructure/deploy/tools/paths.sh": "e0942b646cc879fc7a2e5584548137246999f1741fa10be866f0dd0717d0bf2d",
-        "infrastructure/deploy/tools/save.py": "2d0512ff890c6bbb89394d35ea01a488af7ff3c987cf507c34c5960a47ab462d",
+        "infrastructure/deploy/tools/save.py": "e57cf1b486a1b9a772305302d6218d8367a29f7e6b0d917a2f37a7098673cb89",
         "infrastructure/deploy/tools/guard_commit.py": "e7959f71d39016b6eefde72f213f67acf66f5ab61b3bae12edb31fe141b7b713",
-        "infrastructure/deploy/tools/init-project.py": "c8e4fc7df88a1894902b6ca8840dc12d0e568da4ca3a1c062fd83ab701530b7c",
+        "infrastructure/deploy/tools/init-project.py": "d7dcd69bd46bb283c6fba041addb4056d563c57ecb7b7bf1844c984a925161f9",
         "infrastructure/admin/tools/catalog.py": "977cf3475b279ef9fb878b20a76500d823793b5163259e7b95c025a145d53148",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
         "infrastructure/admin/tools/context_packet.py": "70d4aa90aafb93cc699c40325ea67fff727878defae9df38124ced6a75b50d77",
@@ -426,13 +427,14 @@
         "infrastructure/admin/tools/release-verify.py": "1cee74a0cf6125d116f07d57e095373c508c1296769a0fcb41533e702c24fc5b",
         "infrastructure/deploy/knowledge/releases.md": "67e7f14598f6ba54bfc72cd41c6aa2f059b8fe46096284e2497d3cc4a242e8a5",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
-        "infrastructure/deploy/knowledge/local-package.md": "debb2dafaf7f98854a81c4d281106646cfcb2563206f4e3dfe63f98d281ed8f1",
-        "infrastructure/deploy/tools/package_runtime.py": "0499351b9e38b6dbee2b7d8aa0945c2d903307c4b8f3931db32a80aca6d51237"
+        "infrastructure/deploy/knowledge/local-package.md": "78d6831ba5045fe8e4e21faa42f4b765635ee760154ac04f41050623b767bc0f",
+        "infrastructure/deploy/tools/package_runtime.py": "0376f188f30d37895de34cad8c8e6aa4b7347b55810db7cd492c49c92cfb34a3"
       },
-      "checkedAt": "2026-12-03T14:11:18.412744+00:00",
+      "checkedAt": "2026-12-03T14:15:31.217339+00:00",
       "actor": "Local architecture package",
       "evidence": [
-        "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation."
+        "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation.",
+        "Reviewed the explicit local package upgrade and path restrictions."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {
@@ -3180,28 +3182,30 @@
     "infrastructure/deploy/knowledge/project-deployment.md": {
       "documentSha256": "e4bef8df07c369877e081ab3e6b28f656458f6a9a96fc05df231a7cb9699f17e",
       "sources": {
-        "infrastructure/deploy/knowledge/local-package.md": "debb2dafaf7f98854a81c4d281106646cfcb2563206f4e3dfe63f98d281ed8f1",
-        "infrastructure/deploy/tools/package_runtime.py": "0499351b9e38b6dbee2b7d8aa0945c2d903307c4b8f3931db32a80aca6d51237",
-        "infrastructure/deploy/tools/init-project.py": "c8e4fc7df88a1894902b6ca8840dc12d0e568da4ca3a1c062fd83ab701530b7c"
+        "infrastructure/deploy/knowledge/local-package.md": "78d6831ba5045fe8e4e21faa42f4b765635ee760154ac04f41050623b767bc0f",
+        "infrastructure/deploy/tools/package_runtime.py": "0376f188f30d37895de34cad8c8e6aa4b7347b55810db7cd492c49c92cfb34a3",
+        "infrastructure/deploy/tools/init-project.py": "d7dcd69bd46bb283c6fba041addb4056d563c57ecb7b7bf1844c984a925161f9"
       },
-      "checkedAt": "2026-12-03T14:11:37.526838+00:00",
+      "checkedAt": "2026-12-03T14:15:31.245630+00:00",
       "actor": "Local architecture package",
       "evidence": [
-        "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation."
+        "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation.",
+        "Reviewed the explicit local package upgrade and path restrictions."
       ]
     },
     "infrastructure/deploy/knowledge/local-package.md": {
-      "documentSha256": "debb2dafaf7f98854a81c4d281106646cfcb2563206f4e3dfe63f98d281ed8f1",
+      "documentSha256": "78d6831ba5045fe8e4e21faa42f4b765635ee760154ac04f41050623b767bc0f",
       "sources": {
-        "infrastructure/deploy/tools/package_runtime.py": "0499351b9e38b6dbee2b7d8aa0945c2d903307c4b8f3931db32a80aca6d51237",
-        "infrastructure/deploy/tools/init-project.py": "c8e4fc7df88a1894902b6ca8840dc12d0e568da4ca3a1c062fd83ab701530b7c",
-        "infrastructure/deploy/tools/save.py": "2d0512ff890c6bbb89394d35ea01a488af7ff3c987cf507c34c5960a47ab462d",
+        "infrastructure/deploy/tools/package_runtime.py": "0376f188f30d37895de34cad8c8e6aa4b7347b55810db7cd492c49c92cfb34a3",
+        "infrastructure/deploy/tools/init-project.py": "d7dcd69bd46bb283c6fba041addb4056d563c57ecb7b7bf1844c984a925161f9",
+        "infrastructure/deploy/tools/save.py": "e57cf1b486a1b9a772305302d6218d8367a29f7e6b0d917a2f37a7098673cb89",
         "infrastructure/deploy/tools/formal-verify.py": "49385211f74e6adf0966f8b92a67c87609646133db5553780a85598c6a947028"
       },
-      "checkedAt": "2026-12-03T14:11:18.481138+00:00",
+      "checkedAt": "2026-12-03T14:15:31.258037+00:00",
       "actor": "Local architecture package",
       "evidence": [
-        "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation."
+        "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation.",
+        "Reviewed the explicit local package upgrade and path restrictions."
       ]
     }
   }

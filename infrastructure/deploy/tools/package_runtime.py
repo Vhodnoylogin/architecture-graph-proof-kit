@@ -14,6 +14,7 @@ import stat
 import subprocess
 import tarfile
 import tempfile
+from urllib.parse import unquote, urlsplit
 import zipfile
 
 from layout import COMMON, project_relative
@@ -46,6 +47,17 @@ def digest(data):
 def file_digest(path):
     with path.open("rb") as handle:
         return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def is_local_origin(origin):
+    if origin.startswith("file://"):
+        address = urlsplit(origin)
+        if address.netloc or address.query or address.fragment:
+            return False
+        origin = unquote(address.path)
+        if os.name == "nt" and re.match(r"^/[A-Za-z]:/", origin):
+            origin = origin[1:]
+    return Path(origin).is_absolute() and not origin.startswith(("\\", "//"))
 
 
 def encode(document):
@@ -345,6 +357,24 @@ def convert_checkout(repo, architecture, release_dir, pid=None, extension=None):
     git(root, "add", "--", ".gitignore", *pins)
 
 
+def update_checkout(repo, architecture, release_dir, pid=None):
+    """Stage an explicit upgrade on a fresh checkout; retain the previous package for replay."""
+    root = Path(repo).resolve()
+    current = git(root, "branch", "--show-current").stdout.decode().strip()
+    if current != (project_relative(pid) if pid else "main"):
+        raise ValueError("Update the selected project branch or data-store main")
+    if git(root, "status", "--porcelain", "-z").stdout or local_state(root).exists():
+        raise ValueError("Update the pin in a clean, unprovisioned checkout")
+    previous = preflight(root, "HEAD", pid, release_dir)
+    validate_pin(architecture, "architecture")
+    if architecture == previous[0]:
+        return
+    with package(architecture, release_dir):
+        pass
+    atomic_write(root / LOCK, encode(architecture))
+    git(root, "add", "--", LOCK)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -359,14 +389,22 @@ def main():
     convert.add_argument("--architecture", required=True, type=Path, help="pin JSON emitted by build")
     convert.add_argument("--extension", type=Path, help="optional project pin JSON emitted by build")
     convert.add_argument("--project")
+    update = sub.add_parser("update")
+    update.add_argument("--repo", required=True, type=Path)
+    update.add_argument("--release-dir", required=True, type=Path)
+    update.add_argument("--architecture", required=True, type=Path)
+    update.add_argument("--project")
     args = parser.parse_args()
     try:
         if args.command == "build":
             print(encode(build_release(args.repo, args.revision, args.release_dir, args.project)), end="")
-        else:
+        elif args.command == "convert":
             convert_checkout(args.repo, json.loads(args.architecture.read_bytes()), args.release_dir,
                              args.project, json.loads(args.extension.read_bytes()) if args.extension else None)
             print("Storage migration staged. Review the complete diff before committing.")
+        else:
+            update_checkout(args.repo, json.loads(args.architecture.read_bytes()), args.release_dir, args.project)
+            print("Review the staged package pin and validate cold recovery before switching.")
     except (ValueError, OSError, zipfile.BadZipFile) as error:
         parser.exit(1, str(error) + "\n")
 

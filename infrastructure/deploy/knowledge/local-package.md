@@ -106,7 +106,8 @@ confirm the source refs and stored checkpoint are stable. Keep the evidence loca
 
 Use the normal `save.py "<message>"` entry point in a package-backed checkout. It saves the
 journal and checkpoints Dolt locally by default. Explicit synchronization uses a configured
-`file://` origin. For a new release or a journal with pending work, repeat recovery in a
-separate root and compare against the actual working state before switching. If recovery or
-verification fails, resume from the retained original root and exact pair. Keep new journal
-facts as separate work until the transition is verified.
+`file://` origin. To select a later common release, run `package_runtime.py update --repo
+<clean-copy> --release-dir <directory> --architecture <new-pin.json> --project <id>`.
+Omit `--project` to select the default on storage `main`. Keep both releases available.
+An upgrade is complete after the new pair recovers in a separate root and matches the actual
+working state. If recovery fails, resume from the retained original root and exact pair.

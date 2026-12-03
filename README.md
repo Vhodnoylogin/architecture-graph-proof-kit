@@ -1,25 +1,14 @@
-# AI Project Meta
+# Chat-project architecture
 
-Знания и инструменты чат-проектов — групп сессий, объединённых одним проектом.
+Common tools, rules, adapters and migrations for groups of chats working on a project.
+Work on the architecture itself through the [source development workflow](infrastructure/deploy/knowledge/architecture-development.md).
+The [common map](AI.md) is the entry point when the toolkit is installed into a journal.
 
-Начни с [AI.md](AI.md): активный проект, границы данных и порядок чтения.
+- [Architecture and administration](infrastructure/admin/README.md)
+- [Deployment and recovery](infrastructure/deploy/README.md)
+- [Pinned releases and data stores](infrastructure/deploy/knowledge/local-package.md)
+- [Formal verification](infrastructure/deploy/knowledge/formal-verification.md)
+- [Release and rollback](infrastructure/deploy/knowledge/releases.md)
 
-- [projects/](projects/) — собственные карты, знания, журналы и расширения чат-проектов.
-- [infrastructure/admin/](infrastructure/admin/README.md) — общая архитектура и инструменты работы с ней.
-- [infrastructure/deploy/](infrastructure/deploy/README.md) — развёртывание, сохранение и восстановление.
-- [Формальная проверка знаний](infrastructure/deploy/knowledge/formal-verification.md) — установка Z3, режимы и проверка утверждений.
-- [Версионируемые строки в Dolt](infrastructure/deploy/knowledge/dolt-storage.md) — рабочее хранилище и восстановление проекта.
-- [Перенос действующего проекта](infrastructure/deploy/knowledge/existing-project-rollout.md) — отдельная временная инструкция.
-- [Переход на новую раскладку](infrastructure/deploy/knowledge/layout-transition.md) — отдельная миграция проектов.
-
-Бизнес-репозитории, живые базы, исходные медиа и кеши находятся вне этого Git.
-AGENTS.md/CLAUDE.md — краткие входы клиентов; .claude/settings.json — вход облачного адаптера.
-Навыки и агенты хранятся в infrastructure/adapters и устанавливаются в папку сессии.
-.github, .gitignore и .gitattributes имеют обязательные корневые адреса.
-
-Проверки привязываются к SHA и выполняются на рабочей машине.
-```text
-python infrastructure/admin/tools/release-verify.py --commit <полный SHA>
-```
-Selftest использует временный локальный origin и изолированные копии.
-[Правила выпуска](infrastructure/deploy/knowledge/releases.md)
+Git and Dolt version project data and completed evidence. Run proofs, tests, package builds and
+acceptance locally. Each release is bound to one source commit and the SHA-256 of the tested archive.

@@ -546,26 +546,56 @@ def restore_subject_database(repo: Path, pid: str, revision: str) -> None:
     if not has_ref(f'{revision}:projects/{pid}/index/dolt-head.json', cwd=repo):
         raise SystemExit('The project snapshot declares a native dataset but has no Dolt checkpoint.')
     with snapshot_toolkit(repo, pid, revision) as tools:
-        code = """
+        run_snapshot_database(tools, repo, pid, revision)
+
+
+def run_snapshot_database(tools: Path, repo: Path, pid: str, revision: str, *, create=False) -> None:
+    """Use the snapshot's Dolt implementation independently of the launcher's imports."""
+    code = """
 from pathlib import Path
 import subprocess
 import sys
 
-tools, repo, pid, revision = sys.argv[1:]
-head = subprocess.check_output(['git', '-C', repo, 'rev-parse', 'HEAD'], timeout=15)
+tools, repo, pid, revision, operation = sys.argv[1:]
+head = subprocess.check_output(['git', '--no-replace-objects', '-C', repo, 'rev-parse', 'HEAD'], timeout=15)
 if head.decode('ascii').strip() != revision:
     raise SystemExit('The project checkout advanced during attachment. Retry deployment.')
 sys.path.insert(0, tools)
 from dolt_project import ProjectStore
 
+if operation == 'create':
+    from dolt_project import mark
+    mark(Path(repo) / 'projects' / pid, direct=True)
 database = ProjectStore(Path(repo), pid, provision=True)
 database.bootstrap()
-database.require_readable()
+if operation == 'restore':
+    database.require_readable()
 """
-        result = subprocess.run([sys.executable, '-I', '-B', '-c', code, str(tools),
-                                 str(repo), pid, revision])
-        if result.returncode:
-            raise SystemExit('Restore with the project snapshot toolkit failed. See the error above.')
+    operation = 'create' if create else 'restore'
+    result = subprocess.run([sys.executable, '-I', '-B', '-c', code, str(tools),
+                             str(repo), pid, revision, operation])
+    if result.returncode:
+        raise SystemExit(f'Dolt {operation} with the project snapshot toolkit failed. See the error above.')
+
+
+def setup_packaged_adapter(tools: Path, root: Path, pid: str, adapter: str) -> None:
+    """Install the client's inputs with the adapter in the verified projection."""
+    code = """
+from importlib import import_module
+from pathlib import Path
+import sys
+
+directory, root, pid, adapter = sys.argv[1:]
+tools = Path(directory)
+sys.path.insert(0, directory)
+harness = import_module(f'{adapter}_harness')
+for line in harness.sync_root(Path(root), tools.parents[2], pid):
+    print('   ' + line)
+"""
+    result = subprocess.run([sys.executable, '-I', '-B', '-X', 'utf8', '-c', code,
+                             str(tools), str(root), pid, adapter])
+    if result.returncode:
+        raise SystemExit(f'{adapter} adapter from the pinned package failed. See the error above.')
 
 
 def setup_local_checkout(repo: Path, pid: str, cfg: dict) -> None:
@@ -603,17 +633,19 @@ def select_formal_tools(request, cfg: dict) -> bool:
     return request == "install"
 
 
-def install_formal_tools(tools: Path) -> None:
+def install_formal_tools(tools: Path) -> bool:
     installer = tools / "formal-install.py"
     retry = 'Retry with init-project.py --formal-tools install.'
     if not installer.is_file():
         print('Formal verification installer is missing from the project worktree. '
               'Update the shared toolkit and retry with --formal-tools install.', file=sys.stderr)
-        return
+        return False
     try:
         subprocess.run([sys.executable, str(installer)], cwd=tools.parents[2], check=True)
     except (OSError, subprocess.CalledProcessError) as exc:
         print('Formal verification tools could not be installed: %s. %s' % (exc, retry), file=sys.stderr)
+        return False
+    return True
 
 
 def cloud_database_base(pending: Path, store: Path, pid: str, head: str) -> str:
@@ -1010,9 +1042,9 @@ def main() -> int:
         except ValueError as error:
             raise SystemExit(str(error)) from error
     tools = wt / "infrastructure" / "deploy" / "tools"
+    revision = git('rev-parse', 'HEAD', cwd=wt).stdout.strip()
     subject_revision = None
     if not new_project:
-        revision = git('rev-parse', 'HEAD', cwd=wt).stdout.strip()
         if has_ref(f'{revision}:{bra}/index/db-native.json', cwd=wt):
             if not dolt_direct(repo_project):
                 raise SystemExit('A project snapshot with a native dataset requires direct Dolt.')
@@ -1041,13 +1073,17 @@ def main() -> int:
     else:
         print('   both exist - preserving them')
     # Prevent the application from loading repository map copies a second time.
-    if adapter == "codex":
-        from codex_harness import sync_root
-    else:
+    if adapter == "claude":
         merge_json(root / ".claude" / "settings.json", "claudeMdExcludes", ["**/%s/*/CLAUDE.md" % wt.name])
-        from claude_harness import sync_root
-    for line in sync_root(root, wt, pid):
-        print("   " + line)
+    if detached:
+        setup_packaged_adapter(tools, root, pid, adapter)
+    else:
+        if adapter == "codex":
+            from codex_harness import sync_root
+        else:
+            from claude_harness import sync_root
+        for line in sync_root(root, wt, pid):
+            print("   " + line)
     cfg["projectId"] = pid
     cfg["aiAdapter"] = adapter
     # Assign each machine its own database ID range, as for cloud sessions; otherwise a second PC
@@ -1070,7 +1106,9 @@ def main() -> int:
     step(6, 'database with administrative tables')
     with SaveLock(local / "save.lock", report=False):
         require_finished_save(local)
-        if new_project:
+        if detached and use_dolt:
+            run_snapshot_database(tools, wt, pid, revision, create=new_project)
+        elif new_project:
             initialize_new_database(wt, pid)
         elif subject_revision:
             restore_subject_database(wt, pid, subject_revision)
@@ -1091,7 +1129,9 @@ def main() -> int:
         saved = 0
     if install_requested:
         step(8, 'formal verification tools')
-        install_formal_tools(tools)
+        installed = install_formal_tools(tools)
+        if not installed and a.formal_tools == 'install':
+            saved = saved or 1
     elif cfg.get("formalVerification") == "off":
         step(8, 'formal knowledge verification disabled on this PC')
     if saved:

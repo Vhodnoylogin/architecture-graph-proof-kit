@@ -21,17 +21,17 @@ for the selected snapshot. Retain old archives for as long as their snapshots mu
 
 ## Build a release
 
-Use a local architecture source checkout on the reviewed `main` commit. Keep the release
-directory and pin output files outside both source and journal worktrees. Run the shared release
-checks locally and record the exact source SHA and results before selecting the archive for a
-journal. In the PowerShell commands below, `$source`, `$releaseDir`, `$architecturePinFile`
-and `$extensionPinFile` are absolute paths. The pin output directories already exist.
+Use the [architecture development workflow](architecture-development.md) to qualify the exact
+candidate locally before moving it to `main`. Keep the release directory and pin output files
+outside both source and journal worktrees. Use `result.json` from the full qualified run as the
+authority for the released ZIP and its pin. Save the value of its `package` field as
+`$architecturePinFile`. The `build` subcommand also works for candidate fixtures and historical
+reproduction. Its pin describes archive identity.
 
 ```powershell
-$packageTool = Join-Path $source 'infrastructure/deploy/tools/package_runtime.py'
-$architecturePin = python $packageTool build --repo $source --revision main --release-dir $releaseDir
-if ($LASTEXITCODE) { throw 'Architecture package build failed' }
-$architecturePin | Set-Content -LiteralPath $architecturePinFile -Encoding utf8
+$qualification = Get-Content -Raw -LiteralPath $releaseReport | ConvertFrom-Json
+if (-not $qualification.qualified) { throw 'Full local release qualification is required' }
+$qualification.package | ConvertTo-Json | Set-Content -LiteralPath $architecturePinFile -Encoding utf8NoBOM
 ```
 
 For an existing project that has its own tools, build the extension from the exact Git commit
@@ -41,9 +41,10 @@ and adapter files and recognized source files under its index. The data contract
 stay in the journal.
 
 ```powershell
+$packageTool = Join-Path $source 'infrastructure/deploy/tools/package_runtime.py'
 $extensionPin = python $packageTool build --repo $legacy --revision $legacyCommit --project $projectId --release-dir $releaseDir
 if ($LASTEXITCODE) { throw 'Project extension build failed' }
-$extensionPin | Set-Content -LiteralPath $extensionPinFile -Encoding utf8
+$extensionPin | Set-Content -LiteralPath $extensionPinFile -Encoding utf8NoBOM
 ```
 
 ## Convert a journal on a copy
@@ -92,6 +93,8 @@ python $init --journal-store $journalStore --release-dir $releaseDir --root $roo
 
 For a second fresh root, choose `--formal-tools install` to enable local proof replay. Use an
 already provisioned pinned Z3 runtime or stage the required dependencies before testing offline.
+An explicit installation failure returns a failure code and leaves the recovered workspace
+available for retry.
 If an archive is missing or altered, recover the exact file before retrying. The installer
 selects the lock files, data contract and Dolt checkpoint from the same Git revision. For an
 older snapshot whose tools are embedded in Git, use its [original deployment procedure](project-deployment.md).

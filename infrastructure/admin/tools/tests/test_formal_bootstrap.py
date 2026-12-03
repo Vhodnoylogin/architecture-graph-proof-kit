@@ -3,6 +3,7 @@ from contextlib import redirect_stderr, redirect_stdout
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -28,10 +29,44 @@ with (local / "installer-runs").open("a", encoding="utf-8") as calls:
 raise SystemExit(int((local / "installer-failure").exists()))
 '''
 
+PINNED_DOLT = '''from pathlib import Path
+
+def mark(project, *, direct):
+    assert direct
+    path = project / "index/db-storage.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('{"version": 1, "backend": "dolt", "workingStore": "dolt"}', encoding="utf-8")
+
+class ProjectStore:
+    def __init__(self, repo, pid, *, provision):
+        assert pid == "demo" and provision
+        self.receipt = repo.parent / "local/pinned-dolt"
+
+    def bootstrap(self):
+        self.receipt.write_text("bootstrapped", encoding="utf-8")
+
+    def require_readable(self):
+        assert self.receipt.read_text(encoding="utf-8") == "bootstrapped"
+        self.receipt.write_text("validated", encoding="utf-8")
+'''
+
+PINNED_CODEX = '''def sync_root(root, repo, pid):
+    assert root == repo.parent and pid == "demo"
+    path = root / "local/pinned-codex"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("installed", encoding="utf-8")
+    return ["Pinned Codex fixture"]
+'''
+
 
 class FormalBootstrapTests(unittest.TestCase):
     def setUp(self):
         temp = self.enterContext(tempfile.TemporaryDirectory())
+        protocol = os.environ.get('GIT_ALLOW_PROTOCOL')
+        if protocol is None:
+            self.addCleanup(os.environ.pop, 'GIT_ALLOW_PROTOCOL', None)
+        else:
+            self.addCleanup(os.environ.__setitem__, 'GIT_ALLOW_PROTOCOL', protocol)
         root = Path(temp).resolve()
         self.store = root / 'store'
         self.store.mkdir()
@@ -49,7 +84,7 @@ class FormalBootstrapTests(unittest.TestCase):
         self.save = self.enterContext(patch.object(deploy, 'save_initial_project', return_value=0))
         self.attach = self.enterContext(patch.object(deploy, 'setup_attached_project', return_value=0))
         self.enterContext(patch('claude_harness.sync_root', return_value=[]))
-        self.enterContext(patch('codex_harness.sync_root', return_value=[]))
+        self.codex = self.enterContext(patch('codex_harness.sync_root', return_value=[]))
 
     def git(self, *args, cwd=None):
         return subprocess.run(['git', '-C', str(cwd or self.store), *args], capture_output=True, check=True)
@@ -60,6 +95,30 @@ class FormalBootstrapTests(unittest.TestCase):
         path.write_text(INSTALLER, encoding='utf-8')
         self.git('add', str(TOOLS / path.name))
         self.git('commit', '-qm', 'add solver installer')
+
+    def add_package(self):
+        source = self.store.parent / 'package-source'
+        source.mkdir()
+        self.git('init', '-q', '-b', 'main', cwd=source)
+        for relative, content in {
+            'AI.md': 'Archive fixture',
+            TOOLS / 'dolt_project.py': PINNED_DOLT,
+            TOOLS / 'codex_harness.py': PINNED_CODEX,
+        }.items():
+            path = source / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding='utf-8')
+        self.git('add', '--all', cwd=source)
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@local',
+                 'commit', '-qm', 'Archived toolkit', cwd=source)
+        release_dir = self.store.parent / 'releases'
+        pin = deploy.package_runtime.build_release(source, 'main', release_dir)
+        (self.store / 'architecture-lock.json').write_text(json.dumps(pin), encoding='utf-8')
+        (self.store / '.gitignore').write_text('/AI.md\n/infrastructure/\n', encoding='utf-8')
+        self.git('add', '--all')
+        self.git('commit', '-qm', 'Select the archived toolkit')
+        return ('--journal-store', str(self.store), '--release-dir', str(release_dir),
+                '--formal-tools', 'off', '--adapter', 'codex')
 
     def bootstrap(self, *args, tty=False, answers=()):
         argv = ['init-project.py', '--id', 'demo', '--root', str(self.root), *args]
@@ -125,7 +184,7 @@ class FormalBootstrapTests(unittest.TestCase):
         self.add_installer()
 
         code, prompts, error = self.bootstrap('--formal-tools', 'install')
-        self.assertEqual((code, prompts), (0, 0))
+        self.assertEqual((code, prompts), (1, 0))
         self.assertIn('installer is missing', error)
         self.assertEqual(self.config()['formalVerification'], 'auto')
         self.assertEqual(self.installed(), [])
@@ -136,10 +195,53 @@ class FormalBootstrapTests(unittest.TestCase):
 
     def test_missing_installer_reports_unavailable(self):
         code, prompts, error = self.bootstrap('--formal-tools', 'install')
-        self.assertEqual((code, prompts), (0, 0))
+        self.assertEqual((code, prompts), (1, 0))
         self.assertIn('installer is missing', error)
         self.assertEqual(self.config()['formalVerification'], 'auto')
         self.assertEqual(self.installed(), [])
+
+    def test_explicit_installer_failure_returns_error_and_can_be_retried(self):
+        self.add_installer()
+        self.local.mkdir()
+        failure = self.local / 'installer-failure'
+        failure.touch()
+
+        code, prompts, error = self.bootstrap('--formal-tools', 'install')
+        self.assertEqual((code, prompts), (1, 0))
+        self.assertIn('--formal-tools install', error)
+        self.assertEqual(self.installed(), ['auto'])
+        failure.unlink()
+        self.assertEqual(self.bootstrap('--formal-tools', 'install')[:2], (0, 0))
+        self.assertEqual(self.installed(), ['auto', 'auto'])
+
+    def test_packaged_creation_uses_archived_database_initializer_and_adapter(self):
+        options = self.add_package()
+        self.assertEqual(self.bootstrap(*options)[:2], (0, 0))
+        self.initialize.assert_not_called()
+        self.codex.assert_not_called()
+        self.assertEqual((self.local / 'pinned-dolt').read_text(encoding='utf-8'), 'bootstrapped')
+        self.assertEqual((self.local / 'pinned-codex').read_text(encoding='utf-8'), 'installed')
+        self.save.assert_called_once_with(self.worktree / TOOLS, 'project', detached=True)
+
+    def test_generic_packaged_attachment_uses_archived_database_toolkit_and_adapter(self):
+        options = self.add_package()
+        self.git('switch', '-qc', 'projects/demo')
+        journal = self.store / 'projects/demo'
+        journal.mkdir(parents=True)
+        (journal / 'AI.md').write_text('Pinned journal', encoding='utf-8')
+        deploy.mark_dolt(journal, direct=True)
+        self.git('add', '--', 'projects/demo')
+        self.git('commit', '-qm', 'Generic direct Dolt project')
+        before = self.git('rev-parse', 'HEAD').stdout
+        self.git('switch', '-q', 'main')
+
+        self.enterContext(patch.object(deploy, 'ProjectStore', side_effect=AssertionError('Launcher used')))
+        self.assertEqual(self.bootstrap(*options)[:2], (0, 0))
+        self.assertEqual((self.local / 'pinned-dolt').read_text(encoding='utf-8'), 'validated')
+        self.assertEqual((self.local / 'pinned-codex').read_text(encoding='utf-8'), 'installed')
+        self.assertEqual(self.git('rev-parse', 'HEAD', cwd=self.worktree).stdout, before)
+        self.codex.assert_not_called()
+        self.save.assert_not_called()
 
     def test_cloud_never_asks_for_pc_installation(self):
         with patch.object(deploy, 'cloud', return_value=0) as cloud:

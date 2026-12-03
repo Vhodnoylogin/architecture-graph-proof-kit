@@ -1,7 +1,9 @@
 """Targeted behavior and regression checks for typed dependencies and source proof."""
+import importlib.util
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO / 'infrastructure/deploy/tools'))
@@ -92,13 +94,16 @@ class PythonContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unsupported'):
             python_contract.output_relation(b'def clamp(x): return min(x, 3)\n', 'clamp', self.domain)
 
-    @unittest.skipUnless(formal_runtime.installed(REPO), 'pinned Z3 runtime required')
+    @unittest.skipUnless(formal_runtime.installed(REPO) or importlib.util.find_spec('z3'),
+                         'pinned Z3 runtime required')
     def test_exact_source_proof_and_mutation(self):
         approved = '(= result (ite (< x 3) x 3))'
         for source, status in ((self.correct, 'covers'), (self.regressed, 'weaker')):
             with self.subTest(status=status):
                 translated = python_contract.output_relation(source, 'clamp', self.domain)
-                result = compare(REPO, self.domain, approved, translated, '(= x 2)')
+                interpreter = formal_runtime.installed(REPO) or sys.executable
+                with patch.object(formal_runtime, 'installed', return_value=interpreter):
+                    result = compare(REPO, self.domain, approved, translated, '(= x 2)')
                 self.assertEqual(result['status'], status)
                 if status == 'weaker':
                     self.assertIn('result = 4', result['checks']['weakness']['counterexample'])

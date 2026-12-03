@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO / 'infrastructure/deploy/tools'))
-from dolt_native import DoltError
+from dolt_native import DoltError, GIT_CACHE_DIR
 from dolt_project import ProjectStore, mark
 from dolt_runtime import binary
 from save_lock import SaveLock
@@ -174,3 +174,19 @@ class DoltDependencyGraphTests(unittest.TestCase):
         merged = left.merge_author_checkpoint(theirs, ours)
         self.assertTrue(left.contains(ours, merged) and left.contains(theirs, merged))
         self.assertEqual([row['id'] for row in left.graph_snapshot(merged)[0]], ['left', 'right'])
+
+    @unittest.skipUnless(os.name == 'nt', 'Git for Windows applies a path limit during git init')
+    def test_deep_restore_supports_unmodified_caller_config(self):
+        cache_config = (self.root / 'reader' / 'local/dolt/projects/demo' /
+                        '.building-00000000' / 'repository' / GIT_CACHE_DIR / 'config')
+        reader_name = 'reader' + 'x' * max(1, 265 - len(str(cache_config)))
+        self.assertGreaterEqual(len(str(self.root / reader_name / cache_config.relative_to(
+            self.root / 'reader'))), 265)
+        config = self.root / 'caller.gitconfig'
+        config_text = '[core]\n\tlongpaths = false\n'
+        config.write_text(config_text, encoding='utf-8')
+        with patch.dict(os.environ, {'GIT_CONFIG_GLOBAL': str(config)}):
+            reader = self.clone(reader_name)
+            reader.bootstrap()
+        self.assertEqual(reader.native.head(), self.original_dolt)
+        self.assertEqual(config.read_text(encoding='utf-8'), config_text)

@@ -97,17 +97,35 @@ def git_remote_url(origin: str) -> str:
     return 'git+' + value
 
 
+def windows_early_git_config(destination, cwd):
+    configured = os.environ.get('GIT_CONFIG_GLOBAL')
+    if configured is None:
+        home = Path(os.environ.get('HOME') or Path.home())
+        xdg = Path(os.environ.get('XDG_CONFIG_HOME') or home / '.config')
+        sources = (xdg / 'git' / 'config', home / '.gitconfig')
+    elif configured and configured.lower() != os.devnull.lower():
+        sources = (cwd / configured,)
+    else:
+        sources = ()
+    entries = ['[include]']
+    entries.extend(f'\tpath = {json.dumps(path.as_posix(), ensure_ascii=False)}'
+                   for path in sources if path.is_file())
+    entries.extend(('[core]', '\tlongpaths = true', ''))
+    destination.write_text('\n'.join(entries), encoding='utf-8')
+
+
 @contextmanager
 def git_transport_cwd(cwd: Path, clone_name: str | None):
     cache_dir = cwd / (clone_name or '') / GIT_CACHE_DIR
     if os.name != 'nt' or len(os.fsencode(cache_dir)) <= WINDOWS_GIT_DIR_LIMIT:
-        yield cwd
+        yield cwd, None
         return
 
     # Dolt derives the Git cache path from its CWD. A short junction keeps the
     # repository on its original volume, including during atomic clone staging.
     with tempfile.TemporaryDirectory(prefix='dlt-') as directory:
         alias = Path(directory) / 'r'
+        config = Path(directory) / 'git.config'
         if len(os.fsencode(alias / (clone_name or '') / GIT_CACHE_DIR)) > WINDOWS_GIT_DIR_LIMIT:
             raise DoltError('Windows temporary directory is too deep for Dolt Git transport; use a shorter TEMP path')
         env = dict(os.environ, AI_PROJECT_DOLT_ALIAS=str(alias), AI_PROJECT_DOLT_ALIAS_TARGET=str(cwd))
@@ -120,7 +138,10 @@ def git_transport_cwd(cwd: Path, clone_name: str | None):
             if result.returncode or not alias.is_junction() or alias.resolve() != cwd.resolve():
                 detail = diagnostic(result.stderr) or 'the junction target could not be verified'
                 raise DoltError(f'cannot create a short Windows path for Dolt Git transport: {detail}')
-            yield alias
+            # Git init can resolve the alias before reading its new local config.
+            # The command environment's core.longpaths arrives too late for that read.
+            windows_early_git_config(config, cwd)
+            yield alias, config
         except (OSError, subprocess.TimeoutExpired) as error:
             raise DoltError('cannot use a short Windows path for Dolt Git transport') from error
         finally:
@@ -164,11 +185,14 @@ class DoltNative:
             env['GIT_CONFIG_COUNT'] = str(count + len(options))
         return env
 
-    def _run(self, *args: str, cwd=None, script=None, timeout=60, check=True):
+    def _run(self, *args: str, cwd=None, script=None, timeout=60, check=True, early_git_config=None):
         try:
             options = {'input': script.encode('utf-8')} if script is not None else {'stdin': subprocess.DEVNULL}
+            env = self._environment()
+            if early_git_config is not None:
+                env['GIT_CONFIG_GLOBAL'] = str(early_git_config)
             result = subprocess.run([str(self.executable), *args], cwd=cwd or self.repo,
-                                    env=self._environment(), capture_output=True, timeout=timeout, **options)
+                                    env=env, capture_output=True, timeout=timeout, **options)
         except subprocess.TimeoutExpired as error:
             raise DoltError(f'dolt {args[0]} exceeded {timeout} seconds') from error
         except OSError as error:
@@ -180,8 +204,8 @@ class DoltNative:
         return result
 
     def _transport(self, *args, cwd=None, clone_name=None):
-        with git_transport_cwd(cwd or self.repo, clone_name) as directory:
-            return self._run(*args, cwd=directory, timeout=120)
+        with git_transport_cwd(cwd or self.repo, clone_name) as (directory, config):
+            return self._run(*args, cwd=directory, timeout=120, early_git_config=config)
 
     def _queries(self, statements: list[str], *, cwd=None, revision=None, timeout=60):
         options = () if revision is None else ('--branch', revision_hash(revision))

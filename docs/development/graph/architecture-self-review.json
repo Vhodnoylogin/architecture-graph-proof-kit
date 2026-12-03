@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "id": "architecture-self-review",
+  "product": "architecture-toolkit",
+  "base": "2f9470ceb41eb1ff382cfef847fda31830cb7185",
+  "features": [
+    "exact-package-release",
+    "pinned-journal-recovery",
+    "required-knowledge-preflight",
+    "windows-dolt-transport"
+  ],
+  "requirements": [
+    "REQ-RELEASE-01",
+    "REQ-RECOVERY-01",
+    "REQ-TRANSPORT-01"
+  ],
+  "obligations": [
+    "exact-tested-archive",
+    "pinned-runtime-and-explicit-proof-mode"
+  ],
+  "planSha256": "6340136fb2df6795eddec334f0c5c59d1e52cc66d44233f057bfd14fa9648f6f",
+  "proofSha256": "1765e4b6d7d60a81b97b34d4402edf9e9364817a58d7e161e15ddb4b65503f5b",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "exact-package-release",
+        "kind": "feature"
+      },
+      {
+        "id": "pinned-journal-recovery",
+        "kind": "feature"
+      },
+      {
+        "id": "windows-dolt-transport",
+        "kind": "feature"
+      },
+      {
+        "id": "required-knowledge-preflight",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "exact-package-release",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "pinned-journal-recovery",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "windows-dolt-transport",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "exact-package-release",
+        "target_id": "pinned-journal-recovery"
+      },
+      {
+        "relation": "requires",
+        "source_id": "pinned-journal-recovery",
+        "target_id": "windows-dolt-transport"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "required-knowledge-preflight",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "exact-package-release",
+        "target_id": "required-knowledge-preflight"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/admin/knowledge/knowledge-checks.json",
+    "infrastructure/admin/tools/package_selftest.py",
+    "infrastructure/admin/tools/release-verify.py",
+    "infrastructure/admin/tools/tests/test_dependency_graph.py",
+    "infrastructure/admin/tools/tests/test_dolt_dependency_graph.py",
+    "infrastructure/admin/tools/tests/test_formal_bootstrap.py",
+    "infrastructure/admin/tools/tests/test_release_verify.py",
+    "infrastructure/deploy/knowledge/architecture-development.md",
+    "infrastructure/deploy/knowledge/local-package.md",
+    "infrastructure/deploy/knowledge/releases.md",
+    "infrastructure/deploy/tools/dolt_native.py",
+    "infrastructure/deploy/tools/init-project.py"
+  ]
+}

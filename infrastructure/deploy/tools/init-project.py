@@ -1083,7 +1083,8 @@ def main() -> int:
 
     if new_project:
         step(7, 'first local commit' if detached else 'first commit and push')
-        saved = save_initial_project(tools, name, detached=detached)
+        saved = (save_initial_project(tools, name, detached=True) if detached
+                 else save_initial_project(tools, name))
     else:
         step(7, 'local setup without publishing')
         setup_attached_project(tools, pid, cfg)

@@ -145,6 +145,14 @@ def selected_source(repo, revision, pid):
     return files
 
 
+def write_member(bundle, name, content, *, executable=False):
+    info = zipfile.ZipInfo(name)
+    info.create_system = 3
+    info.external_attr = (0o100755 if executable else 0o100644) << 16
+    info.compress_type = zipfile.ZIP_DEFLATED
+    bundle.writestr(info, content)
+
+
 def build_release(repo, revision, release_dir, pid=None):
     sha = git(repo, "rev-parse", "--verify", f"{revision}^{{commit}}").stdout.decode().strip()
     kind = "extension" if pid else "architecture"
@@ -168,10 +176,8 @@ def build_release(repo, revision, release_dir, pid=None):
                 with source.extractfile(name) as member:
                     content = member.read()
                 manifest["files"][name] = {"sha256": digest(content), "executable": executable}
-                info = zipfile.ZipInfo(name)
-                info.compress_type = zipfile.ZIP_DEFLATED
-                bundle.writestr(info, content)
-            bundle.writestr(MANIFEST, encode(manifest))
+                write_member(bundle, name, content, executable=executable)
+            write_member(bundle, MANIFEST, encode(manifest))
         checksum = file_digest(zip_path)
         destination = release_dir / (checksum + ".zip")
         if destination.exists():

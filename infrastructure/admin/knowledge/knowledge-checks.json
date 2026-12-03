@@ -376,13 +376,14 @@
         "infrastructure/deploy/knowledge/releases.md": "67e7f14598f6ba54bfc72cd41c6aa2f059b8fe46096284e2497d3cc4a242e8a5",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
         "infrastructure/deploy/knowledge/local-package.md": "78d6831ba5045fe8e4e21faa42f4b765635ee760154ac04f41050623b767bc0f",
-        "infrastructure/deploy/tools/package_runtime.py": "5e7a899fed64c815ad248bffa4efe353116df27d957c2662ad2cb39ec8a4950b"
+        "infrastructure/deploy/tools/package_runtime.py": "70565f4b191d77e50dfcace50994a9cec96e6bbb15ac039cbe365c35a697823b"
       },
-      "checkedAt": "2026-12-03T14:19:05.961954+00:00",
+      "checkedAt": "2026-12-03T14:25:41.262870+00:00",
       "actor": "Local architecture package",
       "evidence": [
         "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation.",
-        "Reviewed the explicit local package upgrade and path restrictions."
+        "Reviewed the explicit local package upgrade and path restrictions.",
+        "Reviewed reproducible ZIP member metadata."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -428,13 +429,14 @@
         "infrastructure/deploy/knowledge/releases.md": "67e7f14598f6ba54bfc72cd41c6aa2f059b8fe46096284e2497d3cc4a242e8a5",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
         "infrastructure/deploy/knowledge/local-package.md": "78d6831ba5045fe8e4e21faa42f4b765635ee760154ac04f41050623b767bc0f",
-        "infrastructure/deploy/tools/package_runtime.py": "5e7a899fed64c815ad248bffa4efe353116df27d957c2662ad2cb39ec8a4950b"
+        "infrastructure/deploy/tools/package_runtime.py": "70565f4b191d77e50dfcace50994a9cec96e6bbb15ac039cbe365c35a697823b"
       },
-      "checkedAt": "2026-12-03T14:19:05.990958+00:00",
+      "checkedAt": "2026-12-03T14:25:41.293623+00:00",
       "actor": "Local architecture package",
       "evidence": [
         "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation.",
-        "Reviewed the explicit local package upgrade and path restrictions."
+        "Reviewed the explicit local package upgrade and path restrictions.",
+        "Reviewed reproducible ZIP member metadata."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {
@@ -3183,29 +3185,31 @@
       "documentSha256": "e4bef8df07c369877e081ab3e6b28f656458f6a9a96fc05df231a7cb9699f17e",
       "sources": {
         "infrastructure/deploy/knowledge/local-package.md": "78d6831ba5045fe8e4e21faa42f4b765635ee760154ac04f41050623b767bc0f",
-        "infrastructure/deploy/tools/package_runtime.py": "5e7a899fed64c815ad248bffa4efe353116df27d957c2662ad2cb39ec8a4950b",
+        "infrastructure/deploy/tools/package_runtime.py": "70565f4b191d77e50dfcace50994a9cec96e6bbb15ac039cbe365c35a697823b",
         "infrastructure/deploy/tools/init-project.py": "d7dcd69bd46bb283c6fba041addb4056d563c57ecb7b7bf1844c984a925161f9"
       },
-      "checkedAt": "2026-12-03T14:19:06.022050+00:00",
+      "checkedAt": "2026-12-03T14:25:41.322479+00:00",
       "actor": "Local architecture package",
       "evidence": [
         "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation.",
-        "Reviewed the explicit local package upgrade and path restrictions."
+        "Reviewed the explicit local package upgrade and path restrictions.",
+        "Reviewed reproducible ZIP member metadata."
       ]
     },
     "infrastructure/deploy/knowledge/local-package.md": {
       "documentSha256": "78d6831ba5045fe8e4e21faa42f4b765635ee760154ac04f41050623b767bc0f",
       "sources": {
-        "infrastructure/deploy/tools/package_runtime.py": "5e7a899fed64c815ad248bffa4efe353116df27d957c2662ad2cb39ec8a4950b",
+        "infrastructure/deploy/tools/package_runtime.py": "70565f4b191d77e50dfcace50994a9cec96e6bbb15ac039cbe365c35a697823b",
         "infrastructure/deploy/tools/init-project.py": "d7dcd69bd46bb283c6fba041addb4056d563c57ecb7b7bf1844c984a925161f9",
         "infrastructure/deploy/tools/save.py": "e57cf1b486a1b9a772305302d6218d8367a29f7e6b0d917a2f37a7098673cb89",
         "infrastructure/deploy/tools/formal-verify.py": "49385211f74e6adf0966f8b92a67c87609646133db5553780a85598c6a947028"
       },
-      "checkedAt": "2026-12-03T14:19:06.034158+00:00",
+      "checkedAt": "2026-12-03T14:25:41.341703+00:00",
       "actor": "Local architecture package",
       "evidence": [
         "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation.",
-        "Reviewed the explicit local package upgrade and path restrictions."
+        "Reviewed the explicit local package upgrade and path restrictions.",
+        "Reviewed reproducible ZIP member metadata."
       ]
     }
   }

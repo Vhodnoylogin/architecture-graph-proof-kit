@@ -8,6 +8,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "infrastructure/deploy/tools"))
@@ -61,6 +62,13 @@ class PackageSaveTests(unittest.TestCase):
         self.assertEqual(guard_commit.check(self.repo), 0)
         self.git(self.repo, "add", "-f", "--", self.source_path)
         self.assertEqual(guard_commit.check(self.repo), 1)
+
+    def test_release_metadata_has_no_build_clock_or_host_dependency(self):
+        archive = self.release_directory / (self.pin["sha256"] + ".zip")
+        with ZipFile(archive) as bundle:
+            for entry in bundle.infolist():
+                self.assertEqual(entry.date_time, (1980, 1, 1, 0, 0, 0))
+                self.assertEqual(entry.create_system, 3)
 
     def test_journal_cannot_add_operational_code_with_a_new_name(self):
         source = "projects/demo/index/new-utility.py"

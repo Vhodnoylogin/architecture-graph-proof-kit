@@ -101,7 +101,7 @@ def local_state(repo):
 
 def runtime_active(repo):
     return (local_state(repo).exists()
-            or git(repo, "ls-files", "--", LOCK).stdout != b""
+            or git(repo, "ls-files", "--", LOCK, check=False).stdout != b""
             or read_pin(repo) is not None)
 
 

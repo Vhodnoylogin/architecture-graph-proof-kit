@@ -1,0 +1,18 @@
+# Корень архитектуры чат-проекта. Версионируется только: AI.md, CLAUDE.md, README.md, .claude\, .github\, infrastructure\admin\, infrastructure\deploy\ и папка проекта.
+# save.py добавляет в коммит только эти пути, хук pre-commit отказывает всему остальному.
+
+# local\ - временные, неверсионируемые файлы: база index.db, выгрузки, кеши, кадры, черновики, ключи.
+# Всё, что здесь лежит, можно выбросить и пересобрать.
+local/
+
+# dev\ - разработка: рабочие копии веток бизнес-репозитория. У него свой git, этот его не видит.
+dev/
+
+# машинные настройки сессий Claude Code
+**/.claude/settings.local.json
+
+/.claude/skills/
+/.claude/agents/
+**/.db-export-state/
+__pycache__/
+*.pyc

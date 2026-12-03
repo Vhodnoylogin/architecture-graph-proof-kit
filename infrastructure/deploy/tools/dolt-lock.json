@@ -1,0 +1,21 @@
+{
+  "version": "2.7.7",
+  "platforms": {
+    "linux-amd64": {
+      "archive": "dolt-linux-amd64.tar.gz",
+      "archiveSize": 44310796,
+      "archiveSha256": "087d3bca4f8cde61281bee451f6018bf52f567454f578a149339ef91f466bd92",
+      "member": "dolt-linux-amd64/bin/dolt",
+      "binarySize": 126338504,
+      "binarySha256": "1a2860c712b6f82ec631a3fa3a6d4f50d630e99ee4399b5862d8ba466acb2a36"
+    },
+    "windows-amd64": {
+      "archive": "dolt-windows-amd64.zip",
+      "archiveSize": 40370141,
+      "archiveSha256": "ff365ab0f5ceaaaf5ea797069dc2cfb693aa7a610771790de54d9a6c4c613048",
+      "member": "dolt-windows-amd64/bin/dolt.exe",
+      "binarySize": 128726016,
+      "binarySha256": "5433be547303a7821758b9e76c8c9ee13694e0bcfc693be4ded3c02c406e18a3"
+    }
+  }
+}

@@ -1,0 +1,762 @@
+{
+  "version": 1,
+  "senses": [
+    {
+      "id": "индекс",
+      "definition": "The project's searchable index and its catalog records.",
+      "kind": "topic",
+      "category": "project infrastructure",
+      "aliases": {
+        "en": [
+          "index",
+          "project index"
+        ],
+        "ru": [
+          "индекс проекта"
+        ]
+      }
+    },
+    {
+      "id": "журнал",
+      "definition": "A durable journal recording project work and tasks.",
+      "kind": "record",
+      "category": "project records",
+      "aliases": {
+        "en": [
+          "journal",
+          "work journal"
+        ],
+        "ru": [
+          "журнал работ"
+        ]
+      }
+    },
+    {
+      "id": "отчёт",
+      "definition": "A report describing work and its results.",
+      "kind": "record",
+      "category": "project records",
+      "aliases": {
+        "en": [
+          "report",
+          "work report"
+        ],
+        "ru": [
+          "отчет",
+          "отчёт о работе"
+        ]
+      }
+    },
+    {
+      "id": "цель",
+      "definition": "A goal stating purpose, completion criteria and current state.",
+      "kind": "record",
+      "category": "project records",
+      "aliases": {
+        "en": [
+          "goal",
+          "objective"
+        ],
+        "ru": [
+          "цель работы"
+        ]
+      }
+    },
+    {
+      "id": "хроника",
+      "definition": "The dated history of a goal's progress.",
+      "kind": "record",
+      "category": "project records",
+      "aliases": {
+        "en": [
+          "goal chronicle",
+          "goal history"
+        ],
+        "ru": [
+          "хроника цели"
+        ]
+      }
+    },
+    {
+      "id": "сессия",
+      "definition": "One working session and its journal.",
+      "kind": "record",
+      "category": "project records",
+      "aliases": {
+        "en": [
+          "session",
+          "working session"
+        ],
+        "ru": [
+          "рабочая сессия"
+        ]
+      }
+    },
+    {
+      "id": "разработка",
+      "definition": "Software development work, including branches and builds.",
+      "kind": "activity",
+      "category": "engineering",
+      "aliases": {
+        "en": [
+          "development",
+          "software development"
+        ],
+        "ru": [
+          "разработка программ"
+        ]
+      }
+    },
+    {
+      "id": "пути",
+      "definition": "Filesystem paths and project directory layout.",
+      "kind": "topic",
+      "category": "project infrastructure",
+      "aliases": {
+        "en": [
+          "path",
+          "paths",
+          "filesystem path"
+        ],
+        "ru": [
+          "путь",
+          "путей",
+          "путём",
+          "путем",
+          "путях",
+          "файловый путь"
+        ]
+      }
+    },
+    {
+      "id": "инструменты",
+      "definition": "Tools and the catalog of tools available to project work.",
+      "kind": "topic",
+      "category": "project infrastructure",
+      "aliases": {
+        "en": [
+          "tool",
+          "tools"
+        ],
+        "ru": [
+          "инструмент"
+        ]
+      }
+    },
+    {
+      "id": "правила",
+      "definition": "Instructions and rules governing project work.",
+      "kind": "topic",
+      "category": "governance",
+      "aliases": {
+        "en": [
+          "rule",
+          "rules",
+          "project rules"
+        ],
+        "ru": [
+          "правило",
+          "правила проекта"
+        ]
+      }
+    },
+    {
+      "id": "архитектура",
+      "definition": "The structure and design of the shared project infrastructure.",
+      "kind": "topic",
+      "category": "project infrastructure",
+      "aliases": {
+        "en": [
+          "architecture",
+          "project architecture"
+        ],
+        "ru": [
+          "архитектура проекта"
+        ]
+      }
+    },
+    {
+      "id": "сущность",
+      "definition": "A durable entity described by one knowledge record.",
+      "kind": "topic",
+      "category": "knowledge organization",
+      "aliases": {
+        "en": [
+          "entity",
+          "knowledge entity"
+        ],
+        "ru": [
+          "объект знания"
+        ]
+      }
+    },
+    {
+      "id": "хранилище",
+      "definition": "The project's versioned storage, remote copies and recovery facilities.",
+      "kind": "topic",
+      "category": "project infrastructure",
+      "aliases": {
+        "en": [
+          "storage",
+          "project storage"
+        ],
+        "ru": [
+          "хранилище проекта"
+        ]
+      }
+    },
+    {
+      "id": "очистка",
+      "definition": "Cleanup of obsolete material and duplicate records.",
+      "kind": "activity",
+      "category": "maintenance",
+      "aliases": {
+        "en": [
+          "cleanup",
+          "clean-up"
+        ],
+        "ru": [
+          "очистка данных"
+        ]
+      }
+    },
+    {
+      "id": "аудит",
+      "definition": "An audit or verification of project material and behavior.",
+      "kind": "activity",
+      "category": "governance",
+      "aliases": {
+        "en": [
+          "audit",
+          "auditing"
+        ],
+        "ru": [
+          "аудит проекта"
+        ]
+      }
+    },
+    {
+      "id": "токены",
+      "definition": "Language-model tokens, usage and context budgets.",
+      "kind": "topic",
+      "category": "model usage",
+      "aliases": {
+        "en": [
+          "token",
+          "tokens",
+          "model tokens"
+        ],
+        "ru": [
+          "токен"
+        ]
+      }
+    },
+    {
+      "id": "медиа",
+      "definition": "Media artifacts and their speech, audio, image and video processing.",
+      "kind": "topic",
+      "category": "media processing",
+      "aliases": {
+        "en": [
+          "media",
+          "media artifacts"
+        ],
+        "ru": [
+          "медиафайлы"
+        ]
+      }
+    },
+    {
+      "id": "облако",
+      "definition": "The project's cloud execution environment.",
+      "kind": "topic",
+      "category": "project infrastructure",
+      "aliases": {
+        "en": [
+          "cloud",
+          "cloud environment"
+        ],
+        "ru": [
+          "облачная среда"
+        ]
+      }
+    },
+    {
+      "id": "building",
+      "definition": "A constructed building; a broader category than a castle.",
+      "kind": "category",
+      "category": "built environment",
+      "aliases": {
+        "en": [
+          "building",
+          "buildings"
+        ],
+        "ru": [
+          "здание",
+          "здания"
+        ]
+      },
+      "broader": [
+        "structure"
+      ]
+    },
+    {
+      "id": "fortress",
+      "definition": "A fortified defensive structure; castles are one narrower form.",
+      "kind": "category",
+      "category": "built environment",
+      "aliases": {
+        "en": [
+          "fortress",
+          "fortresses"
+        ],
+        "ru": [
+          "крепость",
+          "крепости"
+        ]
+      },
+      "broader": [
+        "structure"
+      ]
+    },
+    {
+      "id": "castle",
+      "definition": "A fortified residence or defensive castle building.",
+      "kind": "structure",
+      "category": "built environment",
+      "context": [
+        "fortified residence",
+        "defensive architecture"
+      ],
+      "aliases": {
+        "en": [
+          "castle",
+          "castles"
+        ],
+        "ru": [
+          "замок",
+          "замки",
+          "замка",
+          "средневековый замок"
+        ]
+      },
+      "broader": [
+        "building",
+        "fortress"
+      ]
+    },
+    {
+      "id": "mechanism",
+      "definition": "A physical mechanism performing a mechanical function.",
+      "kind": "category",
+      "category": "mechanical devices",
+      "aliases": {
+        "en": [
+          "mechanism",
+          "mechanisms"
+        ],
+        "ru": [
+          "механизм",
+          "механизмы"
+        ]
+      }
+    },
+    {
+      "id": "door-lock",
+      "definition": "A lock mechanism that secures or retains a door.",
+      "kind": "device",
+      "category": "mechanical devices",
+      "context": [
+        "door security",
+        "door retention mechanism"
+      ],
+      "aliases": {
+        "en": [
+          "door lock",
+          "door locks"
+        ],
+        "ru": [
+          "замок",
+          "замки",
+          "замка",
+          "дверной замок"
+        ]
+      },
+      "broader": [
+        "door-fastener"
+      ]
+    },
+    {
+      "id": "backup",
+      "definition": "A preserved copy intended for data recovery.",
+      "kind": "record",
+      "category": "data recovery",
+      "aliases": {
+        "en": [
+          "backup",
+          "backups"
+        ],
+        "ru": [
+          "резервная копия",
+          "резервные копии",
+          "резерв",
+          "бэкап"
+        ]
+      }
+    },
+    {
+      "id": "restore",
+      "definition": "Restoring preserved data to a usable state.",
+      "kind": "activity",
+      "category": "data recovery",
+      "aliases": {
+        "en": [
+          "restore",
+          "restoring",
+          "restoration",
+          "recovery"
+        ],
+        "ru": [
+          "восстановление",
+          "восстановить",
+          "восстанови",
+          "восстанавливать",
+          "восстановленный"
+        ]
+      }
+    },
+    {
+      "id": "database",
+      "definition": "A database that stores structured records.",
+      "kind": "topic",
+      "category": "data management",
+      "aliases": {
+        "en": [
+          "database",
+          "databases"
+        ],
+        "ru": [
+          "база данных",
+          "база",
+          "базы",
+          "БД"
+        ]
+      }
+    },
+    {
+      "id": "sqlite",
+      "definition": "The SQLite database engine, not databases in general.",
+      "kind": "entity",
+      "category": "data management",
+      "aliases": {
+        "en": [
+          "SQLite"
+        ],
+        "ru": [
+          "SQLite"
+        ]
+      }
+    },
+    {
+      "id": "knowledge",
+      "definition": "Durable curated knowledge available to project work.",
+      "kind": "topic",
+      "category": "knowledge organization",
+      "aliases": {
+        "en": [
+          "knowledge"
+        ],
+        "ru": [
+          "знание",
+          "знания",
+          "знаний"
+        ]
+      }
+    },
+    {
+      "id": "search",
+      "definition": "Searching indexed knowledge and tools.",
+      "kind": "activity",
+      "category": "knowledge organization",
+      "aliases": {
+        "en": [
+          "search",
+          "retrieval"
+        ],
+        "ru": [
+          "поиск",
+          "искать",
+          "ищи"
+        ]
+      }
+    },
+    {
+      "id": "synchronization",
+      "definition": "Synchronizing project records between copies.",
+      "kind": "activity",
+      "category": "project infrastructure",
+      "aliases": {
+        "en": [
+          "sync",
+          "synchronization",
+          "synchronize"
+        ],
+        "ru": [
+          "синхронизация",
+          "синхронизировать",
+          "синхронизируй"
+        ]
+      }
+    },
+    {
+      "id": "deployment",
+      "definition": "Deploying project infrastructure on a machine.",
+      "kind": "activity",
+      "category": "project infrastructure",
+      "aliases": {
+        "en": [
+          "deploy",
+          "deployment"
+        ],
+        "ru": [
+          "развёртывание",
+          "развертывание",
+          "развёртка",
+          "развертка",
+          "развернуть",
+          "разверни"
+        ]
+      }
+    },
+    {
+      "id": "chat",
+      "definition": "A conversation within a чат-проект, distinct from an execution session.",
+      "kind": "record",
+      "category": "project records",
+      "aliases": {
+        "en": [
+          "chat",
+          "conversation",
+          "conversations"
+        ],
+        "ru": [
+          "чат",
+          "беседа",
+          "беседы"
+        ]
+      }
+    },
+    {
+      "id": "message",
+      "definition": "An asynchronous message delivered to a chat.",
+      "kind": "record",
+      "category": "project records",
+      "aliases": {
+        "en": [
+          "message",
+          "messages",
+          "mail"
+        ],
+        "ru": [
+          "сообщение",
+          "сообщения",
+          "почта"
+        ]
+      }
+    },
+    {
+      "id": "task",
+      "definition": "A work task with an intended result.",
+      "kind": "record",
+      "category": "project records",
+      "aliases": {
+        "en": [
+          "task",
+          "tasks"
+        ],
+        "ru": [
+          "задача",
+          "задачи",
+          "задание"
+        ]
+      }
+    },
+    {
+      "id": "decision",
+      "definition": "A recorded decision with a status, not necessarily an active rule.",
+      "kind": "record",
+      "category": "governance",
+      "aliases": {
+        "en": [
+          "decision",
+          "decisions"
+        ],
+        "ru": [
+          "решение",
+          "решения"
+        ]
+      }
+    },
+    {
+      "id": "verification",
+      "definition": "Verification against defined criteria and evidence.",
+      "kind": "activity",
+      "category": "governance",
+      "aliases": {
+        "en": [
+          "verification",
+          "verify",
+          "check",
+          "checking"
+        ],
+        "ru": [
+          "проверка",
+          "проверить",
+          "проверяй"
+        ]
+      }
+    },
+    {
+      "id": "knowledge-card",
+      "definition": "A durable knowledge card, distinct from any generic card.",
+      "kind": "record",
+      "category": "knowledge organization",
+      "aliases": {
+        "en": [
+          "knowledge card",
+          "durable knowledge card"
+        ],
+        "ru": [
+          "карточка знания",
+          "карточка знаний"
+        ]
+      }
+    },
+    {
+      "id": "runbook",
+      "definition": "Instructions for recurring operational work.",
+      "kind": "record",
+      "category": "project records",
+      "aliases": {
+        "en": [
+          "runbook",
+          "recurring work runbook"
+        ],
+        "ru": [
+          "регламент",
+          "периодические работы регламент"
+        ]
+      }
+    },
+    {
+      "id": "copy",
+      "definition": "Creating a copy of data; not every copy is a backup.",
+      "kind": "activity",
+      "category": "data management",
+      "aliases": {
+        "en": [
+          "copy",
+          "copies",
+          "copied"
+        ],
+        "ru": [
+          "копия",
+          "копии",
+          "копировать",
+          "копируй"
+        ]
+      }
+    },
+    {
+      "id": "run",
+      "definition": "Executing a program or operation.",
+      "kind": "activity",
+      "category": "execution",
+      "aliases": {
+        "en": [
+          "run",
+          "running",
+          "execute",
+          "execution"
+        ],
+        "ru": [
+          "запуск",
+          "запустить",
+          "запускай"
+        ]
+      }
+    },
+    {
+      "id": "save",
+      "definition": "Saving current work or records.",
+      "kind": "activity",
+      "category": "data management",
+      "aliases": {
+        "en": [
+          "save",
+          "saving",
+          "saved"
+        ],
+        "ru": [
+          "сохранить",
+          "сохраняй",
+          "сохранение"
+        ]
+      }
+    },
+    {
+      "id": "delete",
+      "definition": "Removing a record or resource.",
+      "kind": "activity",
+      "category": "data management",
+      "aliases": {
+        "en": [
+          "delete",
+          "deleting",
+          "deletion"
+        ],
+        "ru": [
+          "удалить",
+          "удаляй",
+          "удаление"
+        ]
+      }
+    },
+    {
+      "id": "structure",
+      "definition": "A constructed physical structure, broader than buildings and fortresses.",
+      "kind": "category",
+      "category": "built environment",
+      "aliases": {
+        "en": [
+          "structure",
+          "structures"
+        ],
+        "ru": [
+          "сооружение",
+          "сооружения"
+        ]
+      }
+    },
+    {
+      "id": "door-fastener",
+      "definition": "A mechanical door fastener or retaining mechanism; a door lock is one narrower kind.",
+      "kind": "category",
+      "category": "mechanical devices",
+      "aliases": {
+        "en": [
+          "door fastener",
+          "door retaining mechanism"
+        ],
+        "ru": [
+          "запор",
+          "дверной запор",
+          "механизм удержания двери"
+        ]
+      },
+      "broader": [
+        "mechanism"
+      ]
+    }
+  ]
+}

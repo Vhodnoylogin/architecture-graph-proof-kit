@@ -1,0 +1,76 @@
+"""Per-product verification policy and checkout-local development context."""
+from pathlib import Path
+import subprocess
+
+import dependency_graph as graph
+from layout import project_path, project_relative
+from product_development import ids, read_json
+from storage_io import atomic_write
+
+
+POLICY = 'knowledge/product-controls.json'
+CHECK_METHODS = {'test', 'review', 'measurement'}
+
+
+def minimum_record_version(policy):
+    return 3 if policy and policy.get('workflow') == 2 else 2
+
+
+def check_policy(data):
+    if (not isinstance(data, dict) or data.keys() != {'version', 'products'}
+            or type(data['version']) is not int or data['version'] != 1
+            or not isinstance(data['products'], dict) or not ids(list(data['products']))):
+        raise ValueError('Invalid product control policy')
+    for product, policy in data['products'].items():
+        if (not isinstance(policy, dict) or policy.keys() not in ({'requiredChecks'}, {'requiredChecks', 'workflow'})
+                or not ids(policy['requiredChecks']) or not policy['requiredChecks']
+                or not set(policy['requiredChecks']) <= CHECK_METHODS
+                or ('workflow' in policy and (type(policy['workflow']) is not int or policy['workflow'] != 2
+                                              or 'test' not in policy['requiredChecks']))):
+            raise ValueError(f'{product}: declare the required implementation checks')
+    return data['products']
+
+
+def read_policy(repo, pid):
+    path = project_path(repo, pid) / POLICY
+    if path.is_symlink():
+        raise ValueError('Product control policy must be a regular journal file')
+    return check_policy(read_json(path)[1]) if path.is_file() else {}
+
+
+def enrolled(repo, pid, product):
+    return read_policy(repo, pid).get(product)
+
+
+def preserve_policy(repo, pid):
+    """An ordinary journal commit cannot turn off an enrolled check."""
+    name = f'{project_relative(pid)}/{POLICY}'
+    old = subprocess.run(['git', '-C', str(repo), 'show', f'HEAD:{name}'], capture_output=True, timeout=15)
+    old_products = check_policy(graph.parse(old.stdout)) if old.returncode == 0 else {}
+    staged = subprocess.run(['git', '-C', str(repo), 'show', ':' + name], capture_output=True, timeout=15)
+    new_products = check_policy(graph.parse(staged.stdout)) if staged.returncode == 0 else {}
+    if any(product not in new_products
+           or not set(policy['requiredChecks']) <= set(new_products[product]['requiredChecks'])
+           or minimum_record_version(policy) > minimum_record_version(new_products[product])
+           for product, policy in old_products.items()):
+        raise ValueError('An enrolled product, implementation check or workflow cannot be removed by an ordinary save')
+
+
+def _context_file(checkout):
+    result = subprocess.run(['git', '-C', str(checkout), 'rev-parse', '--absolute-git-dir'],
+                            capture_output=True, check=True, timeout=15)
+    return Path(result.stdout.decode('utf-8').strip()) / 'product-gate' / 'context.json'
+
+
+def _start_value(repo, pid, product, commit):
+    return {'version': 1, 'journal': repo.resolve().as_posix(), 'project': pid, 'product': product, 'commit': commit}
+
+
+def remember_start(repo, pid, product, checkout, commit):
+    atomic_write(_context_file(checkout), graph.compact(_start_value(repo, pid, product, commit)) + '\n')
+
+
+def require_start(repo, pid, product, checkout, commit):
+    path = _context_file(checkout)
+    if not path.is_file() or read_json(path)[1] != _start_value(repo, pid, product, commit):
+        raise ValueError('Run product-development.py start with --product-checkout for this checkout and revision')

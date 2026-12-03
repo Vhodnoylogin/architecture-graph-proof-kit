@@ -1,0 +1,18 @@
+{
+  "env": {
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/infrastructure/deploy/tools/hooks/claude_guard.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

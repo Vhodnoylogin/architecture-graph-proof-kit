@@ -1,0 +1,5 @@
+# Hyperon 0.2.10 wheels for CPython 3.12 on Linux and Windows x86-64.
+# Source: https://pypi.org/project/hyperon/0.2.10/#files
+hyperon==0.2.10 \
+    --hash=sha256:12a0479df6afadda7562ffe10e7d63a6701aaec02f7177b91412bc05a09ed419 \
+    --hash=sha256:57b065b95255dbe313cf6892be670c5602d6092e23e25a9e454027d913a71d56

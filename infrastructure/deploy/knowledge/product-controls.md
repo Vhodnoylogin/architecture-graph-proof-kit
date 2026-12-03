@@ -1,0 +1,152 @@
+# Product development controls
+
+Tags: architecture, formal verification, dependency graph
+
+An enrolled product requires a design check before the implementation commit and a graph
+registration before Git pushes the implementation. Apply this to new functionality, changes
+to observable behavior, interfaces, dependency pins and the internal decisions that can affect
+their guarantees. A research task may record a proposed decision and its evidence without
+issuing a plan. Retain failed checks and revise their inputs before continuing.
+
+## Start and prove the design
+
+1. Use the journal from the active `projects/<id>` branch. Run `product-development.py start
+   <product> "<task>" --product-checkout <path>`. Resolve the product's requirements, current
+   checkout, dependency versions, incoming changes and open issues. Open the relevant tool and
+   test cards. Use a clean Git worktree at the exact base for the implementation.
+2. Record the design decisions and rationale through `ledger.py decide`. Follow the decision
+   workflow for acceptance and save the accepted decisions, authoritative requirement entries,
+   their approved observable contracts and the linked graph. Keep assumptions, the approved SMT
+   goal and an admission witness in the contract. The witness describes a reachable meaningful
+   case in the approved domain. Review these independently of the candidate design.
+3. Create `knowledge/product-plans/<id>.json` in the owning journal. Provide `version: 1`, `id`,
+   `product`, a one-line `summary`, owned `features`, accepted `decisions` (numeric ledger IDs),
+   approved `requirements` (manifest entry IDs), `impact` and `models`. Under `impact`, use
+   `nodes` (the planned `{id, kind}` entries), `edges` and `removeEdges` (the normal graph edge
+   objects). Declare expected additions and removals, including versioned capabilities and
+   links that cross a product boundary. Use empty arrays when there is no edit of that type.
+   A new feature can be declared in the graph with its approved requirement before implementation.
+4. For each model give the manifest `obligation`, the project-relative `contract` path, separate
+   `candidate` and `negative` files containing one SMT Boolean term each, and a list of optional
+   `evidence` paths. Use pending decisions, failed model results and proposed revisions as
+   input to the next design iteration. Keep an approved requirement and its implementation
+   model distinct. Record which runtime and integration assertions remain to be tested.
+5. Run `product-development.py plan <plan.json> --product-checkout <path>` from the journal's
+   Git checkout. It verifies the clean source base, the decision history, the connected Git/Dolt
+   scope and the approved SMT contract. The solver must find a feasible witness, prove that the
+   candidate covers the approved goal and find a violation for the deliberately weaker model.
+   Retain the result and read the reported affected features, consumers and obligations. A change
+   to a relevant graph link, contract, accepted decision or source base requires a fresh plan.
+
+The proof is about the model under its declared assumptions. Establish correspondence with the
+implementation using the relevant checks on the exact source, build or runtime. For each affected
+claim retain the method, exact inputs, acceptance threshold, outcome and evidence digest. Execute
+project tools when their check is applicable and authorized. A failed, disabled or unavailable
+formal pre-check blocks issuance. Previous graph records and saved evidence remain readable in
+`off` mode.
+
+## Bind the code and save the graph
+
+The installed Git commit hook checks the already verified plan and its pinned inputs in the same
+product worktree and records the exact staged tree. Use one implementation commit per
+plan. Run the implementation checks and create the normal change record in
+`knowledge/product-changes/<id>.json`. Use `version: 2` and include the `plan` reference returned
+by the plan command (`path`, `sha256`, `receipt`, `receiptSha256`). In each performed check add
+`evidenceSha256` mapping every `evidence` path to the SHA-256 of its exact bytes. Required check
+methods need outcome `passed`. Preserve other results at their actual statuses.
+
+Run `product-development.py finish <record.json> --product-checkout <path>`, then save the journal
+through `save.py`. `finish` checks the actual commit and parent, the staged implementation seal,
+the replayed proof and the declared graph edit. The resulting change node refers to the decision,
+proof and implementation evidence through its versioned record. Preserve old consumer pins until
+their checks establish that the replacement is suitable. Resolve each affected consumer in its
+product work when that task is authorized.
+
+The push hook checks new source commits against the committed journal records and their exact Dolt
+graph. It reads each plan and its evidence from the Git snapshot that first recorded the change, so
+later requirements and checks remain independently versioned. A working graph edit alone is
+insufficient. This also applies to a new branch tip.
+
+## Workflow 2: product graph and acceptance
+
+For a product enrolled with `"workflow": 2`, use a version 2 plan. Plan `productAcceptance`
+before editing. Use `{"status":"required","scenario":"<stable scenario>","criteria":["<observable result>"]}`
+when a product-level check is applicable and needed. Otherwise use
+`{"status":"not-applicable","reason":"<specific reason>"}`. Keep the formal model, implementation
+test and product acceptance separate. Select the test and product procedures that cover the approved
+requirements. A product scenario can be an offline check through its real interface, a manual
+check or an authorized runtime check, depending on the requirement.
+
+After the solver passes, implement and stage the source change. Generate and review the graph
+fragment, then stage it and commit it with those same changes:
+
+```text
+python infrastructure/deploy/tools/product-development.py graph --product-checkout <path>
+```
+
+The fragment is appended to `docs/development/graph/<plan-id>.json` in **the product repository**.
+It links product features, owned graph changes, requirement and obligation IDs, the baseline,
+the proof fingerprints and the changed files. Review the staged fragment before committing a
+public product. Private plan and evidence contents stay in the owning journal. Regenerate the
+fragment if the set of staged source paths changes. The commit hook checks the exact Git tree
+and preserves earlier fragments. The graph grows with new changes. Past decisions and releases
+retain their original references in the journal.
+
+Run implementation tests from the exact clean product commit. Use an executable and separate
+arguments after `--`:
+
+```text
+python infrastructure/deploy/tools/product-development.py test --product <id> --product-checkout <path> --evidence knowledge/product-evidence/<run>.json -- python -m pytest
+```
+
+Select the real command for the product. Require passing tests for the exact revision before
+finalizing. Preserve failed runs in the evidence and task report.
+Keep credentials out of command arguments and saved evidence.
+Use the returned `execution` and `evidenceSha256` in each test check of the version 3 change
+record. List its runner receipt in `evidence`. The runner writes the command, exit code, source
+SHA and hashes of raw logs. Raw logs stay under `local/product-test-logs/`. The agent reviews
+the logs and confirms that the executed command covers the intended behavior.
+
+After those tests, run the planned product acceptance when the task and applicable procedure
+authorize it. The version 3 change has a top-level `productAcceptance`:
+
+- A performed check uses `status` (`passed` or `failed`), `reason`, exact source `commit`,
+  the planned `scenario` and `criteria`, `artifactSha256`, `environment` (a map of names to
+  versions or settings), `authority` (the reference that authorizes the action) and `evidence`
+  (a map from journal evidence paths to SHA-256).
+- Copy a planned `not-applicable` disposition as written. A `blocked` check also records the
+  `authority` and hashed `evidence` for the specific applicable restriction, such as a
+  prohibition on game launches or a requirement for missing launch authorization. Keep the
+  product qualification open.
+- Preserve failed and pending checks in the journal's evidence and report. Resolve these before
+  finalizing. A blocked or inapplicable check keeps its status if the source change is delivered.
+
+`finish`, project save and product delivery validate the declared evidence. The resulting exact
+source SHA, cross-product dependencies, provider versions, consumer impact and acceptance
+evidence stay in the shared project graph and its Git/Dolt snapshot in **ai-project-meta**.
+On another product, sync the journal and run `start` to surface changes in that product's
+dependencies. An updated provider surfaces for review and retains old consumer pins until a
+targeted consumer check passes. A graph link can require later work in a separate product.
+
+## Activate and check coverage
+
+In `knowledge/product-controls.json`, use `{"version":1,"products":{"example":{"requiredChecks":["test"]}}}`
+with each enrolled graph product and its required implementation methods (`test`, `review` or
+`measurement`). Commit enrollment to the owning journal after verifying its repositories. The
+project rollout owns this file. Ordinary saves preserve existing enrollment.
+Add `"workflow": 2` alongside `"requiredChecks": ["test"]` to require the four-stage workflow
+and the source graph on future changes. Saved records retain the rules at their original
+registration. Activating the workflow does not require rewriting their Git history.
+
+From the journal checkout, run `python infrastructure/deploy/tools/product-gate.py install <product>
+--product-checkout <path> --check` to check eligibility, then use the same command without `--check`.
+Use `product-gate.py audit --product-checkout <path>` to validate the installed path. The installer
+requires compatible Git hook settings and leaves other hooks intact. The hooks apply to worktrees
+using that Git repository's hook directory. Repeat installation on independent clones and machines.
+
+The worktree checks govern ordinary Git commands where they are installed. File edits are still
+possible before a commit. A separately administered required control on the target Git server is
+needed to enforce the same policy on every pushed branch or merge. Its worker needs read access to
+the approved journal snapshot and the matching Dolt revision, and must verify the exact candidate
+SHA using a trusted checkout of the verifier. A protected branch with a rule name alone establishes
+no such verification. Keep published check access and write privileges separate.

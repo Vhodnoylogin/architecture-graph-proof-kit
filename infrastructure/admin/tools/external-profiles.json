@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "profiles": {
+    "media-info": {
+      "summary": "Метаданные аудио или видео в JSON (stdout)",
+      "executable": "ffprobe",
+      "argv": ["-v", "error", "-show_format", "-show_streams", "-of", "json", "{input}"],
+      "inputs": ["input"], "timeout": 30
+    },
+    "audio-normalize": {
+      "summary": "Звуковая дорожка в WAV, mono, 16 kHz для распознавания",
+      "executable": "ffmpeg",
+      "argv": ["-nostdin", "-n", "-i", "{input}", "-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", "{output}"],
+      "inputs": ["input"], "outputs": ["output"], "timeout": 300
+    },
+    "video-frame": {
+      "summary": "Один кадр видео по временному смещению; смысл кадра анализирует AI",
+      "executable": "ffmpeg",
+      "argv": ["-nostdin", "-n", "-ss", "{at}", "-i", "{input}", "-frames:v", "1", "{output}"],
+      "inputs": ["input"], "outputs": ["output"], "timeout": 60
+    },
+    "stream-sample": {
+      "summary": "Ограниченный фрагмент потока; адрес источника задаёт проект",
+      "executable": "ffmpeg",
+      "argv": ["-nostdin", "-n", "-i", "{source}", "-t", "{seconds}", "-c", "copy", "{output}"],
+      "outputs": ["output"], "timeout": 120
+    },
+    "speech-transcribe": {
+      "summary": "whisper.cpp: текст распознанной речи (stdout); модель — локальный файл",
+      "executable": "whisper-cli",
+      "argv": ["-m", "{model}", "-f", "{input}", "-l", "{language}"],
+      "inputs": ["input", "model"], "timeout": 900
+    },
+    "speech-synthesize": {
+      "summary": "Piper: текст в WAV; нужен piper-tts и локальная модель голоса",
+      "executable": "python",
+      "requiresModule": "piper",
+      "argv": ["-m", "piper", "-m", "{model}", "-f", "{output}", "--", "{text}"],
+      "inputs": ["model"], "outputs": ["output"], "timeout": 120
+    }
+  }
+}

@@ -1,0 +1,419 @@
+"""Product Git guards use the staged tree and the saved journal, including from linked worktrees."""
+from contextlib import ExitStack
+from importlib import import_module
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import Mock, patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'deploy' / 'tools'))
+gate = import_module('product-gate')
+plan_tool = import_module('product_plan')
+test_runner = import_module('product_test_run')
+ORIGIN = 'https://github.com/example/demo.git'
+PRODUCT = 'demo'
+PROJECT = 'testing'
+ACCEPTANCE = {'status': 'required', 'scenario': 'Open the demo', 'criteria': ['The demo reports ready']}
+LFS = ('#!/bin/sh\n'
+       'command -v git-lfs >/dev/null 2>&1 || { printf >&2 "\\n%s\\n\\n" '
+       '"This repository is configured for Git LFS but \'git-lfs\' was not found on your path. '
+       'If you no longer wish to use Git LFS, remove this hook by deleting the \'pre-push\' file in the hooks '
+       'directory (set by \'core.hookspath\'; usually \'.git/hooks\')."; exit 2; }\n'
+       'git lfs pre-push "$@"\n')
+
+
+class ProductGateTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve()
+        self.product = self.root / 'product with spaces'
+        self.journal = self.root / 'journal'
+        self.disabled = self.root / 'empty-hooks'
+        self.product.mkdir()
+        self.journal.mkdir()
+        self.disabled.mkdir()
+        self.git(self.product, 'init', '-q', '-b', 'main')
+        self.git(self.product, 'remote', 'add', 'origin', ORIGIN)
+        self.git(self.journal, 'init', '-q', '-b', f'projects/{PROJECT}')
+        self.file = self.product / 'src.txt'
+        self.file.write_text('baseline\n')
+        self.commit(self.product, 'baseline', skip=True)
+        self.checkout = gate.Checkout(self.product)
+        self.baseline = self.checkout.head()
+        self.git(self.product, 'update-ref', 'refs/remotes/origin/main', self.baseline)
+        self.project = self.journal / 'projects' / PROJECT
+        self.project.mkdir(parents=True)
+        self.plan = self.project / 'knowledge/product-plans/next.json'
+        self.plan.parent.mkdir(parents=True)
+        gate.write_metadata(self.plan, {'id': 'next'})
+        self.proof_input = self.plan.parent / 'model.smt2'
+        self.proof_input.write_bytes(b'(assert true)\n')
+        self.commit(self.journal, 'seed journal', skip=True)
+        self.receipt = self.plan.with_suffix('.receipt.json')
+        gate.write_metadata(self.receipt, {'id': 'next', 'product': PRODUCT, 'productCommit': self.baseline,
+                                           'planSha256': gate.graph.digest(self.plan.read_bytes()),
+                                           'journalCommit': gate.Checkout(self.journal).head(),
+                                           'inputs': {'files': {
+                                               self.proof_input.relative_to(self.journal).as_posix():
+                                                   gate.graph.digest(self.proof_input.read_bytes())}},
+                                           'checks': [{'candidate': {'status': 'covers'},
+                                                       'negative': {'status': 'weaker'}}]})
+
+    def git(self, path, *args, check=True):
+        # Avoid user-level Git settings affecting disposable fixture repositories.
+        return subprocess.run(['git', '-C', str(path), '-c', 'user.name=Product Gate',
+                               '-c', 'user.email=gate@example.invalid', '-c', 'commit.gpgsign=false',
+                               '-c', 'core.autocrlf=false', *args], capture_output=True, check=check, timeout=20)
+
+    def commit(self, path, message, *, skip=False, check=True):
+        config = ('-c', f'core.hooksPath={self.disabled}') if skip else ()
+        self.git(path, 'add', '-A')
+        return self.git(path, *config, 'commit', '-qm', message, check=check)
+
+    def install(self, dry_run=False):
+        return gate.install(self.checkout, self.journal, PRODUCT, read_only=dry_run)
+
+    def available_journal(self):
+        nodes = {PRODUCT: {'id': PRODUCT, 'kind': 'product', 'payload': {'repository': ORIGIN}}}
+        mocks = ExitStack()
+        mocks.enter_context(patch.object(gate.graph_cli, 'active_project', return_value=(PROJECT, {})))
+        mocks.enter_context(patch.object(gate, 'saved_graph', return_value=('x', 'y', nodes, [])))
+        mocks.enter_context(patch.object(gate, 'policy_at', return_value={PRODUCT: {'requiredChecks': ['test']}}))
+        return mocks
+
+    def mock_proof(self):
+        mocks = self.available_journal()
+        mocks.enter_context(patch.object(plan_tool, 'read_plan', return_value={'id': 'next'}))
+        mocks.enter_context(patch.object(plan_tool, 'read_receipt', return_value=gate.read_metadata(self.receipt)))
+        store = mocks.enter_context(patch.object(gate, 'ProjectStore')).return_value
+        store.local = self.root / 'local'
+        store.native.graph_snapshot.return_value = ([], [])
+        mocks.enter_context(patch.object(plan_tool, 'check_scope'))
+        mocks.enter_context(patch.object(plan_tool, 'check_plan', side_effect=AssertionError('Git must not run the solver')))
+        return mocks
+
+    def enroll_workflow2(self):
+        gate.write_metadata(self.project / 'knowledge/product-controls.json',
+                            {'version': 1, 'products': {PRODUCT: {'requiredChecks': ['test'], 'workflow': 2}}})
+
+    def write_workflow2_plan(self):
+        gate.write_metadata(self.plan, {
+            'version': 2, 'id': 'next', 'product': PRODUCT, 'summary': 'Implement demo',
+            'features': ['demo-feature'], 'decisions': [1], 'requirements': ['demo-requirement'],
+            'impact': {'nodes': [], 'edges': [], 'removeEdges': []},
+            'models': [{'obligation': 'demo-obligation', 'contract': 'knowledge/contract.json',
+                        'candidate': 'knowledge/candidate.smt2', 'negative': 'knowledge/negative.smt2',
+                        'evidence': []}],
+            'productAcceptance': ACCEPTANCE,
+        })
+        receipt = gate.read_metadata(self.receipt)
+        receipt.update({'version': 1, 'doltRevision': '1' * 32, 'impactSha256': '2' * 64,
+                        'planSha256': gate.graph.digest(self.plan.read_bytes())})
+        gate.write_metadata(self.receipt, receipt)
+        return gate.plan_reference(self.journal, PROJECT, self.plan, self.receipt)
+
+    def write_saved_record(self, filename, record):
+        path = f'knowledge/product-changes/{filename}.json'
+        gate.write_metadata(self.project / path, record)
+        return {'payload': {'path': path, 'record': gate.graph.digest(gate.graph.compact(record).encode('utf-8'))}}
+
+    def check_saved(self, commit, node):
+        revision = gate.Checkout(self.journal).head()
+        gate.check_saved_record(self.journal, PROJECT, revision, self.checkout, commit, PRODUCT, node, ['test'])
+
+    def test_dry_run_and_real_commit_without_a_plan(self):
+        with self.available_journal():
+            self.assertEqual(self.install(dry_run=True)['status'], 'ready')
+            self.assertFalse(self.checkout.binding_path.exists())
+            self.assertEqual(set(gate.hook_states(self.checkout).values()), {'missing'})
+            self.assertEqual(self.install()['status'], 'installed')
+        self.file.write_text('change without plan\n')
+        result = self.commit(self.product, 'blocked', check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b'Run product-development.py start', result.stderr)
+        self.assertEqual(self.checkout.head(), self.baseline)
+
+    def test_custom_hooks_are_preserved(self):
+        existing = self.checkout.hooks_path() / 'pre-push'
+        existing.write_bytes(b'#!/bin/sh\nexit 42\n')
+        with self.assertRaisesRegex(ValueError, 'Existing Git hooks were preserved'):
+            self.install()
+        self.assertEqual(existing.read_bytes(), b'#!/bin/sh\nexit 42\n')
+        self.assertFalse(self.checkout.binding_path.exists())
+        self.git(self.product, 'config', 'core.hooksPath', str(self.disabled))
+        with self.assertRaisesRegex(ValueError, 'Existing core.hooksPath'):
+            self.install()
+
+    def test_standard_lfs_is_preserved_and_called_only_after_checks(self):
+        existing = self.checkout.hooks_path() / 'pre-push'
+        existing.write_bytes(LFS.encode())
+        existing.chmod(existing.stat().st_mode | 0o111)
+        self.assertTrue(gate.is_lfs_hook(existing))
+        with self.available_journal():
+            self.assertTrue(self.install(dry_run=True)['gitLfs'])
+            self.assertTrue(self.install()['gitLfs'])
+            self.assertTrue(self.install()['gitLfs'])
+        preserved = self.checkout.hooks_path() / gate.LFS_HOOK
+        self.assertEqual(preserved.read_bytes(), LFS.encode())
+        raw = f'refs/heads/main {self.baseline} refs/heads/main {"0" * 40}\n'.encode()
+        data = gate.binding(self.checkout)
+        with patch.object(gate, 'binding', return_value=data), \
+                patch.object(gate, 'push_commits', return_value={self.baseline}), \
+                patch.object(gate, 'verify_saved', side_effect=ValueError('missing record')) as verify, \
+                patch.object(gate.subprocess, 'run', return_value=Mock(returncode=0)) as runner:
+            with self.assertRaisesRegex(ValueError, 'missing record'):
+                gate.pre_push(self.checkout, 'origin', ORIGIN, raw)
+            runner.assert_not_called()
+            verify.side_effect = None
+            gate.pre_push(self.checkout, 'origin', ORIGIN, raw)
+            runner.assert_called_once_with(['git', 'lfs', 'pre-push', 'origin', ORIGIN],
+                                           input=raw, cwd=self.product)
+        preserved.write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError, 'preserved Git LFS'):
+            gate.binding(self.checkout)
+
+    def test_preparation_and_commit_seal_bind_worktree_baseline_and_tree(self):
+        with self.mock_proof():
+            self.install()
+            self.file.write_text('unplanned work\n')
+            with self.assertRaisesRegex(ValueError, 'exact clean product baseline'):
+                gate.prepare_plan(self.journal, PROJECT, self.product, self.plan, self.receipt)
+            self.git(self.product, 'restore', 'src.txt')
+            ref = gate.prepare_plan(self.journal, PROJECT, self.product, self.plan, self.receipt)
+            sibling = self.root / 'linked checkout'
+            self.git(self.product, 'worktree', 'add', '-q', '--detach', str(sibling))
+            alternate = gate.Checkout(sibling)
+            self.assertEqual(alternate.common, self.checkout.common)
+            self.assertNotEqual(alternate.private, self.checkout.private)
+            self.assertFalse(alternate.plan_path.exists())
+            with self.assertRaisesRegex(ValueError, 'Run product-development.py start'):
+                gate.pre_commit(alternate)
+            self.file.write_text('staged with a valid plan\n')
+            self.git(self.product, 'add', 'src.txt')
+            workflow = self.product / '.github/workflows/check.yml'
+            workflow.parent.mkdir(parents=True)
+            workflow.write_text('name: hosted checks\n')
+            self.git(self.product, 'add', str(workflow))
+            with self.assertRaisesRegex(ValueError, 'contains hosted workflows'):
+                gate.pre_commit(self.checkout)
+            self.git(self.product, 'rm', '-f', str(workflow))
+            gate.pre_commit(self.checkout)
+            tree = self.checkout.text('write-tree')
+            self.assertTrue(gate.seal_path(self.checkout, self.baseline, tree, ref).is_file())
+            self.commit(self.product, 'accepted sealed tree', skip=True)
+            gate.check_commit_plan(self.journal, PROJECT, self.product, self.checkout.head(), ref)
+            with self.assertRaisesRegex(ValueError, 'does not apply'):
+                gate.pre_commit(self.checkout)
+        self.file.write_text('unsealed altered tree\n')
+        self.commit(self.product, 'different commit', skip=True)
+        with self.assertRaisesRegex(ValueError, 'lacks a product pre-commit plan seal'):
+            gate.check_commit_plan(self.journal, PROJECT, self.product, self.checkout.head(), ref)
+
+    def test_workflow2_requires_source_graph_before_sealing_exact_tree(self):
+        self.enroll_workflow2()
+        import_module('dolt_project').mark(self.project, direct=True)
+        reference = self.write_workflow2_plan()
+        self.commit(self.journal, 'enroll workflow and pin the approved plan', skip=True)
+        product = {'id': PRODUCT, 'kind': 'product', 'payload': {'title': 'Demo', 'repository': ORIGIN}}
+        # Use real Git trees with fixture native data and an existing proof.
+        with (patch.object(gate, 'ProjectStore') as store_factory,
+              patch.object(plan_tool, 'check_scope'),
+              patch.object(plan_tool, 'check_plan', side_effect=AssertionError('Git must not run the solver'))):
+            store = store_factory.return_value
+            store.local = self.root / 'local'
+            store.point_at.return_value = '1' * 32
+            store.native.graph_snapshot.return_value = ([gate.graph.node_row(product)], [])
+            self.install()
+            self.assertEqual(gate.prepare_plan(self.journal, PROJECT, self.product, self.plan, self.receipt), reference)
+            self.file.write_bytes(b'candidate\n')
+            self.git(self.product, 'add', 'src.txt')
+            source_only = self.checkout.text('write-tree')
+            with self.assertRaisesRegex(ValueError, 'Stage the product graph fragment'):
+                gate.pre_commit(self.checkout)
+            self.assertFalse(gate.seal_path(self.checkout, self.baseline, source_only, reference).exists())
+            fragment = gate.write_source_graph(self.checkout, self.journal, PROJECT)
+            self.git(self.product, 'add', '--', fragment)
+            gate.pre_commit(self.checkout)
+            tree = self.checkout.text('write-tree')
+            self.assertTrue(gate.seal_path(self.checkout, self.baseline, tree, reference).is_file())
+            self.commit(self.product, 'implementation and source graph', skip=True)
+            gate.check_commit_plan(self.journal, PROJECT, self.product, self.checkout.head(), reference,
+                                   source_graph_plan=gate.read_metadata(self.plan))
+
+    def test_pre_push_checks_intermediate_commits_and_exact_tag_tip(self):
+        self.file.write_text('first\n')
+        self.commit(self.product, 'first', skip=True)
+        first = self.checkout.head()
+        self.file.write_text('second\n')
+        self.commit(self.product, 'second', skip=True)
+        second = self.checkout.head()
+        self.git(self.product, 'tag', '-a', '-m', 'release', 'release', first)
+        tag = self.checkout.text('rev-parse', 'refs/tags/release')
+        refs = [f'refs/heads/main {second} refs/heads/main {self.baseline}',
+                f'refs/tags/release {tag} refs/tags/release {"0" * 40}']
+        self.assertEqual(gate.push_commits(self.checkout, refs), {first, second})
+        self.git(self.product, 'update-ref', 'refs/remotes/origin/earlier', first)
+        self.assertEqual(gate.push_commits(self.checkout, refs[:1]), {second})
+        self.assertEqual(gate.push_commits(self.checkout, refs[1:]), {first})
+
+    def test_saved_record_requires_exact_implementation_commit_and_git_evidence(self):
+        self.file.write_text('candidate\n')
+        self.commit(self.product, 'candidate', skip=True)
+        commit = self.checkout.head()
+        path = 'knowledge/product-evidence/result.txt'
+        location = self.project / path
+        location.parent.mkdir(parents=True)
+        location.write_bytes(b'test output\n')
+        record_path = 'knowledge/product-changes/candidate.json'
+        record = {'version': 2, 'product': PRODUCT, 'commit': commit,
+                  'plan': gate.plan_reference(self.journal, PROJECT, self.plan, self.receipt),
+                  'checks': [{'method': 'test', 'outcome': 'passed', 'evidence': [path],
+                              'evidenceSha256': {path: gate.graph.digest(location.read_bytes())}}]}
+        gate.write_metadata(self.project / record_path, record)
+        self.commit(self.journal, 'saved exact evidence', skip=True)
+        revision = gate.Checkout(self.journal).head()
+        node = {'payload': {'path': record_path,
+                            'record': gate.graph.digest(gate.graph.compact(record).encode('utf-8'))}}
+        args = (self.journal, PROJECT, revision, self.checkout, commit, PRODUCT, node)
+        gate.check_saved_record(*args, ['test'])
+        with self.assertRaisesRegex(ValueError, 'Missing required passed check evidence: review'):
+            gate.check_saved_record(*args, ['test', 'review'])
+        location.write_bytes(b'changed working bytes are outside the saved revision\n')
+        gate.check_saved_record(*args, ['test'])
+        self.git(self.journal, 'add', str(location))
+        self.git(self.journal, 'commit', '--amend', '--no-edit')
+        changed = gate.Checkout(self.journal).head()
+        with self.assertRaisesRegex(ValueError, 'recorded check evidence digest differs'):
+            gate.check_saved_record(self.journal, PROJECT, changed, *args[3:], ['test'])
+        location.write_bytes(b'test output\n')
+        self.proof_input.write_bytes(b'(assert false)\n')
+        self.git(self.journal, 'add', str(location), str(self.proof_input))
+        self.git(self.journal, 'commit', '--amend', '--no-edit')
+        changed = gate.Checkout(self.journal).head()
+        with self.assertRaisesRegex(ValueError, 'Saved product plan input differs'):
+            gate.check_saved_record(self.journal, PROJECT, changed, *args[3:], ['test'])
+        self.git(self.journal, 'switch', '--detach', revision)
+        location.write_bytes(b'later evidence for a different scope\n')
+        self.proof_input.write_bytes(b'(assert false)\n')
+        self.commit(self.journal, 'later scoped source and evidence changes', skip=True)
+        later = gate.Checkout(self.journal).head()
+        gate.check_saved_record(self.journal, PROJECT, later, *args[3:], ['test'])
+        self.git(self.journal, 'switch', '--detach', revision + '^')
+        self.proof_input.write_bytes(b'(assert false)\n')
+        self.commit(self.journal, 'new requirement review from the other machine', skip=True)
+        self.git(self.journal, 'merge', '--no-edit', revision)
+        merged = gate.Checkout(self.journal).head()
+        gate.check_saved_record(self.journal, PROJECT, merged, *args[3:], ['test'])
+
+    def test_saved_workflow2_replays_runner_receipt_acceptance_and_exact_product_graph(self):
+        self.enroll_workflow2()
+        reference = self.write_workflow2_plan()
+        self.file.write_bytes(b'candidate\n')
+        self.git(self.product, 'add', 'src.txt')
+        fragment = gate.product_source_graph.write(self.checkout, self.baseline, self.checkout.text('write-tree'),
+                                                   gate.read_metadata(self.plan), reference)
+        self.assertTrue((self.product / fragment).is_file())
+        self.commit(self.product, 'implementation and product graph', skip=True)
+        commit = self.checkout.head()
+
+        runner_path = 'knowledge/product-evidence/check-receipt.json'
+        runner_file = self.project / runner_path
+        command = [sys.executable, '-c',
+                   'from pathlib import Path; assert Path("src.txt").read_text().strip() == "candidate"']
+        result = test_runner.run(self.checkout, command, runner_file, self.root / 'local/logs')
+        self.assertEqual(result['receipt']['exitCode'], 0)
+        acceptance_path = 'knowledge/product-evidence/acceptance.txt'
+        acceptance_file = self.project / acceptance_path
+        acceptance_file.write_bytes(b'Demo reports ready\n')
+        record = {
+            'version': 3, 'id': 'candidate', 'product': PRODUCT, 'commit': commit, 'summary': 'Implement demo',
+            'features': ['demo-feature'], 'graph': {'version': 1}, 'plan': reference,
+            'checks': [{'method': 'test', 'outcome': 'passed', 'evidence': [runner_path],
+                        'evidenceSha256': {runner_path: gate.graph.digest(runner_file.read_bytes())},
+                        'execution': {'commit': commit, 'command': command, 'exitCode': 0, 'receipt': runner_path}}],
+            'productAcceptance': {
+                'status': 'passed', 'reason': 'Scenario reached its criterion', 'commit': commit,
+                'scenario': ACCEPTANCE['scenario'], 'criteria': ACCEPTANCE['criteria'],
+                'artifactSha256': gate.graph.digest(self.file.read_bytes()), 'environment': {'demo': 'demo-fixture'},
+                'authority': 'Test fixture scope',
+                'evidence': {acceptance_path: gate.graph.digest(acceptance_file.read_bytes())},
+            },
+        }
+        node = self.write_saved_record('candidate', record)
+        self.commit(self.journal, 'register workflow 2 result', skip=True)
+        self.check_saved(commit, node)
+
+        record['graph']['nodes'] = [{'id': 'different-feature', 'kind': 'feature'}]
+        node = self.write_saved_record('candidate', record)
+        self.git(self.journal, 'add', '--', 'projects')
+        self.git(self.journal, 'commit', '--amend', '--no-edit')
+        with self.assertRaisesRegex(ValueError, 'exceeds or omits planned features or graph operations'):
+            self.check_saved(commit, node)
+
+        del record['graph']['nodes']
+        receipt = result['receipt']
+        receipt['command'] = ['different-runner']
+        gate.write_metadata(runner_file, receipt)
+        record['checks'][0]['evidenceSha256'][runner_path] = gate.graph.digest(runner_file.read_bytes())
+        node = self.write_saved_record('candidate', record)
+        self.git(self.journal, 'add', '--', 'projects')
+        self.git(self.journal, 'commit', '--amend', '--no-edit')
+        with self.assertRaisesRegex(ValueError, 'runner receipt differs'):
+            self.check_saved(commit, node)
+
+    def test_workflow2_registration_keeps_earlier_v2_records_readable(self):
+        self.file.write_text('candidate\n')
+        self.commit(self.product, 'candidate', skip=True)
+        commit = self.checkout.head()
+        path = 'knowledge/product-evidence/result.txt'
+        location = self.project / path
+        location.parent.mkdir(parents=True)
+        location.write_bytes(b'test output\n')
+        record = {'version': 2, 'product': PRODUCT, 'commit': commit,
+                  'plan': gate.plan_reference(self.journal, PROJECT, self.plan, self.receipt),
+                  'checks': [{'method': 'test', 'outcome': 'passed', 'evidence': [path],
+                              'evidenceSha256': {path: gate.graph.digest(location.read_bytes())}}]}
+        earlier = self.write_saved_record('earlier', record)
+        self.commit(self.journal, 'register original workflow result', skip=True)
+        before_enrollment = gate.Checkout(self.journal).head()
+        self.enroll_workflow2()
+        incompatible = self.write_saved_record('incompatible', record)
+        self.commit(self.journal, 'enroll workflow 2 and try the obsolete record shape', skip=True)
+        self.check_saved(commit, earlier)
+        with self.assertRaisesRegex(ValueError, 'workflow required at its registration'):
+            self.check_saved(commit, incompatible)
+
+        self.git(self.journal, 'switch', '-c', 'stale-project-fork', before_enrollment)
+        imported = self.write_saved_record('from-stale-fork', record)
+        self.commit(self.journal, 'register a v2 result on stale project history', skip=True)
+        self.git(self.journal, 'switch', f'projects/{PROJECT}')
+        self.git(self.journal, 'merge', '--no-edit', 'stale-project-fork')
+        self.check_saved(commit, earlier)
+        with self.assertRaisesRegex(ValueError, 'required when the legacy product record entered'):
+            self.check_saved(commit, imported)
+
+    def test_git_hook_context_does_not_leak_into_journal_commands(self):
+        injected = {'GIT_INDEX_FILE': str(self.checkout.private / 'index'), 'GIT_DIR': str(self.checkout.private)}
+        original = {key: os.environ.get(key) for key in injected}
+        os.environ.update(injected)
+        try:
+            with gate.journal_environment(self.checkout):
+                self.assertNotIn('GIT_INDEX_FILE', os.environ)
+                self.assertNotIn('GIT_DIR', os.environ)
+                self.assertEqual(self.git(self.journal, 'branch', '--show-current').stdout.strip(),
+                                 f'projects/{PROJECT}'.encode())
+            self.assertEqual(os.environ['GIT_INDEX_FILE'], injected['GIT_INDEX_FILE'])
+        finally:
+            for key, value in original.items():
+                if value is None:
+                    os.environ.pop(key)
+                else:
+                    os.environ[key] = value
+
+
+if __name__ == '__main__':
+    unittest.main()

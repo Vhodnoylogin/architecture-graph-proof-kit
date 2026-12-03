@@ -1,0 +1,248 @@
+"""Read product context or register a versioned product change in the active project."""
+import argparse
+from functools import partial
+from importlib import import_module
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import dependency_graph as graph
+from dolt_project import ProjectStore
+import product_development as development
+import product_controls
+from save_lock import SaveLock
+from storage_io import atomic_write
+
+
+graph_cli = import_module('dependency-graph')
+REPO = graph_cli.REPO
+
+
+def checkout_info(path, product, commit=None):
+    root = path.resolve()
+    git = partial(graph_cli.git, root)
+    top = Path(git('rev-parse', '--show-toplevel').stdout.decode('utf-8').strip()).resolve()
+    origin = git('remote', 'get-url', 'origin').stdout.decode('utf-8').strip()
+    identity = development.repository_identity
+    if root != top or identity(origin) != identity(product['payload']['repository']):
+        raise ValueError('The product checkout root or origin differs from the selected graph product')
+    head = graph_cli.commit_sha(root, 'HEAD')
+    if commit is not None and graph_cli.commit_sha(root, commit) != commit:
+        raise ValueError('The development record must pin the exact product commit')
+    return {'commit': head, 'dirty': bool(git('status', '--porcelain').stdout)}
+
+
+def context(args):
+    command = [sys.executable, str(REPO / 'infrastructure/admin/tools/context.py'), 'pack']
+    if args.goal:
+        command += ['--goal', args.goal]
+    if args.max_chars is not None:
+        command += ['--max-chars', str(args.max_chars)]
+    command += ['--', args.question]
+    run = subprocess.run(command, cwd=REPO, capture_output=True, timeout=120,
+                         env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
+    if not run.stdout:
+        raise ValueError('Project context failed to produce a packet')
+    return graph.parse(run.stdout), run.returncode
+
+
+def validate_plan(repo, pid, store, checkout, record, rows, edges, *, replay=False):
+    development.check_policy_for_record(repo, pid, record, replay=replay)
+    if record['version'] == 1:
+        return
+    import product_plan
+
+    plan_path, receipt_path = development.plan_files(repo, pid, record)
+    plan = product_plan.read_plan(repo, pid, plan_path)
+    receipt = product_plan.read_receipt(repo, pid, receipt_path)
+    commit = record['commit']
+    parents = graph_cli.git(checkout, 'rev-list', '--parents', '-n', '1', commit).stdout.decode('ascii').split()
+    if parents != [commit, receipt['productCommit']]:
+        raise ValueError('The implementation commit must have the single Git parent checked by the plan')
+    if not replay:
+        gate = import_module('product-gate')
+        if record['version'] == 3:
+            gate.check_commit_plan(repo, pid, checkout, commit, record['plan'], source_graph_plan=plan)
+        else:
+            gate.check_commit_plan(repo, pid, checkout, commit, record['plan'])
+    product_plan.check_plan(repo, pid, store, plan, receipt, rows, edges, parents[1], record=record,
+                            check_impact=not replay)
+
+
+def approve_plan(repo, pid, store, args):
+    import product_plan
+
+    plan_path = Path(os.path.abspath(args.plan))
+    plan = product_plan.read_plan(repo, pid, plan_path)
+    checkout = args.product_checkout.resolve()
+    with SaveLock(store.local / 'save.lock', report=False):
+        store.require_readable()
+        rows, edges = store.native.graph_snapshot()
+        nodes = graph.validate(rows, edges)
+        product = nodes[development.product_id(nodes, plan['product'])]
+        base = checkout_info(checkout, product)
+        gate = import_module('product-gate')
+        policy = gate.policy_at(repo, pid, graph_cli.commit_sha(repo, 'HEAD'))
+        if product_controls.minimum_record_version(policy.get(plan['product'])) == 3 and plan['version'] != 2:
+            raise ValueError('Workflow 2 needs a version 2 plan with a product acceptance decision')
+        product_controls.require_start(repo, pid, plan['product'], checkout, base['commit'])
+        if base['dirty']:
+            raise ValueError('The product checkout must be clean for pre-implementation verification')
+        receipt = product_plan.verify(repo, pid, store, plan, rows, edges, base['commit'])
+        if base != checkout_info(checkout, product):
+            raise ValueError('The product changed during pre-implementation verification')
+        receipt_path = plan_path.with_suffix('.receipt.json')
+        receipt_text = graph.compact(receipt) + '\n'
+        if receipt_path.is_symlink():
+            raise ValueError('The formal receipt must be a regular journal file')
+        if receipt_path.exists():
+            if receipt_path.read_bytes() != receipt_text.encode('utf-8'):
+                raise ValueError('This plan ID already has a different receipt; use a new plan ID')
+        else:
+            atomic_write(receipt_path, receipt_text)
+        reference = gate.prepare_plan(repo, pid, checkout, plan_path, receipt_path)
+    return {'status': 'proved', 'plan': reference, 'checks': receipt['checks'],
+            'impact': {'plannedEdit': plan['impact'], 'affected': development.impact(nodes, edges, plan['features'])},
+            'checkout': base}
+
+
+def run_test(repo, pid, store, args):
+    from layout import project_path
+    from product_test_run import run
+
+    argv = args.argv[1:] if args.argv[:1] == ['--'] else args.argv
+    if not argv or not graph.KNOWLEDGE.fullmatch(args.evidence) or not args.evidence.endswith('.json'):
+        raise ValueError('Give a project-relative knowledge/*.json evidence path and an explicit test command')
+    journal = project_path(repo, pid)
+    receipt = journal / args.evidence
+    if receipt.is_symlink() or not receipt.parent.resolve().is_relative_to(journal):
+        raise ValueError('The test receipt must be inside the active journal')
+    with SaveLock(store.local / 'save.lock', report=False):
+        store.require_readable()
+        rows, edges = store.native.graph_snapshot()
+        nodes = graph.validate(rows, edges)
+        product = nodes[development.product_id(nodes, args.product)]
+        check = checkout_info(args.product_checkout, product)
+    checkout = import_module('product-gate').Checkout(args.product_checkout)
+    if checkout.head() != check['commit']:
+        raise ValueError('The product revision moved before the test started')
+    result = run(checkout, argv, receipt, store.local / 'product-test-logs', timeout=args.timeout)
+    execution = {key: result['receipt'][key] for key in ('commit', 'command', 'exitCode')}
+    execution['receipt'] = args.evidence
+    return {**result, 'execution': execution, 'evidenceSha256': {args.evidence: graph.digest(receipt.read_bytes())},
+            'status': 'passed' if execution['exitCode'] == 0 else 'failed'}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='command', required=True)
+    commands.add_parser('list', help='list the existing product graph IDs')
+    plan = commands.add_parser('start', help='read project context, exact pins, and pending dependency impacts')
+    plan.add_argument('product')
+    plan.add_argument('question')
+    plan.add_argument('--goal')
+    plan.add_argument('--max-chars', type=int)
+    plan.add_argument('--product-checkout', type=Path)
+    approval = commands.add_parser('plan', help='prove a scoped design before implementation')
+    approval.add_argument('plan', type=Path)
+    approval.add_argument('--product-checkout', type=Path, required=True)
+    source_graph = commands.add_parser('graph', help='write the product graph fragment for the staged source changes')
+    source_graph.add_argument('--product-checkout', type=Path, required=True)
+    test = commands.add_parser('test', help='run an explicit test from the clean exact product commit')
+    test.add_argument('--product', required=True)
+    test.add_argument('--product-checkout', type=Path, required=True)
+    test.add_argument('--evidence', required=True)
+    test.add_argument('--timeout', type=int, default=600)
+    test.add_argument('argv', nargs=argparse.REMAINDER)
+    finish = commands.add_parser('finish', help='validate and apply a development record')
+    finish.add_argument('record', type=Path)
+    finish.add_argument('--product-checkout', type=Path, required=True)
+    finish.add_argument('--check', action='store_true', help='validate without changing the native graph')
+    args = parser.parse_args(argv)
+    try:
+        pid, _ = graph_cli.active_project(REPO)
+        store = ProjectStore(REPO, pid)
+        code = 0
+        if args.command == 'plan':
+            result = approve_plan(REPO, pid, store, args)
+        elif args.command == 'graph':
+            gate = import_module('product-gate')
+            path = gate.write_source_graph(gate.Checkout(args.product_checkout), REPO, pid)
+            result = {'status': 'written', 'sourceGraph': path}
+        elif args.command == 'test':
+            result = run_test(REPO, pid, store, args)
+            code = 1 if result['status'] == 'failed' else 0
+        elif args.command == 'finish':
+            record_path = Path(os.path.abspath(args.record))
+            record = development.read_record(REPO, pid, record_path)
+            edit = development.edit_for(record)
+
+            def validate(*snapshots):
+                receipts = development.read_adoption_receipts(REPO, pid, record)
+                product = development.validate_record_edit(record, edit, *snapshots, adoption_receipts=receipts)
+                checkout_info(args.product_checkout, product, record['commit'])
+                validate_plan(REPO, pid, store, args.product_checkout, record, *snapshots[:2])
+
+            def replay(rows, edges):
+                if not development.already_registered(edit, rows):
+                    return False
+                product = graph.validate(rows, edges)[record['product']]
+                checkout_info(args.product_checkout, product, record['commit'])
+                # Existing v1 records remain readable after their product is enrolled.
+                if record['version'] >= 2:
+                    validate_plan(REPO, pid, store, args.product_checkout, record, rows, edges, replay=True)
+                return True
+
+            if args.check:
+                with SaveLock(store.local / 'save.lock', report=False):
+                    store.require_readable()
+                    rows, edges = store.native.graph_snapshot()
+                    current = replay(rows, edges)
+                    if not current:
+                        after = graph.patch(rows, edges, edit)
+                        validate(rows, edges, *after)
+                        rows, edges = after
+                result = {'status': 'unchanged' if current else 'ready'}
+            else:
+                result = graph_cli.apply(store, edit, validate_edit=validate, already_applied=replay)
+                with SaveLock(store.local / 'save.lock', report=False):
+                    store.require_readable()
+                    rows, edges = store.native.graph_snapshot()
+            result.update({'record': record['id'], 'changeNode': edit['nodes'][0]['id'], 'commit': record['commit'],
+                           'consumers': development.consumers(edges, edit),
+                           'impact': development.impact(graph.validate(rows, edges), edges, record['features'])})
+        else:
+            with SaveLock(store.local / 'save.lock', report=False):
+                store.require_readable()
+                rows, edges = store.native.graph_snapshot()
+            nodes = graph.validate(rows, edges)
+            if args.command == 'list':
+                result = {'products': [nodes[item] for item in sorted(nodes) if nodes[item]['kind'] == 'product']}
+            else:
+                result = development.inspect(nodes, edges, args.product)
+                result['controls'] = product_controls.enrolled(REPO, pid, args.product)
+                if product_controls.minimum_record_version(result['controls']) == 3:
+                    from product_source_graph import DIRECTORY
+
+                    result['sourceGraph'] = DIRECTORY
+                if args.product_checkout:
+                    part = checkout_info(args.product_checkout, result['product'])
+                    part['registeredAtHead'] = any(item['payload']['commit'] == part['commit']
+                                                   for item in result['changes'])
+                    result['checkout'] = part
+                result['context'], code = context(args)
+                if code == 0 and args.product_checkout and result['controls'] is not None:
+                    product_controls.remember_start(REPO, pid, args.product, args.product_checkout, part['commit'])
+        print(json.dumps({'project': pid, **result}, ensure_ascii=True, separators=(',', ':')))
+        return code
+    except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as error:
+        message = 'Required Git repository or commit is unavailable in the selected checkout' if isinstance(
+            error, subprocess.CalledProcessError) else str(error)
+        print(json.dumps({'status': 'error', 'detail': message}, ensure_ascii=True))
+        return 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Single implementation, independent of paths.py and database initialization.
+top="$(git rev-parse --show-toplevel)" || exit 1
+py="$(command -v python || command -v python3)" || exit 1
+exec "$py" "$top/infrastructure/deploy/tools/guard_commit.py"

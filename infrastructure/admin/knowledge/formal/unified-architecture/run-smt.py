@@ -10,7 +10,7 @@ from z3.z3core import Z3_eval_smtlib2_string
 
 MODELS = ('ScopeAndCleanup.smt2', 'merge.smt2', 'knowledge.smt2', 'tool-placement.smt2',
           'native-attachment.smt2', 'release-qualification.smt2', 'package-adoption.smt2',
-          'package-name.smt2')
+          'package-name.smt2', 'isolated-workflow-feedback.smt2')
 ECHO = re.compile(r'^\(echo "([^"\r\n]+)"\)$', re.MULTILINE)
 EXPECTATION = re.compile(r'\| expected (sat|unsat)$|\[(sat|unsat)\]$|^[A-Z]\d+ (SAT|UNSAT) - ')
 

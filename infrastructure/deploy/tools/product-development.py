@@ -87,6 +87,7 @@ def approve_plan(repo, pid, store, args):
         policy = gate.policy_at(repo, pid, graph_cli.commit_sha(repo, 'HEAD'))
         if product_controls.minimum_record_version(policy.get(plan['product'])) == 3 and plan['version'] != 2:
             raise ValueError('Workflow 2 needs a version 2 plan with a product acceptance decision')
+        gate.require_binding(gate.Checkout(checkout), repo, pid, plan['product'])
         product_controls.require_start(repo, pid, plan['product'], checkout, base['commit'])
         if base['dirty']:
             raise ValueError('The product checkout must be clean for pre-implementation verification')
@@ -133,6 +134,36 @@ def run_test(repo, pid, store, args):
     execution['receipt'] = args.evidence
     return {**result, 'execution': execution, 'evidenceSha256': {args.evidence: graph.digest(receipt.read_bytes())},
             'status': 'passed' if execution['exitCode'] == 0 else 'failed'}
+
+
+def start(repo, pid, nodes, edges, args):
+    result = development.inspect(nodes, edges, args.product)
+    gate = import_module('product-gate')
+    revision = graph_cli.commit_sha(repo, 'HEAD')
+    result['controls'] = gate.policy_at(repo, pid, revision).get(args.product)
+    if product_controls.minimum_record_version(result['controls']) == 3:
+        from product_source_graph import DIRECTORY
+
+        result['sourceGraph'] = DIRECTORY
+    enrolled_checkout = args.product_checkout and result['controls'] is not None
+    if args.product_checkout:
+        part = checkout_info(args.product_checkout, result['product'])
+        part['registeredAtHead'] = any(item['payload']['commit'] == part['commit'] for item in result['changes'])
+        result['checkout'] = part
+    if enrolled_checkout:
+        checkout = gate.Checkout(args.product_checkout)
+        gate.require_binding(checkout, repo, pid, args.product)
+    if args.product_checkout:
+        from product_validation import annotate_start
+
+        annotate_start(repo, pid, result, nodes, edges, part['commit'])
+    result['context'], code = context(args)
+    if code == 0 and enrolled_checkout:
+        if checkout.head() != part['commit']:
+            raise ValueError('The product revision changed while preparing the start context; retry start')
+        gate.require_binding(checkout, repo, pid, args.product)
+        product_controls.remember_start(repo, pid, args.product, args.product_checkout, part['commit'])
+    return result, code
 
 
 def main(argv=None):
@@ -225,20 +256,7 @@ def main(argv=None):
             if args.command == 'list':
                 result = {'products': [nodes[item] for item in sorted(nodes) if nodes[item]['kind'] == 'product']}
             else:
-                result = development.inspect(nodes, edges, args.product)
-                result['controls'] = product_controls.enrolled(REPO, pid, args.product)
-                if product_controls.minimum_record_version(result['controls']) == 3:
-                    from product_source_graph import DIRECTORY
-
-                    result['sourceGraph'] = DIRECTORY
-                if args.product_checkout:
-                    part = checkout_info(args.product_checkout, result['product'])
-                    part['registeredAtHead'] = any(item['payload']['commit'] == part['commit']
-                                                   for item in result['changes'])
-                    result['checkout'] = part
-                result['context'], code = context(args)
-                if code == 0 and args.product_checkout and result['controls'] is not None:
-                    product_controls.remember_start(REPO, pid, args.product, args.product_checkout, part['commit'])
+                result, code = start(REPO, pid, nodes, edges, args)
         print(json.dumps({'project': pid, **result}, ensure_ascii=True, separators=(',', ':')))
         return code
     except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as error:

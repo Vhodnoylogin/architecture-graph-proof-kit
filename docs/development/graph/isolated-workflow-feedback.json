@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "id": "isolated-workflow-feedback",
+  "product": "architecture-toolkit",
+  "base": "4a5c1ecff982e6e10758ac05c634586f9f1eea6b",
+  "features": [
+    "bound-development-context",
+    "scoped-journal-save",
+    "dependency-review",
+    "environment-qualification"
+  ],
+  "requirements": [
+    "REQ-BOUND-JOURNAL",
+    "REQ-TASK-SCOPE",
+    "REQ-SAVED-CONSUMER-REVIEW",
+    "REQ-EXACT-QUALIFICATION"
+  ],
+  "obligations": [
+    "wrong-journal-marker-refused",
+    "unchanged-unselected-paths",
+    "provider-and-consumer-pin-match",
+    "offline-success-does-not-qualify-live"
+  ],
+  "planSha256": "4e67ce09ab58a00e0b159bf12914d9e855a390061d419370d3f5bc20e1995f8f",
+  "proofSha256": "08f62631f4f209597fcdb7ac4fcfc10e2a6f8a91c34e9fa5abd0830266130a79",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "bound-development-context",
+        "kind": "feature"
+      },
+      {
+        "id": "scoped-journal-save",
+        "kind": "feature"
+      },
+      {
+        "id": "dependency-review",
+        "kind": "feature"
+      },
+      {
+        "id": "environment-qualification",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "bound-development-context",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "scoped-journal-save",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "dependency-review",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "environment-qualification",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/dependency-graph.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/admin/knowledge/knowledge-checks.json",
+    "infrastructure/admin/tools/tests/test_product_gate.py",
+    "infrastructure/admin/tools/tests/test_product_validation.py",
+    "infrastructure/admin/tools/tests/test_scoped_save.py",
+    "infrastructure/deploy/knowledge/product-controls.md",
+    "infrastructure/deploy/tools/dolt_native.py",
+    "infrastructure/deploy/tools/guard_commit.py",
+    "infrastructure/deploy/tools/product-development.py",
+    "infrastructure/deploy/tools/product-gate.py",
+    "infrastructure/deploy/tools/product-validation.py",
+    "infrastructure/deploy/tools/product_validation.py",
+    "infrastructure/deploy/tools/save.py",
+    "infrastructure/deploy/tools/scoped_save.py"
+  ]
+}

@@ -229,6 +229,18 @@ class DoltNative:
     def head(self) -> str:
         return self._head()
 
+    def scope_position(self):
+        """Identify the branch and exact database contents for a reviewed local save."""
+        rows, parents = self._queries([
+            "SELECT HASHOF('HEAD') AS revision, ACTIVE_BRANCH() AS branch, DOLT_HASHOF_DB() AS working",
+            "SELECT parent_hash FROM dolt_commit_ancestors WHERE commit_hash = HASHOF('HEAD')",
+        ])
+        if len(rows) != 1 or rows[0].get('branch') != WORK_BRANCH:
+            raise DoltError(f'Dolt is not on the local {WORK_BRANCH} branch')
+        current = rows[0]
+        return (revision_hash(current['revision']), revision_hash(current['working']),
+                tuple(revision_hash(row['parent_hash']) for row in parents if row.get('parent_hash') is not None))
+
     def _working_changes(self):
         changed, merged = self._queries(['SELECT * FROM dolt_status', 'SELECT * FROM dolt_merge_status'])
         if merged and merged[0].get('is_merging'):

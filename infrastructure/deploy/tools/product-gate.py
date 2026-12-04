@@ -144,6 +144,24 @@ def binding(checkout):
     return data
 
 
+def require_binding(checkout, repo, project, product=None):
+    data = binding(checkout)
+    selected = Path(repo).resolve()
+    bound = Path(data['journal']).resolve()
+    product = product or data['product']
+    if (bound, data['project'], data['product']) != (selected, project, product):
+        raise ValueError(
+            f'Product checkout is bound to {bound} ({data["project"]}/{data["product"]}); '
+            f'selected {selected} ({project}/{product}). Use the bound journal or install the gate '
+            'on an independent product clone for the selected journal.'
+        )
+    inactive = [f'{hook}={state}' for hook, state in hook_states(checkout).items() if state != 'active']
+    if inactive:
+        raise ValueError('Product Git hooks are inactive for the bound journal: ' + ', '.join(inactive)
+                         + '. Run product-gate.py audit and reinstall from the bound journal.')
+    return data
+
+
 def saved_graph(repo, project):
     active, _ = graph_cli.active_project(repo)
     if active != project:
@@ -223,9 +241,7 @@ def prepare_plan(project_repo, pid, product_checkout, plan_path, receipt_path):
     """Attach a plan already proved by the journal workflow to its exact clean product baseline."""
     repo = Path(project_repo).resolve()
     checkout = Checkout(product_checkout)
-    data = binding(checkout)
-    if Path(data['journal']) != repo or data['project'] != pid or set(hook_states(checkout).values()) != {'active'}:
-        raise ValueError('Install and verify this project’s product Git hooks before recording a commit plan')
+    data = require_binding(checkout, repo, pid)
     product_plan = import_module('product_plan')
     product_plan.read_plan(repo, pid, plan_path)
     receipt = product_plan.read_receipt(repo, pid, receipt_path)
@@ -267,9 +283,7 @@ def selected_documents(repo, pid, reference):
 
 
 def write_source_graph(checkout, repo, project):
-    data = binding(checkout)
-    if Path(data['journal']) != repo or data['project'] != project:
-        raise ValueError('This checkout is bound to a different product journal')
+    data = require_binding(checkout, repo, project)
     selector = read_selector(checkout, data)
     reference = selector['plan']
     with journal_environment(checkout):

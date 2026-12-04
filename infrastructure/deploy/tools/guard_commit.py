@@ -106,6 +106,8 @@ def check(repo):
     storage = f"projects/{own}/{STORAGE}"
     record_prefix = f"projects/{own}/knowledge/product-changes/"
     records = [path for path in staged if path.startswith(record_prefix)]
+    checks_prefix = f"projects/{own}/knowledge/product-checks/"
+    checks = [path for path in staged if path.startswith(checks_prefix)]
     if own and f"projects/{own}/knowledge/product-controls.json" in staged:
         from product_controls import preserve_policy
 
@@ -114,8 +116,8 @@ def check(repo):
         except (ValueError, OSError, subprocess.SubprocessError) as error:
             return reject("Invalid product control policy", [str(error)])
     mode = run(repo, "show", ":" + storage) if own else None
-    if records and (not mode or mode.returncode):
-        return reject("Product change records require the direct Dolt graph", records)
+    if (records or checks) and (not mode or mode.returncode):
+        return reject("Product change and check records require the direct Dolt graph", records + checks)
     if mode and mode.returncode and run(repo, "cat-file", "-e", "HEAD:" + storage).returncode == 0:
         return reject("нельзя удалить дескриптор действующего Dolt", [storage])
     if mode and mode.returncode == 0:
@@ -127,7 +129,7 @@ def check(repo):
             if run(repo, "diff", "--cached", "--quiet", "--", contract).returncode:
                 raise ValueError("изменение контракта Dolt требует отдельной миграции схемы")
             pointer = f"projects/{own}/{POINTER}"
-            committed_pointer = run(repo, "show", ":" + pointer) if package_mode or pointer in staged else None
+            committed_pointer = run(repo, "show", ":" + pointer) if package_mode or checks or pointer in staged else None
             if committed_pointer and committed_pointer.returncode:
                 return reject("нельзя удалить закреплённый коммит Dolt", [pointer])
             store = ProjectStore(repo, own)
@@ -161,6 +163,24 @@ def check(repo):
                     blob = run(repo, "show", ":" + path)
                     if blob.returncode or blob.stdout != (repo / path).read_bytes():
                         raise ValueError(f"Save the exact evidence with the product record: {path}")
+            if checks:
+                from dolt_project import checkpoint
+                from product_validation import check_records
+
+                if not store.direct or committed_pointer is None:
+                    raise ValueError('Save the matching direct Dolt checkpoint with the product check record')
+                for path in checks:
+                    if run(repo, 'cat-file', '-e', f'HEAD:{path}').returncode == 0:
+                        raise ValueError(f'Product check records are append-only: {path}')
+
+                def staged_file(path):
+                    blob = run(repo, 'show', ':' + path)
+                    if blob.returncode != 0:
+                        raise ValueError(f'Save the exact evidence with the product check record: {path}')
+                    return blob.stdout
+
+                revision = checkpoint(committed_pointer.stdout.decode('utf-8'))
+                check_records(repo, own, *store.native.graph_snapshot(revision), checks, read=staged_file)
         except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as error:
             return reject("данные Dolt не готовы к коммиту", [str(error)])
     elif (repo.parent / "local/index/index.db").exists():

@@ -47,6 +47,12 @@ formal pre-check blocks issuance. Previous graph records and saved evidence rema
 
 ## Bind the code and save the graph
 
+An enrolled checkout must use its exact bound journal for `start` and `plan`. The tools report the
+selected and bound journal paths before issuing a context marker or running the solver. For an
+independent rehearsal clone, install product controls against its own local project journal. Use a
+separate clone when the existing product worktrees share the same Git hooks and binding.
+
+
 The installed Git commit hook checks the already verified plan and its pinned inputs in the same
 product worktree and records the exact staged tree. Use one implementation commit per
 plan. Run the implementation checks and create the normal change record in
@@ -127,6 +133,31 @@ evidence stay in the shared project graph and its Git/Dolt snapshot in **ai-proj
 On another product, sync the journal and run `start` to surface changes in that product's
 dependencies. An updated provider surfaces for review and retains old consumer pins until a
 targeted consumer check passes. A graph link can require later work in a separate product.
+
+## Save a reviewed task scope
+
+For a package-backed direct Dolt journal, pass `save.py --local-only --scope=<manifest.json>` with
+an absolute manifest path outside the journal and a message. Use one writer for the selected files.
+Keep the reviewed Git head and list each selected journal file by its exact repository-relative path.
+The save keeps other staged, unstaged and untracked files outside the commit. It saves the journal's
+Dolt pointer when needed. Write the report and its evidence before reviewing the scope.
+
+```json
+{
+  "version": 1,
+  "gitHead": "0000000000000000000000000000000000000000",
+  "paths": ["projects/demo/knowledge/product-evidence/result.json"],
+  "dolt": {"base": "00000000000000000000000000000000", "working": "11111111111111111111111111111111"}
+}
+```
+
+Replace the example hashes with the actual revisions. For a clean Dolt store aligned with the Git
+pin, omit `dolt`. For graph or ledger edits, review the complete Dolt diff, take `base` from the Git
+pin and take `working` from `SELECT DOLT_HASHOF_DB()` in the local native repository. A shared
+Dolt working root still requires writer coordination for that save. The command rejects a changed
+checkpoint and refuses a selected file that already has staged changes. If a Git check rejects
+after the reviewed Dolt checkpoint was created, correct the check and retry against the same
+manifest while both the Git head and reviewed Dolt root still match.
 
 ## Activate and check coverage
 

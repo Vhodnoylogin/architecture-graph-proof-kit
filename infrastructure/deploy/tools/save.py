@@ -8,6 +8,7 @@
     python wt-ai-project-meta/infrastructure/deploy/tools/save.py --auto "…"       автосохранение (хук claude_autosave.py): как с сообщением, но
                                                                 запрос в main откроет следующий save.py без --auto
     python wt-ai-project-meta/infrastructure/deploy/tools/save.py --local-only "…" каталог, выгрузка и коммит без синхронизации
+    python infrastructure/deploy/tools/save.py --local-only --scope=<manifest.json> "…" save only the reviewed journal files and Dolt checkpoint
     python wt-ai-project-meta/infrastructure/deploy/tools/save.py --promote        общее (infrastructure\\admin\\, infrastructure\\deploy\\, AI.md и адаптеры) -> merge request
                                                                 принудительно; обычно не нужно: коммит, тронувший общее,
                                                                 открывает запрос сам
@@ -830,23 +831,34 @@ def sweep_sessions(cur, state):
         print("удалены с сервера ветки сессий, уже влитые: " + ", ".join(gone))
 
 
-def check_product_changes(store):
+def check_product_changes(store, *, paths=None):
     """Validate pending change records while the project save lock is held."""
-    prefix = f"projects/{P.project_id}/knowledge/product-changes/"
-    tracked = git("diff", "HEAD", "--name-only", "--no-renames", "-z", "--", prefix)
-    untracked = git("ls-files", "--others", "--exclude-standard", "-z", "--", prefix)
-    paths = sorted(set((tracked.stdout + untracked.stdout).split("\0")) - {""})
-    if not paths:
+    import product_validation
+
+    changes_prefix = f"projects/{P.project_id}/knowledge/product-changes/"
+    checks_prefix = product_validation.record_prefix(P.project_id)
+    prefixes = (changes_prefix, checks_prefix)
+    tracked = git("diff", "HEAD", "--name-only", "--no-renames", "-z", "--", *prefixes).stdout
+    untracked = git("ls-files", "--others", "--exclude-standard", "-z", "--", *prefixes).stdout
+    changed = set(filter(None, (tracked + untracked).split("\0")))
+    if paths is not None:
+        changed.intersection_update(paths)
+    if not changed:
         return False
     if store is None or not store.direct:
-        raise ValueError("Product change records require the direct Dolt graph")
-    if tracked.stdout:
-        # A staged addition has no HEAD blob; edits and deletions of old records do.
-        for path in tracked.stdout.rstrip("\0").split("\0"):
-            if git("cat-file", "-e", f"HEAD:{path}", check=False).returncode == 0:
-                raise ValueError(f"Product change records are append-only: {path}")
+        raise ValueError("Product change and check records require the direct Dolt graph")
+    for path in sorted(changed):
+        if git("cat-file", "-e", f"HEAD:{path}", check=False).returncode == 0:
+            raise ValueError(f"Product change and check records are append-only: {path}")
     from product_development import check_records
-    check_records(REPO, P.project_id, *store.native.graph_snapshot(), paths)
+
+    snapshot = store.native.graph_snapshot()
+    changes = sorted(path for path in changed if path.startswith(changes_prefix))
+    checks = sorted(path for path in changed if path.startswith(checks_prefix))
+    if changes:
+        check_records(REPO, P.project_id, *snapshot, changes)
+    if checks:
+        product_validation.check_records(REPO, P.project_id, *snapshot, checks)
     return True
 
 
@@ -1186,7 +1198,8 @@ def _main() -> int:
         return 0
     args = sys.argv[1:]
     options = ("--promote", "--push", "--auto", "--pull", "--local-only")
-    bad = [a for a in args if a.startswith("-") and a not in options]
+    scopes = [a for a in args if a.startswith("--scope=")]
+    bad = [a for a in args if a.startswith("-") and a not in options and a not in scopes]
     if bad:   # иначе ключ уходил в текст коммита: --dry-run сохранял и отправлял
         print("неизвестный ключ %s - ничего не сделано; ключи: %s; справка: save.py --help"
               % (" ".join(bad), ", ".join(options)))
@@ -1196,11 +1209,19 @@ def _main() -> int:
     do_auto = "--auto" in args
     do_pull = "--pull" in args
     local_only = "--local-only" in args
-    message = " ".join(a for a in args if a not in options).strip()
+    message = " ".join(a for a in args if a not in options and a not in scopes).strip()
     if local_only and (not message or do_push or do_pull or do_promote):
         print('для --local-only нужно сообщение; --push, --pull и --promote несовместимы с локальным сохранением')
         return 2
     packaged = runtime_active(REPO)
+    if scopes:
+        from scoped_save import read_scope
+
+        if len(scopes) != 1 or not packaged or not local_only or do_auto or not scopes[0].partition('=')[2]:
+            raise ValueError('Scoped saves require one --scope=<manifest.json> and --local-only in a package-backed journal')
+        scope = read_scope(Path(scopes[0].partition('=')[2]), REPO)
+    else:
+        scope = None
     if packaged:
         if do_promote:
             raise ValueError("Release architecture changes from the package source repository")
@@ -1251,7 +1272,8 @@ def _main() -> int:
             work = git("diff", "--no-renames", "--name-only", "-z", "--", project_branch(), PACKAGE_LOCK).stdout
             new = git("ls-files", "--others", "--exclude-standard", "-z", "--", project_branch()).stdout
             candidates = sorted(set(filter(None, (staged + work + new).split("\0"))))
-            check_package_paths(P.project_id, candidates, verify_projection(REPO, P.project_id))
+            check_package_paths(P.project_id, candidates if scope is None else scope['paths'],
+                                verify_projection(REPO, P.project_id))
             if common_changes or common_untracked:
                 raise ValueError("Edit architecture files in the package source repository")
             install_hook()
@@ -1266,11 +1288,20 @@ def _main() -> int:
                              "а запрос открывает save.py на ПК (сам, когда вольёт его, или --promote)"
                              % project_branch())
         if merge_db_marker().exists():
+            if scope is not None:
+                raise ValueError('Finish the pending journal recovery before a scoped save')
             if not (message or do_push or do_pull or do_promote):
                 raise SystemExit("восстановление базы не завершено; повтори save.py --push или сохрани с сообщением")
             recover_merge_db(cur)
         if message or do_push or do_pull:
             require_live_database()
+        if scope is not None:
+            from scoped_save import commit
+
+            result = commit(REPO, P.project_id, versioned_store(), scope, message, git, check_product_changes)
+            print(json.dumps(result, ensure_ascii=False))
+            record(True, local_only=True)
+            return 0
         if do_pull:
             try:
                 pull()

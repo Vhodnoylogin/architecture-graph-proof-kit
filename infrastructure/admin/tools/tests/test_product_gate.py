@@ -1,6 +1,7 @@
 """Product Git guards use the staged tree and the saved journal, including from linked worktrees."""
 from contextlib import ExitStack
 from importlib import import_module
+from types import SimpleNamespace
 import os
 from pathlib import Path
 import subprocess
@@ -212,6 +213,30 @@ class ProductGateTest(unittest.TestCase):
         self.commit(self.product, 'different commit', skip=True)
         with self.assertRaisesRegex(ValueError, 'lacks a product pre-commit plan seal'):
             gate.check_commit_plan(self.journal, PROJECT, self.product, self.checkout.head(), ref)
+
+    def test_enrolled_start_validates_binding_before_context_or_marker(self):
+        command = import_module('product-development')
+        same_project_clone = self.root / 'separate journal clone'
+        self.git(self.root, 'clone', '-q', str(self.journal), str(same_project_clone))
+        marker = self.checkout.private / 'product-gate/context.json'
+        args = SimpleNamespace(product=PRODUCT, product_checkout=self.product)
+        product = {'id': PRODUCT, 'kind': 'product', 'payload': {'repository': ORIGIN}}
+        with (self.available_journal(),
+              patch.object(command.development, 'inspect', return_value={'product': product, 'changes': []}),
+              patch.object(import_module('product_validation'), 'annotate_start'),
+              patch.object(command, 'context', return_value=({}, 0)) as context):
+            self.install()
+            with self.assertRaisesRegex(ValueError, 'bound to .*selected .*independent product clone'):
+                command.start(same_project_clone, PROJECT, {}, [], args)
+            self.assertFalse(marker.exists())
+            context.assert_not_called()
+            self.assertEqual(command.start(self.journal, PROJECT, {}, [], args)[1], 0)
+            initial = marker.read_bytes()
+            (self.checkout.hooks_path() / 'pre-push').unlink()
+            with self.assertRaisesRegex(ValueError, 'hooks are inactive.*pre-push=missing'):
+                command.start(self.journal, PROJECT, {}, [], args)
+            self.assertEqual(marker.read_bytes(), initial)
+            context.assert_called_once()
 
     def test_workflow2_requires_source_graph_before_sealing_exact_tree(self):
         self.enroll_workflow2()

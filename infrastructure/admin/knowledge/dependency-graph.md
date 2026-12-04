@@ -336,6 +336,39 @@ messages require their ordinary authority. If a check fails, preserve the result
 and next action so another chat can reproduce the issue. If graph registration is blocked, retain
 the change record and diagnosis for the next attempt.
 
+### Record a dependency review and distinguish qualification scope
+
+Use `product-validation.py record` for an existing consumer revision that needs its scenario
+checked against a changed dependency. This creates an observation in the shared Dolt graph even
+when no new product commit is needed. A provider makes a candidate visible to consumers using the
+versioned capability and `supersedes` relationship described above. Offer and evaluate the exact
+candidate even when its qualifications are still open. The feature continues to use its existing pin
+until it is explicitly adopted through the checked workflow.
+
+Run `product-development.py start` in the bound journal with the actual consumer checkout. Use the
+incoming candidate, its role and prior pin. Run the consumer scenario from the clean consumer SHA
+through `product-development.py test` and retain the exact executor inputs and product outcome.
+Write a separate receipt at `knowledge/product-checks/<id>.json` and pass both exact checkouts to
+`product-validation.py record`. Save the receipt, all its evidence and the Dolt checkpoint. The next
+`start` on the same consumer SHA includes the exact review linked to the candidate. A recorded
+failure or block leaves the decision open. A passing review records what was checked and still
+requires explicit adoption to move the `uses-*` edge.
+
+The receipt uses `version` 1, `id`, `kind`, `product`, `feature`, full source `commit`, `scenario`,
+`environment`, `scope`, `outcome`, `title` and `evidence`. Scope is `offline` or `live`, outcome is
+`passed`, `failed` or `blocked`, and evidence maps project-relative knowledge paths to their SHA-256.
+A `dependency-review` also includes `dependency` with `role`, `previous`, `candidate`,
+`providerCommit` and the `runner` evidence path. A command can successfully prove that a dependency
+admission was blocked. Use the scenario's outcome in the receipt and retain the runner's exit
+code separately.
+
+Record intended runtime qualifications with `kind: qualification` for each exact environment and
+scope. A scope-specific scenario gate can be checked from a saved Git/Dolt pair without access to a
+live game, for example `product-validation.py qualification claw <source-sha> --feature
+<feature-id> --scenario <scenario-id> --scope live --environment test-se --environment test-vr`.
+`show` reads all scoped results for a source SHA. Qualification needs a passing result for every
+selected environment. Missing, blocked, failed or conflicting evidence leaves readiness open.
+
 ## Use and rollout
 
 1. In a project already using direct Dolt, choose one approved requirement, its real interface and

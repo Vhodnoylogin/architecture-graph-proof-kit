@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "id": "local-agent-roles",
+  "product": "architecture-toolkit",
+  "base": "3e9a24630d8d93a5176305816c7d046617310209",
+  "features": [
+    "local-agent-task-contract",
+    "local-agent-machine-binding",
+    "checked-lean-proposal",
+    "local-agent-review",
+    "local-agent-journal-evidence"
+  ],
+  "requirements": [
+    "REQ-LOCAL-AGENT-ROLES",
+    "REQ-LOCAL-ARTIFACT-IDENTITY",
+    "REQ-LEAN-BEFORE-DEVELOPMENT",
+    "REQ-EXACT-INDEPENDENT-REVIEW",
+    "REQ-RECOVERABLE-AGENT-PROVENANCE"
+  ],
+  "obligations": [
+    "typed-graph-and-baseline-before-developer",
+    "pin-installed-native-artifacts",
+    "reject-mutant-proof",
+    "cannot-accept-from-critic",
+    "bind-reviewed-receipt-to-journal-pair"
+  ],
+  "planSha256": "fb573d0b8f846c71aa5f87390fab69cf194d62a72f10a424a6b94c49eadcf324",
+  "proofSha256": "c42a2e798898a20a117056ca070337a68aa89c88ec4ffd1e1ed529684423a0fa",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "local-agent-task-contract",
+        "kind": "feature"
+      },
+      {
+        "id": "local-agent-machine-binding",
+        "kind": "feature"
+      },
+      {
+        "id": "checked-lean-proposal",
+        "kind": "feature"
+      },
+      {
+        "id": "local-agent-review",
+        "kind": "feature"
+      },
+      {
+        "id": "local-agent-journal-evidence",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "local-agent-task-contract",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "local-agent-machine-binding",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "checked-lean-proposal",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "local-agent-review",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "local-agent-journal-evidence",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "AI.md",
+    "README.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/local-agent-roles.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/admin/knowledge/knowledge-checks.json",
+    "infrastructure/admin/tools/tests/test_agent_lean.py",
+    "infrastructure/admin/tools/tests/test_agent_runtime.py",
+    "infrastructure/admin/tools/tests/test_agent_workflow.py",
+    "infrastructure/admin/tools/tests/test_local_agents.py",
+    "infrastructure/deploy/README.md",
+    "infrastructure/deploy/knowledge/local-agents.md",
+    "infrastructure/deploy/profiles/local-agents-pilot.json",
+    "infrastructure/deploy/tools/agent_lean.py",
+    "infrastructure/deploy/tools/agent_runtime.py",
+    "infrastructure/deploy/tools/agent_workflow.py",
+    "infrastructure/deploy/tools/local-agents.py"
+  ]
+}

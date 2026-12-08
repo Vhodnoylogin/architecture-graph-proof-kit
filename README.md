@@ -11,6 +11,7 @@ The [common map](AI.md) is the entry point when the toolkit is installed into a 
 - [Adopt the package in a project](infrastructure/deploy/knowledge/project-adoption.md)
 - [Pinned releases and data stores](infrastructure/deploy/knowledge/local-package.md)
 - [Formal verification](infrastructure/deploy/knowledge/formal-verification.md)
+- [Local agent roles and deployment](infrastructure/deploy/knowledge/local-agents.md)
 - [Release and rollback](infrastructure/deploy/knowledge/releases.md)
 
 Git and Dolt version project data and completed evidence. Run proofs, tests, package builds and

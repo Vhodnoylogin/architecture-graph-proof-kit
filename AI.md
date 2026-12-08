@@ -37,6 +37,10 @@ products, follow the [required workflow](infrastructure/deploy/knowledge/product
 to prove the design and review graph impact before editing. Check the implementation, register
 it with `finish` and save the journal before pushing the product.
 
+For an explicitly assigned local worker task, use the [local agent roles](infrastructure/deploy/knowledge/local-agents.md) workflow with the approved source,
+Lean target, graph scope and workstation binding. The coordinator reviews proposals and
+uses the existing product gates and save procedure for accepted evidence.
+
 Internal knowledge and agent reports use English; explicit human reports follow the owner's language.
 Preserve entity names and original evidence. Read the relevant procedure before executing it.
 `local/` and business repositories in `dev/` live beside the checkout, outside this Git.

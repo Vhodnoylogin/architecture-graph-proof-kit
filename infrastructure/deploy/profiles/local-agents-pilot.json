@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "id": "agpk-local-agents-pilot",
+  "runtime": {
+    "kind": "llama.cpp",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13056",
+    "windowsCuda124": [
+      {
+        "file": "llama-b13056-bin-win-cuda-12.4-x64.zip",
+        "sha256": "784b39ee721631fdb149415d634531bf5f4cfe79b454bfbfadb64027d4efeecc"
+      },
+      {
+        "file": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+        "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
+      }
+    ],
+    "build": "b13056",
+    "windowsVulkan": {
+      "file": "llama-b13056-bin-win-vulkan-x64.zip",
+      "bytes": 38717198,
+      "sha256": "c969971b327c8d7b64f28a7d685fda22a94edaeb67e2710d5ff70937adcb20c5"
+    }
+  },
+  "lean": {
+    "version": "4.29.1",
+    "source": "https://github.com/leanprover/lean4/releases/tag/v4.29.1",
+    "standardLibrary": "core",
+    "windows": {
+      "file": "lean-4.29.1-windows.tar.zst",
+      "sha256": "92634a6a8ee2139daf3778c87d03f3feda319bf6063ffc0e129e55a5d9efa393"
+    }
+  },
+  "roles": {
+    "researcher": {
+      "effort": "default",
+      "maxTokens": 1024,
+      "timeoutSeconds": 180,
+      "model": {
+        "id": "Goedel-LM/Goedel-Prover-V2-8B",
+        "artifactRepository": "mradermacher/Goedel-Prover-V2-8B-GGUF",
+        "revision": "d2d4e3f8a5389c10c3b065f0731dd67491cd0929",
+        "quantization": "Q4_K_M",
+        "weights": [
+          {
+            "file": "Goedel-Prover-V2-8B.Q4_K_M.gguf",
+            "bytes": 5027783936,
+            "sha256": "919203ed088d6260fbbe124688ca04cb3e213cf63a9ed35346c69e4bec914c02"
+          }
+        ]
+      }
+    },
+    "developer": {
+      "effort": "low",
+      "maxTokens": 4096,
+      "timeoutSeconds": 460,
+      "model": {
+        "id": "Qwen/Qwen4-35B-A3B",
+        "artifactRepository": "unsloth/Qwen4-35B-A3B-GGUF",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c",
+        "quantization": "UD-IQ4_XS",
+        "weights": [
+          {
+            "file": "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+            "bytes": 20516282464,
+            "sha256": "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832"
+          },
+          {
+            "file": "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
+            "bytes": 11520258240,
+            "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+          }
+        ]
+      }
+    },
+    "critic": {
+      "effort": "low",
+      "maxTokens": 2048,
+      "timeoutSeconds": 280,
+      "model": {
+        "id": "meta-models/Muse-Glimmer-30B",
+        "artifactRepository": "meta-models/Muse-Glimmer-30B-GGUF",
+        "revision": "b44f1072cf75e918a1b82a3a17b45c4389b076e7",
+        "quantization": "Q4_K_M",
+        "weights": [
+          {
+            "file": "Muse-Glimmer-30B-KQuant-17GB-Q4_K_M.gguf",
+            "bytes": 16756683904,
+            "sha256": "4cc57c0f51040a226e5a72cc47b7613f7772950e460a665f7083de89f183f60e"
+          }
+        ]
+      }
+    }
+  }
+}

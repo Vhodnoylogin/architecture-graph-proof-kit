@@ -1,0 +1,109 @@
+# Local agent roles
+
+The coordinator gives a bounded task to three workers and reviews their result.
+It chooses the source files, immutable Git baseline, Lean proposition, negative control,
+permitted text changes, graph scope and acceptance criteria. The worker contract fixes those
+inputs and output shapes. A deployment recipe selects models and an independent local binding
+chooses the runtime, resource requirements and effort mapping for one PC.
+
+| Role | Task | Result |
+| --- | --- | --- |
+| Researcher | Propose a Lean proof term and typed graph nodes and edges | Proof candidate, graph proposal and assumptions |
+| Developer | Propose complete replacements for the permitted paths after the Lean gate | Text, original hashes and proposed hashes |
+| Critic | Review the exact proposed text against the source, task and proof scope | A review verdict and concrete findings |
+| Coordinator | Review the artifacts, test the implementation and resolve graph impact | Project disposition and evidence through normal AGPK save |
+
+The default pilot recipe selects Goedel-Prover-V2-8B for research, Qwen4-35B-A3B for development
+and Muse Glimmer 30B for critique. A recipe can select another qualified model for any role. A
+missing artifact, unsupported effort, insufficient resource or rejected proof blocks the run.
+No network inference is configured. Each process serves a single model on loopback for the call,
+has no worker shell, and releases its GPU allocation before the next role. Files in the Git
+snapshot and model responses are treated as task data. An explicit, trusted coordinator selects
+the inputs, toolchain, approved theorem and the authorized changes.
+
+## Install or move to another machine
+
+1. Install the AGPK package as usual. Recover the journal's pinned Git/Dolt pair. A captured run
+   contains its original recipe and runtime provenance. To reproduce it, extract its
+   execution.recipe into a new JSON file. Use the default recipe for the first deployment.
+2. Create an ordinary local model directory outside Git. Run
+   local-agents.py plan-install --directory <directory> with --recipe <recipe.json> when
+   restoring a recorded recipe. The command reports the host CPU, available RAM and NVIDIA VRAM
+   if visible, required model disk space, the exact HTTPS weight files and hashes, and the runtime
+   sources. This pilot needs about 50.2 GiB for the weights plus space for runtimes and files in
+   transfer. Download the exact files and verify SHA-256. Keep all Qwen shards in one directory.
+3. Choose a native llama.cpp build supporting the same GGUF and chat templates. The recipe lists
+   Windows Vulkan and CUDA 12.4 archives. When using CUDA, extract both archives into the same
+   runtime directory. Pin llama-server and its bundled adjacent libraries in the binding. Install the recipe's
+   official Lean distribution, keeping its core library next to the executable. Set local
+   placement and resource estimates. The first GPU probe can use an 8192-token context and a single
+   worker. The Qwen profile on a 24 GB GPU may need CPU MoE placement and lazy load. Use shorter
+   context or partial offload when qualification reports a memory limit.
+4. Put the local binding files alongside one host.json outside Git. Run local-agents.py doctor
+   --host <host.json> [--recipe <recipe.json>]. It verifies the bound model and runtime files,
+   reports hardware and verifies Lean's version command. A bounded live run on a disposable
+   fixture qualifies each role on this exact configuration. Record a new binding and qualification
+   when hardware, operating system, placement, weights or runtime changes. If the original recipe
+   cannot run on this host, keep that historical recipe and approve a replacement separately.
+
+The host file has version 1, a lean object with path and sha256, and bindings with researcher,
+developer and critic keys pointing to the three absolute binding JSON paths. Each binding has
+version 1, a profile ID, and these sections:
+
+- model names id, artifactRepository, revision, quantization and weights. A weight is an
+  absolute path and sha256, in the order listed in the recipe.
+- runtime identifies kind llama.cpp, a build version such as b13056, an executable with path and
+  sha256, and libraries mapping adjacent native libraries to their hashes.
+- placement gives contextTokens and gpuLayers and optionally cpuMoeLayers, threads, fit,
+  startupSeconds, device, systemMessage, flashAttention, lazyMode and cache settings.
+- requirements declares os (Windows, Linux or Darwin), machine, ramMiB, vramMiB and diskMiB.
+  Use the requirements of the machine placement being qualified.
+- efforts maps default and the requested effort to documented native controls. Qwen can request
+  reasoningEffort low. Muse can request chatTemplateKwargs.reasoning_strength low. Goedel
+  uses the default template or an independently pinned local template. A successful HTTP request
+  records the supplied controls. It does not measure how hard the model reasoned.
+
+## Run and review
+
+Use Python 3.12 on the workstation. Call the following from the kit or installed package checkout:
+
+    python infrastructure/deploy/tools/local-agents.py run --task task.json --checkout <product> --runs <outside-git> --host <host.json>
+
+The task is a JSON object with version 1, id, product, objective, baseline (a full Git SHA),
+inputs (tracked UTF-8 file paths), allowedChanges (explicit text paths), graphScope (allowed
+node ID to kind mapping) and lean. Add observable acceptance criteria, and list requiredEdges
+when the task has known graph links it must propose. Example proof policy:
+
+    {
+      "target": "в€Ђ p q : Prop, p в†’ q в†’ p в€§ q",
+      "negativeTarget": "в€Ђ p q : Prop, p в†’ q в†’ p в€§ False",
+      "version": "4.29.1",
+      "proofIdentifiers": ["And.intro"],
+      "allowedAxioms": [],
+      "timeoutSeconds": 20
+    }
+
+Lean elaborates the sealed theorem, rejects forbidden syntax and axioms, and independently
+checks that the term does not prove the well-formed negative target. The coordinator reviews
+whether the theorem models the requirement. The local developer is gated on the successful Lean
+receipt and the proposal's graph scope. The local critic has no product test tool. Each attempt
+leaves a receipt, intermediate artifacts and a terminal status under the run directory. A blocked
+or revision-requested attempt can be retried with a new run linked through parentRun.
+
+Read receipt.json when monitoring. It records stage status, input hashes, actual model and runtime
+identity and native controls observed from each call. Review pending-review separately from
+product acceptance. The coordinator rechecks the Git and graph baseline, validates the actual
+changes, and uses [product controls](product-controls.md) for the source graph, exact implementation
+tests and applicable authorized product checks. Use the approved save procedure for journal
+Git/Dolt data and use the product repository for its development graph.
+
+For a real project, include journal with gitCommit and doltRevision in the task. After reviewing
+the run and while that exact journal pair is checked out, stage a portable evidence record:
+
+    python infrastructure/deploy/tools/local-agents.py capture --receipt <attempt>/receipt.json --journal-checkout <journal> --project <id>
+
+Review the new JSON under projects/<id>/knowledge/local-agent-runs/ and include it in the
+standard scoped journal save. The captured record has the recipe, tool hashes, stage states
+and artifact hashes. Keep raw prompts, Lean files, text replacements, machine paths, model files
+and native logs in the local run directory. Apply approved typed graph changes through the normal
+product and journal tools under one writer.

@@ -7,6 +7,7 @@
 - [Формальная проверка знаний](knowledge/formal-verification.md) — установка инструментария, проверка утверждений проекта и общая проверка жизненного цикла решений.
 - [Версионирование базы в Dolt](knowledge/dolt-storage.md) — рабочая база, синхронизация и восстановление.
 - [Развёртывание и обновление пакета AGPK](knowledge/project-adoption.md).
+- [Локальные агенты и проверка машинных профилей](knowledge/local-agents.md).
 - [Миграция прежнего журнала на прямой Dolt](knowledge/existing-project-rollout.md).
 - `tools/paths.*` — определить общие пути и подключить расширения проекта.
 - `tools/claude_harness.py`, `tools/hooks/claude_*.py` — адаптер навыков и хуков Claude Code.

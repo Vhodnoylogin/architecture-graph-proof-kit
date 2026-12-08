@@ -92,20 +92,20 @@ class EvidenceTests(unittest.TestCase):
         self.assertRaises(ValueError, evidence.evaluate, packet(case('duplicates', route('same'), route('same'))))
 
     def test_python_is_independent_and_explicit_metta_failure_is_visible(self):
-        with patch.object(subprocess, 'run') as run:
+        with patch('resource_manager.run') as run:
             evidence.evaluate(scenarios())
             run.assert_not_called()
-        with patch.object(subprocess, 'run', side_effect=FileNotFoundError):
+        with patch('resource_manager.run', side_effect=FileNotFoundError):
             with self.assertRaises(evidence.BackendUnavailable):
                 evidence.evaluate(scenarios(), backend='metta')
-        with patch.object(subprocess, 'run', side_effect=subprocess.TimeoutExpired('metta worker', 1)):
+        with patch('resource_manager.run', side_effect=subprocess.TimeoutExpired('metta worker', 1)):
             with self.assertRaisesRegex(RuntimeError, 'time budget'):
                 evidence.evaluate(scenarios(), backend='metta', timeout=1)
 
     def test_metta_case_limit_is_explicit(self):
         many = packet(case('dense', *(route(f'route-{i}') for i in range(evidence.METTA_ROUTES_PER_CASE + 1))))
         self.assertEqual(evidence.evaluate(many)['cases'][0]['status'], 'stale')
-        with patch.object(subprocess, 'run') as run:
+        with patch('resource_manager.run') as run:
             with self.assertRaisesRegex(evidence.BackendUnavailable, 'exceeds the engine limit'):
                 evidence.evaluate(many, backend='metta')
             run.assert_not_called()

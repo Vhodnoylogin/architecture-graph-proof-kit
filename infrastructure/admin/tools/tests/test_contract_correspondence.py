@@ -46,13 +46,13 @@ class ModeAndSyntaxTests(unittest.TestCase):
         with patch.object(correspondence.formal_runtime, "installed", return_value=None):
             self.assertEqual(correspondence.compare(*args)["status"], "unavailable")
         with (patch.object(correspondence.formal_runtime, "installed", return_value=sys.executable),
-              patch.object(correspondence.subprocess, "run", side_effect=subprocess.TimeoutExpired("worker", 1))):
+              patch.object(correspondence, "run_worker", side_effect=subprocess.TimeoutExpired("worker", 1))):
             self.assertEqual(correspondence.compare(*args)["status"], "unknown")
 
     def test_worker_cannot_override_input_identity(self):
         worker = Mock(returncode=0, stdout='{"status":"covers","inputs":{}}')
         with (patch.object(correspondence.formal_runtime, "installed", return_value=sys.executable),
-              patch.object(correspondence.subprocess, "run", return_value=worker)):
+              patch.object(correspondence, "run_worker", return_value=worker)):
             result = correspondence.compare(REPO, DOMAIN, APPROVED, APPROVED, WITNESS)
         self.assertEqual(result["status"], "invalid")
         self.assertEqual(result["inputs"]["approved"], sha256(APPROVED.encode()).hexdigest())

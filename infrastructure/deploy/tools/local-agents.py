@@ -4,19 +4,25 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+from urllib.parse import urlsplit
 
 from local_execution import require_local_execution
+from storage_io import atomic_write
 
 
 ROLES = ("researcher", "developer", "critic")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9-]{0,100}")
 RECIPE_FILE = Path(__file__).resolve().parent.parent / "profiles" / "local-agents-pilot.json"
+MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}/[A-Za-z0-9][A-Za-z0-9_.-]{0,95}")
+FILE_PATH = re.compile(r"[A-Za-z0-9_+-][A-Za-z0-9_.+-]*(?:/[A-Za-z0-9_+-][A-Za-z0-9_.+-]*)*")
+TOOL_FILES = ("local-agents.py", "agent_runtime.py", "agent_workflow.py", "agent_lean.py", "agent_capture.py")
 
 
 def read_object(path):
@@ -28,10 +34,86 @@ def read_object(path):
             value[key] = item
         return value
 
-    value = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
+    with path.open("rb") as stream:
+        raw = stream.read(512 * 1024 + 1)
+    if len(raw) > 512 * 1024:
+        raise ValueError("JSON file exceeds 512 KiB")
+    value = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique)
     if not isinstance(value, dict):
         raise ValueError(f"Expected a JSON object: {path}")
     return value
+
+
+def shape(value, required, optional=()):
+    if not isinstance(value, dict) or not set(required) <= value.keys() <= set(required) | set(optional):
+        raise ValueError(f"Expected exactly the portable fields {', '.join(required)}")
+
+
+def matches(value, pattern):
+    return isinstance(value, str) and bool(re.fullmatch(pattern, value))
+
+
+def pinned_file(item, *, weight=False):
+    shape(item, ("file", "sha256", "bytes") if weight else ("file", "sha256"), ("bytes",))
+    name = item["file"]
+    if (not matches(name, FILE_PATH) or len(name) > 240 or not matches(item["sha256"], HEX64)
+            or ("bytes" in item and (type(item["bytes"]) is not int or not 0 < item["bytes"] <= 2**50))
+            or (weight and not name.endswith(".gguf"))
+            or (not weight and ("/" in name or not name.endswith((".zip", ".tar.zst", ".tar.gz"))))):
+        raise ValueError("Expected a portable file and pinned SHA-256")
+
+
+def release_source(value):
+    parts = urlsplit(value)
+    if (parts.scheme != "https" or parts.netloc != "github.com" or parts.query or parts.fragment
+            or not matches(parts.path, r"/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases/tag/[A-Za-z0-9_.-]+")):
+        raise ValueError("Expected a versioned official GitHub release URL")
+
+
+def portable_recipe(recipe):
+    shape(recipe, ("version", "id", "runtime", "lean", "roles"))
+    if type(recipe["version"]) is not int or recipe["version"] != 1 or not matches(recipe["id"], IDENTIFIER):
+        raise ValueError("Unsupported portable recipe")
+    runtime = recipe["runtime"]
+    shape(runtime, ("kind", "source", "build"), ("windowsCuda124", "windowsVulkan"))
+    if runtime["kind"] != "llama.cpp" or not matches(runtime["build"], r"b[0-9]{1,8}"):
+        raise ValueError("Expected a pinned llama.cpp release")
+    release_source(runtime["source"])
+    if "windowsVulkan" in runtime:
+        pinned_file(runtime["windowsVulkan"])
+    if "windowsCuda124" in runtime:
+        archives = runtime["windowsCuda124"]
+        if not isinstance(archives, list) or len(archives) != 2:
+            raise ValueError("Expected the CUDA executable and DLL archives")
+        for archive in archives:
+            pinned_file(archive)
+    lean = recipe["lean"]
+    shape(lean, ("version", "source", "standardLibrary"), ("windows",))
+    if not matches(lean["version"], r"[0-9]+\.[0-9]+\.[0-9]+") or lean["standardLibrary"] != "core":
+        raise ValueError("Expected a pinned Lean version and core library")
+    release_source(lean["source"])
+    if "windows" in lean:
+        pinned_file(lean["windows"])
+    shape(recipe["roles"], ROLES)
+    for role in ROLES:
+        profile = recipe["roles"][role]
+        shape(profile, ("effort", "maxTokens", "timeoutSeconds", "model"))
+        if (not matches(profile["effort"], IDENTIFIER)
+                or type(profile["maxTokens"]) is not int or not 1 <= profile["maxTokens"] <= 32768
+                or type(profile["timeoutSeconds"]) is not int or not 1 <= profile["timeoutSeconds"] <= 1800):
+            raise ValueError("Invalid portable inference limits")
+        model = profile["model"]
+        shape(model, ("id", "artifactRepository", "revision", "quantization", "weights"))
+        if (not matches(model["id"], MODEL_ID) or not matches(model["artifactRepository"], MODEL_ID)
+                or not matches(model["revision"], r"[0-9a-f]{40}")
+                or not matches(model["quantization"], r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}")
+                or not isinstance(model["weights"], list) or not 1 <= len(model["weights"]) <= 64):
+            raise ValueError("Expected identified GGUF model files at one immutable revision")
+        for weight in model["weights"]:
+            pinned_file(weight, weight=True)
+    if recipe["roles"]["developer"]["model"]["id"] == recipe["roles"]["critic"]["model"]["id"]:
+        raise ValueError("Developer and critic require different model IDs for independent local review")
+    return recipe
 
 
 def sha256(path):
@@ -52,7 +134,7 @@ def checked_file(path, expected):
 def bindings(recipe_path, host_path):
     from agent_runtime import parse_binding
 
-    recipe = read_object(recipe_path)
+    recipe = portable_recipe(read_object(recipe_path))
     host = read_object(host_path)
     if recipe.get("version") != 1 or host.get("version") != 1:
         raise ValueError("Unsupported recipe or machine-binding version")
@@ -73,14 +155,14 @@ def bindings(recipe_path, host_path):
                           for weight in configured["model"]["weights"]]
         if local_weights != recipe_weights:
             raise ValueError(f"{role}: installed weight set differs from the portable recipe")
+        if facts["runtime"]["version"] != recipe["runtime"]["build"]:
+            raise ValueError(f"{role}: installed runtime build differs from the portable recipe")
         binding = parse_binding(facts)
         if configured["effort"] not in facts["efforts"]:
             raise ValueError(f"{role}: the requested effort has no machine mapping")
         profiles[role] = {"binding": binding, "effort": configured["effort"],
                           "model": configured["model"], "maxTokens": configured["maxTokens"],
                           "timeoutSeconds": configured["timeoutSeconds"]}
-    if profiles["developer"]["model"]["id"] == profiles["critic"]["model"]["id"]:
-        raise ValueError("Developer and critic require different model IDs for independent local review")
     return recipe, host, profiles
 
 
@@ -104,29 +186,35 @@ def run(args):
             raise
         return output, reply["provenance"]
 
+    def check_lean(term, policy, directory):
+        if policy.get("version") != recipe["lean"]["version"]:
+            raise ValueError("The approved theorem requires the recipe's pinned Lean version")
+        return verify(lean, policy, term, directory)
+
     result = run_task(args.task, args.checkout, args.runs, profiles, complete,
-                      lambda term, policy, directory: verify(lean, policy, term, directory))
+                      check_lean)
     receipt = Path(result["receiptPath"])
-    (receipt.parent / "execution.json").write_text(json.dumps({
+    atomic_write(receipt.parent / "execution.json", json.dumps({
         "version": 1,
         "recipe": recipe,
         "receiptSha256": sha256(receipt),
-        "toolSha256": {name: sha256(Path(__file__).with_name(name)) for name in (
-            "local-agents.py", "agent_runtime.py", "agent_workflow.py", "agent_lean.py")},
-    }, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
+        "toolSha256": {name: sha256(Path(__file__).with_name(name)) for name in TOOL_FILES},
+    }, ensure_ascii=True, indent=2) + "\n")
     return result
 
 
 def git(checkout, *args):
+    env = {name: value for name, value in os.environ.items() if not name.upper().startswith("GIT_")}
+    env.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1")
     return subprocess.check_output(["git", "--no-replace-objects", "-C", str(checkout), "-c",
                                     "core.fsmonitor=false", *args], text=True,
-                                   encoding="utf-8", timeout=20).strip()
+                                   encoding="utf-8", env=env, timeout=20).strip()
 
 
 def plan_install(args):
-    from agent_runtime import machine_resources
+    from agent_runtime import machine_resources, preflight
 
-    recipe = read_object(args.recipe)
+    recipe = portable_recipe(read_object(args.recipe))
     root = args.directory.resolve(strict=True)
     if not root.is_dir():
         raise ValueError("Installation destination must be a directory")
@@ -140,33 +228,39 @@ def plan_install(args):
                                    f"{model['revision']}/{weight['file']}"})
     required = sum(weight["bytes"] for weight in planned) + 5 * 1024**3
     free = shutil.disk_usage(root).free
-    return {"status": "resources-to-qualify" if free >= required else "insufficient-disk",
-            "resources": machine_resources(), "availableBytes": free, "requiredBytes": required,
-            "runtime": recipe["runtime"], "lean": recipe["lean"], "weights": planned}
+    result = {"status": "binding-required" if free >= required else "insufficient-disk",
+              "resources": machine_resources(), "availableBytes": free, "requiredBytes": required,
+              "runtime": recipe["runtime"], "lean": recipe["lean"], "weights": planned}
+    if args.host and free >= required:
+        _, _, profiles = bindings(args.recipe, args.host)
+        result["roles"] = {role: preflight(profile["binding"], root) for role, profile in profiles.items()}
+        result["status"] = "resource-check-passed"
+    return result
 
 
 def capture(args):
+    from agent_capture import portable_receipt
+
     project = args.project
     if not IDENTIFIER.fullmatch(project):
         raise ValueError("Invalid project ID")
     receipt = args.receipt.resolve(strict=True)
     if receipt.name != "receipt.json":
         raise ValueError("Select the terminal receipt.json")
-    run_data = read_object(receipt)
-    execution = read_object(receipt.with_name("execution.json"))
+    execution_path = receipt.with_name("execution.json")
+    if execution_path.resolve(strict=True).parent != receipt.parent:
+        raise ValueError("Execution record must be inside the attempt directory")
+    execution = read_object(execution_path)
+    shape(execution, ("version", "recipe", "receiptSha256", "toolSha256"))
+    if type(execution["version"]) is not int or execution["version"] != 1:
+        raise ValueError("Unsupported execution record")
+    shape(execution["toolSha256"], TOOL_FILES)
+    if not all(matches(digest, HEX64) for digest in execution["toolSha256"].values()):
+        raise ValueError("Execution tool identities must be SHA-256 digests")
     if execution["receiptSha256"] != sha256(receipt):
         raise ValueError("Execution does not bind the selected receipt")
+    run_data = portable_receipt(receipt, recipe=portable_recipe(execution["recipe"]))
     run_id = run_data["id"]
-    if not isinstance(run_id, str) or not re.fullmatch(r"[0-9a-f]{32}", run_id):
-        raise ValueError("Invalid run ID")
-    if run_data["status"] not in {"pending-review", "revision-requested", "blocked", "stale", "interrupted"}:
-        raise ValueError("Run has not reached a terminal state")
-    for name, digest in run_data["artifacts"].items():
-        if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9-]+\.json", name):
-            raise ValueError("Invalid artifact name in run receipt")
-        artifact = receipt.with_name(name)
-        if artifact.resolve(strict=True).parent != receipt.parent or sha256(artifact) != digest:
-            raise ValueError(f"Run artifact does not match its receipt: {name}")
     checkout = args.journal_checkout.resolve(strict=True)
     if (Path(git(checkout, "rev-parse", "--show-toplevel")).resolve() != checkout
             or git(checkout, "branch", "--show-current") != f"projects/{project}"):
@@ -180,6 +274,8 @@ def capture(args):
     if destination.parent.resolve() != destination.parent:
         raise ValueError("Journal run records must use regular project directories")
     destination.parent.mkdir(parents=True, exist_ok=True)
+    if git(checkout, "rev-parse", "HEAD") != journal_sha:
+        raise ValueError("Journal advanced during capture")
     record = {"version": 1, "disposition": "recorded-for-review",
               "receipt": run_data, "execution": execution}
     with destination.open("x", encoding="utf-8", newline="\n") as stream:
@@ -193,6 +289,7 @@ def add_commands(parser):
     describe = commands.add_parser("recipe", help="Print a portable model recipe")
     prepare = commands.add_parser("plan-install", help="Inspect local resources and list pinned downloads")
     prepare.add_argument("--directory", type=Path, required=True)
+    prepare.add_argument("--host", type=Path, help="Check the planned machine bindings before downloading")
     inspect = commands.add_parser("doctor", help="Validate bindings and probe this machine")
     execute = commands.add_parser("run", help="Run research, Lean, development and local critique")
     execute.add_argument("--task", type=Path, required=True)
@@ -216,7 +313,7 @@ def main(argv=None):
     try:
         require_local_execution()
         if args.command == "recipe":
-            result = read_object(args.recipe)
+            result = portable_recipe(read_object(args.recipe))
         elif args.command == "plan-install":
             result = plan_install(args)
         elif args.command == "capture":
@@ -224,9 +321,11 @@ def main(argv=None):
         elif args.command == "doctor":
             from agent_runtime import doctor
 
-            _, host, profiles = bindings(args.recipe, args.host)
+            recipe, host, profiles = bindings(args.recipe, args.host)
             lean = checked_file(host["lean"]["path"], host["lean"]["sha256"])
             lean_version = subprocess.check_output([str(lean), "--version"], text=True, timeout=20)
+            if f"Lean (version {recipe['lean']['version']}," not in lean_version:
+                raise ValueError("Installed Lean build differs from the portable recipe")
             result = {"lean": lean_version.strip(), "roles": {
                 role: doctor(profile["binding"]) for role, profile in profiles.items()
             }}

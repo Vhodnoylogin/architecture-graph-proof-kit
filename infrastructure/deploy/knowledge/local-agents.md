@@ -31,7 +31,9 @@ the inputs, toolchain, approved theorem and the authorized changes.
    restoring a recorded recipe. The command reports the host CPU, available RAM and NVIDIA VRAM
    if visible, required model disk space, the exact HTTPS weight files and hashes, and the runtime
    sources. This pilot needs about 50.2 GiB for the weights plus space for runtimes and files in
-   transfer. Download the exact files and verify SHA-256. Keep all Qwen shards in one directory.
+   transfer. Prepare the planned binding from the recorded requirements and repeat the command
+   with --host <host.json> to validate RAM, VRAM and platform before downloading.
+   Download the exact files and verify SHA-256. Keep all Qwen shards in one directory.
 3. Choose a native llama.cpp build supporting the same GGUF and chat templates. The recipe lists
    Windows Vulkan and CUDA 12.4 archives. When using CUDA, extract both archives into the same
    runtime directory. Pin llama-server and its bundled adjacent libraries in the binding. Install the recipe's
@@ -98,12 +100,14 @@ tests and applicable authorized product checks. Use the approved save procedure 
 Git/Dolt data and use the product repository for its development graph.
 
 For a real project, include journal with gitCommit and doltRevision in the task. After reviewing
-the run and while that exact journal pair is checked out, stage a portable evidence record:
+the run, verify its live Dolt working state with the project tools. Capture then checks the
+journal branch, its current Git commit and its committed Dolt pin:
 
     python infrastructure/deploy/tools/local-agents.py capture --receipt <attempt>/receipt.json --journal-checkout <journal> --project <id>
 
 Review the new JSON under projects/<id>/knowledge/local-agent-runs/ and include it in the
 standard scoped journal save. The captured record has the recipe, tool hashes, stage states
-and artifact hashes. Keep raw prompts, Lean files, text replacements, machine paths, model files
-and native logs in the local run directory. Apply approved typed graph changes through the normal
-product and journal tools under one writer.
+and artifact hashes. It checks artifact integrity and model identity fields for a locally trusted
+run. Only the coordinator records the review decision. Keep raw prompts, Lean files, text
+replacements, machine paths, model files and native logs in the local run directory. Apply
+approved typed graph changes through the normal product and journal tools under one writer.

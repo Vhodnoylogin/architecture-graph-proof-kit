@@ -306,7 +306,8 @@ def machine_resources(gpu_index: int = 0) -> dict:
     }
 
 
-def _resources(binding: Binding) -> dict:
+def preflight(binding: Binding, directory: Path | None = None) -> dict:
+    """Check host resources, optionally before model and runtime files exist."""
     system, machine = platform.system(), _canonical_machine(platform.machine())
     target = binding.requirements
     if (system, machine) != (target["os"], _canonical_machine(target["machine"])):
@@ -314,8 +315,9 @@ def _resources(binding: Binding) -> dict:
     measured = {
         "ramMiB": _ram_mib(),
         "vramMiB": _vram_mib(binding.placement["gpuIndex"]) if binding.placement["gpuLayers"] else None,
-        "diskMiB": min(shutil.disk_usage(artifact.path.parent).free // (1024 * 1024) for artifact in (
-            binding.executable, *binding.weights,
+        "diskMiB": min(shutil.disk_usage(path).free // (1024 * 1024) for path in (
+            (directory,) if directory is not None else
+            tuple(artifact.path.parent for artifact in (binding.executable, *binding.weights))
         )),
     }
     for key, available in measured.items():
@@ -363,7 +365,7 @@ def _verified(binding: Binding, deadline: float) -> dict:
 
 def doctor(binding: Binding) -> dict:
     """Check immutable files and host requirements without starting the inference server."""
-    return {"profile": binding.profile, "resources": _resources(binding), **_verified(binding, math.inf)}
+    return {"profile": binding.profile, "resources": preflight(binding), **_verified(binding, math.inf)}
 
 
 def _remaining(deadline: float) -> float:
@@ -634,13 +636,14 @@ def infer(
         "selectedRuntime": binding.runtime_version,
         "effort": {"requested": effort, "applied": settings, "status": "mapped" if settings else "runtime-default"},
         "placement": binding.placement,
+        "requirements": binding.requirements,
         "maxTokens": max_tokens,
         "timeoutSeconds": timeout,
         "structuredOutput": schema is not None,
     }
     try:
         with _local_slot():
-            provenance["resourcesBeforeStart"] = _resources(binding)
+            provenance["resourcesBeforeStart"] = preflight(binding)
             provenance.update(_verified(binding, deadline))
             output, usage, performance = _run_server(binding, request, settings, deadline)
     except (RuntimeFailure, OSError) as exc:

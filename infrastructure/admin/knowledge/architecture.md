@@ -1,13 +1,10 @@
 # Architecture of a чат-проект
 
-**Чат-проект** is the owner's term for a group of sessions united by one project.
-A subject project is the task or product that group works on. AI describes its working method;
-it does not replace the term чат-проект. This map contains mandatory cross-provider rules.
-Read the relevant linked procedure before executing it; procedural detail is loaded on demand.
+A **чат-проект** is a group of sessions working on one subject project. AI describes its
+working method. Follow this map and read linked procedures before acting.
 
-Read the [long-term architecture specification](unified-architecture.md) for project creation,
-attachment, Git/Dolt invariants and proof-backed knowledge. Its verification report tracks
-which contracts still need implementation work. Execute deployment with the released procedure.
+The [architecture specification](unified-architecture.md) covers creation, attachment,
+Git/Dolt invariants and proof-backed knowledge. Deploy with the released procedure.
 
 ## Storage and authority
 
@@ -58,30 +55,16 @@ inputs and completed evidence. Git hooks compare stored evidence and candidate b
 Use dedicated local commands for calculations. Only authorized, verified facts go to
 GitHub. Confirm that delivery leaves the destination passive.
 
-Run provisioned model inference, proofs, product tests and external executable profiles
-through the [host resource queue](../../deploy/knowledge/resource-manager.md).
-The runtime admission policy is shared by all AGPK deployments using the same workstation
-account. Scheduling state belongs to the workstation. Historical proof and test evidence
-retains its project and implementation pins.
-
-For Workflow 3, explain which contracts implement each approved requirement in the
-[product architecture graph](../../deploy/knowledge/product-architecture.md).
-Use the [architecture supervisor](../../deploy/knowledge/cycle-supervisor.md)
-to observe the lifecycle for enrolled copies. Git/Dolt evidence stays authoritative
-for delivery. The supervisor diagnoses missing steps and the product gates validate
-the actual evidence.
+Run local compute through the [host queue](../../deploy/knowledge/resource-manager.md).
+The [supervisor](../../deploy/knowledge/cycle-supervisor.md) observes enrolled work.
 
 ## Language and identity
 
-English is the primary language of new curated knowledge, goals, work reports, journal summaries,
-task records and internal reports exchanged between chats. Unless the owner explicitly requests
-a human-facing report or another language, reports use English. A requested human report and owner
-conversation use the owner's language unless specified otherwise.
-English has less inflection than Russian, but still has derivation, synonyms and ambiguity.
-This authoring policy is not an input validator or a promise of retrieval/token savings.
-Keep existing Russian records searchable. Preserve entity names, canonical IDs, exact quotations,
-requests, transcripts, logs, filenames and original evidence; never silently translate history.
-An English summary may accompany the original. Preserve and explain the owner's term чат-проект.
+Use English for new knowledge, goals, reports, summaries, tasks and internal correspondence.
+Owner conversation and requested human reports use the owner's language unless specified.
+Keep historical Russian records searchable. Preserve names, IDs, exact quotations, requests,
+transcripts, logs, filenames and original evidence. English summaries may accompany originals.
+Preserve and explain the owner's term чат-проект.
 
 Use `Tags:` in new records. Resolve a tentative term to its canonical sense ID before tagging.
 Ambiguous words require sense selection; broader categories are relations, not synonyms.

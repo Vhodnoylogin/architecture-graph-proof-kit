@@ -349,22 +349,27 @@ class ProductGateTest(unittest.TestCase):
         runner_file = self.project / runner_path
         command = [sys.executable, '-c',
                    'from pathlib import Path; assert Path("src.txt").read_text().strip() == "candidate"']
-        result = test_runner.run(self.checkout, command, runner_file, self.root / 'local/logs')
+        logs = self.root / 'local/logs'
+        result = test_runner.run(self.checkout, command, runner_file, logs, project_id=PROJECT, product=PRODUCT)
         self.assertEqual(result['receipt']['exitCode'], 0)
-        acceptance_path = 'knowledge/product-evidence/acceptance.txt'
+        test_hash = gate.graph.digest(runner_file.read_bytes())
+        acceptance_path = 'knowledge/product-evidence/acceptance.json'
         acceptance_file = self.project / acceptance_path
-        acceptance_file.write_bytes(b'Demo reports ready\n')
+        accepted = test_runner.run(self.checkout, command, acceptance_file, logs, project_id=PROJECT,
+                                   product=PRODUCT, stage='acceptance', after_tests={runner_path: test_hash})
+        self.assertEqual(accepted['receipt']['exitCode'], 0)
         record = {
             'version': 3, 'id': 'candidate', 'product': PRODUCT, 'commit': commit, 'summary': 'Implement demo',
             'features': ['demo-feature'], 'graph': {'version': 1}, 'plan': reference,
             'checks': [{'method': 'test', 'outcome': 'passed', 'evidence': [runner_path],
-                        'evidenceSha256': {runner_path: gate.graph.digest(runner_file.read_bytes())},
+                        'evidenceSha256': {runner_path: test_hash},
                         'execution': {'commit': commit, 'command': command, 'exitCode': 0, 'receipt': runner_path}}],
             'productAcceptance': {
                 'status': 'passed', 'reason': 'Scenario reached its criterion', 'commit': commit,
                 'scenario': ACCEPTANCE['scenario'], 'criteria': ACCEPTANCE['criteria'],
                 'artifactSha256': gate.graph.digest(self.file.read_bytes()), 'environment': {'demo': 'demo-fixture'},
                 'authority': 'Test fixture scope',
+                'executionReceipt': acceptance_path,
                 'evidence': {acceptance_path: gate.graph.digest(acceptance_file.read_bytes())},
             },
         }

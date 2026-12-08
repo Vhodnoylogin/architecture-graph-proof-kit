@@ -473,8 +473,14 @@ def verify(model, proof_terms, binding, *, project_id=None):
     return {**certificate(model, proof_terms), 'leanExecutableSha256': binding['sha256'], 'axioms': audits}
 
 
-def load_binding(local):
-    path = Path(local) / 'architecture-lean.json'
-    if not path.is_file():
-        raise ValueError('Configure the local Lean path and SHA-256 in local/architecture-lean.json')
-    return graph.parse(path.read_bytes())
+def load_binding(local, version=None):
+    from resource_manager import host_state
+
+    override = Path(local) / 'architecture-lean.json'
+    if override.is_file():
+        return graph.parse(override.read_bytes())
+    if version:
+        shared = host_state() / 'toolchains' / 'lean' / f'{version}.json'
+        if shared.is_file():
+            return graph.parse(shared.read_bytes())
+    raise ValueError('Bind the pinned Lean in host toolchains/lean or local/architecture-lean.json')

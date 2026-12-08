@@ -7,7 +7,7 @@ import sqlite3
 import tempfile
 
 from selftest import Box, CL, P, PC, PY, cloud_link, expect, future_main, git, legacy_deployment, run
-from dolt_runtime import binary
+from dolt_runtime import _release as runtime_release, binary
 
 TOOLS = Path('infrastructure/deploy/tools')
 PID = 'dolt-demo'
@@ -17,7 +17,7 @@ FIRST_ID = 260927193152000008
 
 
 def seed_tool(executable, local):
-    dest = local / 'dolt/runtime' / executable.relative_to(P.local / 'dolt/runtime')
+    _, _, dest = runtime_release(local)
     dest.parent.mkdir(parents=True)
     shutil.copy2(executable, dest)
 

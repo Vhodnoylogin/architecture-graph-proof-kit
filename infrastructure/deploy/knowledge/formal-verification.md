@@ -36,14 +36,14 @@ For a noninteractive deployment, pass `--formal-tools install` or `--formal-tool
 and skips the download. Use `--formal-tools install` to enable verification again after choosing off.
 [Deployment on a new machine](project-deployment.md)
 
-For a manual installation, or in a disposable cloud checkout, run the installer directly.
+For a manual workstation installation, run the installer directly.
 
 ```text
 python infrastructure/deploy/tools/formal-install.py
 python infrastructure/deploy/tools/formal-verify.py
 ```
 
-The installer verifies the Z3 wheel against the dependency lock and installs the runtime in `../local/formal-verification/`. Each machine or disposable cloud environment has its own runtime. Repeat the install to restore a missing runtime using the same dependency pin. For an offline install, pass `--wheelhouse /path/to/wheels` with an existing directory containing the pinned wheel for your platform. You can continue using the existing project tools if the solver cannot be installed. [Dependency lock](../tools/formal-requirements.txt)
+The installer verifies the Z3 wheel against the dependency lock and installs one runtime in the shared AGPK host toolchain cache per Python version and dependency pin. Previously installed runtimes in `../local/formal-verification/` remain available as a fallback. Repeat the install to restore a missing runtime using the same dependency pin. For an offline install, pass `--wheelhouse /path/to/wheels` with an existing directory containing the pinned wheel for your platform. You can continue using the existing project tools if the solver cannot be installed. [Dependency lock](../tools/formal-requirements.txt)
 
 The verifier selects the active project's journal using the configured project identity and the Git branch. It checks that project's declarations and reports `no-claims` when there are none. The shared pilot checks the declared decision lifecycle in `infrastructure/admin/tools/decision_store.py`.
 

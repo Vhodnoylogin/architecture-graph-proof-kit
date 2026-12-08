@@ -1,12 +1,14 @@
-"""Install the hash-pinned Z3 wheel into the checkout parent's local directory."""
+"""Install one hash-pinned Z3 runtime for AGPK clients on this workstation account."""
 import argparse
 import os
 from pathlib import Path
 import subprocess
 import sys
 
-from formal_runtime import REQUIREMENTS, environment, installed, interpreter, lock_digest, package_version
+from formal_runtime import (REQUIREMENTS, environment, installation_at, interpreter, lock_digest, package_version,
+                            shared_environment)
 from optional_runtime import configured, run_worker
+from resource_manager import run as managed_run
 from save_lock import SaveLock
 from storage_io import atomic_write
 
@@ -19,7 +21,7 @@ SMOKE = (
 
 def smoke_test(python):
     try:
-        process = subprocess.run([python, '-I', '-c', SMOKE.decode('ascii')], check=False, capture_output=True,
+        process = managed_run('z3-smoke', [python, '-I', '-c', SMOKE.decode('ascii')], check=False, capture_output=True,
                                  text=True, timeout=10)
     except (OSError, subprocess.TimeoutExpired):
         return False
@@ -27,13 +29,16 @@ def smoke_test(python):
 
 
 def install(wheelhouse):
-    folder = environment()
+    folder = shared_environment()
     python = interpreter(folder)
     with SaveLock(folder.parent / 'install.lock', report=False):
-        if installed() and smoke_test(python):
+        if installation_at(folder) and smoke_test(python):
             return python
+        if (legacy := installation_at(environment())) and smoke_test(legacy):
+            return legacy
         (folder / 'ready').unlink(missing_ok=True)
-        subprocess.run([sys.executable, '-I', '-m', 'venv', '--clear', str(folder)], check=True, timeout=120)
+        managed_run('z3-provision', [sys.executable, '-I', '-m', 'venv', '--clear', str(folder)],
+                    check=True, timeout=120)
         index = (['--no-index', '--find-links', str(wheelhouse)] if wheelhouse else
                  ['--index-url', 'https://pypi.org/simple'])
         command = [
@@ -41,8 +46,8 @@ def install(wheelhouse):
             '--only-binary=:all:', '--force-reinstall', '--disable-pip-version-check', '--no-input',
             '--retries', '1', '--timeout', '15', *index, '-r', str(REQUIREMENTS),
         ]
-        subprocess.run(command, env={**os.environ, 'PIP_CONFIG_FILE': os.devnull},
-                       check=True, timeout=150)
+        managed_run('z3-provision', command, env={**os.environ, 'PIP_CONFIG_FILE': os.devnull},
+                    check=True, timeout=150)
         if not smoke_test(python):
             raise ValueError('Pinned Z3 package failed its isolated smoke test')
         atomic_write(folder / 'ready', lock_digest() + '\n')

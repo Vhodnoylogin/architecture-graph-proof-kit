@@ -120,9 +120,10 @@ model.
 
 ## Enable a product
 
-1. Put an executable binding in `local/architecture-lean.json` beside the journal checkout.
-   Configure `path` and `sha256` from the installed executable. The installed binary must report
-   the model's exact Lean version. Keep the machine binding local.
+1. Put one executable binding per version in `toolchains/lean/<version>.json` under the
+   [shared host state](resource-manager.md). A journal may bind a different trusted binary in
+   `local/architecture-lean.json`. Set `path` and `sha256` from the installed executable. The
+   binary must report the model's exact Lean version. Keep the binding local.
 2. Register `"workflow": 3` in the owning journal's approved product enrollment alongside its
    required checks. Start the product normally. Independently review and save the requirement
    closure, SMT observable contract, relevant decisions, architecture graph and Lean claim

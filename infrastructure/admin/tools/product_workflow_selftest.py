@@ -69,12 +69,11 @@ def counter_architecture(fixture, journal, scope):
         return {'id': identifier, 'kind': kind, 'title': title, **attributes}
 
     chosen = json.loads(fixture.lean_binding.read_text(encoding='utf-8-sig'))
-    binding = journal.parent / 'local/architecture-lean.json'
-    write_json(binding, chosen)
     version = fixture.checked(journal, sys.executable, journal / TOOLS / 'resource-manager.py', 'run',
                               '--tool', 'lean-version', '--cpu-slots', '1', '--ram-mib', '128',
                               '--timeout', '20', '--', chosen['path'], '--version')
     lean_version = re.match(r'Lean \(version ([^,\s)]+)', version)[1]
+    write_json(Path(fixture.env['AGPK_HOST_STATE']) / 'toolchains/lean' / f'{lean_version}.json', chosen)
     ports = 'observed = Nat.succ value'
     model = {
         'version': 1, 'product': PROVIDER, 'parameters': {'observed': 'Nat', 'value': 'Nat'},

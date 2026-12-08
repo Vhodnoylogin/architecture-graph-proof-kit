@@ -48,7 +48,7 @@ table names are reserved. Changes to a committed subject schema require a separa
 transition and a corresponding checkpoint.
 
 Use `init-project.py --id <id> --adapter codex` or the existing Claude deployment entry.
-The deployer installs the pinned executable on Windows and Linux amd64 into `local/dolt/runtime/`.
+The deployer installs the pinned executable on Windows and Linux amd64 in the shared host toolchain cache. Previously installed executables in `local/dolt/runtime/` are still usable. Each project keeps its own Dolt database and configuration.
 The manual installer is `python infrastructure/deploy/tools/dolt-install.py`. Use
 `--archive /absolute/path/to/pinned-release-asset` for an offline install. It verifies both the
 archive and the executable. [Official pinned release](https://github.com/dolthub/dolt/releases/tag/v2.7.7)

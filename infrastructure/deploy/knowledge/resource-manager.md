@@ -8,6 +8,12 @@ Linux, with `~/.local/state` as the Linux fallback. All clients must use the sam
 directory. `AGPK_HOST_STATE` lets a workstation pin this directory or a test isolate it. Use one
 setting for every active client. Never put this database in a Git checkout or on a network share.
 
+The host state also provides a common `toolchains/` cache for new pinned Z3 and Dolt
+installations and for version-specific Lean bindings. Compatible projects reuse the installed
+programs. Existing Dolt executables and journal data stay in their original locations, and
+different artifact pins may coexist. Pass a common workstation binding to the local-agent
+runner to reuse the same model weights and native inference runtime across projects.
+
 ## Admission and execution
 
 1. A client declares an independent launch with its tool ID, optional project ID and an estimate of

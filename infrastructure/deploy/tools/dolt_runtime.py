@@ -1,4 +1,4 @@
-"""Locate and install the project-local, hash-pinned Dolt executable."""
+"""Locate and install the hash-pinned Dolt executable and preserve existing installations."""
 from __future__ import annotations
 
 from hashlib import file_digest
@@ -14,6 +14,7 @@ import tempfile
 from urllib.request import urlopen
 import zipfile
 
+from resource_manager import host_state
 from save_lock import SaveLock
 
 
@@ -25,7 +26,7 @@ class UnsupportedDoltPlatform(ValueError):
     pass
 
 
-def _release(local: Path):
+def _release(local: Path, *, shared=False):
     system = platform.system().lower()
     machine = platform.machine().lower()
     host = system + "-" + ("amd64" if machine in {"amd64", "x86_64"} else machine)
@@ -36,9 +37,12 @@ def _release(local: Path):
             f"No pinned Dolt release for {host}; supported platforms: {', '.join(spec['platforms'])}")
     version = spec["version"]
     filename = "dolt.exe" if system == "windows" else "dolt"
-    target = Path(local).absolute() / "dolt" / "runtime" / version / host / filename
+    directory = Path(local).absolute() / 'dolt' / 'runtime' / version / host
+    if shared:
+        directory /= pin['binarySha256']
+    target = directory / filename
     if target.resolve() != target:
-        raise ValueError("Dolt executable must remain inside the project-local runtime directory")
+        raise ValueError("Dolt executable must remain inside its pinned runtime directory")
     return version, pin, target
 
 
@@ -57,9 +61,12 @@ def binary(local: Path) -> Path | None:
     """Return the installed executable only when it matches the release pin."""
     try:
         _, pin, target = _release(local)
+        if _installed(target, pin):
+            return target
+        _, pin, target = _release(host_state() / 'toolchains', shared=True)
+        return target if _installed(target, pin) else None
     except UnsupportedDoltPlatform:
         return None
-    return target if _installed(target, pin) else None
 
 
 def _stage_archive(destination: Path, pin: dict, version: str, archive: Path | None) -> None:
@@ -100,9 +107,11 @@ def _extract_binary(archive: Path, destination: Path, pin: dict) -> None:
 
 
 def install(local: Path, *, archive: Path | None = None) -> Path:
-    """Verify, smoke-test and atomically publish a project-local executable."""
-    version, pin, target = _release(local)
-    lock = target.parents[2] / "install.lock"
+    """Verify and publish one executable for the host; each project owns its data."""
+    if existing := binary(local):
+        return existing
+    version, pin, target = _release(host_state() / 'toolchains', shared=True)
+    lock = target.parent / 'install.lock'
     with SaveLock(lock, report=False):
         if _installed(target, pin):
             return target

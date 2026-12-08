@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "shared-host-toolchains",
+  "product": "architecture-toolkit",
+  "base": "dd40548bd9540316e9473f1aefbecfe2e34ac714",
+  "features": [
+    "shared-host-toolchains"
+  ],
+  "requirements": [
+    "REQ-ONE-HOST-RESOURCE-MANAGER",
+    "REQ-REUSE-COMPATIBLE-TOOLCHAINS"
+  ],
+  "obligations": [
+    "check-runtime-identity-with-independent-project-storage"
+  ],
+  "planSha256": "f2bf462a56a9e4ea12bfa2a2244462ac212ce693449605494bc2b722039cd53d",
+  "proofSha256": "d49278f8bf80834ac785af8b6286665f1b703b155e5b7982b088db47ce6da79f",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "shared-host-toolchains",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "shared-host-toolchains",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/tools/dolt_selftest.py",
+    "infrastructure/admin/tools/package_selftest.py",
+    "infrastructure/admin/tools/product_workflow_selftest.py",
+    "infrastructure/admin/tools/tests/test_host_toolchains.py",
+    "infrastructure/deploy/knowledge/dolt-storage.md",
+    "infrastructure/deploy/knowledge/formal-verification.md",
+    "infrastructure/deploy/knowledge/product-architecture.md",
+    "infrastructure/deploy/knowledge/resource-manager.md",
+    "infrastructure/deploy/tools/dolt_runtime.py",
+    "infrastructure/deploy/tools/formal-install.py",
+    "infrastructure/deploy/tools/formal_runtime.py",
+    "infrastructure/deploy/tools/product_architecture.py",
+    "infrastructure/deploy/tools/product_plan.py"
+  ]
+}

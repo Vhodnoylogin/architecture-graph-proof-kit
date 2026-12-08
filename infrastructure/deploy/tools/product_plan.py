@@ -452,7 +452,8 @@ def prepare_verification(repo, pid, store, plan, rows, edges, product_commit):
     revision = tools()[0].commit_sha(repo, 'HEAD')
     receipt, source, architecture = _fingerprint(repo, pid, store, plan, rows, edges, revision, product_commit,
                                                  check_impact=True)
-    binding = product_architecture.load_binding(store.local) if architecture is not None else None
+    binding = (product_architecture.load_binding(store.local, architecture[0]['lean']['version'])
+               if architecture is not None else None)
     return receipt, source, architecture, binding
 
 

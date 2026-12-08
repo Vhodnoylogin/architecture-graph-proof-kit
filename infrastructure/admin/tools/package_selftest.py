@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 
 from dolt_selftest import Box, PC, binary, expect, seed_tool
+from dolt_runtime import _release as dolt_release
 from product_workflow_selftest import run as run_product_workflow
 
 REPO = Path(__file__).resolve().parents[3]
@@ -56,6 +57,9 @@ class Fixture:
         self.dolt = executable
         self.z3_python = z3_python
         self.lean_binding = lean_binding
+        _, _, self.shared_dolt = dolt_release(root / 'host/toolchains', shared=True)
+        self.shared_dolt.parent.mkdir(parents=True)
+        copy2(executable, self.shared_dolt)
         self.steps = []
         self.commands = []
         self.env = {name: value for name, value in PC.items()
@@ -215,7 +219,7 @@ class Fixture:
         expect((store / '.gitattributes').read_bytes() == (REPO / '.gitattributes').read_bytes(),
                'New data-only storage did not seed the common Git attributes')
         self.git(store, 'commit', '-qm', 'Select the candidate package for new journals')
-        seed_tool(self.dolt, root / 'local')
+        (root / 'local').mkdir()
         binding = root / 'local/z3.json'
         write_json(binding, {'version': 1, 'z3': {'python': str(self.z3_python)}})
         env = dict(self.env, AI_TOOL_RUNTIME_CONFIG=str(binding))
@@ -234,6 +238,7 @@ class Fixture:
         dolt_pin = self.pinned_dolt(checkout, NEW_PID)
         expect(self.dolt_head(root, NEW_PID) == dolt_pin and (root / 'AGENTS.md').is_file(),
                'New journal did not activate its exact Dolt checkpoint and Codex entrypoint')
+        expect(not (root / 'local/dolt/runtime').exists(), 'Genesis provisioned a duplicate Dolt executable')
         self.pass_step('packaged-genesis', project=NEW_PID, git=self.git(checkout, 'rev-parse', 'HEAD'),
                        dolt=dolt_pin, architecture=architecture)
         return checkout
@@ -244,7 +249,7 @@ class Fixture:
         root.mkdir()
         store = self.box.root / ('store-' + label)
         self.clone(store, origin=origin)
-        seed_tool(self.dolt, root / 'local')
+        (root / 'local').mkdir()
         env = self.env
         if mode == 'auto':
             binding = root / 'local/z3.json'
@@ -280,6 +285,7 @@ class Fixture:
             expect(proof['status'] == 'disabled' and not proof['results'],
                    'Off mode unexpectedly replayed a proof')
         expect((root / 'AGENTS.md').is_file(), 'Restore did not install the Codex entrypoint')
+        expect(not (root / 'local/dolt/runtime').exists(), 'Recovery provisioned a duplicate Dolt executable')
         self.pass_step(f'recovery-{label}', git=git_pin, dolt=dolt_pin, graph=actual_graph, proof=proof)
         return checkout, actual_graph
 

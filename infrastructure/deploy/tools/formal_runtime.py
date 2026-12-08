@@ -2,9 +2,12 @@
 from hashlib import sha256
 import os
 from pathlib import Path
+import platform
+import sys
 
 from local_execution import require_local_execution
 from optional_runtime import Runtime, configured
+from resource_manager import host_state
 
 TOOLS = Path(__file__).resolve().parent
 REPO = TOOLS.parents[2]
@@ -28,12 +31,16 @@ def environment(repo=REPO):
     return folder
 
 
+def shared_environment():
+    platform_pin = f'{sys.platform}-{platform.machine().lower()}-{sys.implementation.cache_tag}'
+    return host_state() / 'toolchains' / 'z3' / platform_pin / lock_digest()
+
+
 def interpreter(folder):
     return folder / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
 
 
-def installed(repo=REPO):
-    folder = environment(repo)
+def installation_at(folder):
     marker = folder / 'ready'
     python = interpreter(folder)
     try:
@@ -41,6 +48,10 @@ def installed(repo=REPO):
     except (OSError, UnicodeError):
         return None
     return python if ready == lock_digest() and python.is_file() else None
+
+
+def installed(repo=REPO):
+    return installation_at(environment(repo)) or installation_at(shared_environment())
 
 
 def solver(repo=REPO):

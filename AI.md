@@ -37,6 +37,15 @@ products, follow the [required workflow](infrastructure/deploy/knowledge/product
 to prove the design and review graph impact before editing. Check the implementation, register
 it with `finish` and save the journal before pushing the product.
 
+For Workflow 3, start from approved requirements and the
+[product architecture graph](infrastructure/deploy/knowledge/product-architecture.md).
+Connect modules and their contracts to the requirements, prove the applicable design
+obligations in Lean, then test the exact implementation and run the planned product check.
+The [local supervisor](infrastructure/deploy/knowledge/cycle-supervisor.md) tracks
+enrolled work and reports the next missing stage, including work by the coordinator.
+Use the [host resource queue](infrastructure/deploy/knowledge/resource-manager.md) for
+local model, prover, test and external tool invocations.
+
 For an explicitly assigned local worker task, use the [local agent roles](infrastructure/deploy/knowledge/local-agents.md) workflow with the approved source,
 Lean target, graph scope and workstation binding. The coordinator reviews proposals and
 uses the existing product gates and save procedure for accepted evidence.

@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 
 REPO = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(REPO / "infrastructure/deploy/tools"))
 SPEC = importlib.util.spec_from_file_location(
     "agent_lean", REPO / "infrastructure/deploy/tools/agent_lean.py"
 )

@@ -10,6 +10,8 @@ import subprocess
 import textwrap
 import time
 
+from resource_manager import Resources, run as managed_run
+
 
 THEOREM = "agpkVerifiedProof"
 IDENTIFIER = r"[A-Za-z_][A-Za-z_0-9']*"
@@ -180,9 +182,10 @@ def _invoke(
     source = directory / args[-1]
     source_present = args[-1].endswith(".lean")
     status = "completed"
+    ticket = None
     try:
-        completed = subprocess.run(
-            [str(lean_executable), *args],
+        completed = managed_run(
+            "lean", [str(lean_executable), *args], resources=Resources(ram_mib=512),
             cwd=directory,
             env=environment,
             stdin=subprocess.DEVNULL,
@@ -193,6 +196,7 @@ def _invoke(
         )
         output = completed.stdout
         exit_code = completed.returncode
+        ticket = completed.resource_ticket
     except subprocess.TimeoutExpired as exc:
         output = exc.output or b""
         status = "timeout"
@@ -209,6 +213,8 @@ def _invoke(
         "logPath": f"{directory.name}/{log_name}",
         "logSha256": _sha256(output),
     }
+    if ticket:
+        receipt["resourceTicket"] = ticket
     if source_present:
         receipt["sourcePath"] = f"{directory.name}/{source.name}"
         receipt["sourceSha256"] = _sha256(source.read_bytes())

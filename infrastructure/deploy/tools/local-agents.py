@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+
+from resource_manager import run as managed_run
 import sys
 from urllib.parse import urlsplit
 
@@ -323,7 +325,8 @@ def main(argv=None):
 
             recipe, host, profiles = bindings(args.recipe, args.host)
             lean = checked_file(host["lean"]["path"], host["lean"]["sha256"])
-            lean_version = subprocess.check_output([str(lean), "--version"], text=True, timeout=20)
+            lean_version = managed_run('lean-version', [str(lean), '--version'], capture_output=True,
+                                       check=True, text=True, timeout=20).stdout
             if f"Lean (version {recipe['lean']['version']}," not in lean_version:
                 raise ValueError("Installed Lean build differs from the portable recipe")
             result = {"lean": lean_version.strip(), "roles": {

@@ -356,7 +356,9 @@ def _verify_metta(raw, cases, *, python_executable, runner, timeout):
     try:
         if runner is None:
             executable = str(python_executable or sys.executable)
-            run = subprocess.run([executable, '-I', '-B', '-X', 'faulthandler', str(file), '--worker'],
+            from resource_manager import run as managed_run
+
+            run = managed_run("metta", [executable, '-I', '-B', '-X', 'faulthandler', str(file), '--worker'],
                                  input=raw, capture_output=True, timeout=timeout)
         else:
             run = runner(worker, raw, timeout=timeout, args=('--worker',))

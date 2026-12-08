@@ -10,12 +10,13 @@ import shlex
 import subprocess
 import sys
 
+import cycle_supervisor as supervisor
 import dependency_graph as graph
 from dolt_project import ProjectStore
 from layout import project_path, project_relative
 import product_development as development
 import product_source_graph
-from product_controls import minimum_record_version
+from product_controls import minimum_record_version, require_plan
 from save_lock import SaveLock
 from storage_io import atomic_write
 
@@ -194,9 +195,10 @@ def install(checkout, repo, product, read_only=False):
     if occupied:
         raise ValueError('Existing Git hooks were preserved: ' + ', '.join(occupied))
     with journal_environment(checkout):
-        project, _ = graph_cli.active_project(repo)
+        project, settings = graph_cli.active_project(repo)
         revision, _, nodes, _ = saved_graph(repo, project)
-        required_checks(policy_at(repo, project, revision), product)
+        policies = policy_at(repo, project, revision)
+        checks = required_checks(policies, product)
         development.product_id(nodes, product)
         repository = nodes[product]['payload']['repository']
     checkout.verify_origin(repository)
@@ -225,6 +227,11 @@ def install(checkout, repo, product, read_only=False):
         states = hook_states(checkout)
         if set(states.values()) != {'active'}:
             raise ValueError('Could not confirm every installed product Git hook')
+        if policies[product].get('workflow') == 3:
+            supervisor.enable(repo, project)
+            supervisor.configure_client(repo, project, settings.get('aiAdapter'))
+        if supervisor.register(repo, project, product, checkout.path, checkout.head(), 'test' in checks):
+            supervisor.ensure_watcher()
     return {'status': 'ready' if read_only else 'installed', 'product': product, 'hooks': states, 'gitLfs': lfs}
 
 
@@ -288,12 +295,15 @@ def write_source_graph(checkout, repo, project):
     reference = selector['plan']
     with journal_environment(checkout):
         policy = policy_at(repo, project, graph_cli.commit_sha(repo, 'HEAD'))
-        if minimum_record_version(policy.get(data['product'])) != 3:
+        product_policy = policy.get(data['product'])
+        if minimum_record_version(product_policy) != 3:
             raise ValueError('The product must be enrolled in workflow 2')
         plan, _ = selected_documents(repo, project, reference)
-        if plan['version'] != 2:
-            raise ValueError('Workflow 2 needs a version 2 plan with a product acceptance decision')
-    return product_source_graph.write(checkout, selector['baseline'], checkout.text('write-tree'), plan, reference)
+        require_plan(product_policy, plan)
+    fragment = product_source_graph.write(checkout, selector['baseline'], checkout.text('write-tree'), plan, reference)
+    supervisor.record(repo, project, data['product'], checkout.path, 'source-graph', 'passed',
+                      revision=selector['baseline'])
+    return fragment
 
 
 def require_passive_tree(checkout, tree):
@@ -325,12 +335,14 @@ def pre_commit(checkout):
         raise ValueError('The checkout plan changed while validating the staged commit')
     tree = checkout.text('write-tree')
     require_passive_tree(checkout, tree)
-    if minimum_record_version(policy[data['product']]) == 3:
-        if plan['version'] != 2:
-            raise ValueError('Workflow 2 needs a version 2 plan with a product acceptance decision')
+    product_policy = policy[data['product']]
+    if minimum_record_version(product_policy) == 3:
+        require_plan(product_policy, plan)
         product_source_graph.check(checkout, selector['baseline'], tree, plan, reference)
     write_metadata(seal_path(checkout, selector['baseline'], tree, reference),
                    {'binding': data, 'parent': selector['baseline'], 'tree': tree, 'plan': reference})
+    supervisor.record(repo, pid, data['product'], checkout.path, 'commit-gate', 'passed',
+                      revision=selector['baseline'], evidence=tree)
 
 
 def commit_parent_and_tree(checkout, commit):
@@ -390,11 +402,20 @@ def saved_digest(repo, revision, path):
     return graph.digest(graph_cli.git(repo, 'cat-file', 'blob', match[1].decode('ascii')).stdout)
 
 
+def introduction_policy(repo, project, revision, path, raw_record, product):
+    introduced = graph_cli.git(repo, 'log', '-1', '--first-parent', '--diff-merges=first-parent', '--no-patch',
+                               '--no-renames', '--diff-filter=A', '--format=%H', revision, '--',
+                               path).stdout.decode('ascii').strip()
+    if not graph.COMMIT.fullmatch(introduced) or graph_cli.blob(repo, introduced, path) != raw_record:
+        raise ValueError('The product record differs from its introduction to this journal')
+    return policy_at(repo, project, introduced).get(product)
+
+
 def check_saved_record(repo, project, revision, checkout, commit, product, node, required):
     journal = project_relative(project)
     payload = node['payload']
-    path = f'{journal}/{payload["path"]}'
-    raw_record = graph_cli.blob(repo, revision, path)
+    record_name = f'{journal}/{payload["path"]}'
+    raw_record = graph_cli.blob(repo, revision, record_name)
     record = graph.parse(raw_record)
     if (not isinstance(record, dict) or type(record.get('version')) is not int or record['version'] not in (2, 3)
             or record.get('product') != product
@@ -404,20 +425,15 @@ def check_saved_record(repo, project, revision, checkout, commit, product, node,
         raise ValueError('No matching controlled product change and proved plan in the saved graph')
     # Follow both histories so a merge that imports the record can also change a later requirement.
     registration = graph_cli.git(repo, 'log', '-1', '--full-history', '--no-renames', '--diff-filter=A',
-                                 '--format=%H', revision, '--', path).stdout.decode('ascii').strip()
-    if not graph.COMMIT.fullmatch(registration) or graph_cli.blob(repo, registration, path) != raw_record:
+                                 '--format=%H', revision, '--', record_name).stdout.decode('ascii').strip()
+    if not graph.COMMIT.fullmatch(registration) or graph_cli.blob(repo, registration, record_name) != raw_record:
         raise ValueError('The product record differs from its original journal registration')
     registered_policy = policy_at(repo, project, registration).get(product)
     if record['version'] < minimum_record_version(registered_policy):
         raise ValueError('The product record predates the workflow required at its registration')
     if record['version'] == 2:
         # A legacy record imported from a stale fork must also predate enrollment on this history.
-        introduced = graph_cli.git(repo, 'log', '-1', '--first-parent', '--diff-merges=first-parent', '--no-patch',
-                                   '--no-renames', '--diff-filter=A', '--format=%H', revision, '--',
-                                   path).stdout.decode('ascii').strip()
-        if not graph.COMMIT.fullmatch(introduced) or graph_cli.blob(repo, introduced, path) != raw_record:
-            raise ValueError('The legacy product record differs from its introduction to this journal')
-        if minimum_record_version(policy_at(repo, project, introduced).get(product)) > 2:
+        if minimum_record_version(introduction_policy(repo, project, revision, record_name, raw_record, product)) > 2:
             raise ValueError('Workflow 2 was required when the legacy product record entered this journal')
     reference = record['plan']
     blobs = {}
@@ -445,6 +461,10 @@ def check_saved_record(repo, project, revision, checkout, commit, product, node,
 
         require_passive_tree(checkout, tree)
         product_plan.validate_plan(blobs['path'], Path(reference['path']).stem)
+        require_plan(registered_policy, blobs['path'])
+        if blobs['path']['version'] < 3:
+            require_plan(introduction_policy(repo, project, revision, record_name, raw_record, product), blobs['path'])
+        product_plan.verify_saved_architecture(repo, project, registration, blobs['path'], receipt)
         product_acceptance.validate(record, delivery=True)
         product_plan.check_record(blobs['path'], record)
         product_source_graph.check(checkout, parent, tree, blobs['path'], reference)
@@ -496,7 +516,13 @@ def pre_push(checkout, remote, remote_url, raw_refs):
         raise ValueError('Product publication target differs from its enrolled origin')
     commits = push_commits(checkout, raw_refs.decode('utf-8').splitlines())
     if commits:
-        verify_saved(checkout, Path(data['journal']), data['project'], data['product'], commits)
+        repo = Path(data['journal'])
+        revision = verify_saved(checkout, repo, data['project'], data['product'], commits)
+        for commit in commits:
+            supervisor.record(repo, data['project'], data['product'], checkout.path, 'saved', 'passed',
+                              revision=commit, evidence=revision)
+            supervisor.record(repo, data['project'], data['product'], checkout.path, 'delivery-gate', 'passed',
+                              revision=commit, evidence=revision)
     if data['gitLfs']:
         # The preserved standard shell wrapper calls this command with the original hook arguments.
         process = subprocess.run(['git', 'lfs', 'pre-push', remote, remote_url], input=raw_refs, cwd=checkout.path)
@@ -517,6 +543,9 @@ def verify(checkout, repo, product, commit, base=None):
     with journal_environment(checkout):
         project, _ = graph_cli.active_project(repo)
     revision = verify_saved(checkout, repo, project, product, commits)
+    for checked in commits:
+        supervisor.record(repo, project, product, checkout.path, 'saved', 'passed',
+                          revision=checked, evidence=revision)
     return {'status': 'verified', 'product': product, 'commits': sorted(commits), 'journal': revision}
 
 

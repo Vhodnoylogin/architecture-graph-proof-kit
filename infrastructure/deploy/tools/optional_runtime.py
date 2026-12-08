@@ -9,6 +9,8 @@ import shutil
 import subprocess
 import tempfile
 
+from resource_manager import run as managed_run
+
 
 TOOLS = Path(__file__).resolve().parent
 MAX_FRAME = 2 * 1024 * 1024
@@ -74,7 +76,7 @@ def _unique_fields(pairs):
     return fields
 
 
-def run_worker(worker, request, *, runtime, timeout, args=(), name='worker.py', dependencies=None):
+def run_worker(worker, request, *, runtime, timeout, args=(), name='worker.py', dependencies=None, tool='formal-worker'):
     """Run approved host source bytes with a bounded request and transient guest files."""
     files = {**(dependencies or {}), name: worker}
     if any(not WORKER_NAME.fullmatch(filename) for filename in files):
@@ -87,7 +89,7 @@ def run_worker(worker, request, *, runtime, timeout, args=(), name='worker.py', 
             for filename, source in files.items():
                 (directory / filename).write_bytes(source)
             command = [runtime.python, '-I', '-B', '-X', 'utf8', str(directory / name), *args]
-            return subprocess.run(command, cwd=directory, input=request, capture_output=True, timeout=timeout)
+            return managed_run(tool, command, cwd=directory, input=request, capture_output=True, timeout=timeout)
     if os.name != 'nt' or (wsl := shutil.which('wsl.exe')) is None:
         raise FileNotFoundError('WSL is unavailable on this host')
     # A fixed bootstrap receives bytes on stdin so the worker gets no Windows path, repo or DB handle.
@@ -100,7 +102,7 @@ def run_worker(worker, request, *, runtime, timeout, args=(), name='worker.py', 
     code = f"exec(__import__('base64').b64decode('{launcher}'))"
     command = [wsl, '--distribution', runtime.distro, '--cd', '/tmp', '--exec', runtime.python,
                '-I', '-B', '-X', 'utf8', '-c', code]
-    result = subprocess.run(command, input=frame, capture_output=True, timeout=timeout)
+    result = managed_run(tool, command, input=frame, capture_output=True, timeout=timeout)
     if result.returncode == 124:
         raise subprocess.TimeoutExpired(command[0], timeout)
     if result.returncode == 125:

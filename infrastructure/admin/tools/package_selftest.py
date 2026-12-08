@@ -51,10 +51,11 @@ def write_json(path, value):
 
 
 class Fixture:
-    def __init__(self, root, executable, z3_python):
+    def __init__(self, root, executable, z3_python, lean_binding=None):
         self.box = Box(root)
         self.dolt = executable
         self.z3_python = z3_python
+        self.lean_binding = lean_binding
         self.steps = []
         self.commands = []
         self.env = {name: value for name, value in PC.items()
@@ -70,6 +71,7 @@ class Fixture:
             'GIT_COMMITTER_NAME': 'Package acceptance',
             'GIT_COMMITTER_EMAIL': 'acceptance@example.invalid',
             'AI_TOOL_RUNTIME_CONFIG': 'off',
+            'AGPK_HOST_STATE': str(root / 'host'),
             'DOLT_DISABLE_EVENT_FLUSH': '1',
             'DOLT_DISABLE_VERSION_CHECKS': 'true',
             'PIP_NO_INDEX': '1',
@@ -337,6 +339,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--commit', required=True, help='Exact architecture source commit')
     parser.add_argument('--z3-python', required=True, type=Path, help='Local interpreter with the pinned Z3')
+    parser.add_argument('--lean-binding', type=Path, help='Exercise Workflow 3 with native Lean')
     parser.add_argument('--result', required=True, type=Path, help='Output receipt outside the checkout')
     args = parser.parse_args()
     require_local_execution()
@@ -350,10 +353,29 @@ def main():
     if executable is None:
         parser.error('Provision the pinned local Dolt executable before this acceptance test')
     with TemporaryDirectory(prefix='pkg-') as scratch:
-        fixture = Fixture(Path(scratch), executable, z3_python)
+        fixture = Fixture(Path(scratch), executable, z3_python, args.lean_binding)
         expect(fixture.git(REPO, 'rev-parse', 'HEAD') == args.commit,
                'Run the package acceptance tool from the exact architecture candidate')
-        fixture.run(args.commit, result)
+        try:
+            fixture.run(args.commit, result)
+        finally:
+            if (Path(scratch) / 'host' / 'cycle-supervision.sqlite').is_file():
+                sys.path.insert(0, str(REPO / 'infrastructure/deploy/tools'))
+                from cycle_supervisor import request_stop
+                from resource_manager import singleton
+                from time import sleep
+
+                host = Path(scratch) / 'host'
+                request_stop(host)
+                deadline = monotonic() + 20
+                while True:
+                    try:
+                        with singleton('cycle-supervisor', host):
+                            break
+                    except BlockingIOError:
+                        if monotonic() >= deadline:
+                            raise RuntimeError('The isolated architecture supervisor did not stop')
+                        sleep(0.2)
 
 
 if __name__ == '__main__':

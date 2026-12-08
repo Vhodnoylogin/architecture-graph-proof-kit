@@ -1334,6 +1334,15 @@ def _main() -> int:
 def record(sent, *, local_only=False):
     ahead = git("rev-list", "--count", "origin/%s..HEAD" % project_branch(), check=False).stdout.strip()
     save_state.update(P.local, sent, int(ahead or 0), "; ".join(FAILS), NOTES, local_only=local_only)
+    if sent:
+        import sqlite3
+        from cycle_supervisor import confirmed_save, enabled
+
+        try:
+            if enabled(REPO, P.project_id):
+                confirmed_save(REPO, P.project_id, git("rev-parse", "--verify", "HEAD").stdout.strip())
+        except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError) as error:
+            print(f"Journal saved; local supervisor could not confirm it: {error}", file=sys.stderr)
 
 
 def main() -> int:

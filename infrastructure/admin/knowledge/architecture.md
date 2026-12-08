@@ -58,6 +58,19 @@ inputs and completed evidence. Git hooks compare stored evidence and candidate b
 Use dedicated local commands for calculations. Only authorized, verified facts go to
 GitHub. Confirm that delivery leaves the destination passive.
 
+Run provisioned model inference, proofs, product tests and external executable profiles
+through the [host resource queue](../../deploy/knowledge/resource-manager.md).
+The runtime admission policy is shared by all AGPK deployments using the same workstation
+account. Scheduling state belongs to the workstation. Historical proof and test evidence
+retains its project and implementation pins.
+
+For Workflow 3, explain which contracts implement each approved requirement in the
+[product architecture graph](../../deploy/knowledge/product-architecture.md).
+Use the [architecture supervisor](../../deploy/knowledge/cycle-supervisor.md)
+to observe the lifecycle for enrolled copies. Git/Dolt evidence stays authoritative
+for delivery. The supervisor diagnoses missing steps and the product gates validate
+the actual evidence.
+
 ## Language and identity
 
 English is the primary language of new curated knowledge, goals, work reports, journal summaries,

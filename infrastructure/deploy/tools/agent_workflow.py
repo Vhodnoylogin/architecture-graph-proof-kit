@@ -10,6 +10,7 @@ import subprocess
 import uuid
 
 import dependency_graph as graph
+from cycle_supervisor import record_agent
 from product_source_graph import _entry
 from storage_io import atomic_write
 
@@ -275,7 +276,8 @@ def _critique(result, paths):
 
 
 class Attempt:
-    def __init__(self, root, task, task_text):
+    def __init__(self, root, task, task_text, checkout):
+        self.checkout = checkout
         task_root = root / task["id"]
         if task_root.resolve() != task_root:
             raise ValueError("Use a regular directory for the task's run history")
@@ -307,15 +309,22 @@ class Attempt:
         self.receipt["artifacts"][name] = _hash(blob)
         self.checkpoint()
 
+    def observe(self, step, outcome):
+        record_agent(self.receipt["product"], self.checkout, self.receipt["id"], step, outcome,
+                     self.receipt["baseline"])
+
     def stage(self, name, **metadata):
         self.active = name
         self.receipt["stages"][name] = {"status": "running", "startedAt": _utc(), **metadata}
         self.checkpoint()
+        self.observe(name, "running")
 
     def complete(self):
         self.receipt["stages"][self.active].update(status="completed", endedAt=_utc())
+        completed = self.active
         self.active = None
         self.checkpoint()
+        self.observe(completed, "passed")
 
     def finish(self, status, error=None):
         if error is not None:
@@ -324,6 +333,7 @@ class Attempt:
                 stage.update(status="blocked", endedAt=_utc())
                 if isinstance(getattr(error, "provenance", None), dict):
                     stage["runtime"] = error.provenance
+                self.observe(self.active, "failed")
             self.artifact("diagnostic.json", {"stage": self.active, "type": type(error).__name__, "detail": str(error)})
         self.receipt.update(status=status, endedAt=_utc())
         self.checkpoint()
@@ -352,7 +362,7 @@ def run_task(task_path, checkout, runs_root, profiles: Mapping, infer, verify_le
     if runs_root.is_relative_to(checkout) or runs_root.is_relative_to(common_dir.resolve()):
         raise ValueError("Put agent run artifacts outside the source checkout and its Git directory")
 
-    attempt = Attempt(runs_root, task, task_text)
+    attempt = Attempt(runs_root, task, task_text, checkout)
     try:
         source.check()
         documents, inputs = source.inputs(task)
@@ -393,7 +403,10 @@ def run_task(task_path, checkout, runs_root, profiles: Mapping, infer, verify_le
         _critique(review, {"", *(item["path"] for item in proposal["files"])})
         attempt.complete()
         source.check()
-        return attempt.finish("pending-review" if review["verdict"] == "ready" else "revision-requested")
+        needs_review = review["verdict"] == "ready"
+        if needs_review:
+            attempt.observe("review", "running")
+        return attempt.finish("pending-review" if needs_review else "revision-requested")
 
     except KeyboardInterrupt as error:
         return attempt.finish("interrupted", error)

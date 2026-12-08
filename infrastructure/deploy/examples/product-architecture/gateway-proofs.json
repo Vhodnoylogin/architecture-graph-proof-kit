@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "admission": "⟨Eq.refl Bool.true, Eq.refl Bool.true⟩",
+  "derivations": {
+    "policy-step-law": "fun step => Eq.symm step",
+    "transport-step-law": "fun step => Eq.symm step",
+    "policy-guarantee": "fun step allowed => Eq.trans (Eq.symm step) allowed",
+    "transport-guarantee": "fun step sent => Eq.trans (Eq.symm step) sent",
+    "authorized-response-proof": "fun policy transport sent => policy (transport sent)"
+  },
+  "counterexamples": {
+    "authorized-response-proof": "fun weakened => Bool.noConfusion (weakened (fun proof => proof) (Eq.refl Bool.true))"
+  }
+}

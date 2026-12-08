@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+import cycle_supervisor as supervisor
 import dependency_graph as graph
 from dolt_project import ProjectStore
 import product_development as development
@@ -67,8 +68,9 @@ def validate_plan(repo, pid, store, checkout, record, rows, edges, *, replay=Fal
             gate.check_commit_plan(repo, pid, checkout, commit, record['plan'], source_graph_plan=plan)
         else:
             gate.check_commit_plan(repo, pid, checkout, commit, record['plan'])
-    product_plan.check_plan(repo, pid, store, plan, receipt, rows, edges, parents[1], record=record,
-                            check_impact=not replay)
+    prepared = product_plan.prepare_replay(repo, pid, store, plan, receipt, rows, edges, parents[1], record=record,
+                                           check_impact=not replay)
+    return prepared, receipt['checks']
 
 
 def approve_plan(repo, pid, store, args):
@@ -77,23 +79,44 @@ def approve_plan(repo, pid, store, args):
     plan_path = Path(os.path.abspath(args.plan))
     plan = product_plan.read_plan(repo, pid, plan_path)
     checkout = args.product_checkout.resolve()
+    gate = import_module('product-gate')
     with SaveLock(store.local / 'save.lock', report=False):
         store.require_readable()
         rows, edges = store.native.graph_snapshot()
         nodes = graph.validate(rows, edges)
         product = nodes[development.product_id(nodes, plan['product'])]
         base = checkout_info(checkout, product)
-        gate = import_module('product-gate')
         policy = gate.policy_at(repo, pid, graph_cli.commit_sha(repo, 'HEAD'))
-        if product_controls.minimum_record_version(policy.get(plan['product'])) == 3 and plan['version'] != 2:
-            raise ValueError('Workflow 2 needs a version 2 plan with a product acceptance decision')
+        product_controls.require_plan(policy.get(plan['product']), plan)
         gate.require_binding(gate.Checkout(checkout), repo, pid, plan['product'])
         product_controls.require_start(repo, pid, plan['product'], checkout, base['commit'])
         if base['dirty']:
             raise ValueError('The product checkout must be clean for pre-implementation verification')
-        receipt = product_plan.verify(repo, pid, store, plan, rows, edges, base['commit'])
+        inputs = product_plan.prepare_verification(repo, pid, store, plan, rows, edges, base['commit'])
+    supervisor.record(repo, pid, plan['product'], checkout, 'plan', 'running', revision=base['commit'])
+    try:
+        receipt = product_plan.prove_prepared(repo, pid, inputs)
+    except (ValueError, RuntimeError, OSError, subprocess.SubprocessError):
+        supervisor.record(repo, pid, plan['product'], checkout, 'plan', 'failed', revision=base['commit'])
+        raise
+    with SaveLock(store.local / 'save.lock', report=False):
+        store.require_readable()
+        rows, edges = store.native.graph_snapshot()
+        nodes = graph.validate(rows, edges)
+        product = nodes[development.product_id(nodes, plan['product'])]
+        policy = gate.policy_at(repo, pid, graph_cli.commit_sha(repo, 'HEAD'))
+        product_controls.require_plan(policy.get(plan['product']), plan)
+        gate.require_binding(gate.Checkout(checkout), repo, pid, plan['product'])
+        product_controls.require_start(repo, pid, plan['product'], checkout, base['commit'])
         if base != checkout_info(checkout, product):
             raise ValueError('The product changed during pre-implementation verification')
+        try:
+            if product_plan.read_plan(repo, pid, plan_path) != plan:
+                raise ValueError('The plan changed while waiting for proofs; retry the updated plan')
+            product_plan.check_scope(repo, pid, store, plan, receipt, rows, edges, base['commit'])
+        except (ValueError, RuntimeError, OSError, subprocess.SubprocessError):
+            supervisor.record(repo, pid, plan['product'], checkout, 'plan', 'failed', revision=base['commit'])
+            raise
         receipt_path = plan_path.with_suffix('.receipt.json')
         receipt_text = graph.compact(receipt) + '\n'
         if receipt_path.is_symlink():
@@ -104,6 +127,8 @@ def approve_plan(repo, pid, store, args):
         else:
             atomic_write(receipt_path, receipt_text)
         reference = gate.prepare_plan(repo, pid, checkout, plan_path, receipt_path)
+        supervisor.record(repo, pid, plan['product'], checkout, 'plan', 'passed',
+                          revision=base['commit'], evidence=reference['receiptSha256'])
     return {'status': 'proved', 'plan': reference, 'checks': receipt['checks'],
             'impact': {'plannedEdit': plan['impact'], 'affected': development.impact(nodes, edges, plan['features'])},
             'checkout': base}
@@ -112,6 +137,7 @@ def approve_plan(repo, pid, store, args):
 def run_test(repo, pid, store, args):
     from layout import project_path
     from product_test_run import run
+    from resource_manager import Resources
 
     argv = args.argv[1:] if args.argv[:1] == ['--'] else args.argv
     if not argv or not graph.KNOWLEDGE.fullmatch(args.evidence) or not args.evidence.endswith('.json'):
@@ -129,10 +155,22 @@ def run_test(repo, pid, store, args):
     checkout = import_module('product-gate').Checkout(args.product_checkout)
     if checkout.head() != check['commit']:
         raise ValueError('The product revision moved before the test started')
-    result = run(checkout, argv, receipt, store.local / 'product-test-logs', timeout=args.timeout)
+    supervisor.record(repo, pid, args.product, checkout.path, 'test', 'running', revision=check['commit'])
+    try:
+        result = run(checkout, argv, receipt, store.local / 'product-test-logs',
+                     timeout=args.timeout, project_id=pid,
+                     resources=Resources(ram_mib=args.ram_mib, cpu_slots=args.cpu_slots, vram_mib=args.vram_mib,
+                                         gpu=args.gpu))
+    except (ValueError, RuntimeError, OSError, subprocess.SubprocessError):
+        supervisor.record(repo, pid, args.product, checkout.path, 'test', 'failed', revision=check['commit'])
+        raise
     execution = {key: result['receipt'][key] for key in ('commit', 'command', 'exitCode')}
     execution['receipt'] = args.evidence
-    return {**result, 'execution': execution, 'evidenceSha256': {args.evidence: graph.digest(receipt.read_bytes())},
+    evidence = graph.digest(receipt.read_bytes())
+    supervisor.record(repo, pid, args.product, checkout.path, 'test',
+                      'passed' if execution['exitCode'] == 0 else 'failed', revision=execution['commit'],
+                      evidence=evidence, ticket=result.get('resourceTicket'))
+    return {**result, 'execution': execution, 'evidenceSha256': {args.evidence: evidence},
             'status': 'passed' if execution['exitCode'] == 0 else 'failed'}
 
 
@@ -145,6 +183,8 @@ def start(repo, pid, nodes, edges, args):
         from product_source_graph import DIRECTORY
 
         result['sourceGraph'] = DIRECTORY
+        if result['controls'].get('workflow') == 3:
+            result['architectureModel'] = 'required'
     enrolled_checkout = args.product_checkout and result['controls'] is not None
     if args.product_checkout:
         part = checkout_info(args.product_checkout, result['product'])
@@ -163,6 +203,13 @@ def start(repo, pid, nodes, edges, args):
             raise ValueError('The product revision changed while preparing the start context; retry start')
         gate.require_binding(checkout, repo, pid, args.product)
         product_controls.remember_start(repo, pid, args.product, args.product_checkout, part['commit'])
+        if supervisor.register(repo, pid, args.product, checkout.path, part['commit'],
+                               'test' in result['controls']['requiredChecks']):
+            supervisor.record(repo, pid, args.product, checkout.path, 'start', 'passed', revision=part['commit'])
+            oversight = supervisor.status(repo, pid)
+            result['supervisor'] = oversight['supervisor']
+            if oversight['supervisor'] == 'stale':
+                supervisor.ensure_watcher()
     return result, code
 
 
@@ -186,6 +233,10 @@ def main(argv=None):
     test.add_argument('--product-checkout', type=Path, required=True)
     test.add_argument('--evidence', required=True)
     test.add_argument('--timeout', type=int, default=600)
+    test.add_argument('--cpu-slots', type=int, default=1)
+    test.add_argument('--ram-mib', type=int, default=1024)
+    test.add_argument('--vram-mib', type=int, default=0)
+    test.add_argument('--gpu')
     test.add_argument('argv', nargs=argparse.REMAINDER)
     finish = commands.add_parser('finish', help='validate and apply a development record')
     finish.add_argument('record', type=Path)
@@ -208,17 +259,32 @@ def main(argv=None):
             result = run_test(REPO, pid, store, args)
             code = 1 if result['status'] == 'failed' else 0
         elif args.command == 'finish':
+            import product_plan
+
             record_path = Path(os.path.abspath(args.record))
             record = development.read_record(REPO, pid, record_path)
             if record['version'] >= 2 and settings.get('formalVerification') == 'off':
                 raise ValueError('Formal verification is off in this workspace; enable it to replay the plan')
             edit = development.edit_for(record)
+            with SaveLock(store.local / 'save.lock', report=False):
+                store.require_readable()
+                rows, edges = store.native.graph_snapshot()
+                current = development.already_registered(edit, rows)
+                prepared = validate_plan(REPO, pid, store, args.product_checkout, record, rows, edges, replay=current)
+            if prepared is not None:
+                product_plan.prove_replay(REPO, *prepared)
+
+            def require_checked(rows, edges, *, existing=False):
+                current_inputs = validate_plan(REPO, pid, store, args.product_checkout, record, rows, edges,
+                                               replay=existing)
+                if current_inputs != prepared:
+                    raise ValueError('Product proof inputs changed during registration; retry finish')
 
             def validate(*snapshots):
                 receipts = development.read_adoption_receipts(REPO, pid, record)
                 product = development.validate_record_edit(record, edit, *snapshots, adoption_receipts=receipts)
                 checkout_info(args.product_checkout, product, record['commit'])
-                validate_plan(REPO, pid, store, args.product_checkout, record, *snapshots[:2])
+                require_checked(*snapshots[:2])
 
             def replay(rows, edges):
                 if not development.already_registered(edit, rows):
@@ -227,7 +293,7 @@ def main(argv=None):
                 checkout_info(args.product_checkout, product, record['commit'])
                 # Existing v1 records remain readable after their product is enrolled.
                 if record['version'] >= 2:
-                    validate_plan(REPO, pid, store, args.product_checkout, record, rows, edges, replay=True)
+                    require_checked(rows, edges, existing=True)
                 return True
 
             if args.check:
@@ -245,6 +311,15 @@ def main(argv=None):
                 with SaveLock(store.local / 'save.lock', report=False):
                     store.require_readable()
                     rows, edges = store.native.graph_snapshot()
+                from layout import project_path
+
+                saved = record_path.relative_to(project_path(REPO, pid)).as_posix()
+                if record['version'] == 3:
+                    supervisor.record(REPO, pid, record['product'], args.product_checkout, 'acceptance',
+                                      record['productAcceptance']['status'], revision=record['commit'])
+                supervisor.record(REPO, pid, record['product'], args.product_checkout, 'graph', 'passed',
+                                  revision=record['commit'], evidence=graph.digest(graph.compact(record).encode()),
+                                  artifact=saved)
             result.update({'record': record['id'], 'changeNode': edit['nodes'][0]['id'], 'commit': record['commit'],
                            'consumers': development.consumers(edges, edit),
                            'impact': development.impact(graph.validate(rows, edges), edges, record['features'])})

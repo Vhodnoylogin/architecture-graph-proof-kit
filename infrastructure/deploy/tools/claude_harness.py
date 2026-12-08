@@ -93,7 +93,7 @@ HOOKS = (("PreToolUse", "Read", "claude_guard.py", "", None),
          ("Stop", None, "claude_autosave.py", "stop", 180))
 
 
-def set_hooks(repo: Path, target: Path, python: str) -> list:
+def set_hooks(repo: Path, target: Path, python: str, *, project=None) -> list:
     """Хуки общего набора в target\\settings.json: прежние записи о тех же скриптах заменяет, прочее не трогает.
     Переменные env общего .claude/settings.json (подагенты на Sonnet) - туда же, не перетирая своих: облако
     берёт их из клона, а ПК до 30.09.2026 их не получал."""
@@ -123,6 +123,11 @@ def set_hooks(repo: Path, target: Path, python: str) -> list:
             hook["timeout"] = timeout
         entry = dict({"matcher": matcher} if matcher else {}, hooks=[hook])
         hooks[event] = hooks.get(event, []) + [entry]
+    if project:
+        import cycle_supervisor
+
+        if cycle_supervisor.enabled(repo, project):
+            cycle_supervisor.add_client_hooks(hooks, repo, project, 'claude', python)
     for event in [e for e, lst in hooks.items() if not lst]:
         del hooks[event]
     if json.dumps(data, sort_keys=True) == before:
@@ -156,7 +161,7 @@ def sync_root(root, repo, pid: str, python: str = "") -> list:
     said = []
     for kind in ("skills", "agents"):
         said += sync_copies(repo, pid, target, kind)
-    return said + set_hooks(repo, target, python or sys.executable)
+    return said + set_hooks(repo, target, python or sys.executable, project=pid)
 
 
 def map_budget(repo, pid: str) -> list:

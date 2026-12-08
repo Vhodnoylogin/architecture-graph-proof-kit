@@ -122,7 +122,7 @@ def plan_files(repo, pid, record):
 
 
 def check_policy_for_record(repo, pid, record, *, replay=False):
-    from product_controls import enrolled, minimum_record_version
+    from product_controls import enrolled, minimum_record_version, require_plan
 
     policy = enrolled(repo, pid, record['product'])
     if not replay and policy is not None and record['version'] < minimum_record_version(policy):
@@ -139,7 +139,10 @@ def check_policy_for_record(repo, pid, record, *, replay=False):
         import product_plan
 
         product_acceptance.validate(record, delivery=True)
-        product_plan.check_record(product_plan.read_plan(repo, pid, plan_path), record)
+        plan = product_plan.read_plan(repo, pid, plan_path)
+        if not replay:
+            require_plan(policy, plan)
+        product_plan.check_record(plan, record)
 
 
 def record_files(repo, pid, record):

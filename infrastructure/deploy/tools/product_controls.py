@@ -13,7 +13,13 @@ CHECK_METHODS = {'test', 'review', 'measurement'}
 
 
 def minimum_record_version(policy):
-    return 3 if policy and policy.get('workflow') == 2 else 2
+    return 3 if policy and policy.get('workflow') in (2, 3) else 2
+
+
+def require_plan(policy, plan):
+    workflow = policy.get('workflow', 1) if policy else 1
+    if plan['version'] < workflow:
+        raise ValueError(f'Workflow {workflow} requires plan version {workflow} or later')
 
 
 def check_policy(data):
@@ -25,7 +31,7 @@ def check_policy(data):
         if (not isinstance(policy, dict) or policy.keys() not in ({'requiredChecks'}, {'requiredChecks', 'workflow'})
                 or not ids(policy['requiredChecks']) or not policy['requiredChecks']
                 or not set(policy['requiredChecks']) <= CHECK_METHODS
-                or ('workflow' in policy and (type(policy['workflow']) is not int or policy['workflow'] != 2
+                or ('workflow' in policy and (type(policy['workflow']) is not int or policy['workflow'] not in (2, 3)
                                               or 'test' not in policy['requiredChecks']))):
             raise ValueError(f'{product}: declare the required implementation checks')
     return data['products']
@@ -51,7 +57,7 @@ def preserve_policy(repo, pid):
     new_products = check_policy(graph.parse(staged.stdout)) if staged.returncode == 0 else {}
     if any(product not in new_products
            or not set(policy['requiredChecks']) <= set(new_products[product]['requiredChecks'])
-           or minimum_record_version(policy) > minimum_record_version(new_products[product])
+           or policy.get('workflow', 1) > new_products[product].get('workflow', 1)
            for product, policy in old_products.items()):
         raise ValueError('An enrolled product, implementation check or workflow cannot be removed by an ordinary save')
 

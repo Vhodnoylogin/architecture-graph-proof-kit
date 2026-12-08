@@ -18,9 +18,10 @@ import tempfile
 import threading
 import time
 from collections import deque
-from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
+
+from resource_manager import Resources, acquire, run as managed_run
 
 
 _ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}")
@@ -306,7 +307,7 @@ def machine_resources(gpu_index: int = 0) -> dict:
     }
 
 
-def preflight(binding: Binding, directory: Path | None = None) -> dict:
+def preflight(binding: Binding, directory: Path | None = None, *, check_memory=True) -> dict:
     """Check host resources, optionally before model and runtime files exist."""
     system, machine = platform.system(), _canonical_machine(platform.machine())
     target = binding.requirements
@@ -321,7 +322,7 @@ def preflight(binding: Binding, directory: Path | None = None) -> dict:
         )),
     }
     for key, available in measured.items():
-        if target[key] and (available is None or available < target[key]):
+        if (key == "diskMiB" or check_memory) and target[key] and (available is None or available < target[key]):
             summary = f"{available} MiB available" if available is not None else "availability could not be measured"
             raise RuntimeFailure(f"{key} requires {target[key]} MiB; {summary}", code="insufficient-resources")
     return {"os": system, "machine": machine, **measured}
@@ -342,8 +343,8 @@ def _verified(binding: Binding, deadline: float) -> dict:
         "template": binding.template.verify(deadline) if binding.template else None,
     }
     try:
-        version = subprocess.run(
-            [str(binding.executable.path), "--version"], env=_process_env(binding),
+        version = managed_run(
+            "llama-version", [str(binding.executable.path), "--version"], env=_process_env(binding),
             cwd=binding.executable.path.parent, stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, shell=False, check=True,
             timeout=min(15, _remaining(deadline)), encoding="utf-8", errors="replace",
@@ -375,26 +376,6 @@ def _remaining(deadline: float) -> float:
     return seconds
 
 
-@contextmanager
-def _local_slot():
-    """Serialize GPU use across runner processes in the same local temp directory."""
-    lock_path = Path(tempfile.gettempdir()) / "agpk-llama-server.lock"
-    with lock_path.open("a+b") as lock:
-        lock.seek(0)
-        try:
-            if os.name == "nt":
-                import msvcrt
-
-                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-
-                fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError as exc:
-            raise RuntimeFailure("Another local inference owns the AGPK execution slot", code="busy") from exc
-        yield  # Closing the descriptor releases the OS lock.
-
-
 def _process_env(binding: Binding) -> dict[str, str]:
     # Inherited LLAMA_ARG_* and loader variables could enable unrequested capabilities.
     allowed = {"SYSTEMROOT", "WINDIR", "SYSTEMDRIVE", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL"}
@@ -419,6 +400,8 @@ def _server_command(binding: Binding, port: int, alias: str, key_file: Path, set
     for key, flag in _PLACEMENT_FLAGS.items():
         if key in binding.placement:
             args.extend([flag, str(binding.placement[key])])
+    if "threads" in binding.placement:
+        args.extend(["--threads-batch", str(binding.placement["threads"])])
     if not binding.placement["gpuLayers"]:
         args.extend(["--device", "none"])
     if binding.template:
@@ -538,7 +521,7 @@ def _peak_working_set_mib(pid: int) -> int | None:
     return None
 
 
-def _run_server(binding: Binding, request: dict, settings: dict, deadline: float) -> tuple[str, dict, dict]:
+def _run_server(binding: Binding, request: dict, settings: dict, deadline: float, *, lease) -> tuple[str, dict, dict]:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.bind((_HOST, 0))
         port = sock.getsockname()[1]
@@ -557,6 +540,13 @@ def _run_server(binding: Binding, request: dict, settings: dict, deadline: float
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, shell=False,
             creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
         )
+        try:
+            lease.record_process(process.pid)
+        except BaseException:
+            process.kill()
+            process.wait()
+            process.stdout.close()
+            raise
         log_thread = threading.Thread(target=_drain_log, args=(process.stdout, tail), daemon=True)
         log_thread.start()
         deadline_reached = threading.Event()
@@ -629,7 +619,11 @@ def infer(
     if schema is not None:
         request["response_format"] = {"type": "json_object", "schema": schema}
     start = time.monotonic()
-    deadline = start + timeout
+    requested_threads = binding.placement.get("threads", min(4, os.cpu_count() or 1))
+    binding = replace(binding, placement={**binding.placement, "threads": requested_threads})
+    gpu = binding.placement["gpuIndex"] if binding.placement["gpuLayers"] else None
+    resources = Resources(ram_mib=max(256, binding.requirements["ramMiB"]), cpu_slots=requested_threads,
+                          vram_mib=max(256, binding.requirements["vramMiB"]) if gpu is not None else 0, gpu=gpu)
     provenance = {
         "profile": binding.profile,
         "selectedModel": binding.model,
@@ -641,11 +635,29 @@ def infer(
         "timeoutSeconds": timeout,
         "structuredOutput": schema is not None,
     }
+    def artifact_stamps():
+        artifacts = (binding.executable, *binding.libraries, *binding.weights)
+        if binding.template:
+            artifacts += (binding.template,)
+        return [(item.path.resolve(strict=True), item.path.stat()) for item in artifacts]
+
     try:
-        with _local_slot():
-            provenance["resourcesBeforeStart"] = preflight(binding)
-            provenance.update(_verified(binding, deadline))
-            output, usage, performance = _run_server(binding, request, settings, deadline)
+        stamps = artifact_stamps()
+        provenance.update(_verified(binding, start + timeout))
+        with acquire("llama-inference", resources) as lease:
+            provenance["resourceTicket"] = lease.ticket
+            # The queue may outlive the original file check. Compare identity, size and
+            # write timestamps while ignoring atime changes from the verification read.
+            def signature(entries):
+                return [(path, stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+                        for path, stat in entries]
+
+            if (signature(stamps) != signature(artifact_stamps()) or
+                    {item.path.name for item in binding.libraries} !=
+                    {path.name for path in binding.executable.path.parent.iterdir() if _LIBRARY.fullmatch(path.name)}):
+                raise RuntimeFailure("Local artifacts changed while waiting for resources", code="artifact-mismatch")
+            provenance["resourcesBeforeStart"] = preflight(binding, check_memory=False)
+            output, usage, performance = _run_server(binding, request, settings, time.monotonic() + timeout, lease=lease)
     except (RuntimeFailure, OSError) as exc:
         failure = exc if isinstance(exc, RuntimeFailure) else RuntimeFailure("Could not start or read the local runtime")
         failure.provenance = {

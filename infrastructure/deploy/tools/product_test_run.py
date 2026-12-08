@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 
 from local_execution import require_local_execution
+from resource_manager import Resources, run as managed_run
 
 
 def _write_new(path, receipt):
@@ -42,7 +43,7 @@ def _hidden_paths(checkout):
     return any(entry[:1] == b'S' or entry[:1].islower() for entry in entries)
 
 
-def run(checkout, command, receipt_path, logs_root, *, timeout=600):
+def run(checkout, command, receipt_path, logs_root, *, timeout=600, project_id=None, resources=None):
     require_local_execution()
     if (not isinstance(command, (list, tuple)) or not command or not command[0]
             or any(not isinstance(arg, str) or '\0' in arg for arg in command)):
@@ -64,10 +65,16 @@ def run(checkout, command, receipt_path, logs_root, *, timeout=600):
     logs_root.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix='test-', dir=logs_root))
     stdout, stderr = folder / 'stdout.log', folder / 'stderr.log'
+
+    def verify_before_launch():
+        if not _stable(checkout, commit):
+            raise ValueError('The product checkout changed while the test waited for resources')
+
     try:
         with stdout.open('wb') as output, stderr.open('wb') as errors:
-            process = subprocess.run(command, cwd=source, stdin=subprocess.DEVNULL, stdout=output,
-                                     stderr=errors, timeout=timeout, check=False, shell=False)
+            process = managed_run('product-test', command, cwd=source, stdin=subprocess.DEVNULL, stdout=output,
+                                  stderr=errors, timeout=timeout, check=False, shell=False, project_id=project_id,
+                                  resources=resources or Resources(ram_mib=1024), prelaunch=verify_before_launch)
     except subprocess.TimeoutExpired as error:
         raise ValueError(f'Product test exceeded {timeout} seconds. Raw logs: {folder}') from error
     if not _stable(checkout, commit):
@@ -76,4 +83,5 @@ def run(checkout, command, receipt_path, logs_root, *, timeout=600):
     receipt = {'version': 1, 'commit': commit, 'command': list(command), 'exitCode': process.returncode,
                'stdoutSha256': _digest(stdout), 'stderrSha256': _digest(stderr)}
     _write_new(receipt_path, receipt)
-    return {'receipt': receipt, 'stdout': str(stdout), 'stderr': str(stderr)}
+    return {'receipt': receipt, 'stdout': str(stdout), 'stderr': str(stderr),
+            'resourceTicket': process.resource_ticket}

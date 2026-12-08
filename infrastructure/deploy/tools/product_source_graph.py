@@ -78,11 +78,27 @@ def _topology(plan):
 
 
 def _document(base, plan, reference, paths):
-    return {'version': 1, 'id': plan['id'], 'product': plan['product'], 'base': base,
-            'features': sorted(plan['features']), 'requirements': sorted(plan['requirements']),
-            'obligations': sorted(item['obligation'] for item in plan['models']),
-            'planSha256': reference['sha256'], 'proofSha256': reference['receiptSha256'],
-            'graph': _topology(plan), 'implementationPaths': paths}
+    document = {'version': 1, 'id': plan['id'], 'product': plan['product'], 'base': base,
+                'features': sorted(plan['features']), 'requirements': sorted(plan['requirements']),
+                'obligations': sorted(item['obligation'] for item in plan['models']),
+                'planSha256': reference['sha256'], 'proofSha256': reference['receiptSha256'],
+                'graph': _topology(plan), 'implementationPaths': paths}
+    if 'architecture' in plan:
+        document.update(version=2, architecture=plan['architecture']['topology'])
+    return document
+
+
+def _architecture_sources(checkout, tree, plan):
+    if 'architecture' not in plan:
+        return
+    topology = plan['architecture']['topology']
+    modeled = {judgment['node'] for judgment in topology['judgments']}
+    for node in topology['nodes']:
+        if node['kind'] == 'function' and node['id'] in modeled:
+            path = PurePosixPath(node['locator']['path'])
+            entry = _entry(checkout, tree, path)
+            if entry is None or entry[1] != 'blob' or entry[0] not in {'100644', '100755'}:
+                raise ValueError(f'The architectural function {node["id"]} needs a committed source file: {path}')
 
 
 def _serialize(document):
@@ -96,6 +112,7 @@ def check(checkout, base, tree, plan, reference):
     entry = _entry(checkout, tree, artifact)
     if entry is None or entry[:2] != ('100644', 'blob'):
         raise ValueError(f'Use a regular, non-executable product graph file: {artifact}')
+    _architecture_sources(checkout, tree, plan)
     expected = _serialize(_document(base, plan, reference, paths)).encode('utf-8')
     if checkout.run('cat-file', 'blob', entry[2]).stdout != expected:
         raise ValueError(f'Product graph fragment does not match the plan and changed paths: {artifact}')
@@ -126,6 +143,7 @@ def write(checkout, base, tree, plan, reference):
     artifact = _artifact(plan)
     paths = _changed_paths(checkout, base, tree, artifact, required=False)
     _entry(checkout, tree, artifact)
+    _architecture_sources(checkout, tree, plan)
     document = _document(base, plan, reference, paths)
     path = _working_path(checkout, artifact)
     if path.exists():

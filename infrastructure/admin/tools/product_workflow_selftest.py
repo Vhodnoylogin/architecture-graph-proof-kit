@@ -3,6 +3,7 @@
 from hashlib import sha256
 import json
 from pathlib import Path
+from time import monotonic, sleep
 import re
 import subprocess
 import sys
@@ -60,6 +61,79 @@ def refused(fixture, cwd, reason, *argv, env=None, input_text=None):
     expect(run.returncode != 0 and reason in output, f'Expected rejection {reason!r}: {output}')
 
 
+def counter_architecture(fixture, journal, scope):
+    # The runtime correspondence hypothesis is checked separately through the actual CLI.
+    from product_architecture import topology
+
+    def item(identifier, kind, title, **attributes):
+        return {'id': identifier, 'kind': kind, 'title': title, **attributes}
+
+    chosen = json.loads(fixture.lean_binding.read_text(encoding='utf-8-sig'))
+    binding = journal.parent / 'local/architecture-lean.json'
+    write_json(binding, chosen)
+    version = fixture.checked(journal, sys.executable, journal / TOOLS / 'resource-manager.py', 'run',
+                              '--tool', 'lean-version', '--cpu-slots', '1', '--ram-mib', '128',
+                              '--timeout', '20', '--', chosen['path'], '--version')
+    lean_version = re.match(r'Lean \(version ([^,\s)]+)', version)[1]
+    ports = 'observed = Nat.succ value'
+    model = {
+        'version': 1, 'product': PROVIDER, 'parameters': {'observed': 'Nat', 'value': 'Nat'},
+        'lean': {'version': lean_version, 'proofIdentifiers': ['rfl', 'Eq.symm', 'Eq.trans', 'Nat.noConfusion'],
+                 'allowedAxioms': []},
+        'assumptions': [{'id': 'cli-refinement', 'claim': ports,
+                         'rationale': 'The exact runtime CLI converts its response according to the modeled increment.'}],
+        'judgments': [
+            {'id': 'increment-step', 'node': 'increment-function',
+             'claim': 'Nat.succ value = value + 1', 'premises': []},
+            {'id': 'increment-postcondition', 'node': 'increment-post',
+             'claim': 'value + 1 = Nat.succ value', 'premises': ['increment-step']},
+            {'id': 'cli-step', 'node': 'cli-function',
+             'claim': 'Nat.succ value = observed', 'premises': ['cli-refinement']},
+            {'id': 'cli-postcondition', 'node': 'cli-post', 'claim': ports, 'premises': ['cli-step']},
+            {'id': 'observable-increment', 'node': 'increment-req', 'claim': 'observed = value + 1',
+             'premises': ['increment-postcondition', 'cli-postcondition'], 'obligation': 'increment-obligation',
+             'control': {'drop': 'cli-postcondition', 'witness': {'observed': '0', 'value': '0'},
+                         'rationale': 'Without the CLI contract, the CLI may print 0 for input 0.'}},
+        ],
+        'witness': {'value': '0', 'observed': '1'},
+        'nodes': [
+            item(PROVIDER, 'product', 'Counter'),
+            item('increment-req', 'requirement', 'A nonnegative input yields the input plus one', entry='increment'),
+            item('counter-design', 'architecture', 'Counter architecture'),
+            item('compute', 'module', 'Increment computation'),
+            item('cli', 'module', 'CLI adapter'),
+            item('increment-post', 'module-contract', 'Increment calculation'),
+            item('cli-post', 'module-contract', 'CLI response binds the increment result'),
+            item('increment-function', 'function', 'Increment', locator={'path': 'counter.py', 'symbol': 'increment'}),
+            item('cli-function', 'function', 'CLI entry point', locator={'path': 'counter.py', 'symbol': '__main__'}),
+        ],
+        'edges': [
+            edge('declares', PROVIDER, 'increment-req'), edge('designed-as', PROVIDER, 'counter-design'),
+            edge('allocates', 'increment-req', 'counter-design'),
+            edge('decomposes-into', 'counter-design', 'compute'), edge('decomposes-into', 'counter-design', 'cli'),
+            edge('exposes-contract', 'compute', 'increment-post'), edge('exposes-contract', 'cli', 'cli-post'),
+            edge('contains-function', 'compute', 'increment-function'), edge('contains-function', 'cli', 'cli-function'),
+            edge('implements-contract', 'increment-function', 'increment-post'),
+            edge('implements-contract', 'cli-function', 'cli-post'),
+            edge('uses-module', 'cli', 'compute'), edge('calls', 'cli-function', 'increment-function'),
+            *[edge('addresses', node_id, 'increment-req') for node_id in
+              ('cli', 'compute', 'increment-post', 'cli-post', 'increment-function', 'cli-function')],
+        ],
+    }
+    proofs = {
+        'version': 1, 'admission': 'rfl',
+        'derivations': {'increment-step': 'rfl', 'increment-postcondition': 'fun h => Eq.symm h',
+                        'cli-step': 'fun h => Eq.symm h', 'cli-postcondition': 'fun h => Eq.symm h',
+                        'observable-increment': 'fun compute response => Eq.trans response (Eq.symm compute)'},
+        'counterexamples': {'observable-increment': 'fun broken => Nat.noConfusion (broken rfl)'},
+    }
+    model_path = 'knowledge/product-architecture/counter-model.json'
+    proofs_path = 'knowledge/product-architecture/counter-proofs.json'
+    write_json(scope / model_path, model)
+    write_json(scope / proofs_path, proofs)
+    return {'model': model_path, 'proofs': proofs_path, 'topology': topology(model)}
+
+
 def seed(fixture, journal, product, scope):
     fixture.git(product, 'init', '-q', '-b', 'main')
     fixture.git(product, 'remote', 'add', 'origin', ORIGIN)
@@ -93,8 +167,10 @@ def seed(fixture, journal, product, scope):
     edit = write_json(product.parent / 'product-graph.json',
                       {'version': 1, 'nodes': nodes, 'edges': edges})
     fixture.python(journal, DEPENDENCY, 'apply', edit)
+    workflow = 3 if fixture.lean_binding else 2
     write_json(scope / 'knowledge/product-controls.json',
-               {'version': 1, 'products': {PROVIDER: {'workflow': 2, 'requiredChecks': ['test']}}})
+               {'version': 1, 'products': {PROVIDER: {'workflow': workflow, 'requiredChecks': ['test']}}})
+    architecture = counter_architecture(fixture, journal, scope) if workflow == 3 else None
     write(scope / 'knowledge/counter.md',
           '# Counter behavior\n\nA nonnegative input yields exactly the input plus one.\n')
     write_json(scope / 'knowledge/requirements.json', {'version': 1, 'entries': [
@@ -111,14 +187,14 @@ def seed(fixture, journal, product, scope):
     decision = fixture.python(journal, LEDGER, 'decide', '-', 'Use a nonnegative integer input domain')
     decision_id = int(re.search(r'decision recorded: (\d+)', decision)[1])
     fixture.python(journal, TOOLS / 'save.py', 'Save the approved Counter baseline')
-    return baseline, decision_id, digest(contract)
+    return baseline, decision_id, digest(contract), architecture
 
 
 def run(fixture, journal, project_id):
     scope = journal / 'projects' / project_id
     product = fixture.box.root / 'counter-product'
     product.mkdir()
-    baseline, decision, contract_hash = seed(fixture, journal, product, scope)
+    baseline, decision, contract_hash, architecture = seed(fixture, journal, product, scope)
     env = dict(fixture.env, AI_TOOL_RUNTIME_CONFIG=str(journal.parent / 'local/z3.json'))
 
     def cli(tool, *args):
@@ -129,6 +205,18 @@ def run(fixture, journal, project_id):
 
     with_checkout(GATE, 'install', PROVIDER, '--check')
     with_checkout(GATE, 'install', PROVIDER)
+    supervisor = TOOLS / 'architecture-supervisor.py'
+    watcher = ()
+    if architecture:
+        observe = ('--journal', journal, '--project', project_id)
+        deadline = monotonic() + 20
+        while monotonic() < deadline:
+            state = cli(supervisor, 'status', *observe)
+            if state['watcherPid']:
+                watcher = state['watcherPid']
+                break
+            sleep(0.2)
+        expect(bool(watcher), 'Workflow 3 did not enable its host supervisor')
     expect(with_checkout(GATE, 'audit')['bound'], 'Product hooks are not bound')
     implementation = (
         'import sys\n\n'
@@ -152,13 +240,14 @@ def run(fixture, journal, project_id):
     candidate = write(scope / 'knowledge/counter-candidate.smt2', '(>= y x)\n')
     write(scope / 'knowledge/counter-negative.smt2', '(>= y x)\n')
     plan = write_json(scope / f'knowledge/product-plans/{PLAN_ID}.json', {
-        'version': 2, 'id': PLAN_ID, 'product': PROVIDER, 'summary': 'Increment a counter',
+        'version': 3 if architecture else 2, 'id': PLAN_ID, 'product': PROVIDER, 'summary': 'Increment a counter',
         'features': ['counter-api'], 'decisions': [decision], 'requirements': ['increment'],
         'impact': {'nodes': [{'id': 'counter-v2', 'kind': 'capability'}], 'edges': additions, 'removeEdges': []},
         'models': [{'obligation': 'increment-obligation', 'contract': 'knowledge/counter-contract.json',
                     'candidate': 'knowledge/counter-candidate.smt2', 'negative': 'knowledge/counter-negative.smt2',
                     'evidence': []}],
         'productAcceptance': ACCEPTANCE,
+        **({'architecture': architecture} if architecture else {}),
     })
     settings_path = journal.parent / 'local/paths.json'
     original_settings = settings_path.read_bytes()
@@ -172,6 +261,17 @@ def run(fixture, journal, project_id):
     refused(fixture, journal, 'weaker', sys.executable, journal / DEVELOP, 'plan', plan,
             '--product-checkout', product, env=env)
     write(candidate, '(= y (+ x 1))\n')
+    if architecture:
+        submitted = scope / architecture['proofs']
+        valid = submitted.read_bytes()
+        invalid = json.loads(valid)
+        invalid['derivations']['observable-increment'] = 'fun compute response => compute'
+        write_json(submitted, invalid)
+        try:
+            refused(fixture, journal, 'Lean rejected', sys.executable, journal / DEVELOP, 'plan', plan,
+                    '--product-checkout', product, env=env)
+        finally:
+            submitted.write_bytes(valid)
     proof = with_checkout(DEVELOP, 'plan', plan)
     expect(proof['status'] == 'proved' and proof['checks'][0]['candidate']['status'] == 'covers'
            and proof['checks'][0]['negative']['status'] == 'weaker', 'Product model did not pass real Z3 checks')
@@ -192,7 +292,10 @@ def run(fixture, journal, project_id):
     tests = cli(DEVELOP, 'test', '--product', PROVIDER, '--product-checkout', product,
                 '--evidence', runner_path, '--', sys.executable, '-m', 'unittest', 'test_counter')
     expect(tests['status'] == 'passed' and tests['execution']['commit'] == commit, 'Tests were not run on the commit')
-    answer = fixture.checked(product, sys.executable, 'counter.py', '0')
+    answer = fixture.checked(journal, sys.executable, journal / TOOLS / 'resource-manager.py', 'run',
+                             '--tool', 'counter-cli-acceptance', '--project-id', project_id,
+                             '--cpu-slots', '1', '--ram-mib', '128', '--timeout', '30', '--',
+                             sys.executable, product / 'counter.py', '0', env=env)
     expect(answer == '1', 'Product CLI acceptance did not meet the criterion')
     acceptance_path = 'knowledge/product-evidence/cli.txt'
     evidence = write(scope / acceptance_path, f'> python counter.py 0\n{answer}\n')
@@ -234,3 +337,21 @@ def run(fixture, journal, project_id):
                       journalCommit=fixture.git(journal, 'rev-parse', 'HEAD'),
                       dolt=fixture.pinned_dolt(journal, project_id), proof=proof['checks'], tests=tests['execution'],
                       acceptance=answer, graphFragment=fragment, consumerImpact=impact, delivery=verified)
+    if architecture:
+        path = scope / proof['plan']['receipt']
+        saved_proof = json.loads(path.read_bytes())
+        native = saved_proof['architecture']
+        expect(native['method'] == 'lean-kernel' and native['compositions'] == ['observable-increment'],
+               'The phased workflow is missing the composed Lean proof')
+        expect(native['negativeControls'] == ['observable-increment'], 'The partial design was not distinguished')
+        expect(json.loads((product / fragment).read_bytes())['architecture'] == architecture['topology'],
+               'The implementation graph does not include the checked architecture')
+        state = cli(supervisor, 'scan', *observe)
+        observed = state['products'][0]
+        passed = {entry['step'] for entry in observed['events'] if entry['outcome'] == 'passed'}
+        expect(state['watcherPid'] == watcher and not observed['observation']['findings'],
+               f'The supervisor did not confirm the exact completed working copy: {observed}')
+        expect({'start', 'plan', 'commit-gate', 'test', 'acceptance', 'graph', 'saved'} <= passed,
+               f'The supervisor lost required events: {passed}')
+        fixture.pass_step('workflow-3-native-lean', lean=native, ticket=tests['resourceTicket'],
+                          supervisorSteps=sorted(passed))

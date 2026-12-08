@@ -30,6 +30,7 @@ from pathlib import Path
 
 from paths import P
 sys.path.insert(0, str(P.deploy_tools))
+from resource_manager import Resources, acquire, run as managed_run
 from storage_io import atomic_write
 from timestamps import now
 
@@ -65,7 +66,7 @@ def check(profile):
         return False, "программа не установлена"
     module = profile.get("requiresModule")
     if module:
-        probe = subprocess.run([exe, "-c", "import importlib.util,sys;sys.exit(0 if importlib.util.find_spec(sys.argv[1]) else 1)", module],
+        probe = managed_run("external-probe", [exe, "-c", "import importlib.util,sys;sys.exit(0 if importlib.util.find_spec(sys.argv[1]) else 1)", module],
                                capture_output=True, timeout=10,
                                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
         if probe.returncode:
@@ -136,17 +137,28 @@ def execute(name, profile, params, root, local, machine=None):
                     raise ValueError("неверная привязка выходного файла")
                 staged_params[parameter] = str(staged)[:-len(suffix)]
         cmd, values, timeout = prepare(profile, staged_params, root, machine)
-        with open(folder / "stdout.txt", "wb") as out, open(folder / "stderr.txt", "wb") as err:
+        resources = Resources(**profile.get("resources", {}))
+        with (acquire("external-tool", resources, project_id=P.project_id) as lease,
+              open(folder / "stdout.txt", "wb") as out, open(folder / "stderr.txt", "wb") as err):
+            result["resourceTicket"] = lease.ticket
+            atomic_write(folder / "result.json", json.dumps(result, ensure_ascii=False, indent=2) + "\n")
             process = subprocess.Popen(cmd, cwd=root, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
                                        shell=False, start_new_session=os.name != "nt",
                                        creationflags=(subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW) if os.name == "nt" else 0)
             try:
+                lease.record_process(process.pid)
                 result["exitCode"] = process.wait(timeout=timeout)
+                lease.return_code = process.returncode
                 result["status"] = "ok" if process.returncode == 0 else "error"
             except subprocess.TimeoutExpired:
                 kill_tree(process)
                 process.wait()
+                lease.return_code = 124
                 result.update(status="timeout", exitCode=124)
+            finally:
+                if process.poll() is None:
+                    kill_tree(process)
+                    process.wait()
         for key in profile.get("outputs", []):
             path = Path(values[key])
             if path.is_file():

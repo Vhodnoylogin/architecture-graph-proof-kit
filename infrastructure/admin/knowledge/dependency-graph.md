@@ -7,6 +7,13 @@ code, development plans and the capabilities of other products. Each project own
 project can contain several independently released products, mods and tools. A product identifier
 and a project journal identifier have separate roles.
 
+The coordinating graph records feature ownership, published capability versions, consumers,
+changed source commits and evidence. A Workflow 3 product also appends its reviewed
+[architecture topology](../../deploy/knowledge/product-architecture.md) with the implementation
+in its own Git history. That topology records requirements, module contracts, source symbols,
+typed dependencies and work items. A selected proof follows explicit judgment dependencies.
+Proof conclusions and observed code behavior keep distinct evidence in the journal.
+
 The baseline at `71f7631816c9c62bebe500b7904fdc9426847cf9` specifies direct Dolt and proof-based
 knowledge. The direct backend already stores project facts and evidence and can restore a pinned
 snapshot. The existing requirements manifest tracks premises, obligations and evidence inputs in

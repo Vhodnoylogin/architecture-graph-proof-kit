@@ -7,6 +7,7 @@ import sys
 
 from contract_correspondence import compare
 import dependency_graph as graph
+import product_architecture
 from dolt_project import HASH
 from layout import project_path, project_relative
 from package_runtime import snapshot_members
@@ -17,6 +18,9 @@ DIRECTORY = 'knowledge/product-plans'
 PLAN_KEYS = {'version', 'id', 'product', 'summary', 'features', 'decisions', 'requirements', 'impact', 'models'}
 RECEIPT_KEYS = {'version', 'id', 'product', 'productCommit', 'journalCommit', 'doltRevision',
                 'planSha256', 'impactSha256', 'inputs', 'checks'}
+ARCHITECTURE_FIELDS = {'model', 'proofs', 'topology'}
+ARCHITECTURE_VERIFIERS = ('product_architecture.py', 'agent_lean.py', 'local-agents.py',
+                          'agent_runtime.py', 'resource_manager.py', 'host_resources.py')
 MODEL_KEYS = {'obligation', 'contract', 'candidate', 'negative', 'evidence'}
 SHA256 = re.compile(r'[a-f0-9]{64}')
 MAX_MODELS = 4
@@ -72,7 +76,8 @@ def validate_impact(edit):
 
 
 def validate_plan(plan, identifier):
-    versions = {1: PLAN_KEYS, 2: PLAN_KEYS | {'productAcceptance'}}
+    versions = {1: PLAN_KEYS, 2: PLAN_KEYS | {'productAcceptance'},
+                3: PLAN_KEYS | {'productAcceptance', 'architecture'}}
     if (not isinstance(plan, dict) or type(plan.get('version')) is not int
             or plan.keys() != versions.get(plan['version']) or plan['id'] != identifier or not ids([identifier])
             or not ids([plan['product']]) or not nonempty(plan['summary'])
@@ -84,10 +89,19 @@ def validate_plan(plan, identifier):
             or not isinstance(plan['models'], list) or not 1 <= len(plan['models']) <= MAX_MODELS):
         raise ValueError('A plan needs an ID, product, summary, features, accepted decision IDs, requirements and models')
     validate_impact(plan['impact'])
-    if plan['version'] == 2:
+    if plan['version'] >= 2:
         from product_acceptance import validate_plan as validate_acceptance_plan
 
         validate_acceptance_plan(plan['productAcceptance'])
+    if plan['version'] == 3:
+        architecture = plan['architecture']
+        if (not isinstance(architecture, dict) or architecture.keys() != ARCHITECTURE_FIELDS or
+                not isinstance(architecture['topology'], dict) or
+                any(not isinstance(architecture[key], str) or not graph.KNOWLEDGE.fullmatch(architecture[key])
+                    or not architecture[key].startswith('knowledge/product-architecture/')
+                    or not architecture[key].endswith('.json') for key in ('model', 'proofs')) or
+                architecture['model'] == architecture['proofs']):
+            raise ValueError('A workflow 3 plan needs a separate approved architecture model and proof submission')
     obligations = set()
     for model in plan['models']:
         if (not isinstance(model, dict) or model.keys() != MODEL_KEYS or not ids([model['obligation']])
@@ -124,7 +138,7 @@ def read_plan(repo, pid, path):
 def read_receipt(repo, pid, path):
     raw, identifier = _document(repo, pid, path, '.receipt.json')
     receipt = graph.parse(raw)
-    if (not isinstance(receipt, dict) or receipt.keys() != RECEIPT_KEYS
+    if (not isinstance(receipt, dict) or receipt.keys() not in (RECEIPT_KEYS, RECEIPT_KEYS | {'architecture'})
             or receipt['id'] != identifier or type(receipt['version']) is not int or receipt['version'] != 1
             or not ids([receipt['product']])
             or not all(isinstance(receipt[key], str) and graph.COMMIT.fullmatch(receipt[key])
@@ -206,6 +220,43 @@ def verify_saved_inputs(repo, pid, revision, receipt):
                 raise ValueError(f'Saved product plan input differs: {name}')
 
 
+def _architecture_inputs(plan, load, require_pairs=None):
+    reference = plan.get('architecture')
+    if reference is None:
+        return None
+    model, proofs = (graph.parse(load(reference[key], approved=(key == 'model'))) for key in ('model', 'proofs'))
+    topology = product_architecture.validate(model, proofs, product=plan['product'], requirements=plan['requirements'],
+                                             obligations=[item['obligation'] for item in plan['models']])
+    if topology != reference['topology']:
+        raise ValueError('The shareable product topology differs from the approved architecture model')
+    if require_pairs is not None:
+        entries = {node['id']: node['entry'] for node in topology['nodes'] if node['kind'] == 'requirement'}
+        if {item['obligation']: entries[item['node']] for item in topology['judgments'] if 'obligation' in item} != require_pairs:
+            raise ValueError('The Lean architecture maps an obligation to a different approved requirement')
+    return model, proofs
+
+
+def verify_saved_architecture(repo, pid, revision, plan, receipt):
+    if 'architecture' not in plan:
+        if 'architecture' in receipt:
+            raise ValueError('An unexpected Lean architecture receipt was supplied')
+        return
+    cli, _, _ = tools()
+    prefix = project_relative(pid) + '/'
+    with snapshot_members(repo, revision, pid) as read_package:
+        def read(name, *, approved):
+            path = prefix + name
+            working = cli.snapshot_input(repo, revision, path, read_package)
+            if receipt['inputs']['files'].get(path) != graph.digest(working):
+                raise ValueError('The saved Lean proof input is not pinned by the product receipt')
+            if approved and working != cli.blob(repo, receipt['journalCommit'], path):
+                raise ValueError('The Lean model changed after independent approval')
+            return working
+
+        model, proofs = _architecture_inputs(plan, read)
+    product_architecture.validate_receipt(model, proofs, receipt.get('architecture'))
+
+
 def _file_inputs(repo, pid, plan, revision, read_package):
     cli, requirements, _ = tools()
     journal = project_path(repo, pid)
@@ -217,6 +268,7 @@ def _file_inputs(repo, pid, plan, revision, read_package):
     selected = set(plan['requirements'])
     covered = set()
     prepared = []
+    authority = {}
 
     def bind(name, *, approved=False):
         source = requirements.scoped_path(repo, pid, name)
@@ -246,6 +298,7 @@ def _file_inputs(repo, pid, plan, revision, read_package):
                 or not nonempty(approved.get('witness')) or not isinstance(approved.get('assumptions'), str)):
             raise ValueError(f'{source_name}: expected an independently saved observable for a planned requirement and obligation')
         covered.update(available)
+        authority[obligation] = approved['requirement']
         for name in model['evidence']:
             bind(prefix + name)
         sides = {key: bind(prefix + model[key]).decode('utf-8') for key in ('candidate', 'negative')}
@@ -253,12 +306,14 @@ def _file_inputs(repo, pid, plan, revision, read_package):
         hashes[manifest + '#' + obligation] = sha(closure)
     if covered != selected:
         raise ValueError('Every planned requirement must trace to a modeled approved obligation')
-    for filename in VERIFIER_FILES:
+    architecture = _architecture_inputs(
+        plan, lambda name, *, approved: bind(prefix + name, approved=approved), authority)
+    for filename in VERIFIER_FILES + (ARCHITECTURE_VERIFIERS if architecture else ()):
         path = 'infrastructure/deploy/tools/' + filename
         bind(path, approved=True)
     for filename in ('requirements_graph.py', 'knowledge_freshness.py', 'decision_store.py'):
         bind('infrastructure/admin/tools/' + filename, approved=True)
-    return hashes, prepared
+    return hashes, prepared, architecture
 
 
 def _decision_inputs(plan, saved, working):
@@ -366,13 +421,13 @@ def _fingerprint(repo, pid, store, plan, rows, edges, revision, product_commit, 
     if check_impact and _scope(plan, rows, edges) != historical_scope:
         raise ValueError('The scoped dependency graph changed after the plan snapshot; save and replan')
     with snapshot_members(repo, revision, pid) as read_package:
-        hashes, prepared = _file_inputs(repo, pid, plan, revision, read_package)
+        hashes, prepared, architecture = _file_inputs(repo, pid, plan, revision, read_package)
     decisions = _decision_inputs(plan, store.native.snapshot(pointer), store.native.working_snapshot())
     return {
         'version': 1, 'id': plan['id'], 'product': plan['product'], 'productCommit': product_commit,
         'journalCommit': revision, 'doltRevision': pointer, 'planSha256': graph.digest(raw),
         'impactSha256': historical_scope, 'inputs': {'files': hashes, 'decisions': decisions},
-    }, prepared
+    }, prepared, architecture
 
 
 def _prove(repo, source):
@@ -392,11 +447,26 @@ def _prove(repo, source):
     return checks
 
 
-def verify(repo, pid, store, plan, rows, edges, product_commit):
+def prepare_verification(repo, pid, store, plan, rows, edges, product_commit):
+    """Freeze approved inputs under the journal lock before tools enter the host queue."""
     revision = tools()[0].commit_sha(repo, 'HEAD')
-    receipt, source = _fingerprint(repo, pid, store, plan, rows, edges, revision, product_commit,
-                                   check_impact=True)
-    return {**receipt, 'checks': _prove(repo, source)}
+    receipt, source, architecture = _fingerprint(repo, pid, store, plan, rows, edges, revision, product_commit,
+                                                 check_impact=True)
+    binding = product_architecture.load_binding(store.local) if architecture is not None else None
+    return receipt, source, architecture, binding
+
+
+def prove_prepared(repo, pid, prepared):
+    """Run local proof tools without holding a journal lease."""
+    receipt, source, architecture, binding = prepared
+    result = dict(receipt)
+    if architecture is not None:
+        result['architecture'] = product_architecture.verify(*architecture, binding, project_id=pid)
+    return {**result, 'checks': _prove(repo, source)}
+
+
+def verify(repo, pid, store, plan, rows, edges, product_commit):
+    return prove_prepared(repo, pid, prepare_verification(repo, pid, store, plan, rows, edges, product_commit))
 
 
 def check_record(plan, record):
@@ -410,9 +480,13 @@ def check_record(plan, record):
 
 
 def _check(repo, pid, store, plan, receipt, rows, edges, product_commit, *, check_impact):
-    fields, source = _fingerprint(repo, pid, store, plan, rows, edges, receipt['journalCommit'], product_commit,
-                                  check_impact=check_impact)
-    if fields != {key: value for key, value in receipt.items() if key != 'checks'}:
+    fields, source, architecture = _fingerprint(repo, pid, store, plan, rows, edges, receipt['journalCommit'],
+                                                product_commit, check_impact=check_impact)
+    if architecture is not None:
+        product_architecture.validate_receipt(*architecture, receipt.get('architecture'))
+    elif 'architecture' in receipt:
+        raise ValueError('An unexpected Lean architecture receipt was supplied')
+    if fields != {key: value for key, value in receipt.items() if key not in {'checks', 'architecture'}}:
         raise ValueError('Product plan receipt does not match its checked inputs and Git/Dolt snapshot')
     return source
 
@@ -423,11 +497,24 @@ def check_scope(repo, pid, store, plan, receipt, rows, edges, product_commit, *,
     return receipt
 
 
-def check_plan(repo, pid, store, plan, receipt, rows, edges, product_commit, *, record=None, check_impact=True):
-    """Replay Z3 in auto mode and require the same proof and counterexample."""
+def prepare_replay(repo, pid, store, plan, receipt, rows, edges, product_commit, *, record=None, check_impact=True):
+    """Freeze previously verified inputs before the consistency check enters the host queue."""
     source = _check(repo, pid, store, plan, receipt, rows, edges, product_commit, check_impact=check_impact)
     if record is not None:
         check_record(plan, record)
-    if _prove(repo, source) != receipt['checks']:
+    return source
+
+
+def prove_replay(repo, prepared, checks):
+    if _prove(repo, prepared) != checks:
         raise ValueError('The pinned product plan proof or counterexample did not replay')
+
+
+def check_plan(repo, pid, store, plan, receipt, rows, edges, product_commit, *, record=None, check_impact=True,
+               replay_proof=True):
+    """Revalidate pinned evidence and optionally replay the SMT proof and counterexample."""
+    source = prepare_replay(repo, pid, store, plan, receipt, rows, edges, product_commit,
+                            record=record, check_impact=check_impact)
+    if replay_proof:
+        prove_replay(repo, source, receipt['checks'])
     return receipt

@@ -99,6 +99,34 @@ class ProductSourceGraphTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'does not match'):
             self.check()
 
+    def test_workflow_three_requires_the_named_source_in_the_exact_tree(self):
+        self.stage_source()
+        self.plan['architecture'] = {
+            'topology': {
+                'product': 'demo',
+                'nodes': [
+                    {'id': 'workflow-function', 'kind': 'function', 'title': 'Run workflow',
+                     'locator': {'path': 'workflow.py', 'symbol': 'run'}},
+                    {'id': 'future-function', 'kind': 'function', 'title': 'Future work',
+                     'locator': {'path': 'future.py', 'symbol': 'future'}},
+                ],
+                'edges': [], 'judgments': [{'id': 'runs-model', 'node': 'workflow-function', 'premises': []}],
+            },
+        }
+        (self.product / 'workflow.py').write_text('def run():\n    return 2\n', encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'needs a committed source file'):
+            self.write()
+        self.git('add', '--', 'workflow.py')
+        self.assertEqual(self.write(), self.artifact)
+        data = json.loads(self.file.read_bytes())
+        self.assertEqual(data['version'], 2)
+        self.assertEqual(data['architecture'], self.plan['architecture']['topology'])
+        self.git('add', '--', self.artifact)
+        self.assertEqual(self.check(), self.artifact)
+        self.git('rm', '--cached', 'workflow.py')
+        with self.assertRaisesRegex(ValueError, 'needs a committed source file'):
+            self.check()
+
     def test_changed_staged_paths_require_regeneration(self):
         self.stage_source()
         self.write()

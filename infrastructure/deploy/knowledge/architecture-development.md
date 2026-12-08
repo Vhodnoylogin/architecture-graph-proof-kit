@@ -17,14 +17,14 @@ the common ZIP. A journal pins the ZIP and versions its own data and coordinatin
    run logs and machine paths outside Git.
 4. Commit the candidate. From its clean checkout, run all seven local stages and optionally
    retain the accepted ZIP in a release directory. Provide the pinned local Z3 interpreter,
-   TLC JAR and cached Dolt runtime. Use the Python 3.12 workstation environment.
+   TLC JAR, Lean executable binding and cached Dolt runtime. Use the Python 3.12 workstation environment.
    The full run checks the reviewed fingerprints of the required shared context maps before
    launching tests. When code changes an input to a map, review the affected rule against the
    new implementation and record that review with the shared knowledge attestation tool.
 
 ```powershell
 $commit = git rev-parse HEAD
-python infrastructure/admin/tools/release-verify.py --commit $commit --smt-python $z3Python --tlc-jar $tlcJar --scratch-root $scratch --release-dir $releaseDir
+python infrastructure/admin/tools/release-verify.py --commit $commit --smt-python $z3Python --tlc-jar $tlcJar --lean-binding $leanBinding --scratch-root $scratch --release-dir $releaseDir
 ```
 
 Omit `--checks` for qualification. A targeted run can succeed with status `partial`. Its
@@ -38,6 +38,7 @@ Package acceptance runs the extracted archive against disposable local repositor
 It checks the AGPK package metadata, creation from an empty store, version upgrade and rollback,
 exact Git/Dolt recovery, local save and proof modes. An enrolled product runs the model, source graph,
 commit hook, implementation test, acceptance scenario and saved delivery verification.
+The Workflow 3 release fixture also checks its compositional architecture with native Lean.
 A consumer sees the new provider version while retaining its current pin.
 The release command copies the accepted bytes only after all required stages pass.
 Inspect `local/release-verification/<run>/result.json` and the package-specific receipt.

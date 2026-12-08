@@ -66,7 +66,7 @@ def _runtime(facts, configured, *, completed):
         ("profile", "selectedModel", "selectedRuntime", "placement", "effort", "maxTokens",
          "timeoutSeconds", "structuredOutput", "status", "durationSeconds"),
         ("resourcesBeforeStart", "requirements", "model", "runtime", "template", "startupSeconds",
-         "inferenceSeconds", "peakWorkingSetMiB", "usage"),
+         "inferenceSeconds", "peakWorkingSetMiB", "usage", "resourceTicket"),
     )
     configured_model = configured["model"]
     model = {key: configured_model[key] for key in ("id", "artifactRepository", "revision", "quantization")}
@@ -76,6 +76,8 @@ def _runtime(facts, configured, *, completed):
     _pattern(facts["profile"], NAME, "profile ID")
     _pattern(facts["selectedRuntime"], BUILD, "runtime build")
     _pattern(facts["status"], NAME, "runtime status")
+    if "resourceTicket" in facts:
+        _pattern(facts["resourceTicket"], re.compile(r"[0-9a-f]{32}"), "resource ticket")
     _number(facts["durationSeconds"], "runtime duration")
     _number(facts["timeoutSeconds"], "runtime timeout")
     _number(facts["maxTokens"], "maximum tokens", integer=True)

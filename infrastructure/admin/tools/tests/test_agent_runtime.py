@@ -71,7 +71,7 @@ class LocalAgentRuntimeTests(unittest.TestCase):
             ["--version"], 0, "version: 1.1.1-dev (build 12345, commit abcd0123)\n",
         )
         with (
-            patch.object(subprocess, "run", return_value=version),
+            patch.object(runtime, "managed_run", return_value=version),
             patch.object(runtime, "_run_server", return_value=(
                 '{"proposal":"yes"}', {"completion_tokens": 4}, {"startupSeconds": 0.5, "peakWorkingSetMiB": 320},
             )) as launch,

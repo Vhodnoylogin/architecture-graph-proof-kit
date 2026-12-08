@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "id": "verified-development-cycle",
+  "product": "architecture-toolkit",
+  "base": "df9eab22b9321f94dd725f466d9c8475d37ff837",
+  "features": [
+    "product-architecture-graph",
+    "composed-lean-contracts",
+    "architecture-cycle-supervision",
+    "host-resource-admission",
+    "host-resource-telemetry",
+    "durable-tool-tickets"
+  ],
+  "requirements": [
+    "REQ-ARCHITECTURE-TRACING",
+    "REQ-MODEL-PROOF",
+    "REQ-CYCLE-ORDER",
+    "REQ-LOCAL-RESOURCE-ADMISSION",
+    "REQ-MEASURED-HOST-CAPACITY",
+    "REQ-INDEPENDENT-LAUNCH"
+  ],
+  "obligations": [
+    "typed-topology-and-exact-source",
+    "compose-judgments-and-reject-weakened-contract",
+    "track-coordinator-and-worker-evidence",
+    "admission-stays-within-host-capacity",
+    "cpu-ram-and-gpu-availability",
+    "wait-without-exhausting-workload-timeout"
+  ],
+  "planSha256": "41b59e056d597d7ae6ac8c7aa1af3ccf4c5a03fbd0b1e58d3af3655830b76a3f",
+  "proofSha256": "1533a66264a2a1ac1464f243109c06c145c14bea29edc834a570d847067c9583",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "product-architecture-graph",
+        "kind": "feature"
+      },
+      {
+        "id": "composed-lean-contracts",
+        "kind": "feature"
+      },
+      {
+        "id": "architecture-cycle-supervision",
+        "kind": "feature"
+      },
+      {
+        "id": "host-resource-admission",
+        "kind": "feature"
+      },
+      {
+        "id": "host-resource-telemetry",
+        "kind": "feature"
+      },
+      {
+        "id": "durable-tool-tickets",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "product-architecture-graph",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "composed-lean-contracts",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "architecture-cycle-supervision",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "host-resource-admission",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "host-resource-telemetry",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "durable-tool-tickets",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "AI.md",
+    "README.md",
+    "infrastructure/admin/knowledge/architecture.md",
+    "infrastructure/admin/knowledge/dependency-graph.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/VerifiedDevelopmentCycle.lean",
+    "infrastructure/admin/knowledge/formal/unified-architecture/cycle-supervisor.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/resource-admission.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/admin/knowledge/knowledge-checks.json",
+    "infrastructure/admin/tools/external.py",
+    "infrastructure/admin/tools/package_selftest.py",
+    "infrastructure/admin/tools/product_workflow_selftest.py",
+    "infrastructure/admin/tools/release-verify.py",
+    "infrastructure/admin/tools/tests/test_agent_lean.py",
+    "infrastructure/admin/tools/tests/test_agent_runtime.py",
+    "infrastructure/admin/tools/tests/test_cycle_supervisor.py",
+    "infrastructure/admin/tools/tests/test_product_architecture.py",
+    "infrastructure/admin/tools/tests/test_product_source_graph.py",
+    "infrastructure/admin/tools/tests/test_resource_manager.py",
+    "infrastructure/deploy/README.md",
+    "infrastructure/deploy/examples/product-architecture/gateway-model.json",
+    "infrastructure/deploy/examples/product-architecture/gateway-proofs.json",
+    "infrastructure/deploy/knowledge/architecture-development.md",
+    "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/deploy/knowledge/product-architecture.md",
+    "infrastructure/deploy/knowledge/resource-manager.md",
+    "infrastructure/deploy/tools/agent_capture.py",
+    "infrastructure/deploy/tools/agent_lean.py",
+    "infrastructure/deploy/tools/agent_runtime.py",
+    "infrastructure/deploy/tools/agent_workflow.py",
+    "infrastructure/deploy/tools/architecture-model.py",
+    "infrastructure/deploy/tools/architecture-supervisor.py",
+    "infrastructure/deploy/tools/claude_harness.py",
+    "infrastructure/deploy/tools/codex_harness.py",
+    "infrastructure/deploy/tools/cycle_supervisor.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/tools/host_resources.py",
+    "infrastructure/deploy/tools/local-agents.py",
+    "infrastructure/deploy/tools/metta_evidence.py",
+    "infrastructure/deploy/tools/optional_runtime.py",
+    "infrastructure/deploy/tools/product-development.py",
+    "infrastructure/deploy/tools/product-gate.py",
+    "infrastructure/deploy/tools/product_architecture.py",
+    "infrastructure/deploy/tools/product_controls.py",
+    "infrastructure/deploy/tools/product_development.py",
+    "infrastructure/deploy/tools/product_plan.py",
+    "infrastructure/deploy/tools/product_source_graph.py",
+    "infrastructure/deploy/tools/product_test_run.py",
+    "infrastructure/deploy/tools/resource-manager.py",
+    "infrastructure/deploy/tools/resource_manager.py",
+    "infrastructure/deploy/tools/save.py"
+  ]
+}

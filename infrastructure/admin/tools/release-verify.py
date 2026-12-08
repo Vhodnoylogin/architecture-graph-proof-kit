@@ -94,6 +94,8 @@ def make_checks(args, logs):
         commands['smt'] = [z3, str(MODELS / 'run-smt.py'), str(logs / 'smt')]
         commands['package'] = [python, '-u', str(ADMIN / 'package_selftest.py'), '--commit', args.commit,
                                '--z3-python', z3, '--result', str(logs / 'package.json')]
+        if lean := getattr(args, 'lean_binding', None):
+            commands['package'] += ['--lean-binding', str(lean)]
     if args.tlc_jar:
         with args.tlc_jar.open('rb') as jar:
             if file_digest(jar, 'sha256').hexdigest() != TLC_SHA256:
@@ -254,6 +256,7 @@ def main(argv=None):
                         help='Targeted diagnostic run. Omit for full package qualification.')
     parser.add_argument('--metta-python', help='Installed local Hyperon Python interpreter')
     parser.add_argument('--smt-python', help='Pinned local Z3 interpreter for formal, SMT and package acceptance')
+    parser.add_argument('--lean-binding', help='Local Lean path and executable SHA-256 JSON binding')
     parser.add_argument('--tlc-jar', help='Installed local pinned TLC 1.7.4 jar')
     parser.add_argument('--scratch-root', type=Path, help='Existing short local directory for temporary test files')
     parser.add_argument('--release-dir', type=Path, help='Optional local destination for the exact qualified ZIP')
@@ -261,9 +264,11 @@ def main(argv=None):
     try:
         require_workstation()
         full = args.checks is None
-        for field in ('metta_python', 'smt_python', 'tlc_jar'):
+        for field in ('metta_python', 'smt_python', 'tlc_jar', 'lean_binding'):
             if value := getattr(args, field):
                 setattr(args, field, local_file(value))
+        if full and args.lean_binding is None:
+            raise ValueError('Provide --lean-binding for native Workflow 3 release acceptance')
         args.checks = planned_checks(args)
         release_dir = args.release_dir.resolve() if args.release_dir else None
         if release_dir and (not full or release_dir.is_relative_to(REPO)):

@@ -1,0 +1,265 @@
+{
+  "version": 1,
+  "product": "protected-gateway",
+  "parameters": {
+    "authorized": "Bool",
+    "gateAllows": "Bool",
+    "responseSent": "Bool"
+  },
+  "lean": {
+    "version": "4.29.1",
+    "proofIdentifiers": [
+      "Bool.noConfusion",
+      "Eq.refl",
+      "Eq.symm",
+      "Eq.trans",
+      "Bool.true"
+    ],
+    "allowedAxioms": []
+  },
+  "assumptions": [
+    {
+      "id": "model-policy-step",
+      "claim": "authorized = gateAllows",
+      "rationale": "The modeled policy step copies the authorization result to its allow signal."
+    },
+    {
+      "id": "model-transport-step",
+      "claim": "gateAllows = responseSent",
+      "rationale": "The modeled transport step copies its supplied allow signal to the send observation."
+    }
+  ],
+  "witness": {
+    "authorized": "true",
+    "gateAllows": "true",
+    "responseSent": "true"
+  },
+  "nodes": [
+    {
+      "id": "protected-gateway",
+      "kind": "product",
+      "title": "Protected gateway"
+    },
+    {
+      "id": "authorized-response",
+      "kind": "requirement",
+      "title": "A protected response requires authorization",
+      "entry": "authorized-response"
+    },
+    {
+      "id": "gateway-architecture",
+      "kind": "architecture",
+      "title": "Policy decision followed by transport"
+    },
+    {
+      "id": "policy-module",
+      "kind": "module",
+      "title": "Authorization policy"
+    },
+    {
+      "id": "policy-contract",
+      "kind": "module-contract",
+      "title": "An allow signal implies an authorized request"
+    },
+    {
+      "id": "evaluate-policy",
+      "kind": "function",
+      "title": "Evaluate authorization",
+      "locator": {
+        "path": "src/policy.py",
+        "symbol": "evaluate_policy"
+      }
+    },
+    {
+      "id": "transport-module",
+      "kind": "module",
+      "title": "Protected response transport"
+    },
+    {
+      "id": "transport-contract",
+      "kind": "module-contract",
+      "title": "A sent response implies an allow signal"
+    },
+    {
+      "id": "send-response",
+      "kind": "function",
+      "title": "Send an authorized response",
+      "locator": {
+        "path": "src/transport.py",
+        "symbol": "send_response"
+      }
+    },
+    {
+      "id": "missing-policy-check",
+      "kind": "bug",
+      "title": "One path can bypass the policy",
+      "state": "open"
+    },
+    {
+      "id": "cover-policy-bypass",
+      "kind": "backlog",
+      "title": "Test the transport error path for bypass",
+      "state": "open"
+    }
+  ],
+  "edges": [
+    {
+      "relation": "declares",
+      "source_id": "protected-gateway",
+      "target_id": "authorized-response"
+    },
+    {
+      "relation": "designed-as",
+      "source_id": "protected-gateway",
+      "target_id": "gateway-architecture"
+    },
+    {
+      "relation": "allocates",
+      "source_id": "authorized-response",
+      "target_id": "gateway-architecture"
+    },
+    {
+      "relation": "decomposes-into",
+      "source_id": "gateway-architecture",
+      "target_id": "policy-module"
+    },
+    {
+      "relation": "decomposes-into",
+      "source_id": "gateway-architecture",
+      "target_id": "transport-module"
+    },
+    {
+      "relation": "exposes-contract",
+      "source_id": "policy-module",
+      "target_id": "policy-contract"
+    },
+    {
+      "relation": "exposes-contract",
+      "source_id": "transport-module",
+      "target_id": "transport-contract"
+    },
+    {
+      "relation": "contains-function",
+      "source_id": "policy-module",
+      "target_id": "evaluate-policy"
+    },
+    {
+      "relation": "contains-function",
+      "source_id": "transport-module",
+      "target_id": "send-response"
+    },
+    {
+      "relation": "implements-contract",
+      "source_id": "evaluate-policy",
+      "target_id": "policy-contract"
+    },
+    {
+      "relation": "implements-contract",
+      "source_id": "send-response",
+      "target_id": "transport-contract"
+    },
+    {
+      "relation": "uses-module",
+      "source_id": "transport-module",
+      "target_id": "policy-module"
+    },
+    {
+      "relation": "calls",
+      "source_id": "send-response",
+      "target_id": "evaluate-policy"
+    },
+    {
+      "relation": "addresses",
+      "source_id": "policy-module",
+      "target_id": "authorized-response"
+    },
+    {
+      "relation": "addresses",
+      "source_id": "policy-contract",
+      "target_id": "authorized-response"
+    },
+    {
+      "relation": "addresses",
+      "source_id": "evaluate-policy",
+      "target_id": "authorized-response"
+    },
+    {
+      "relation": "addresses",
+      "source_id": "transport-module",
+      "target_id": "authorized-response"
+    },
+    {
+      "relation": "addresses",
+      "source_id": "transport-contract",
+      "target_id": "authorized-response"
+    },
+    {
+      "relation": "addresses",
+      "source_id": "send-response",
+      "target_id": "authorized-response"
+    },
+    {
+      "relation": "bug-in",
+      "source_id": "missing-policy-check",
+      "target_id": "send-response"
+    },
+    {
+      "relation": "changes",
+      "source_id": "cover-policy-bypass",
+      "target_id": "missing-policy-check"
+    }
+  ],
+  "judgments": [
+    {
+      "id": "policy-step-law",
+      "node": "evaluate-policy",
+      "claim": "gateAllows = authorized",
+      "premises": [
+        "model-policy-step"
+      ]
+    },
+    {
+      "id": "transport-step-law",
+      "node": "send-response",
+      "claim": "responseSent = gateAllows",
+      "premises": [
+        "model-transport-step"
+      ]
+    },
+    {
+      "id": "policy-guarantee",
+      "node": "policy-contract",
+      "claim": "gateAllows = Bool.true → authorized = Bool.true",
+      "premises": [
+        "policy-step-law"
+      ]
+    },
+    {
+      "id": "transport-guarantee",
+      "node": "transport-contract",
+      "claim": "responseSent = Bool.true → gateAllows = Bool.true",
+      "premises": [
+        "transport-step-law"
+      ]
+    },
+    {
+      "id": "authorized-response-proof",
+      "node": "authorized-response",
+      "claim": "responseSent = Bool.true → authorized = Bool.true",
+      "premises": [
+        "policy-guarantee",
+        "transport-guarantee"
+      ],
+      "obligation": "authorized-response-obligation",
+      "control": {
+        "drop": "policy-guarantee",
+        "witness": {
+          "authorized": "false",
+          "gateAllows": "true",
+          "responseSent": "true"
+        },
+        "rationale": "The transport still obeys its contract but can send to an unauthorized requester if the policy guarantee is omitted."
+      }
+    }
+  ]
+}

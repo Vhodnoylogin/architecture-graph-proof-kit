@@ -51,6 +51,37 @@ class ResourceManagerTests(unittest.TestCase):
         queue.finish(older, 'succeeded')
         self.assertEqual(queue.admit(newer, HOST), 'running')
 
+    def test_aged_request_stops_continuous_conflicting_backfill(self):
+        queue = manager.Queue()
+        holder = queue.submit('lean', manager.Resources(50, 1), 'first')
+        self.assertEqual(queue.admit(holder, HOST), 'running')
+        older = queue.submit('build', manager.Resources(100, 1), 'older')
+        young = queue.submit('lean', manager.Resources(50, 1), 'young')
+        self.assertEqual(queue.admit(young, HOST), 'running')
+        now = time.time()
+        with patch.object(manager.time, 'time', return_value=now + manager.BACKFILL_SECONDS + 1):
+            for i in range(8):
+                competing = queue.submit('lean', manager.Resources(50, 1), f'newer-{i}')
+                queue.finish(young if i == 0 else previous, 'succeeded')
+                self.assertEqual(queue.admit(competing, HOST), 'queued')
+                previous = competing
+            disjoint = queue.submit('inspection', manager.Resources(0, 1), 'disjoint')
+            self.assertEqual(queue.admit(disjoint, HOST), 'running')
+            queue.finish(holder, 'succeeded')
+            self.assertEqual(queue.admit(older, HOST), 'running')
+
+    def test_exact_model_weights_allow_only_one_live_server_across_bindings(self):
+        queue = manager.Queue()
+        request = manager.Resources(10, 1)
+        first = queue.submit('llama-inference', request, 'first', exclusive_key='llama-same')
+        duplicate = queue.submit('llama-inference', request, 'second', exclusive_key='llama-same')
+        independent = queue.submit('llama-inference', request, 'third', exclusive_key='llama-other')
+        self.assertEqual(queue.admit(first, HOST), 'running')
+        self.assertEqual(queue.admit(duplicate, HOST), 'queued')
+        self.assertEqual(queue.admit(independent, HOST), 'running')
+        queue.finish(first, 'succeeded')
+        self.assertEqual(queue.admit(duplicate, HOST), 'running')
+
     def test_missing_device_fails_but_known_device_with_transient_telemetry_loss_waits(self):
         queue = manager.Queue()
         task = queue.submit('model', manager.Resources(1, 1, 8, 'GPU-one'), 'project-a')

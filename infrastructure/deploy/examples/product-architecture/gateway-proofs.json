@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "admission": "⟨Eq.refl Bool.true, Eq.refl Bool.true⟩",
   "derivations": {
     "policy-step-law": "fun step => Eq.symm step",
@@ -9,6 +9,19 @@
     "authorized-response-proof": "fun policy transport sent => policy (transport sent)"
   },
   "counterexamples": {
-    "authorized-response-proof": "fun weakened => Bool.noConfusion (weakened (fun proof => proof) (Eq.refl Bool.true))"
+    "authorized-response-proof": "⟨True.intro, rfl, rfl, rfl, fun proof => proof, fun broken => Bool.noConfusion (broken rfl)⟩"
+  },
+  "domains": {
+    "authorized-response-proof": {
+      "covers": "fun value allowed => Or.symm (Bool.eq_false_or_eq_true value)",
+      "reachable": {
+        "denied": "⟨True.intro, rfl⟩",
+        "permitted": "⟨True.intro, rfl⟩"
+      },
+      "total": {
+        "denied": "fun value allowed chosen => ⟨value, value, rfl, rfl, fun sent => sent, chosen⟩",
+        "permitted": "fun value allowed chosen => ⟨value, value, rfl, rfl, fun sent => sent, chosen⟩"
+      }
+    }
   }
 }

@@ -10,14 +10,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import cycle_supervisor as monitor
 
 
+def deny(reason):
+    return {'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
+                                   'permissionDecisionReason': reason}}
+
+
 def handle(repo, project, client, data):
     event = data.get('hook_event_name')
     if event == 'PreToolUse':
         remedy = monitor.pre_edit(repo, project, client, data)
         if not remedy:
             return {}
-        return {'hookSpecificOutput': {'hookEventName': event, 'permissionDecision': 'deny',
-                                       'permissionDecisionReason': remedy}}
+        return deny(remedy)
     remedy = monitor.client_event(repo, project, client, data)
     if not remedy:
         return {}
@@ -27,17 +31,26 @@ def handle(repo, project, client, data):
     return {'systemMessage': remedy}
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--journal', type=Path, required=True)
     parser.add_argument('--project', required=True)
     parser.add_argument('--client', choices=('codex', 'claude'), required=True)
-    args = parser.parse_args()
+    parser.add_argument('--pre-edit', action='store_true')
+    args = parser.parse_args(argv)
+    edit = args.pre_edit
     try:
         data = json.load(sys.stdin)
-        output = handle(args.journal, args.project, args.client, data) if isinstance(data, dict) else {}
-    except (ValueError, OSError, sqlite3.Error, subprocess.SubprocessError):
-        output = {'systemMessage': 'AGPK supervisor is unavailable. Check architecture-supervisor.py status.'}
+        if not isinstance(data, dict):
+            raise ValueError('Hook event must be an object')
+        event = data.get('hook_event_name')
+        edit = edit or event == 'PreToolUse'
+        if args.pre_edit and event != 'PreToolUse':
+            raise ValueError('Missing managed editor hook event')
+        output = handle(args.journal, args.project, args.client, data)
+    except (ValueError, OSError, RuntimeError, SystemExit, sqlite3.Error, subprocess.SubprocessError):
+        reason = 'AGPK supervisor cannot verify the edit or observation. Check architecture-supervisor.py status.'
+        output = deny(reason) if edit else {'systemMessage': reason}
     print(json.dumps(output, ensure_ascii=True))
     return 0
 

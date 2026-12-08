@@ -100,7 +100,6 @@ class ProductSourceGraphTests(unittest.TestCase):
             self.check()
 
     def test_workflow_three_requires_the_named_source_in_the_exact_tree(self):
-        self.stage_source()
         self.plan['architecture'] = {
             'topology': {
                 'product': 'demo',
@@ -113,6 +112,9 @@ class ProductSourceGraphTests(unittest.TestCase):
                 'edges': [], 'judgments': [{'id': 'runs-model', 'node': 'workflow-function', 'premises': []}],
             },
         }
+        test = self.product / 'test_workflow.py'
+        test.write_text('def test_result():\n    assert True\n', encoding='utf-8')
+        self.git('add', '--', test.name)
         (self.product / 'workflow.py').write_text('def run():\n    return 2\n', encoding='utf-8')
         with self.assertRaisesRegex(ValueError, 'needs a committed source file'):
             self.write()
@@ -126,6 +128,39 @@ class ProductSourceGraphTests(unittest.TestCase):
         self.git('rm', '--cached', 'workflow.py')
         with self.assertRaisesRegex(ValueError, 'needs a committed source file'):
             self.check()
+
+    def test_workflow_three_rejects_placeholders_and_unmodeled_staged_source(self):
+        self.plan['architecture'] = {'topology': {'nodes': [
+            {'id': 'call-handler', 'kind': 'function', 'locator': {'path': 'workflow.py', 'symbol': 'Handler.run'}},
+        ], 'judgments': [{'node': 'call-handler'}]}}
+        implementation = self.product / 'workflow.py'
+        implementation.write_text('value = 2\n# def run():\n', encoding='utf-8')
+        self.git('add', '--', implementation.name)
+        with self.assertRaisesRegex(ValueError, 'no declared symbol'):
+            self.write()
+        implementation.write_text('class Handler:\n    def run(self):\n        return 2\n', encoding='utf-8')
+        self.git('add', '--', implementation.name)
+        implementation.write_text('value = 2\n', encoding='utf-8')
+        self.assertEqual(self.write(), self.artifact)
+        self.stage_source()
+        with self.assertRaisesRegex(ValueError, 'without architecture source locators: source.py'):
+            self.write()
+        self.git('reset', '-q', 'HEAD', '--', self.source.name)
+        implementation.write_text('class Handler:\n    def run(self):\n        return 2\n'
+                                  '\ndef other_behavior():\n    return 3\n', encoding='utf-8')
+        self.git('add', '--', implementation.name)
+        with self.assertRaisesRegex(ValueError, 'without architecture coverage.*other_behavior'):
+            self.write()
+
+    def test_workflow_three_explains_how_to_qualify_another_language(self):
+        implementation = self.product / 'workflow.rs'
+        implementation.write_text('fn run() -> i32 { 1 }', encoding='utf-8')
+        self.git('add', '--', implementation.name)
+        self.plan['architecture'] = {'topology': {'nodes': [
+            {'id': 'call-handler', 'kind': 'function', 'locator': {'path': implementation.name, 'symbol': 'run'}},
+        ], 'judgments': [{'node': 'call-handler'}]}}
+        with self.assertRaisesRegex(ValueError, 'add an exact Git-blob symbol reader'):
+            self.write()
 
     def test_changed_staged_paths_require_regeneration(self):
         self.stage_source()

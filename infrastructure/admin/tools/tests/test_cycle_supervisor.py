@@ -1,11 +1,18 @@
 """The independent supervisor distinguishes a checked change from missing evidence."""
+from contextlib import redirect_stdout
 from hashlib import sha256
+import importlib.util
+import io
+import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO / 'infrastructure/deploy/tools'))
@@ -35,6 +42,9 @@ class CycleSupervisorTests(unittest.TestCase):
                 b'#!/bin/sh\n# Managed by ai-project-meta product-gate.py\nexit 0\n')
         monitor.enable(self.journal, 'demo', root=self.host)
         monitor.register(self.journal, 'demo', 'tool', self.checkout, self.base, True, root=self.host)
+        session = patch.dict(os.environ, {'AGPK_CHAT_ID': 'session-a'})
+        session.start()
+        self.addCleanup(session.stop)
 
     @staticmethod
     def git(checkout, *args):
@@ -69,8 +79,11 @@ class CycleSupervisorTests(unittest.TestCase):
     def test_exact_checked_record_is_correlated_to_saved_journal(self):
         self.record('start', revision=self.base)
         self.record('plan', revision=self.base, evidence='a' * 64)
-        edit = {'tool_name': 'Edit', 'tool_input': {'file_path': str(self.source)}, 'cwd': str(self.root)}
-        self.assertEqual('', monitor.pre_edit(self.journal, 'demo', 'claude', edit, root=self.host))
+        edit = {'tool_name': 'Edit', 'tool_input': {'file_path': str(self.source)},
+                'cwd': str(self.root), 'session_id': 'session-a'}
+        with patch.object(monitor, '_live_plan') as live:
+            self.assertEqual('', monitor.pre_edit(self.journal, 'demo', 'claude', edit, root=self.host))
+        self.assertEqual(live.call_args.args[3:], (self.base, 'a' * 64))
         self.source.write_text('VALUE = True\n', encoding='utf-8')
         self.git(self.checkout, 'add', '-A')
         self.record('commit-gate', revision=self.base, evidence=self.git(self.checkout, 'write-tree'))
@@ -104,6 +117,65 @@ class CycleSupervisorTests(unittest.TestCase):
         monitor.enable(other, 'other', root=self.host)
         self.assertEqual('watching', monitor.status(other, 'other', root=self.host)['supervisor'])
         self.assertEqual([], monitor.status(other, 'other', root=self.host)['products'])
+
+    def test_one_chat_cannot_borrow_another_chats_plan_or_reuse_an_older_attempt(self):
+        self.record('start', revision=self.base)
+        self.record('plan', revision=self.base, evidence='a' * 64)
+        edit = {'tool_name': 'apply_patch', 'tool_input': {'command': '*** Update File: src/main/example.py\n'},
+                'cwd': str(self.checkout), 'session_id': 'session-b'}
+        with patch.object(monitor, '_live_plan') as live:
+            for actor in ('session-b', None):
+                edit['session_id'] = actor
+                self.assertIn('from this chat', monitor.pre_edit(self.journal, 'demo', 'codex', edit, root=self.host))
+            edit['session_id'] = 'session-a'
+            self.assertEqual('', monitor.pre_edit(self.journal, 'demo', 'codex', edit, root=self.host))
+            self.record('plan', 'failed', revision=self.base)
+            self.assertIn('from this chat', monitor.pre_edit(self.journal, 'demo', 'codex', edit, root=self.host))
+            self.record('plan', revision=self.base, evidence='b' * 64)
+            self.record('start', revision=self.base)
+            self.assertIn('from this chat', monitor.pre_edit(self.journal, 'demo', 'codex', edit, root=self.host))
+            self.assertEqual(live.call_count, 1)
+
+    def test_edit_is_denied_when_the_live_selected_scope_changed(self):
+        self.record('start', revision=self.base)
+        self.record('plan', revision=self.base, evidence='a' * 64)
+        edit = {'tool_name': 'Edit', 'tool_input': {'file_path': str(self.source)},
+                'cwd': str(self.root), 'session_id': 'session-a'}
+        with patch.object(monitor, '_live_plan', side_effect=ValueError('The scoped dependency graph changed')):
+            self.assertIn('scoped dependency graph changed',
+                          monitor.pre_edit(self.journal, 'demo', 'claude', edit, root=self.host))
+
+    def test_hook_declines_an_edit_to_another_registered_journal(self):
+        other = self.root / 'other-journal'
+        monitor.enable(other, 'other', root=self.host)
+        edit = {'tool_name': 'Edit', 'tool_input': {'file_path': str(self.source)},
+                'cwd': str(self.root), 'session_id': 'session-a'}
+        self.assertIn('journal bound to this product', monitor.pre_edit(other, 'other', 'claude', edit, root=self.host))
+
+    def test_managed_edit_hook_fails_closed_on_corrupt_storage_and_malformed_input(self):
+        path = REPO / 'infrastructure/deploy/tools/hooks/cycle-client-hook.py'
+        spec = importlib.util.spec_from_file_location('cycle_client_hook', path)
+        hook = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(hook)
+        args = ['--journal', str(self.journal), '--project', 'demo', '--client', 'codex', '--pre-edit']
+        for source in ('{"hook_event_name":"PreToolUse"}', 'malformed'):
+            with patch.object(monitor, 'pre_edit', side_effect=sqlite3.DatabaseError('cannot read')), \
+                    patch.object(sys, 'stdin', io.StringIO(source)), redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(hook.main(args), 0)
+                self.assertEqual(json.loads(out.getvalue())['hookSpecificOutput']['permissionDecision'], 'deny')
+
+    def test_a_legacy_live_watcher_must_not_be_reused(self):
+        with monitor.database(self.host) as db:
+            db.executemany('INSERT INTO state VALUES (?, ?)', (
+                ('pid', str(os.getpid())), ('heartbeat', str(time.time())),
+            ))
+        self.assertEqual('incompatible', monitor.status(self.journal, 'demo', root=self.host)['supervisor'])
+        with patch.object(monitor.subprocess, 'Popen') as spawn:
+            with self.assertRaisesRegex(ValueError, 'Incompatible AGPK supervisor protocol'):
+                monitor.ensure_watcher(self.host)
+        spawn.assert_not_called()
+        monitor.service_tick(self.host)
+        self.assertEqual('watching', monitor.status(self.journal, 'demo', root=self.host)['supervisor'])
 
 
 if __name__ == '__main__':

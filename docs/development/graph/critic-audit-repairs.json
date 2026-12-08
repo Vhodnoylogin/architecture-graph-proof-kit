@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "id": "critic-audit-repairs",
+  "product": "architecture-toolkit",
+  "base": "0b877d1995266c6ca424e3444ca190708fccb938",
+  "features": [
+    "owner-approved-baseline",
+    "reachable-formal-coverage",
+    "source-symbol-trace",
+    "ordered-product-evidence",
+    "chat-scoped-supervision",
+    "host-resource-fairness",
+    "durable-dependency-adoption"
+  ],
+  "requirements": [
+    "REQ-AUTHORIZED-REQUIREMENTS",
+    "REQ-MODEL-PROOF",
+    "REQ-ARCHITECTURE-TRACING",
+    "REQ-CYCLE-ORDER",
+    "REQ-SUPERVISION",
+    "REQ-LOCAL-RESOURCE-ADMISSION",
+    "REQ-DEPENDENCY-ADOPTION"
+  ],
+  "obligations": [
+    "signed-exact-baseline-and-domain",
+    "total-class-witnesses-and-retained-transitive-premises",
+    "staged-source-scope-and-symbols",
+    "isolated-exact-test-tree-before-acceptance",
+    "selected-receipt-and-session-admission",
+    "bound-conflicting-backfill-and-single-weight-lane",
+    "saved-consumer-pin-transition-evidence"
+  ],
+  "planSha256": "12199e6e4334f2facaf5d439229126131a611de6110bdd9f62f2c33d36750a74",
+  "proofSha256": "8bb1ada2ad63eb35283793aea250ba72d3165270d070b202185758e343510aaf",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "owner-approved-baseline",
+        "kind": "feature"
+      },
+      {
+        "id": "reachable-formal-coverage",
+        "kind": "feature"
+      },
+      {
+        "id": "source-symbol-trace",
+        "kind": "feature"
+      },
+      {
+        "id": "ordered-product-evidence",
+        "kind": "feature"
+      },
+      {
+        "id": "chat-scoped-supervision",
+        "kind": "feature"
+      },
+      {
+        "id": "host-resource-fairness",
+        "kind": "feature"
+      },
+      {
+        "id": "durable-dependency-adoption",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "owner-approved-baseline",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "reachable-formal-coverage",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "source-symbol-trace",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "ordered-product-evidence",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "chat-scoped-supervision",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "host-resource-fairness",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "durable-dependency-adoption",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/dependency-graph.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/VerifiedDevelopmentCycle.lean",
+    "infrastructure/admin/knowledge/formal/unified-architecture/cycle-supervisor.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/resource-admission.smt2",
+    "infrastructure/admin/tools/product_workflow_selftest.py",
+    "infrastructure/admin/tools/requirements_graph.py",
+    "infrastructure/admin/tools/tests/test_agent_runtime.py",
+    "infrastructure/admin/tools/tests/test_cycle_supervisor.py",
+    "infrastructure/admin/tools/tests/test_dolt_dependency_graph.py",
+    "infrastructure/admin/tools/tests/test_product_architecture.py",
+    "infrastructure/admin/tools/tests/test_product_development.py",
+    "infrastructure/admin/tools/tests/test_product_source_graph.py",
+    "infrastructure/admin/tools/tests/test_product_test_run.py",
+    "infrastructure/admin/tools/tests/test_requirements_graph.py",
+    "infrastructure/admin/tools/tests/test_resource_manager.py",
+    "infrastructure/deploy/examples/product-architecture/gateway-model.json",
+    "infrastructure/deploy/examples/product-architecture/gateway-proofs.json",
+    "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/deploy/knowledge/product-architecture.md",
+    "infrastructure/deploy/knowledge/product-controls.md",
+    "infrastructure/deploy/knowledge/resource-manager.md",
+    "infrastructure/deploy/tools/agent_runtime.py",
+    "infrastructure/deploy/tools/architecture-model.py",
+    "infrastructure/deploy/tools/cycle_supervisor.py",
+    "infrastructure/deploy/tools/dependency-graph.py",
+    "infrastructure/deploy/tools/dependency_graph.py",
+    "infrastructure/deploy/tools/guard_commit.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/tools/product-development.py",
+    "infrastructure/deploy/tools/product_acceptance.py",
+    "infrastructure/deploy/tools/product_architecture.py",
+    "infrastructure/deploy/tools/product_authority.py",
+    "infrastructure/deploy/tools/product_development.py",
+    "infrastructure/deploy/tools/product_plan.py",
+    "infrastructure/deploy/tools/product_source_graph.py",
+    "infrastructure/deploy/tools/product_test_run.py",
+    "infrastructure/deploy/tools/resource_manager.py"
+  ]
+}

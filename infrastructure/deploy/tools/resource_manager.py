@@ -14,6 +14,9 @@ from host_resources import attach_windows_job, process_identity, snapshot, stop_
 from local_execution import require_local_execution
 
 
+BACKFILL_SECONDS = 10
+
+
 class ResourceUnavailable(OSError):
     """The declared request cannot be satisfied on this host."""
 
@@ -85,7 +88,7 @@ CREATE TABLE IF NOT EXISTS queue (
     state TEXT NOT NULL, reason TEXT, queued_at REAL NOT NULL,
     admitted_at REAL, finished_at REAL, return_code INTEGER,
     ram_mib INTEGER NOT NULL, cpu_slots INTEGER NOT NULL, vram_mib INTEGER NOT NULL, gpu TEXT,
-    owner_pid INTEGER NOT NULL, owner_identity TEXT NOT NULL, child_pid INTEGER, child_identity TEXT
+    owner_pid INTEGER NOT NULL, owner_identity TEXT NOT NULL, child_pid INTEGER, child_identity TEXT, exclusive_key TEXT
 );
 CREATE INDEX IF NOT EXISTS queue_state ON queue(state, position);
 '''
@@ -108,17 +111,24 @@ class Queue:
         self.root = host_state() if root is None else Path(root)
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.path = self.root / 'resource-queue-v1.sqlite3'
-        with closing(self.connect()) as db:
+        with closing(self.connect()) as db, db:
             db.executescript(SCHEMA)
+            columns = 'PRAGMA table_info(queue)'
+            if 'exclusive_key' not in {column['name'] for column in db.execute(columns)}:
+                db.execute('BEGIN IMMEDIATE')
+                if 'exclusive_key' not in {column['name'] for column in db.execute(columns)}:
+                    db.execute('ALTER TABLE queue ADD COLUMN exclusive_key TEXT')
 
     def connect(self):
         db = sqlite3.connect(self.path, timeout=15)
         db.row_factory = sqlite3.Row
         return db
 
-    def submit(self, tool, resources, project_id):
+    def submit(self, tool, resources, project_id, *, exclusive_key=None):
         if not _label(tool) or (project_id is not None and not _label(project_id)):
             raise ValueError('Invalid tool or project identifier')
+        if exclusive_key is not None and not _label(exclusive_key):
+            raise ValueError('Invalid exclusive resource identifier')
         pid = os.getpid()
         identity = process_identity(pid)
         if identity is None:
@@ -127,9 +137,9 @@ class Queue:
         with closing(self.connect()) as db, db:
             db.execute('''INSERT INTO queue
                 (id, project_id, tool, queued_at, state, ram_mib, cpu_slots, vram_mib, gpu,
-                 owner_pid, owner_identity) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?)''',
+                 owner_pid, owner_identity, exclusive_key) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?, ?)''',
                 (ticket, project_id, tool, time.time(), resources.ram_mib, resources.cpu_slots,
-                 resources.vram_mib, resources.gpu, pid, identity))
+                 resources.vram_mib, resources.gpu, pid, identity, exclusive_key))
         return ticket
 
     def _reap(self, db):
@@ -176,26 +186,38 @@ class Queue:
                 return 'rejected'
             cpu, ram = capacity.cpu.free, capacity.ram.free
             gpu = {device: value.free for device, value in capacity.gpus.items()}
+            held = set()
             for active in db.execute("SELECT * FROM queue WHERE state IN ('running', 'draining')"):
                 cpu -= active['cpu_slots']
                 ram -= active['ram_mib']
                 if active['vram_mib'] and active['gpu'] in gpu:
                     gpu[active['gpu']] -= active['vram_mib']
-            # Older feasible requests have priority. An infeasible request does not hold the lane.
+                if active['exclusive_key']:
+                    held.add(active['exclusive_key'])
+            now = time.time()
+            # Briefly backfill while an older request waits. After that, reserve its share of each
+            # currently available resource so a continuous stream of younger jobs cannot starve it.
             for older in db.execute("SELECT * FROM queue WHERE state='queued' AND position<? ORDER BY position",
                                     (job['position'],)):
-                if not _fits(older, cpu, ram, gpu):
+                key = older['exclusive_key']
+                if key in held or not _fits(older, capacity.cpu.total, capacity.ram.total, gpu_totals):
                     continue
-                cpu -= older['cpu_slots']
-                ram -= older['ram_mib']
+                if not _fits(older, cpu, ram, gpu) and now - older['queued_at'] < BACKFILL_SECONDS:
+                    continue
+                cpu -= min(older['cpu_slots'], max(0, cpu))
+                ram -= min(older['ram_mib'], max(0, ram))
                 if older['vram_mib']:
-                    gpu[older['gpu']] -= older['vram_mib']
-            if not _fits(job, cpu, ram, gpu):
-                db.execute("UPDATE queue SET reason='waiting for measured or reserved capacity' WHERE id=? AND reason IS NULL",
-                           (ticket,))
+                    device = older['gpu']
+                    gpu[device] -= min(older['vram_mib'], max(0, gpu[device]))
+                if key:
+                    held.add(key)
+            if job['exclusive_key'] in held or not _fits(job, cpu, ram, gpu):
+                reason = ('waiting for the active or older instance of this shared resource'
+                          if job['exclusive_key'] in held else 'waiting for measured or reserved capacity')
+                db.execute("UPDATE queue SET reason=? WHERE id=?", (reason, ticket))
                 return 'queued'
             db.execute("UPDATE queue SET state='running', reason=NULL, admitted_at=? WHERE id=?",
-                       (time.time(), ticket))
+                       (now, ticket))
             return 'running'
 
     def child(self, ticket, pid):
@@ -249,7 +271,7 @@ class Lease:
 
 
 @contextmanager
-def acquire(tool, resources=None, *, project_id=None):
+def acquire(tool, resources=None, *, project_id=None, exclusive_key=None):
     require_local_execution()
     resources = Resources() if resources is None else resources
     queue = Queue()
@@ -258,7 +280,7 @@ def acquire(tool, resources=None, *, project_id=None):
         device = resources.gpu or '0'
         resources = replace(resources, gpu=capacity.gpu_indices.get(device, device))
     known_gpu = resources.gpu in capacity.gpus
-    lease = Lease(queue.submit(tool, resources, project_id), queue)
+    lease = Lease(queue.submit(tool, resources, project_id, exclusive_key=exclusive_key), queue)
     state = 'queued'
     try:
         while state == 'queued':

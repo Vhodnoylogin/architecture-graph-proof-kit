@@ -8,7 +8,7 @@ from layout import project_path, project_relative
 
 
 CHANGE_DIRECTORY = 'knowledge/product-changes'
-USES = {'uses-test', 'uses-runtime', 'uses-build', 'uses-operations'}
+USES = graph.USES
 ADOPTION_METHODS = {'test', 'review', 'measurement'}
 
 
@@ -42,13 +42,28 @@ def evidence_file(journal, name):
     return source
 
 
-def check_execution_receipts(record, load):
+def check_execution_receipts(record, load, *, local=None, project=None):
     """Check test execution receipts against the exact revision and recorded commands."""
-    from product_acceptance import validate_test_receipt
+    from product_acceptance import RUN_STATUSES, validate_acceptance_receipt, validate_test_receipt
+    from product_test_run import verify_local_receipt
+
+    def read(path, stage):
+        raw = load(path)
+        if local is not None:
+            return verify_local_receipt(local / 'product-test-logs', raw, stage=stage,
+                                        project=project, product=record['product'])
+        return graph.parse(raw)
 
     for check in record['checks']:
         if check['method'] == 'test':
-            validate_test_receipt(check, graph.parse(load(check['execution']['receipt'])))
+            validate_test_receipt(check, read(check['execution']['receipt'], 'test'), record)
+    acceptance = record['productAcceptance']
+    if acceptance['status'] in RUN_STATUSES:
+        path = acceptance.get('executionReceipt')
+        if path is not None:
+            validate_acceptance_receipt(record, read(path, 'acceptance'))
+        elif local is not None:
+            raise ValueError('Run managed product acceptance after the exact passing implementation tests')
 
 
 def read_record(repo, pid, path):
@@ -162,7 +177,7 @@ def record_files(repo, pid, record):
     return {path.relative_to(repo).as_posix() for path in paths}
 
 
-def read_adoption_receipts(repo, pid, record):
+def read_adoption_receipts(repo, pid, record, *, read=None):
     journal = project_path(repo, pid)
     receipts = {}
     for check in record['checks']:
@@ -172,10 +187,18 @@ def read_adoption_receipts(repo, pid, record):
         if (not isinstance(reference, dict) or reference.keys() != {'path', 'sha256'}
                 or check['method'] not in ADOPTION_METHODS or check['outcome'] != 'passed'):
             raise ValueError('A consumer pin requires a passed test, measurement or review receipt')
-        path = evidence_file(journal, reference['path'])
-        raw, receipt = read_json(path)
+        name = reference['path']
+        if not isinstance(name, str) or not graph.KNOWLEDGE.fullmatch(name):
+            raise ValueError('Use a project-relative evidence path under knowledge/')
+        if read is None:
+            raw, receipt = read_json(evidence_file(journal, name))
+        else:
+            raw = read(name)
+            if len(raw) > 1024 * 1024:
+                raise ValueError(f'{name}: development input exceeds 1 MiB')
+            receipt = graph.parse(raw)
         if graph.digest(raw) != reference['sha256']:
-            raise ValueError(f'{path.name}: adoption receipt SHA-256 differs')
+            raise ValueError(f'{name}: adoption receipt SHA-256 differs')
         fields = {'version', 'kind', 'outcome', 'feature', 'role', 'previous', 'candidate',
                   'providerCommit', 'consumerCommit', 'evidence'}
         if (not isinstance(receipt, dict) or receipt.keys() != fields or type(receipt['version']) is not int
@@ -187,11 +210,17 @@ def read_adoption_receipts(repo, pid, record):
                 or not isinstance(receipt['evidence'], dict) or not receipt['evidence']
                 or reference['path'] in receipt['evidence']
                 or set(check['evidence']) != {reference['path'], *receipt['evidence']}):
-            raise ValueError(f'{path.name}: invalid passed adoption receipt or scoped evidence list')
+            raise ValueError(f'{name}: invalid passed adoption receipt or scoped evidence list')
         for name, expected in receipt['evidence'].items():
-            with evidence_file(journal, name).open('rb') as source:
-                if file_digest(source, 'sha256').hexdigest() != expected:
-                    raise ValueError(f'{name}: scoped adoption evidence SHA-256 differs')
+            if not graph.KNOWLEDGE.fullmatch(name):
+                raise ValueError('Use a project-relative evidence path under knowledge/')
+            if read is None:
+                with evidence_file(journal, name).open('rb') as source:
+                    actual = file_digest(source, 'sha256').hexdigest()
+            else:
+                actual = graph.digest(read(name))
+            if actual != expected:
+                raise ValueError(f'{name}: scoped adoption evidence SHA-256 differs')
         key = (receipt['role'], receipt['feature'], receipt['previous'], receipt['candidate'])
         if key in receipts:
             raise ValueError('Provide one passed receipt per consumer pin replacement')
@@ -199,7 +228,7 @@ def read_adoption_receipts(repo, pid, record):
     return receipts
 
 
-def edit_for(record):
+def edit_for(record, adoption_receipts=None):
     record_id = record['id']
     generated = 'change-' + graph.digest(record_id.encode())[:32]
     change = {'id': generated, 'kind': 'change', 'payload': {
@@ -208,10 +237,15 @@ def edit_for(record):
     additions = []
     for node in record['graph'].get('nodes', []):
         graph.node_row(node)
-        if node['kind'] == 'change':
-            raise ValueError('Development change nodes are generated from their records')
+        if node['kind'] in {'change', 'adoption'}:
+            raise ValueError('Development change and adoption nodes are generated from their records')
         additions.append(node)
-    return {'version': 1, 'nodes': [change, *additions],
+    added = set(map(graph.edge_key, record['graph'].get('edges', [])))
+    removed = set(map(graph.edge_key, record['graph'].get('removeEdges', [])))
+    verified = [graph.adoption_node(generated, role, feature, previous, candidate)
+                for role, feature, previous, candidate in sorted(adoption_receipts or {})
+                if (role, feature, previous) in removed and (role, feature, candidate) in added]
+    return {'version': 1, 'nodes': [change, *additions, *verified],
             'edges': [edge('belongs-to', generated, record['product']),
                       *(edge('changed', generated, item) for item in record['features']),
                       *(edge('introduces', generated, node['id']) for node in additions if node['kind'] == 'capability'),
@@ -295,13 +329,33 @@ def validate_adoption(edit, features, before_edges, after, after_edges, replay, 
         raise ValueError('Changing a consumer pin requires a passed receipt for each exact consumer and provider version')
 
 
-def require_reviewed_replacement(edit, after_edges):
-    """Keep ordinary graph editing available while routing a recognized replacement through finish."""
-    additions = set(map(graph.edge_key, edit.get('edges', [])))
-    for role, feature, previous in map(graph.edge_key, edit.get('removeEdges', [])):
-        if role in USES and any((role, feature, candidate) in additions
-                                for candidate in replacement_paths(after_edges, previous)):
-            raise ValueError('Replace a dependency pin with product-development.py finish and a passed receipt')
+def check_pin_checkpoint(repo, pid, previous, current, paths, *, read=None):
+    """Check a staged Dolt pin even if direct SQL skipped the ordinary graph editor."""
+    graph.validate_history(*previous, *current)
+    old_ids = {row['id'] for row in previous[0]}
+    adoptions = {row['id']: row for row in current[0] if row['kind'] == 'adoption' and row['id'] not in old_ids}
+    if not adoptions:
+        return
+    checkpoint = {row['id']: row for row in current[0]}
+    prefix = project_relative(pid) + '/'
+
+    def read_input(path):
+        return read(prefix + path)
+
+    expected = {}
+    for name in paths:
+        record = read_record(repo, pid, repo / name)
+        if read is not None and graph.parse(read(name)) != record:
+            raise ValueError(f'{name}: save the exact dependency adoption record and evidence')
+        receipts = read_adoption_receipts(repo, pid, record, read=read_input if read is not None else None)
+        edit = edit_for(record, receipts)
+        change, *nodes = edit['nodes']
+        markers = [node for node in nodes if node['kind'] == 'adoption']
+        if markers and checkpoint.get(change['id']) != graph.node_row(change):
+            raise ValueError(f'{name}: dependency adoption does not match its recorded consumer change')
+        expected.update((node['id'], graph.node_row(node)) for node in markers)
+    if adoptions != expected:
+        raise ValueError('Save each new dependency adoption with its checked Git development record')
 
 
 def check_records(repo, pid, rows, edges, paths):
@@ -311,14 +365,14 @@ def check_records(repo, pid, rows, edges, paths):
     for name in paths:
         record = read_record(repo, pid, repo / name)
         check_policy_for_record(repo, pid, record)
-        edit = edit_for(record)
+        receipts = read_adoption_receipts(repo, pid, record)
+        edit = edit_for(record, receipts)
         missing = [node['id'] for node in edit['nodes'] if nodes.get(node['id']) != node]
         missing.extend(' / '.join(key) for key in map(graph.edge_key, edit['edges']) if key not in applied)
         missing.extend('remove ' + ' / '.join(key) for key in map(graph.edge_key, edit['removeEdges']) if key in applied)
         if missing:
             raise ValueError(f'{name}: run product-development.py finish first; missing graph data: {", ".join(missing)}')
-        validate_record_edit(record, edit, rows, edges, rows, edges,
-                             adoption_receipts=read_adoption_receipts(repo, pid, record))
+        validate_record_edit(record, edit, rows, edges, rows, edges, adoption_receipts=receipts)
 
 
 def product_id(nodes, value):

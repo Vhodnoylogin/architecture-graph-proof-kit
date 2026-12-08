@@ -72,6 +72,7 @@ class LocalAgentRuntimeTests(unittest.TestCase):
         )
         with (
             patch.object(runtime, "managed_run", return_value=version),
+            patch.object(runtime, "acquire", wraps=runtime.acquire) as reservation,
             patch.object(runtime, "_run_server", return_value=(
                 '{"proposal":"yes"}', {"completion_tokens": 4}, {"startupSeconds": 0.5, "peakWorkingSetMiB": 320},
             )) as launch,
@@ -82,6 +83,11 @@ class LocalAgentRuntimeTests(unittest.TestCase):
         self.assertEqual(result["provenance"]["effort"]["requested"], "low")
         self.assertEqual(result["provenance"]["usage"]["completion_tokens"], 4)
         self.assertEqual(result["provenance"]["peakWorkingSetMiB"], 320)
+        weights = runtime.parse_binding(self.data).weights
+        expected_key = "llama-" + runtime.hashlib.sha256(
+            b"".join(bytes.fromhex(weight.sha256) for weight in weights)
+        ).hexdigest()
+        self.assertEqual(reservation.call_args.kwargs["exclusive_key"], expected_key)
         serialized = json.dumps(result["provenance"])
         self.assertNotIn(self.directory.name, serialized)
         self.assertNotIn("sample task", serialized)

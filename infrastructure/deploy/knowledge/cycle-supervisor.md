@@ -7,10 +7,12 @@ The supervisor uses the same host state location as the [resource manager](resou
 
 Installing the product gate for a Workflow 3 product enrolls its checkout automatically and starts
 the shared supervisor if necessary. A second enrolled journal on the same local account uses that
-process and its own scoped report. Installation prepares the dedicated client hooks when the
+compatible process and its own scoped report. Installation prepares the dedicated client hooks when the
 journal has a configured Codex or Claude adapter. Trust these hooks in the client using its normal
 project settings and verify the resulting events in a new chat. The supervisor restarts on the next
 enrolled product start or trusted client event if its heartbeat has expired.
+If status reports `incompatible`, stop the shared watcher for that host state, wait until the
+reported process exits, then enable it using the current package.
 
 To opt older workflows in, enable supervision for the local journal and rerun product gate
 installation for each checkout to establish the observation baseline.
@@ -38,9 +40,12 @@ the journal Git revision and Dolt checkpoint. A pre-push observation reports the
 before any remote transfer. Graph links or a test log alone cannot satisfy the existing Git and
 Dolt delivery checks.
 
-Trusted Codex and Claude hooks can decline supported native edits to an enrolled `src/main/` when
-the observed baseline lacks a passed plan. Session hooks make a concrete remediation available to
-the agent and user. Periodic Git inspection finds out-of-band changes visible in the checkout,
+Trusted Codex and Claude hooks require the editing session to have passed `start` and then its
+latest plan attempt for that checkout and exact revision. The hook checks the selected task's proof
+receipt against the observed receipt hash, current branch, and live scoped journal inputs. A new
+session begins its own plan cycle. When the hook cannot establish authorization, including when
+host-state data cannot be read, it declines the managed edit. Session hooks make the concrete
+remediation available to the agent and user. Periodic Git inspection finds out-of-band changes visible in the checkout,
 even when the agent did not run an AGPK command. The scanner inspects at most 100 changes from its
 enrollment baseline and reports an explicit history gap beyond that limit. Review older revisions
 against their saved evidence. This supervision has the authority and visibility of the local

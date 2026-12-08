@@ -1,30 +1,37 @@
 {
-  "version": 1,
+  "version": 2,
   "product": "protected-gateway",
   "parameters": {
     "authorized": "Bool",
     "gateAllows": "Bool",
     "responseSent": "Bool"
   },
+  "inputParameters": ["authorized"],
   "lean": {
     "version": "4.29.1",
     "proofIdentifiers": [
       "Bool.noConfusion",
+      "Bool.eq_false_or_eq_true",
       "Eq.refl",
       "Eq.symm",
       "Eq.trans",
-      "Bool.true"
+      "Bool.true",
+      "Or.symm",
+      "True.intro",
+      "rfl"
     ],
     "allowedAxioms": []
   },
   "assumptions": [
     {
       "id": "model-policy-step",
+      "scope": "component",
       "claim": "authorized = gateAllows",
       "rationale": "The modeled policy step copies the authorization result to its allow signal."
     },
     {
       "id": "model-transport-step",
+      "scope": "component",
       "claim": "gateAllows = responseSent",
       "rationale": "The modeled transport step copies its supplied allow signal to the send observation."
     }
@@ -251,8 +258,26 @@
         "transport-guarantee"
       ],
       "obligation": "authorized-response-obligation",
+      "domain": {
+        "admissible": "True",
+        "classes": [
+          {
+            "id": "denied",
+            "condition": "authorized = Bool.false",
+            "outcome": "responseSent = Bool.false",
+            "witness": {"authorized": "false"}
+          },
+          {
+            "id": "permitted",
+            "condition": "authorized = Bool.true",
+            "outcome": "responseSent = Bool.true",
+            "witness": {"authorized": "true"}
+          }
+        ]
+      },
       "control": {
         "drop": "policy-guarantee",
+        "class": "denied",
         "witness": {
           "authorized": "false",
           "gateAllows": "true",

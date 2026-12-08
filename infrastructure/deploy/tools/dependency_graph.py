@@ -12,12 +12,14 @@ COMMIT = re.compile(r'[0-9a-f]{40}|[0-9a-f]{64}')
 DIGEST = re.compile(r'[0-9a-f]{64}')
 KNOWLEDGE = re.compile(r'knowledge/(?:[a-zA-Z0-9_-][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9_-][a-zA-Z0-9_.-]*')
 METHODS = {'formal-proof', 'model-check', 'test', 'review', 'measurement', 'observation'}
+USES = {'uses-test', 'uses-runtime', 'uses-build', 'uses-operations'}
 PROVENANCE = {'observation': {'observed-on', 'observed-with', 'reports'}, 'evidence': {'supports'}}
-HISTORICAL = {**PROVENANCE, 'change': {'belongs-to', 'changed', 'introduces'}}
+HISTORICAL = {**PROVENANCE, 'change': {'belongs-to', 'changed', 'introduces'}, 'adoption': set()}
 FIELDS = {
     'product': 'title repository',
     'feature': 'title state',
     'change': 'title commit path record',
+    'adoption': 'change role feature previous candidate',
     'requirement': 'entry',
     'contract': 'title path',
     'interface': 'title commit locator',
@@ -103,6 +105,10 @@ def _node(node):
             raise ValueError(f'{identifier}: expected a credential-free HTTPS repository')
         pattern = {'entry': ID, 'key': ID, 'commit': COMMIT, 'contract': DIGEST, 'artifact': DIGEST, 'record': DIGEST,
                    'export': DIGEST, 'path': KNOWLEDGE, 'candidate': KNOWLEDGE}.get(field)
+        if kind == 'adoption':
+            pattern = None if field == 'role' else ID
+            if field == 'role' and value not in USES:
+                raise ValueError(f'{identifier}: invalid dependency role')
         if pattern and not pattern.fullmatch(value):
             raise ValueError(f'{identifier}: invalid {field}')
         if field == 'path' and kind == 'contract' and not value.endswith('.json'):
@@ -126,6 +132,23 @@ def edge_key(edge):
     if not all(isinstance(value, str) for value in edge.values()):
         raise ValueError('Graph edge fields must be strings')
     return edge['relation'], edge['source_id'], edge['target_id']
+
+
+def adoption_node(change, role, feature, previous, candidate):
+    payload = dict(change=change, role=role, feature=feature, previous=previous, candidate=candidate)
+    return {'id': 'adoption-' + digest(compact(payload).encode('utf-8'))[:32],
+            'kind': 'adoption', 'payload': payload}
+
+
+def _reachable(start, successors):
+    visited = set()
+    pending = deque(successors[start])
+    while pending:
+        current = pending.popleft()
+        if current not in visited:
+            visited.add(current)
+            pending.extend(successors[current])
+    return visited
 
 
 def validate(nodes, edges):
@@ -192,19 +215,82 @@ def validate(nodes, edges):
         TopologicalSorter(superseded).prepare()
     except CycleError as error:
         raise ValueError('Capability replacement cycle: ' + ' -> '.join(error.args[1])) from error
+    for node in by_id.values():
+        if node['kind'] != 'adoption':
+            continue
+        item = node['payload']
+        change, feature, previous, candidate = (item[field] for field in ('change', 'feature', 'previous', 'candidate'))
+        if (node != adoption_node(**item) or feature not in changes.get(change, ())
+                or candidate not in by_id or previous not in _reachable(candidate, superseded)):
+            raise ValueError(f'{node["id"]}: an adoption must reference its consumer change and capability lineage')
     return by_id
+
+
+def _dependency_slots(nodes, edges):
+    rows = {row['id']: row for row in nodes}
+    owners = {source: target for relation, source, target in edges if relation == 'belongs-to'}
+    keys = {}
+
+    def provider_key(capability):
+        if capability not in keys:
+            keys[capability] = parse(rows[capability]['payload'])['key']
+        return keys[capability]
+
+    slots = defaultdict(set)
+    for role, feature, capability in edges:
+        if role in USES:
+            slots[role, feature, owners[feature], owners[capability], provider_key(capability)].add(capability)
+    return slots
+
+
+def _validate_pin_history(before_nodes, before_edges, after_nodes, after_edges):
+    before = _dependency_slots(before_nodes, before_edges)
+    after = _dependency_slots(after_nodes, after_edges)
+    old_ids = {row['id'] for row in before_nodes}
+    transitions = defaultdict(lambda: defaultdict(set))
+    for row in after_nodes:
+        if row['kind'] == 'adoption' and row['id'] not in old_ids:
+            adoption = parse(row['payload'])
+            transitions[adoption['role'], adoption['feature']][adoption['previous']].add(adoption['candidate'])
+    for slot in before.keys() | after.keys():
+        old, new = before.get(slot, set()), after.get(slot, set())
+        if old == new:
+            continue
+        if not old and len(new) == 1:
+            continue
+        removed, added = old - new, new - old
+        reachable = [_reachable(previous, transitions[slot[:2]]) & added for previous in removed]
+        if (len(removed) != len(added) or any(not options for options in reachable)
+                or set().union(*reachable) != added):
+            raise ValueError(f'{slot[1]}: changing a dependency pin requires a passed receipt from '
+                             'product-development.py finish; a current pin cannot be removed or bypassed by adding '
+                             'another version')
+
+def _validate_node_identity(previous, current):
+    identifier, kind = previous['id'], previous['kind']
+    if kind != current['kind']:
+        raise ValueError(f'{identifier}: assign a new ID when the graph node kind changes')
+    if kind == 'capability':
+        old, new = parse(previous['payload']), parse(current['payload'])
+        if any(old.get(field) != new.get(field) for field in ('key', 'version', 'commit', 'contract', 'export')):
+            raise ValueError(f'{identifier}: assign a new capability ID for this release')
+    if kind == 'product' and parse(previous['payload'])['repository'] != parse(current['payload'])['repository']:
+        raise ValueError(f'{identifier}: assign a new product ID for a different repository')
 
 
 def validate_history(before_nodes, before_edges, after_nodes, after_edges):
     """Preserve immutable evidence, development records, and their original graph attribution."""
-    prior = {node['id']: node for node in before_nodes if node['kind'] in HISTORICAL}
-    current = {node['id']: node for node in after_nodes if node['id'] in prior}
-    if prior.keys() != current.keys():
-        raise ValueError('Historical evidence, observations, and development changes are append-only')
+    before = {node['id']: node for node in before_nodes}
+    after = {node['id']: node for node in after_nodes}
+    prior = {identifier: node for identifier, node in before.items() if node['kind'] in HISTORICAL}
+    if prior.keys() - after.keys():
+        raise ValueError('Historical evidence, observations, development changes and adoptions are append-only')
     for identifier, old in prior.items():
-        new = current[identifier]
+        new = after[identifier]
         if new['kind'] != old['kind'] or parse(new['payload']) != parse(old['payload']):
             raise ValueError(f'{identifier}: preserve the historical record and assign a new node ID')
+    for identifier in before.keys() & after.keys():
+        _validate_node_identity(before[identifier], after[identifier])
     old_links = set(map(edge_key, before_edges))
     new_links = set(map(edge_key, after_edges))
     if any(relation == 'supersedes' for relation, _, _ in old_links - new_links):
@@ -212,6 +298,8 @@ def validate_history(before_nodes, before_edges, after_nodes, after_edges):
     for relation, source, _ in old_links ^ new_links:
         if relation in HISTORICAL.get(prior.get(source, {}).get('kind'), ()):
             raise ValueError(f'{source}: preserve historical provenance; its links are append-only')
+    validate(after_nodes, after_edges)
+    _validate_pin_history(before_nodes, old_links, after_nodes, new_links)
 
 
 def patch(nodes, edges, edit):
@@ -232,17 +320,6 @@ def patch(nodes, edges, edit):
             or len(set(removals)) != len(removals) or len(removed_edges) != len(edit.get('removeEdges', []))
             or ids.intersection(removals) or new_edges.keys() & removed_edges):
         raise ValueError('Duplicate or contradictory graph edits')
-    for row in additions:
-        previous = before.get(row['id'])
-        if previous and previous['kind'] != row['kind']:
-            raise ValueError(f'{row["id"]}: assign a new ID when the graph node kind changes')
-        if previous and row['kind'] == 'capability':
-            old, new = parse(previous['payload']), parse(row['payload'])
-            if any(old.get(field) != new.get(field) for field in ('key', 'version', 'commit', 'contract', 'export')):
-                raise ValueError(f'{row["id"]}: assign a new capability ID for this release')
-        if previous and row['kind'] == 'product' and (
-                parse(previous['payload'])['repository'] != parse(row['payload'])['repository']):
-            raise ValueError(f'{row["id"]}: assign a new product ID for a different repository')
     for identifier in removals:
         before.pop(identifier, None)
     for key in removed_edges:
@@ -251,7 +328,6 @@ def patch(nodes, edges, edit):
     relations.update(new_edges)
     after_nodes, after_edges = list(before.values()), list(relations.values())
     validate_history(nodes, edges, after_nodes, after_edges)
-    validate(after_nodes, after_edges)
     return sorted(after_nodes, key=lambda row: row['id']), sorted(after_edges, key=edge_key)
 
 

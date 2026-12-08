@@ -136,7 +136,7 @@ def approve_plan(repo, pid, store, args):
 
 def run_test(repo, pid, store, args):
     from layout import project_path
-    from product_test_run import run
+    from product_test_run import run, verify_local_receipt
     from resource_manager import Resources
 
     argv = args.argv[1:] if args.argv[:1] == ['--'] else args.argv
@@ -146,28 +146,38 @@ def run_test(repo, pid, store, args):
     receipt = journal / args.evidence
     if receipt.is_symlink() or not receipt.parent.resolve().is_relative_to(journal):
         raise ValueError('The test receipt must be inside the active journal')
+    logs = store.local / 'product-test-logs'
+    stage = 'acceptance' if args.command == 'acceptance' else 'test'
+    after_tests = {}
     with SaveLock(store.local / 'save.lock', report=False):
         store.require_readable()
         rows, edges = store.native.graph_snapshot()
         nodes = graph.validate(rows, edges)
         product = nodes[development.product_id(nodes, args.product)]
         check = checkout_info(args.product_checkout, product)
+        if stage == 'acceptance':
+            for name in args.after_test:
+                raw = development.evidence_file(journal, name).read_bytes()
+                earlier = verify_local_receipt(logs, raw, stage='test', project=pid, product=args.product)
+                if earlier['commit'] != check['commit'] or earlier['exitCode'] != 0:
+                    raise ValueError('Product acceptance requires passing tests on this exact implementation commit')
+                after_tests[name] = graph.digest(raw)
     checkout = import_module('product-gate').Checkout(args.product_checkout)
     if checkout.head() != check['commit']:
         raise ValueError('The product revision moved before the test started')
-    supervisor.record(repo, pid, args.product, checkout.path, 'test', 'running', revision=check['commit'])
+    supervisor.record(repo, pid, args.product, checkout.path, stage, 'running', revision=check['commit'])
     try:
-        result = run(checkout, argv, receipt, store.local / 'product-test-logs',
-                     timeout=args.timeout, project_id=pid,
+        result = run(checkout, argv, receipt, logs, timeout=args.timeout, project_id=pid,
+                     product=args.product, stage=stage, after_tests=after_tests,
                      resources=Resources(ram_mib=args.ram_mib, cpu_slots=args.cpu_slots, vram_mib=args.vram_mib,
                                          gpu=args.gpu))
     except (ValueError, RuntimeError, OSError, subprocess.SubprocessError):
-        supervisor.record(repo, pid, args.product, checkout.path, 'test', 'failed', revision=check['commit'])
+        supervisor.record(repo, pid, args.product, checkout.path, stage, 'failed', revision=check['commit'])
         raise
     execution = {key: result['receipt'][key] for key in ('commit', 'command', 'exitCode')}
     execution['receipt'] = args.evidence
     evidence = graph.digest(receipt.read_bytes())
-    supervisor.record(repo, pid, args.product, checkout.path, 'test',
+    supervisor.record(repo, pid, args.product, checkout.path, stage,
                       'passed' if execution['exitCode'] == 0 else 'failed', revision=execution['commit'],
                       evidence=evidence, ticket=result.get('resourceTicket'))
     return {**result, 'execution': execution, 'evidenceSha256': {args.evidence: evidence},
@@ -228,16 +238,19 @@ def main(argv=None):
     approval.add_argument('--product-checkout', type=Path, required=True)
     source_graph = commands.add_parser('graph', help='write the product graph fragment for the staged source changes')
     source_graph.add_argument('--product-checkout', type=Path, required=True)
-    test = commands.add_parser('test', help='run an explicit test from the clean exact product commit')
-    test.add_argument('--product', required=True)
-    test.add_argument('--product-checkout', type=Path, required=True)
-    test.add_argument('--evidence', required=True)
-    test.add_argument('--timeout', type=int, default=600)
-    test.add_argument('--cpu-slots', type=int, default=1)
-    test.add_argument('--ram-mib', type=int, default=1024)
-    test.add_argument('--vram-mib', type=int, default=0)
-    test.add_argument('--gpu')
-    test.add_argument('argv', nargs=argparse.REMAINDER)
+    test = commands.add_parser('test', help='test an isolated tree of the exact product commit')
+    acceptance = commands.add_parser('acceptance', help='run product acceptance after exact passing tests')
+    acceptance.add_argument('--after-test', action='append', required=True)
+    for command in (test, acceptance):
+        command.add_argument('--product', required=True)
+        command.add_argument('--product-checkout', type=Path, required=True)
+        command.add_argument('--evidence', required=True)
+        command.add_argument('--timeout', type=int, default=600)
+        command.add_argument('--cpu-slots', type=int, default=1)
+        command.add_argument('--ram-mib', type=int, default=1024)
+        command.add_argument('--vram-mib', type=int, default=0)
+        command.add_argument('--gpu')
+        command.add_argument('argv', nargs=argparse.REMAINDER)
     finish = commands.add_parser('finish', help='validate and apply a development record')
     finish.add_argument('record', type=Path)
     finish.add_argument('--product-checkout', type=Path, required=True)
@@ -255,7 +268,7 @@ def main(argv=None):
             gate = import_module('product-gate')
             path = gate.write_source_graph(gate.Checkout(args.product_checkout), REPO, pid)
             result = {'status': 'written', 'sourceGraph': path}
-        elif args.command == 'test':
+        elif args.command in {'test', 'acceptance'}:
             result = run_test(REPO, pid, store, args)
             code = 1 if result['status'] == 'failed' else 0
         elif args.command == 'finish':
@@ -265,7 +278,7 @@ def main(argv=None):
             record = development.read_record(REPO, pid, record_path)
             if record['version'] >= 2 and settings.get('formalVerification') == 'off':
                 raise ValueError('Formal verification is off in this workspace; enable it to replay the plan')
-            edit = development.edit_for(record)
+            edit = development.edit_for(record, development.read_adoption_receipts(REPO, pid, record))
             with SaveLock(store.local / 'save.lock', report=False):
                 store.require_readable()
                 rows, edges = store.native.graph_snapshot()
@@ -285,6 +298,13 @@ def main(argv=None):
                 product = development.validate_record_edit(record, edit, *snapshots, adoption_receipts=receipts)
                 checkout_info(args.product_checkout, product, record['commit'])
                 require_checked(*snapshots[:2])
+                if record['version'] == 3:
+                    from layout import project_path
+
+                    journal = project_path(REPO, pid)
+                    development.check_execution_receipts(
+                        record, lambda name: development.evidence_file(journal, name).read_bytes(),
+                        local=store.local, project=pid)
 
             def replay(rows, edges):
                 if not development.already_registered(edit, rows):
@@ -314,7 +334,8 @@ def main(argv=None):
                 from layout import project_path
 
                 saved = record_path.relative_to(project_path(REPO, pid)).as_posix()
-                if record['version'] == 3:
+                if (record['version'] == 3
+                        and record['productAcceptance']['status'] in {'blocked', 'not-applicable'}):
                     supervisor.record(REPO, pid, record['product'], args.product_checkout, 'acceptance',
                                       record['productAcceptance']['status'], revision=record['commit'])
                 supervisor.record(REPO, pid, record['product'], args.product_checkout, 'graph', 'passed',

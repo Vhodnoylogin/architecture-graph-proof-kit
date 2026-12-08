@@ -1,6 +1,7 @@
 """Host-local evidence and independent supervision for enrolled development cycles."""
 from contextlib import contextmanager
 from hashlib import sha256
+from importlib import import_module
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,7 @@ COMMIT = re.compile(r'[0-9a-f]{40}|[0-9a-f]{64}')
 ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}')
 INTERVAL = 5
 MAX_COMMITS = 100
+WATCHER_PROTOCOL = '2'
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS journals (
     repo TEXT, project TEXT, PRIMARY KEY (repo, project)
@@ -111,6 +113,10 @@ def register(repo, project, product, checkout, initial, required_test, *, root=N
     return True
 
 
+def _session(value):
+    return sha256(value.encode()).hexdigest() if isinstance(value, str) and value else None
+
+
 def _record(db, target, actor, step, outcome, revision, evidence, run, artifact=None, dolt_pin=None):
     if (step not in STEPS or outcome not in OUTCOMES
             or (revision and not COMMIT.fullmatch(revision))
@@ -118,9 +124,8 @@ def _record(db, target, actor, step, outcome, revision, evidence, run, artifact=
             or (run and not ID.fullmatch(run)) or (dolt_pin and not re.fullmatch(r'[0-9a-v]{32}', dolt_pin))
             or (artifact and not re.fullmatch(r'knowledge/product-changes/[a-zA-Z0-9_.-]+\.json', artifact))):
         raise ValueError('Supervisor telemetry requires fixed step names and exact artifact identifiers')
-    session = (os.environ.get('AGPK_CHAT_ID') or os.environ.get('CODEX_THREAD_ID')
-               or os.environ.get('CLAUDE_CODE_SESSION_ID'))
-    session = sha256(session.encode()).hexdigest() if session else None
+    session = _session(os.environ.get('AGPK_CHAT_ID') or os.environ.get('CODEX_THREAD_ID')
+                       or os.environ.get('CLAUDE_CODE_SESSION_ID'))
     db.execute('INSERT INTO events VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                (target, actor, step, outcome, revision, evidence, run, session, artifact, dolt_pin, time.time()))
 
@@ -281,8 +286,16 @@ def service_tick(root=None, *, heartbeat=True):
     with database(root) as db:
         targets = list(db.execute('SELECT * FROM targets ORDER BY id'))
         if heartbeat:
-            db.execute("INSERT OR REPLACE INTO state VALUES ('heartbeat', ?)", (str(time.time()),))
-            db.execute("INSERT OR REPLACE INTO state VALUES ('pid', ?)", (str(os.getpid()),))
+            from host_resources import process_identity
+
+            db.executemany("INSERT OR REPLACE INTO state VALUES (?, ?)", (
+                ('heartbeat', str(time.time())),
+                ('pid', str(os.getpid())),
+                ('protocolPid', str(os.getpid())),
+                ('identity', process_identity(os.getpid()) or ''),
+                ('protocol', WATCHER_PROTOCOL),
+            ))
+            db.execute("DELETE FROM state WHERE name IN ('starting', 'startingProtocol')")
     for target in targets:
         try:
             snapshot = inspect(target)
@@ -315,17 +328,29 @@ def service_tick(root=None, *, heartbeat=True):
     return len(targets)
 
 
+def _running_watcher(entries, now):
+    from host_resources import process_identity
+
+    elapsed = now - float(entries.get('heartbeat', 0))
+    if 'pid' not in entries or not 0 <= elapsed <= 4 * INTERVAL:
+        return None, None
+    pid = int(entries['pid'])
+    identity = process_identity(pid)
+    if identity is None:
+        return None, None
+    protocol = (entries.get('protocol') if entries['pid'] == entries.get('protocolPid')
+                and identity == entries.get('identity') else None)
+    return pid, protocol
+
+
 def status(repo, project, *, root=None):
     if not _database_exists(root):
         return {'supervisor': 'not-enabled', 'products': [], 'clientEvents': 0}
     with database(root) as db:
         key = (_path(repo), project)
         active = db.execute('SELECT 1 FROM journals WHERE repo=? AND project=?', key).fetchone()
-        heartbeat = db.execute("SELECT value FROM state WHERE name='heartbeat'").fetchone()
-        heartbeat = float(heartbeat['value']) if heartbeat else 0
-        fresh = time.time() - heartbeat <= 4 * INTERVAL
-        pid = db.execute("SELECT value FROM state WHERE name='pid'").fetchone()
-        stopping = db.execute("SELECT 1 FROM state WHERE name='stop'").fetchone()
+        state = dict(db.execute('SELECT name, value FROM state'))
+        pid, protocol = _running_watcher(state, time.time())
         products = []
         for row in db.execute('SELECT * FROM targets WHERE repo=? AND project=? ORDER BY product, checkout', key):
             last = list(db.execute("""
@@ -340,8 +365,14 @@ def status(repo, project, *, root=None):
                              'observation': json.loads(row['audit']) if row['audit'] else None,
                              'events': [dict(event) for event in last], 'incidents': [dict(item) for item in incidents]})
         sessions = db.execute('SELECT COUNT(*) FROM sessions WHERE repo=? AND project=?', key).fetchone()[0]
-    return {'supervisor': 'watching' if active and fresh and not stopping else 'stale' if active else 'not-enabled',
-            'watcherPid': int(pid['value']) if pid and fresh and not stopping else None,
+    health = 'not-enabled'
+    if active:
+        health = 'stale'
+        if pid is not None:
+            health = ('stopping' if 'stop' in state else 'watching' if protocol == WATCHER_PROTOCOL
+                      else 'incompatible')
+    return {'supervisor': health, 'watcherPid': pid, 'watcherProtocol': protocol,
+            'expectedWatcherProtocol': WATCHER_PROTOCOL,
             'products': products, 'clientEvents': sessions}
 
 
@@ -350,18 +381,36 @@ def ensure_watcher(root=None):
     now = time.time()
     with database(folder) as db:
         db.execute('BEGIN IMMEDIATE')
-        entries = dict(db.execute("SELECT name, value FROM state WHERE name IN ('heartbeat', 'starting', 'stop')"))
-        recent = max(float(entries.get('heartbeat', 0)), float(entries.get('starting', 0)))
-        if 'stop' not in entries and now - recent <= 4 * INTERVAL:
+        entries = dict(db.execute('SELECT name, value FROM state'))
+        pid, protocol = _running_watcher(entries, now)
+        if pid is not None:
+            if 'stop' in entries:
+                raise ValueError('Wait for the existing AGPK supervisor to stop before restarting it')
+            if protocol != WATCHER_PROTOCOL:
+                raise ValueError('Incompatible AGPK supervisor protocol. Run architecture-supervisor.py stop, '
+                                 'wait for that same host process to exit, then enable the supervisor again')
+            return
+        pending = now - float(entries.get('starting', 0))
+        if 0 <= pending <= 4 * INTERVAL and 'stop' not in entries:
+            if entries.get('startingProtocol') != WATCHER_PROTOCOL:
+                raise ValueError('An incompatible supervisor is starting. Wait for it and then stop it')
             return
         db.execute("DELETE FROM state WHERE name='stop'")
         db.execute("INSERT OR REPLACE INTO state VALUES ('starting', ?)", (str(now),))
+        db.execute("INSERT OR REPLACE INTO state VALUES ('startingProtocol', ?)", (WATCHER_PROTOCOL,))
     options = ({'creationflags': subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
                if os.name == 'nt' else {'start_new_session': True})
-    with (folder / 'cycle-supervisor.log').open('ab') as log:
-        subprocess.Popen([sys.executable, str(Path(__file__).with_name('architecture-supervisor.py')), 'watch',
-                          '--host-state', str(folder)],
-                         stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=folder, **options)
+    try:
+        with (folder / 'cycle-supervisor.log').open('ab') as log:
+            subprocess.Popen([sys.executable, str(Path(__file__).with_name('architecture-supervisor.py')), 'watch',
+                              '--host-state', str(folder)],
+                             stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=folder, **options)
+    except OSError:
+        with database(folder) as db:
+            removed = db.execute("DELETE FROM state WHERE name='starting' AND value=?", (str(now),))
+            if removed.rowcount:
+                db.execute("DELETE FROM state WHERE name='startingProtocol'")
+        raise
 
 
 def stop_requested(root=None):
@@ -377,13 +426,19 @@ def request_stop(root=None):
 def add_client_hooks(hooks, repo, project, client, python):
     script = (repo / 'infrastructure/deploy/tools/hooks/cycle-client-hook.py').as_posix()
     argv = [Path(python).as_posix(), script, '--journal', repo.as_posix(), '--project', project, '--client', client]
-    command = subprocess.list2cmdline(argv) if os.name == 'nt' else shlex.join(argv)
+    quote = subprocess.list2cmdline if os.name == 'nt' else shlex.join
+    command = quote(argv)
     handler = {'type': 'command', 'command': command, 'timeout': 12}
     entries = {name: {'hooks': [handler]} for name in ('SessionStart', 'UserPromptSubmit', 'Stop')}
-    entries['PreToolUse'] = {'matcher': 'apply_patch' if client == 'codex' else 'Edit|Write|MultiEdit',
-                             'hooks': [handler]}
+    matcher = 'apply_patch' if client == 'codex' else 'Edit|Write|MultiEdit'
+    edit_handler = {'type': 'command', 'command': quote([*argv, '--pre-edit']), 'timeout': 60}
+    entries['PreToolUse'] = {'matcher': matcher, 'hooks': [edit_handler]}
     for name, entry in entries.items():
         current = hooks.setdefault(name, [])
+        if name == 'PreToolUse':
+            legacy = {'matcher': matcher, 'hooks': [handler]}
+            if legacy in current:
+                current.remove(legacy)
         if entry not in current:
             current.append(entry)
 
@@ -406,42 +461,83 @@ def configure_client(repo, project, client, python=sys.executable):
     return True
 
 
+def _live_plan(repo, project, target, revision, evidence):
+    """Recheck the selected task against its current journal scope, without running a solver."""
+    gate = import_module('product-gate')
+    product_plan = import_module('product_plan')
+    checkout = gate.Checkout(target['checkout'])
+    binding = gate.require_binding(checkout, repo, project, target['product'])
+    selector = gate.read_selector(checkout, binding)
+    if selector['baseline'] != revision or selector['plan']['receiptSha256'] != evidence:
+        raise ValueError('The current checkout plan is different from the session proof')
+    plan, receipt = gate.selected_documents(repo, project, selector['plan'])
+    active, _ = gate.graph_cli.active_project(repo)
+    if active != project:
+        raise ValueError('The enrolled product journal is not on its active branch')
+    store = gate.ProjectStore(repo, project)
+    lock = gate.SaveLock(store.local / 'save.lock', report=False)
+    lock.WAIT_SEC = 8
+    with lock:
+        store.require_readable()
+        rows, edges = store.native.graph_snapshot()
+        product_plan.check_scope(repo, project, store, plan, receipt, rows, edges, revision)
+        if gate.read_selector(checkout, binding) != selector:
+            raise ValueError('The chosen plan changed during edit admission')
+
+
 def pre_edit(repo, project, client, data, *, root=None):
     """Guard explicit native editor calls on a known product production path."""
     if not enabled(repo, project, root=root):
-        return ''
+        raise ValueError('The supervisor journal is not enrolled in the current host state')
     payload = data.get('tool_input')
     cwd = data.get('cwd')
     if not isinstance(payload, dict) or not isinstance(cwd, str):
-        return ''
+        raise ValueError('Cannot determine the paths of the managed editor request')
     if client == 'codex' and data.get('tool_name') == 'apply_patch':
-        patch = payload.get('command')
+        patch = payload.get('command', payload.get('patch'))
         if not isinstance(patch, str):
-            return ''
+            raise ValueError('Cannot read the managed patch')
         names = re.findall(r'^\*\*\* (?:Update File|Add File|Delete File|Move to): (.+)$', patch, re.M)
     elif client == 'claude' and data.get('tool_name') in {'Edit', 'Write', 'MultiEdit'}:
         names = [payload.get('file_path')]
     else:
         return ''
+    if not names or any(not isinstance(name, str) or not name for name in names):
+        raise ValueError('Cannot determine the paths of the managed editor request')
+    session = _session(data.get('session_id'))
+    paths = set()
+    for name in names:
+        path = Path(cwd) / name.rstrip('\r')
+        paths.update((Path(os.path.normcase(os.path.abspath(path))), Path(_path(path))))
+    journal = (_path(repo), project)
+    authorized = []
     with database(root) as db:
-        targets = list(db.execute('SELECT id, product, checkout FROM targets WHERE repo=? AND project=?',
-                                  (_path(repo), project)))
-        for name in names:
-            if not isinstance(name, str) or not name:
+        targets = list(db.execute('SELECT id, repo, project, product, checkout FROM targets'))
+        for target in targets:
+            production = Path(target['checkout']) / 'src' / 'main'
+            physical = Path(_path(production))
+            if not any(path.is_relative_to(production) or path.is_relative_to(physical) for path in paths):
                 continue
-            path = Path(_path(Path(cwd) / name))
-            for target in targets:
-                production = Path(target['checkout']) / 'src' / 'main'
-                if not path.is_relative_to(production):
-                    continue
-                revision = _git(target['checkout'], 'rev-parse', '--verify', 'HEAD').decode('ascii').strip()
-                plan = db.execute("""
-                    SELECT 1 FROM events WHERE target=? AND step='plan' AND outcome='passed' AND revision=?
-                    LIMIT 1
-                    """, (target['id'], revision)).fetchone()
-                if not plan:
-                    return (f'AGPK supervisor ({target["product"]}): use product-development.py start and plan '
-                            'on the clean exact baseline before editing production source.')
+            if (target['repo'], target['project']) != journal:
+                return (f'AGPK supervisor ({target["product"]}): use a chat from the journal '
+                        'bound to this product checkout.')
+            revision = _git(target['checkout'], 'rev-parse', '--verify', 'HEAD').decode('ascii').strip()
+            events = {step: db.execute("""
+                SELECT seq, outcome, evidence FROM events
+                WHERE target=? AND actor='coordinator' AND step=? AND session=? AND revision=?
+                ORDER BY seq DESC LIMIT 1
+                """, (target['id'], step, session, revision)).fetchone() for step in ('start', 'plan')}
+            start, plan = events['start'], events['plan']
+            if (not session or not start or not plan or plan['seq'] <= start['seq']
+                    or start['outcome'] != 'passed' or plan['outcome'] != 'passed' or not plan['evidence']):
+                return (f'AGPK supervisor ({target["product"]}): use product-development.py start and plan '
+                        'from this chat on the clean exact baseline before editing production source.')
+            authorized.append((target, revision, plan['evidence']))
+    for target, revision, evidence in authorized:
+        try:
+            _live_plan(repo, project, target, revision, evidence)
+        except ValueError as error:
+            return f'AGPK supervisor ({target["product"]}): {error}'
     return ''
 
 
@@ -464,6 +560,11 @@ def client_event(repo, project, client, data, *, root=None):
     if report['supervisor'] == 'stale':
         ensure_watcher(root)
         return 'AGPK supervisor is restarting. Read architecture-supervisor.py status before editing.'
+    if report['supervisor'] == 'incompatible':
+        return ('AGPK supervisor is incompatible. Run architecture-supervisor.py stop on the shared host '
+                'state, wait for its process to exit, then enable it again.')
+    if report['supervisor'] == 'stopping':
+        return 'AGPK supervisor is stopping. Wait for its process to exit before enabling it again.'
     for product in report['products']:
         observation = product['observation'] or {}
         if findings := observation.get('findings'):

@@ -100,6 +100,29 @@ class RequirementsGraphTests(unittest.TestCase):
         self.save_manifest()
         self.assertEqual(self.result()["inputs"]["changed"], [self.manifest])
 
+    def test_whole_journal_reports_missing_obligations_and_separate_methods(self):
+        self.entries.append({"id": "retry-delay", "kind": "requirement", "document": "knowledge/delay.md"})
+        self.entries.append({"id": "observed-retry", "kind": "evidence", "document": "knowledge/observed.md",
+                             "dependsOn": ["limit-enforced"], "method": "observation"})
+        self.write(self.knowledge + "delay.md", "Delay between calls.")
+        self.write(self.knowledge + "observed.md", "Observed retry once.")
+        self.save_manifest()
+        self.attest(self.document, self.result()["requiredSources"])
+
+        def coverage():
+            return {item["id"]: item for item in self.report(None)["coverage"]["requirements"]}
+
+        all_requirements = coverage()
+        self.assertEqual(all_requirements["retry-delay"]["status"], "no-obligation")
+        limit = all_requirements["retry-limit"]["obligations"][0]
+        self.assertEqual(limit["status"], "current-inputs")
+        self.assertEqual(limit["methods"]["test"]["current"], ["retry-test"])
+        self.assertEqual(limit["methods"]["formal-proof"]["current"], [])
+        self.assertEqual(limit["methods"]["observation"]["unverified"], ["observed-retry"])
+        self.write(self.implementation, "edited implementation")
+        self.assertEqual(coverage()["retry-limit"]["obligations"][0]["methods"]["test"]["stale"], ["retry-test"])
+        self.assertEqual(self.report()["coverage"]["scope"], "selected-obligation")
+
     def test_manifest_and_attestation_must_agree_during_inspection(self):
         sources = self.result()["requiredSources"]
         records = freshness.records

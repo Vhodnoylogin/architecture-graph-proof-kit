@@ -98,6 +98,13 @@ def check(repo):
             main_blob = run(repo, "rev-parse", "-q", "--verify", main + ":" + path).stdout if main else b""
             if not main_blob or staged_blob != main_blob:
                 return reject("правка журнала чужого проекта; свой: " + (own or "не определён"), [path])
+    if own:
+        from product_authority import preserve
+
+        try:
+            preserve(repo, own, staged)
+        except (ValueError, OSError, subprocess.SubprocessError) as error:
+            return reject("Invalid owner requirements baseline", [str(error)])
     added = run(repo, "diff", "--cached", "--name-only", "--diff-filter=AR", "-z").stdout.decode("utf-8").split("\0")
     for path in added:
         if any(ord(c) < 32 or ord(c) > 126 for c in path):
@@ -139,6 +146,22 @@ def check(repo):
                 store.check()
             if committed_pointer:
                 store.check(pointer=committed_pointer.stdout.decode('utf-8'))
+            if store.direct and pointer in staged and committed_pointer is not None:
+                from dolt_project import checkpoint
+                from product_development import check_pin_checkpoint
+
+                former = run(repo, 'show', 'HEAD:' + pointer)
+                previous = (store.native.graph_snapshot(checkpoint(former.stdout.decode('utf-8')))
+                            if former.returncode == 0 else ([], []))
+                current = store.native.graph_snapshot(checkpoint(committed_pointer.stdout.decode('utf-8')))
+
+                def staged_adoption_file(path):
+                    blob = run(repo, 'show', ':' + path)
+                    if blob.returncode:
+                        raise ValueError(f'Save the exact dependency adoption input: {path}')
+                    return blob.stdout
+
+                check_pin_checkpoint(repo, own, previous, current, records, read=staged_adoption_file)
             if records:
                 if not store.direct:
                     raise ValueError("Product change records require the direct Dolt graph")
@@ -149,7 +172,7 @@ def check(repo):
                     if blob.returncode or blob.stdout != (repo / path).read_bytes():
                         raise ValueError(f"Product change record differs from the staged file: {path}")
                 from dolt_project import checkpoint
-                from product_development import check_records, read_record, record_files
+                from product_development import check_execution_receipts, check_records, read_record, record_files
                 pinned = run(repo, "show", ":" + pointer)
                 if pinned.returncode:
                     raise ValueError("Save the matching Dolt checkpoint with the product change record")
@@ -157,8 +180,13 @@ def check(repo):
                 if revision != store.native.head():
                     raise ValueError("Save the matching Dolt checkpoint with the product change record")
                 check_records(repo, own, *store.native.graph_snapshot(revision), records)
-                evidence = {source for path in records
-                            for source in record_files(repo, own, read_record(repo, own, repo / path))}
+                evidence = set()
+                for path in records:
+                    record = read_record(repo, own, repo / path)
+                    evidence.update(record_files(repo, own, record))
+                    if record['version'] == 3:
+                        check_execution_receipts(record, lambda name: run(repo, 'show', f':projects/{own}/{name}').stdout,
+                                                 local=store.local, project=own)
                 for path in sorted(evidence):
                     blob = run(repo, "show", ":" + path)
                     if blob.returncode or blob.stdout != (repo / path).read_bytes():

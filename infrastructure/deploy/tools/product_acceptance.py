@@ -10,6 +10,7 @@ PERFORMED = DISPOSITION | {'commit', 'scenario', 'criteria', 'artifactSha256',
                            'environment', 'authority', 'evidence'}
 EXECUTION = {'commit', 'command', 'exitCode', 'receipt'}
 RECEIPT = {'version', 'commit', 'command', 'exitCode', 'stdoutSha256', 'stderrSha256'}
+MANAGED_RECEIPT = RECEIPT | {'project', 'product', 'run', 'stage', 'afterTests'}
 
 
 def _text(value):
@@ -80,15 +81,31 @@ def _validate_execution(check, commit):
         raise ValueError('A v3 implementation test must include its hashed runner receipt in evidence')
 
 
-def validate_test_receipt(check, receipt):
+def validate_test_receipt(check, receipt, record=None):
     """Match the external runner receipt to the execution already validated in the record."""
     execution = check['execution']
-    if (not isinstance(receipt, dict) or receipt.keys() != RECEIPT
-            or type(receipt['version']) is not int or receipt['version'] != 1
+    if (not isinstance(receipt, dict) or type(receipt.get('version')) is not int
+            or receipt.keys() != {1: RECEIPT, 2: MANAGED_RECEIPT}.get(receipt['version'])
             or type(receipt['exitCode']) is not int
             or any(receipt[field] != execution[field] for field in ('commit', 'command', 'exitCode'))
             or not all(_digest(receipt[field]) for field in ('stdoutSha256', 'stderrSha256'))):
         raise ValueError('The implementation test runner receipt differs from the recorded execution')
+    if receipt['version'] == 2 and (receipt['stage'] != 'test' or receipt['afterTests'] != {}
+                                    or (record is not None and receipt['product'] != record['product'])):
+        raise ValueError('The managed execution is not an implementation test for this product')
+
+
+def validate_acceptance_receipt(record, receipt):
+    acceptance = record['productAcceptance']
+    required_tests = {check['execution']['receipt']: check['evidenceSha256'][check['execution']['receipt']]
+                      for check in record['checks'] if check['method'] == 'test' and check['outcome'] == 'passed'}
+    if (not isinstance(receipt, dict) or receipt.keys() != MANAGED_RECEIPT or receipt['version'] != 2
+            or receipt['stage'] != 'acceptance' or receipt['product'] != record['product']
+            or receipt['commit'] != record['commit'] or type(receipt['exitCode']) is not int
+            or (receipt['exitCode'] == 0) != (acceptance['status'] == 'passed')
+            or receipt['afterTests'] != required_tests
+            or not all(_digest(receipt[field]) for field in ('stdoutSha256', 'stderrSha256'))):
+        raise ValueError('Product acceptance needs a matching execution receipt after the passing tests')
 
 
 def validate(record, *, delivery=False):
@@ -122,7 +139,7 @@ def validate(record, *, delivery=False):
         if acceptance.keys() != DISPOSITION:
             raise ValueError('Unrun product acceptance may record only its status and reason')
     else:
-        if (acceptance.keys() != PERFORMED or acceptance['commit'] != commit
+        if (acceptance.keys() not in (PERFORMED, PERFORMED | {'executionReceipt'}) or acceptance['commit'] != commit
                 or not _text(acceptance['scenario']) or not _digest(acceptance['artifactSha256'])
                 or not _text(acceptance['authority']) or not _evidence_map(acceptance['evidence'])):
             raise ValueError('Performed product acceptance requires the exact commit, scenario, artifact, authority and evidence')
@@ -132,6 +149,8 @@ def validate(record, *, delivery=False):
         if (not isinstance(environment, dict) or not environment
                 or not all(_text(name) and _text(value) for name, value in environment.items())):
             raise ValueError('Performed product acceptance requires a pinned product environment')
+        if 'executionReceipt' in acceptance and acceptance['executionReceipt'] not in acceptance['evidence']:
+            raise ValueError('Include the acceptance execution receipt in the hashed acceptance evidence')
     if delivery and status in {'pending', 'failed'}:
         raise ValueError(f'Product acceptance is {status}; resolve it before finalizing or delivering the change')
 

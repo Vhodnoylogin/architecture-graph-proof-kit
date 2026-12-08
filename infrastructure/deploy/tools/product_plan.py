@@ -220,13 +220,14 @@ def verify_saved_inputs(repo, pid, revision, receipt):
                 raise ValueError(f'Saved product plan input differs: {name}')
 
 
-def _architecture_inputs(plan, load, require_pairs=None):
+def _architecture_inputs(plan, load, require_pairs=None, *, minimum_version=1):
     reference = plan.get('architecture')
     if reference is None:
         return None
     model, proofs = (graph.parse(load(reference[key], approved=(key == 'model'))) for key in ('model', 'proofs'))
     topology = product_architecture.validate(model, proofs, product=plan['product'], requirements=plan['requirements'],
-                                             obligations=[item['obligation'] for item in plan['models']])
+                                             obligations=[item['obligation'] for item in plan['models']],
+                                             minimum_version=minimum_version)
     if topology != reference['topology']:
         raise ValueError('The shareable product topology differs from the approved architecture model')
     if require_pairs is not None:
@@ -257,7 +258,7 @@ def verify_saved_architecture(repo, pid, revision, plan, receipt):
     product_architecture.validate_receipt(model, proofs, receipt.get('architecture'))
 
 
-def _file_inputs(repo, pid, plan, revision, read_package):
+def _file_inputs(repo, pid, plan, revision, read_package, *, minimum_architecture_version):
     cli, requirements, _ = tools()
     journal = project_path(repo, pid)
     prefix = project_relative(pid) + '/'
@@ -307,8 +308,14 @@ def _file_inputs(repo, pid, plan, revision, read_package):
     if covered != selected:
         raise ValueError('Every planned requirement must trace to a modeled approved obligation')
     architecture = _architecture_inputs(
-        plan, lambda name, *, approved: bind(prefix + name, approved=approved), authority)
-    for filename in VERIFIER_FILES + (ARCHITECTURE_VERIFIERS if architecture else ()):
+        plan, lambda name, *, approved: bind(prefix + name, approved=approved), authority,
+        minimum_version=minimum_architecture_version)
+    verifiers = VERIFIER_FILES
+    if architecture:
+        verifiers += ARCHITECTURE_VERIFIERS
+        if architecture[0]['version'] == 2:
+            verifiers += ('product_authority.py',)
+    for filename in verifiers:
         path = 'infrastructure/deploy/tools/' + filename
         bind(path, approved=True)
     for filename in ('requirements_graph.py', 'knowledge_freshness.py', 'decision_store.py'):
@@ -421,7 +428,23 @@ def _fingerprint(repo, pid, store, plan, rows, edges, revision, product_commit, 
     if check_impact and _scope(plan, rows, edges) != historical_scope:
         raise ValueError('The scoped dependency graph changed after the plan snapshot; save and replan')
     with snapshot_members(repo, revision, pid) as read_package:
-        hashes, prepared, architecture = _file_inputs(repo, pid, plan, revision, read_package)
+        hashes, prepared, architecture = _file_inputs(
+            repo, pid, plan, revision, read_package, minimum_architecture_version=2 if check_impact else 1)
+    if check_impact and architecture is not None and architecture[0]['version'] >= 2:
+        from product_authority import REQUIREMENTS, verify
+
+        prefix = project_relative(pid) + '/'
+        requirements = tools()[1].load_entries(repo, pid, cli.blob(repo, revision, prefix + REQUIREMENTS))
+        keys = set(plan['requirements']) | {item['obligation'] for item in plan['models']}
+        approved = {item['contract'] for item in plan['models']} | {plan['architecture']['model']}
+        while keys:
+            key = keys.pop()
+            entry = requirements.pop(key, None)
+            if entry:
+                approved.update(name.removeprefix(prefix) for name in [entry['document'], *entry['sources']]
+                                if name.startswith(prefix + 'knowledge/'))
+                keys.update(entry['dependsOn'])
+        verify(repo, pid, revision, required=approved)
     decisions = _decision_inputs(plan, store.native.snapshot(pointer), store.native.working_snapshot())
     return {
         'version': 1, 'id': plan['id'], 'product': plan['product'], 'productCommit': product_commit,

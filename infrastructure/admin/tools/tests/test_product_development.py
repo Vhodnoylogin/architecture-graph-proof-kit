@@ -73,9 +73,9 @@ class ProductDevelopmentTests(unittest.TestCase):
     def apply(self, rows, edges, record):
         self.path.write_text(json.dumps(record), encoding='utf-8')
         loaded = development.read_record(self.repo, self.pid, self.path)
-        edit = development.edit_for(loaded)
-        updated = graph.patch(rows, edges, edit)
         receipts = development.read_adoption_receipts(self.repo, self.pid, loaded)
+        edit = development.edit_for(loaded, receipts)
+        updated = graph.patch(rows, edges, edit)
         development.validate_record_edit(loaded, edit, rows, edges, *updated, adoption_receipts=receipts)
         return edit, *updated
 
@@ -135,9 +135,9 @@ class ProductDevelopmentTests(unittest.TestCase):
             {'product': 'claw', 'feature': 'consumer', 'role': 'uses-test', 'previous': 'tool-v1',
              'candidate': 'tool-v3'},
         ])
-        rows, edges = graph.patch(rows, edges, {'version': 1,
-            'removeEdges': [edge('uses-test', 'consumer', 'tool-v1')], 'edges': [edge('uses-test', 'consumer', 'tool-v3')]})
-        self.assertEqual(development.inspect(graph.validate(rows, edges), edges, 'claw')['incomingChanges'], [])
+        with self.assertRaisesRegex(ValueError, 'requires a passed receipt'):
+            graph.patch(rows, edges, {'version': 1, 'removeEdges': [edge('uses-test', 'consumer', 'tool-v1')],
+                      'edges': [edge('uses-test', 'consumer', 'tool-v3')]})
         self.assertIn(edge('supports', 'old-proof', 'game-obligation'), edges)
         self.assertIn(edge('observed-with', 'game-run', 'tool-v1'), edges)
 
@@ -172,10 +172,33 @@ class ProductDevelopmentTests(unittest.TestCase):
         self.assertTrue(development.already_registered(receipt, updated_rows))
         self.assertEqual(development.inspect(graph.validate(updated_rows, updated_edges), updated_edges,
                                              'claw')['incomingChanges'], [])
-        with self.assertRaisesRegex(ValueError, 'finish and a passed receipt'):
-            development.require_reviewed_replacement(adoption['graph'], updated_edges)
-        development.require_reviewed_replacement({'version': 1, 'edges': [edge('affects', 'tool-fault', 'tool-v2')]},
-                                                 updated_edges)
+        path = self.path.relative_to(self.repo).as_posix()
+        development.check_pin_checkpoint(self.repo, self.pid, (rows, edges), (updated_rows, updated_edges), [path])
+        with self.assertRaisesRegex(ValueError, 'with its checked Git development record'):
+            development.check_pin_checkpoint(self.repo, self.pid, (rows, edges), (updated_rows, updated_edges), [])
+        with self.assertRaisesRegex(ValueError, 'scoped adoption evidence SHA-256 differs'):
+            development.check_pin_checkpoint(self.repo, self.pid, (rows, edges), (updated_rows, updated_edges), [path],
+                read=lambda name: (b'different staged evidence' if name.endswith('provider-test.md')
+                                   else (self.repo / name).read_bytes()))
+        change = receipt['nodes'][0]['id']
+        altered = [{**node, 'payload': graph.compact({**graph.parse(node['payload']), 'record': '5' * 64})}
+                   if node['id'] == change else node for node in updated_rows]
+        with self.assertRaisesRegex(ValueError, 'does not match its recorded consumer change'):
+            development.check_pin_checkpoint(self.repo, self.pid, (rows, edges), (altered, updated_edges), [path])
+        marker, = [node for node in updated_rows if node['kind'] == 'adoption']
+        with self.assertRaisesRegex(ValueError, 'append-only'):
+            graph.patch(updated_rows, updated_edges, {'version': 1, 'removeNodes': [marker['id']]})
+
+    def test_unchecked_pin_removal_and_parallel_addition_fail_at_edit_and_checkpoint(self):
+        _, rows, edges = self.apply(self.rows, self.edges, self.record)
+        old = edge('uses-test', 'consumer', 'tool-v1')
+        new = edge('uses-test', 'consumer', 'tool-v2')
+        for edit in ({'removeEdges': [old]}, {'edges': [new]}, {'removeEdges': [old], 'edges': [new]}):
+            with self.subTest(edit=edit), self.assertRaisesRegex(ValueError, 'current pin cannot be removed or bypassed'):
+                graph.patch(rows, edges, {'version': 1, **edit})
+        for after in ([item for item in edges if item != old], [*edges, new]):
+            with self.assertRaisesRegex(ValueError, 'current pin cannot be removed or bypassed'):
+                graph.validate_history(rows, edges, rows, after)
 
     def test_adoption_rejects_failed_unscoped_or_changed_evidence(self):
         _, rows, edges = self.apply(self.rows, self.edges, self.record)

@@ -334,6 +334,14 @@ the same role. Include a `test`, `measurement` or `review` check with outcome `p
 digests. The check lists the receipt and the exact evidence paths. For verification across
 multiple versions, use [evidence review](#review-evidence-after-a-dependency-update).
 
+`finish` adds an immutable adoption node alongside the consumer change record. Dolt checks
+the active pin against its previous snapshot when saving or merging, including a sequence of
+reviewed transitions. A plain deletion or a second version of the same provider capability in
+the same consumer role is rejected. The journal's Git gate verifies the adoption against the
+checked change record and its evidence before committing the new pin. Keep the old pin while
+the dependency is under evaluation. The reviewed workflow currently supports replacement by
+an explicit successor.
+
 Keep saved observation and evidence nodes and their provenance edges intact. Record a
 later observation under a new ID. Dolt validates immutable provenance against each parent
 before saving a merged graph.

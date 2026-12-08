@@ -21,6 +21,7 @@ from collections import deque
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from host_resources import attach_windows_job
 from resource_manager import Resources, acquire, run as managed_run
 
 
@@ -540,8 +541,11 @@ def _run_server(binding: Binding, request: dict, settings: dict, deadline: float
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, shell=False,
             creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
         )
+        windows_job = None
         try:
             lease.record_process(process.pid)
+            if os.name == "nt":
+                windows_job = attach_windows_job(process)
         except BaseException:
             process.kill()
             process.wait()
@@ -580,8 +584,12 @@ def _run_server(binding: Binding, request: dict, settings: dict, deadline: float
             raise problem from (exc if problem is not exc else None)
         finally:
             timer.cancel()
-            if process.poll() is None:
-                process.kill()
+            try:
+                if process.poll() is None:
+                    process.kill()
+            finally:
+                if windows_job is not None:
+                    windows_job()
             process.wait(timeout=10)
             log_thread.join(timeout=2)
             process.stdout.close()
@@ -644,7 +652,12 @@ def infer(
     try:
         stamps = artifact_stamps()
         provenance.update(_verified(binding, start + timeout))
-        with acquire("llama-inference", resources) as lease:
+        # Use the exact ordered weight bytes as the host-wide identity, regardless of checkout,
+        # profile name, model role, runtime binary or effort settings.
+        model_key = "llama-" + hashlib.sha256(
+            b"".join(bytes.fromhex(weight.sha256) for weight in binding.weights)
+        ).hexdigest()
+        with acquire("llama-inference", resources, exclusive_key=model_key) as lease:
             provenance["resourceTicket"] = lease.ticket
             # The queue may outlive the original file check. Compare identity, size and
             # write timestamps while ignoring atime changes from the verification read.

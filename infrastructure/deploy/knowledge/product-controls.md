@@ -98,14 +98,17 @@ fragment if the set of staged source paths changes. The commit hook checks the e
 and preserves earlier fragments. The graph grows with new changes. Past decisions and releases
 retain their original references in the journal.
 
-Run implementation tests from the exact clean product commit. Use an executable and separate
-arguments after `--`:
+Run implementation tests against an isolated tree materialized from the exact clean product commit.
+Use an executable and separate arguments after `--`, with relative paths to product sources:
 
 ```text
 python infrastructure/deploy/tools/product-development.py test --product <id> --product-checkout <path> --evidence knowledge/product-evidence/<run>.json -- python -m pytest
 ```
 
-Select the real command for the product. Require passing tests for the exact revision before
+The runner reads Git blobs directly. It excludes checkout filters, ignored files and checkout-local
+dependencies. Pin any other procedure inputs separately. Git LFS objects, submodules and
+symlink-dependent tests need a separately qualified snapshot procedure. Select the real command
+for the product. Require passing tests for the exact revision before
 finalizing. Preserve failed runs in the evidence and task report.
 Keep credentials out of command arguments and saved evidence.
 Use the returned `execution` and `evidenceSha256` in each test check of the version 3 change
@@ -113,13 +116,23 @@ record. List its runner receipt in `evidence`. The runner writes the command, ex
 SHA and hashes of raw logs. Raw logs stay under `local/product-test-logs/`. The agent reviews
 the logs and confirms that the executed command covers the intended behavior.
 
-After those tests, run the planned product acceptance when the task and applicable procedure
-authorize it. The version 3 change has a top-level `productAcceptance`:
+Run authorized product acceptance through the managed runner after those tests. Pass one
+`--after-test` for each passing implementation receipt in the change record:
+
+```text
+python infrastructure/deploy/tools/product-development.py acceptance --product <id> --product-checkout <path> --after-test knowledge/product-evidence/<run>.json --evidence knowledge/product-evidence/<acceptance>.json -- python acceptance_scenario.py
+```
+
+The acceptance command enforces its scenario's criteria in its exit code. Keep its authorization,
+declared environment and separate evidence of what it exercised. `finish` and save check ordering
+against the local runner records. Authorized manual observations can accompany the managed run.
+Use `blocked` if the required scenario cannot be executed through an authorized local procedure.
+The version 3 change has a top-level `productAcceptance`:
 
 - A performed check uses `status` (`passed` or `failed`), `reason`, exact source `commit`,
   the planned `scenario` and `criteria`, `artifactSha256`, `environment` (a map of names to
-  versions or settings), `authority` (the reference that authorizes the action) and `evidence`
-  (a map from journal evidence paths to SHA-256).
+  versions or settings), `authority` (the reference that authorizes the action), `executionReceipt`
+  and `evidence` (a map from journal evidence paths, including that receipt, to SHA-256).
 - Copy a planned `not-applicable` disposition as written. A `blocked` check also records the
   `authority` and hashed `evidence` for the specific applicable restriction, such as a
   prohibition on game launches or a requirement for missing launch authorization. Keep the
@@ -160,6 +173,19 @@ after the reviewed Dolt checkpoint was created, correct the check and retry agai
 manifest while both the Git head and reviewed Dolt root still match.
 
 ## Activate and check coverage
+
+Workflow 3 design uses an owner-approved baseline. The operator enrolls the owner's SSH public
+key through a trusted local channel as `project-owner ssh-ed25519 <public-key>` in
+`local/product-authority/<project-id>.allowed-signers` beside the journal checkout. The owner
+reviews `knowledge/owner-baseline.json` (`version: 1`, `project`, `files` mapping knowledge paths
+to SHA-256, and `replaces` with the previous manifest SHA-256 or `null` for the first approval).
+Include `knowledge/requirements.json`, selected requirement documents and sources in
+project knowledge, observable contracts, and the Lean model defining the admissible input domain.
+Sign with `ssh-keygen -Y sign -f <owner-key> -n agpk-owner-baseline-v1 <owner-baseline.json>`.
+Save the manifest and `.sig` with those files. A changed baseline needs a new owner signature.
+Keep the private key with the owner and restrict local signer enrollment separately from agent
+write permissions where independent approval is required. Review how the approved text maps to
+the model and scenarios separately. Older saved results retain their original evidence format.
 
 In `knowledge/product-controls.json`, use `{"version":1,"products":{"example":{"requiredChecks":["test"]}}}`
 with each enrolled graph product and its required implementation methods (`test`, `review` or

@@ -15,6 +15,7 @@ KINDS = {
     "invariant", "contract", "obligation", "evidence",
 }
 METHODS = {"formal-proof", "model-check", "test", "review", "measurement", "observation"}
+SPECIFICATION_KINDS = {"requirement", "derived-requirement", "invariant"}
 
 
 def _unique_fields(pairs):
@@ -137,6 +138,42 @@ def load_entries(repo: Path, project_id: str, manifest_bytes: bytes) -> dict:
     return _load(repo.resolve(), project_id, project_relative(project_id), manifest_bytes)
 
 
+def _coverage(entries, obligations, selected):
+    by_requirement = {
+        key: [] for key, item in entries.items() if item["kind"] in SPECIFICATION_KINDS
+    }
+    for key, obligation in obligations.items():
+        methods = {
+            method: {"current": [], "stale": [], "unverified": [], "missing": []} for method in sorted(METHODS)
+        }
+        for item in obligation["evidence"]:
+            state = {"current": "current", "needs_review": "stale",
+                     "not_tracked": "unverified", "missing": "missing"}[item["inputs"]["status"]]
+            methods[item["method"]][state].append(item["id"])
+        status = ("no-evidence" if not obligation["evidence"] else
+                  "current-inputs" if any(method["current"] for method in methods.values()) else
+                  "needs-review")
+        coverage = {"id": key, "status": status, "methods": methods}
+        stack, seen = list(obligation["dependsOn"]), set()
+        while stack:
+            dependency = stack.pop()
+            if dependency in seen:
+                continue
+            seen.add(dependency)
+            if dependency in by_requirement:
+                by_requirement[dependency].append(coverage)
+            stack.extend(entries[dependency]["dependsOn"])
+    return {
+        "scope": "selected-obligation" if selected else "journal-requirement-manifest",
+        "requirements": [
+            {"id": key, "kind": entries[key]["kind"],
+             "status": "has-obligations" if records else "no-obligation",
+             "obligations": sorted(records, key=lambda record: record["id"])}
+            for key, records in sorted(by_requirement.items()) if records or not selected
+        ],
+    }
+
+
 def report(repo: Path, project_id: str, obligation_id: str | None = None) -> dict:
     """Report input freshness at read time. Evidence outcomes remain in their own records."""
     repo = repo.resolve()
@@ -167,4 +204,5 @@ def report(repo: Path, project_id: str, obligation_id: str | None = None) -> dic
             )
     if path.read_bytes() != manifest_bytes:
         raise ValueError("Requirements manifest changed during inspection; run the report again")
-    return {"manifest": manifest, "status": "loaded", "obligations": list(obligations.values())}
+    return {"manifest": manifest, "status": "loaded", "obligations": list(obligations.values()),
+            "coverage": _coverage(entries, obligations, obligation_id is not None)}

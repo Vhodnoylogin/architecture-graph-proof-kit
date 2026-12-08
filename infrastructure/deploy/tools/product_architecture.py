@@ -25,7 +25,7 @@ RELATIONS = {
     'requires': ('requirement', 'requirement'),
     'uses-module': ('module', 'module'),
     'calls': ('function', 'function'),
-    'bug-in': ('bug', 'module function'),
+    'bug-in': ('bug', 'requirement module module-contract function'),
     'changes': ('backlog', 'requirement module module-contract function bug'),
 }
 HOME = {
@@ -181,10 +181,55 @@ def _claim(item):
     return claim
 
 
+def _closure(premises, judgments):
+    closure = set()
+    pending = list(premises)
+    while pending:
+        key = pending.pop()
+        if key not in closure:
+            closure.add(key)
+            pending.extend(judgments.get(key, {}).get('premises', ()))
+    return closure
+
+
+def _inputs(model, params):
+    names = model['inputParameters']
+    if (not isinstance(names, list) or any(not isinstance(name, str) or name not in params for name in names)
+            or len(names) != len(set(names))):
+        raise ValueError('inputParameters must name distinct model parameters')
+    return {name: sort for name, sort in sorted(params.items()) if name in names}
+
+
+def _domain(item, inputs, params):
+    key = item['id']
+    domain = item['domain']
+    _shape(domain, 'admissible classes', f'{key} input domain')
+    classes = _index(domain['classes'], f'{key} input classes', maximum=16)
+    if not classes:
+        raise ValueError(f'{key}: state at least one mandatory input class')
+    outputs = params.keys() - inputs.keys()
+
+    def input_constraint(expression, label):
+        _claim({'claim': expression})
+        if outputs.intersection(lean.NAME.findall(expression)):
+            raise ValueError(f'{label}: input predicates cannot depend on modeled outputs')
+
+    input_constraint(domain['admissible'], f'{key} admissible inputs')
+    for name, case in classes.items():
+        _shape(case, 'id condition outcome witness', f'{key}/{name}')
+        input_constraint(case['condition'], f'{key}/{name} condition')
+        _claim({'claim': case['outcome']})
+        _check_values(case['witness'], inputs, f'{key}/{name} input witness')
+    return classes
+
+
 def _manifest(model):
-    _shape(model, 'version product parameters lean assumptions judgments witness nodes edges', 'architecture model')
-    if type(model['version']) is not int or model['version'] != 1:
-        raise ValueError('Expected architecture model version 1')
+    version = model.get('version') if isinstance(model, dict) else None
+    if type(version) is not int or version not in {1, 2}:
+        raise ValueError('Expected architecture model version 1 or 2')
+    domain_checked = version == 2
+    _shape(model, 'version product parameters lean assumptions judgments witness nodes edges' +
+           (' inputParameters' if domain_checked else ''), 'architecture model')
     _id(model['product'], 'product')
     nodes, owners, outbound, inbound = _graph(model)
     params = model['parameters']
@@ -192,6 +237,7 @@ def _manifest(model):
             any(not isinstance(name, str) or not PARAMETER.fullmatch(name) or name.startswith('agpk') or name in lean.RESERVED
                 or not isinstance(sort, str) or sort not in SORTS for name, sort in params.items())):
         raise ValueError('Use named Bool, Nat or Int parameters')
+    inputs = _inputs(model, params) if domain_checked else {}
     policy = model['lean']
     _shape(policy, 'version proofIdentifiers allowedAxioms', 'Lean policy')
     version = policy['version']
@@ -206,7 +252,9 @@ def _manifest(model):
         raise ValueError('Use reviewed proof constants and explicitly approved standard Lean axioms')
     assumptions = _index(model['assumptions'], 'assumptions', maximum=64)
     for key, item in assumptions.items():
-        _shape(item, 'id claim rationale', key)
+        _shape(item, 'id claim rationale' + (' scope' if domain_checked else ''), key)
+        if domain_checked and item['scope'] not in ('environment', 'component'):
+            raise ValueError(f'{key}: specify environment or component assumption scope')
         _text(item['rationale'], f'{key} rationale')
         _claim(item)
     judgments = _index(model['judgments'], 'judgments', maximum=128)
@@ -218,7 +266,9 @@ def _manifest(model):
         node = nodes.get(item.get('node')) if isinstance(item.get('node'), str) else None
         if node is None or node['kind'] not in PROVABLE:
             raise ValueError(f'{key}: choose a requirement, module contract or function as proof target')
-        keys = 'id node claim premises obligation control' if node['kind'] == 'requirement' else 'id node claim premises'
+        keys = 'id node claim premises'
+        if node['kind'] == 'requirement':
+            keys += ' obligation control' + (' domain' if domain_checked else '')
         _shape(item, keys, key)
         _claim(item)
     obligation_ids = set()
@@ -239,7 +289,7 @@ def _manifest(model):
                 raise ValueError(f'{key}: duplicate obligation')
             obligation_ids.add(item['obligation'])
             control = item['control']
-            _shape(control, 'drop witness rationale', f'{key} counterexample')
+            _shape(control, 'drop witness rationale' + (' class' if domain_checked else ''), f'{key} counterexample')
             drop = control['drop']
             if (not isinstance(drop, str) or drop not in premises or drop not in judgments
                     or not isinstance(judgments[drop].get('node'), str)
@@ -247,6 +297,10 @@ def _manifest(model):
                 raise ValueError(f'{key}: the counterexample must remove a contributing module contract judgment')
             _check_values(control['witness'], params, f'{key} counterexample')
             _text(control['rationale'], f'{key} counterexample rationale')
+            if domain_checked:
+                classes = _domain(item, inputs, params)
+                if not isinstance(control['class'], str) or control['class'] not in classes:
+                    raise ValueError(f'{key}: choose a mandatory input class for the negative control')
         judgment_premises = set(premises) & judgments.keys()
         if node['kind'] == 'module-contract' and not judgment_premises:
             raise ValueError(f'{key}: link the module contract judgment to a modeled implementing function')
@@ -263,6 +317,13 @@ def _manifest(model):
     order = _sort({key: set(item['premises']) & judgments.keys() for key, item in judgments.items()}, 'proof dependencies')
     if not obligation_ids:
         raise ValueError('State at least one requirement-level obligation')
+    if domain_checked:
+        for key, item in judgments.items():
+            if 'control' in item:
+                dropped = item['control']['drop']
+                retained = _closure((ref for ref in item['premises'] if ref != dropped), judgments)
+                if dropped in retained:
+                    raise ValueError(f'{key}: the supposedly dropped judgment is still a transitive premise')
     return nodes, params, constants, axioms, assumptions, judgments, order
 
 
@@ -276,27 +337,40 @@ def _implication(premises, conclusion):
 
 def _source(model, proof_terms):
     _, params, constants, _, assumptions, judgments, order = _manifest(model)
-    _shape(proof_terms, 'version admission derivations counterexamples', 'proof submission')
-    if type(proof_terms['version']) is not int or proof_terms['version'] != 1:
-        raise ValueError('Use proof submission version 1')
+    domain_checked = model['version'] == 2
+    _shape(proof_terms, 'version admission derivations counterexamples' + (' domains' if domain_checked else ''),
+           'proof submission')
+    if type(proof_terms['version']) is not int or proof_terms['version'] != model['version']:
+        raise ValueError('Use the same version for the model and proof submission')
     controls = {key for key, item in judgments.items() if 'control' in item}
     for field, keys in (('derivations', judgments.keys()), ('counterexamples', controls)):
         if not isinstance(proof_terms[field], dict) or proof_terms[field].keys() != keys:
             raise ValueError(f'{field}: supply a Lean proof term for each selected judgment')
     params = dict(sorted(params.items()))
-    variables = ' '.join(f'({name} : {sort})' for name, sort in params.items())
+    inputs = _inputs(model, params) if domain_checked else {}
+    outputs = {name: sort for name, sort in params.items() if name not in inputs}
+    global_assumptions = {key for key, item in assumptions.items() if item.get('scope') == 'environment'}
+    if domain_checked and (not isinstance(proof_terms['domains'], dict) or proof_terms['domains'].keys() != controls):
+        raise ValueError('domains: supply input coverage and feasibility proofs for every obligation')
+
+    def binders(parameters):
+        return ''.join(f' ({name} : {sort})' for name, sort in parameters.items())
+
+    variables = binders(params)
     values = {key: item['claim'] for key, item in sorted({**assumptions, **judgments}.items())}
     terms, declarations = [], {}
     for number, (key, claim) in enumerate(values.items()):
-        variable_types = f' {variables}' if variables else ''
         symbol = f'agpkClaim{number}'
-        terms.append(f'def {symbol}{variable_types} : Prop := (\n  {claim}\n)')
+        terms.append(f'def {symbol}{variables} : Prop := (\n  {claim}\n)')
         declarations[key] = symbol
 
+    def apply(symbol, parameters, choice=None):
+        args = (parameters if choice is None else
+                [f'({choice[name]} : {sort})' for name, sort in parameters.items()])
+        return ' '.join([symbol, *args])
+
     def use(key, choice=None):
-        args = (params if choice is None else
-                [f'({choice[name]} : {sort})' for name, sort in params.items()])
-        return ' '.join([declarations[key], *args])
+        return apply(declarations[key], params, choice)
 
     audits = {}
 
@@ -308,46 +382,85 @@ def _source(model, proof_terms):
 
     admission = model['witness']
     theorem('admission', '', _conjunction(use(key, admission) for key in sorted(assumptions)), proof_terms['admission'])
+
+    def domain_proofs(key):
+        item = judgments[key]
+        classes = {case['id']: case for case in item['domain']['classes']}
+        proof = proof_terms['domains'][key]
+        _shape(proof, 'covers reachable total', f'{key} domain proofs')
+        for field in ('reachable', 'total'):
+            if not isinstance(proof[field], dict) or proof[field].keys() != classes.keys():
+                raise ValueError(f'{key} {field}: prove every mandatory input class')
+        tag = order.index(key)
+        predicate = f'agpkDomain{tag}'
+        terms.append(f"def {predicate}{binders(inputs)} : Prop := ({item['domain']['admissible']})")
+
+        def for_all_inputs(target):
+            return f'∀{binders(inputs)}, {target}' if inputs else target
+
+        class_names = {}
+        for index, (case_id, case) in enumerate(sorted(classes.items())):
+            symbol = f'agpkClass{tag}_{index}'
+            terms.append(f"def {symbol}{binders(inputs)} : Prop := ({case['condition']})")
+            class_names[case_id] = symbol
+            concrete = case['witness']
+            reachable = [apply(predicate, inputs, concrete), apply(symbol, inputs, concrete)]
+            theorem(f'reachable:{key}:{case_id}', '', _conjunction(reachable), proof['reachable'][case_id])
+            # Construct a result for every admitted input, including every modeled assumption.
+            body = _conjunction([*(use(ref) for ref in sorted(assumptions)), use(key), case['outcome']])
+            conclusion = f'∃{binders(outputs)}, {body}' if outputs else body
+            preconditions = [apply(predicate, inputs), apply(symbol, inputs)]
+            theorem(f'total:{key}:{case_id}', '', for_all_inputs(_implication(preconditions, conclusion)),
+                    proof['total'][case_id])
+        covered = ' ∨ '.join(f'({apply(symbol, inputs)})' for symbol in class_names.values())
+        theorem(f'covers:{key}', '', for_all_inputs(_implication([apply(predicate, inputs)], covered)), proof['covers'])
+        return predicate, class_names
+
     rule_names = {}
     for key in order:
         item = judgments[key]
         premises = item['premises']
         rule_names[key] = f'agpkCheck{len(audits)}'
-        theorem(key, f' {variables}' if variables else '', _implication([use(ref) for ref in premises], use(key)),
+        theorem(key, variables, _implication([use(ref) for ref in premises], use(key)),
                 proof_terms['derivations'][key])
         if key in controls:
             control = item['control']
             sample = control['witness']
             remaining = [ref for ref in premises if ref != control['drop']]
-            # Show that the weakened composed rule has a concrete logical counterexample.
-            theorem(f'negative:{key}', '', f'¬ ({_implication([use(ref, sample) for ref in remaining], use(key, sample))})',
-                    proof_terms['counterexamples'][key])
+            if domain_checked:
+                predicate, class_names = domain_proofs(key)
+                preconditions = [apply(predicate, inputs, sample), apply(class_names[control['class']], inputs, sample)]
+                retained = _closure(remaining, judgments)
+                retained_assumptions = sorted((retained & assumptions.keys()) | global_assumptions)
+                remaining = retained_assumptions + [ref for ref in order if ref in retained]
+                weakened = _conjunction([*preconditions, *(use(ref, sample) for ref in remaining),
+                                          f'¬ ({use(key, sample)})'])
+            else:
+                weakened = f'¬ ({_implication([use(ref, sample) for ref in remaining], use(key, sample))})'
+            theorem(f'negative:{key}', '', weakened, proof_terms['counterexamples'][key])
     for key in sorted(controls):
-        closure = set()
-        pending = [key]
-        while pending:
-            current = pending.pop()
-            if current not in closure:
-                closure.add(current)
-                pending.extend(judgments.get(current, {}).get('premises', ()))
-        environment = sorted(closure & assumptions.keys())
-        names = {ref: f'premise{position}' for position, ref in enumerate(environment)}
+        closure = _closure([key], judgments)
+        environment = sorted((closure & assumptions.keys()) | global_assumptions)
+        prefix = 'agpk' if domain_checked else ''
+        names = {ref: f'{prefix}premise{position}' for position, ref in enumerate(environment)}
         body = []
         for position, ref in enumerate(filter(closure.__contains__, order)):
-            local = f'derived{position}'
+            local = f'{prefix}derived{position}'
             argument_names = [*params, *(names[premise] for premise in judgments[ref]['premises'])]
             call = ' '.join([rule_names[ref], *argument_names])
             body.append(f'  have {local} : ({use(ref)}) := {call}')
             names[ref] = local
         intro = ['  intro ' + ' '.join(names[ref] for ref in environment)] if environment else []
         proof = '\n'.join(['by', *intro, *body, f'  exact {names[key]}'])
-        theorem(f'composed:{key}', f' {variables}' if variables else '',
+        theorem(f'composed:{key}', variables,
                 _implication([use(ref) for ref in environment], use(key)), proof, generated=True)
     return ('set_option maxHeartbeats 100000\n' + '\n\n'.join(terms) + '\n').encode('utf-8'), audits
 
 
-def validate(model, proof_terms=None, *, product=None, requirements=None, obligations=None):
+def validate(model, proof_terms=None, *, product=None, requirements=None, obligations=None, minimum_version=1):
     nodes, _, _, _, _, judgments, _ = _manifest(model)
+    if model['version'] < minimum_version:
+        raise ValueError('New plans require architecture model version 2 with constructive input coverage')
     if product is not None and model['product'] != product:
         raise ValueError('The architecture model belongs to a different product')
     claimed = [item for item in judgments.values() if 'obligation' in item]
@@ -360,12 +473,31 @@ def validate(model, proof_terms=None, *, product=None, requirements=None, obliga
     return topology(model)
 
 
+def coverage(model, *, verified=False):
+    """Describe the submitted design scope, including unmodeled declared requirements."""
+    obligations = defaultdict(list)
+    for item in model['judgments']:
+        if 'obligation' in item:
+            domain = item.get('domain')
+            obligations[item['node']].append({
+                'id': item['obligation'],
+                'classes': sorted(case['id'] for case in domain['classes']) if domain else [],
+                'status': ('proved-model' if domain else 'legacy-proved-model') if verified else 'modeled-unverified',
+            })
+    return [
+        {'id': node['entry'], 'node': node['id'],
+         'status': 'modeled' if obligations[node['id']] else 'not-modeled',
+         'obligations': sorted(obligations[node['id']], key=lambda item: item['id'])}
+        for node in sorted(model['nodes'], key=lambda item: item['id']) if node['kind'] == 'requirement'
+    ]
+
+
 def trace(model, node_id):
     """Return separate structure, impact and semantic premise traces for one node."""
     nodes, _, _, _, assumptions, judgments, _ = _manifest(model)
     if node_id not in nodes:
         raise ValueError(f'Unknown architecture node {node_id}')
-    affected = defaultdict(list)
+    affected, structural = defaultdict(list), defaultdict(list)
     for edge in model['edges']:
         relation, source, target = graph.edge_key(edge)
         if relation in {'requires', 'uses-module', 'calls', 'addresses', 'implements-contract', 'bug-in', 'changes'}:
@@ -373,14 +505,22 @@ def trace(model, node_id):
         if relation in {'decomposes-into', 'exposes-contract', 'contains-function', 'implements-contract',
                         'addresses', 'bug-in', 'changes'}:
             affected[source].append((target, edge))
-    seen, pending, impact = {node_id}, deque([node_id]), []
-    while pending:
-        source = pending.popleft()
-        for target, edge in sorted(affected[source], key=lambda pair: (pair[0], graph.edge_key(pair[1]))):
-            if target not in seen:
-                seen.add(target)
-                pending.append(target)
-                impact.append({'node': target, 'via': source, 'edge': edge})
+        if relation in {*HOME.values(), 'allocates'}:
+            structural[source].append((target, edge))
+        if relation in {'bug-in', 'changes'}:
+            structural[target].append((source, edge))
+
+    def traversal(adjacency):
+        seen, pending, result = {node_id}, deque([node_id]), []
+        while pending:
+            source = pending.popleft()
+            for target, edge in sorted(adjacency[source], key=lambda pair: (pair[0], graph.edge_key(pair[1]))):
+                if target not in seen:
+                    seen.add(target)
+                    pending.append(target)
+                    result.append({'node': target, 'via': source, 'edge': edge})
+        return result
+
     derivations, accepted = {}, {}
     pending = deque(key for key, item in judgments.items() if item['node'] == node_id)
     while pending:
@@ -390,13 +530,13 @@ def trace(model, node_id):
         elif key not in derivations:
             derivations[key] = judgments[key]
             pending.extend(judgments[key]['premises'])
-    return {'node': nodes[node_id], 'impact': impact,
+    return {'node': nodes[node_id], 'structure': traversal(structural), 'impact': traversal(affected),
             'judgments': list(derivations.values()), 'assumptions': list(accepted.values())}
 
 
 def certificate(model, proof_terms):
     source, named = _source(model, proof_terms)
-    return {
+    result = {
         'method': 'lean-kernel', 'status': 'proved-model', 'leanVersion': model['lean']['version'],
         'sourceSha256': graph.digest(source), 'modelSha256': graph.digest(graph.compact(model).encode()),
         'proofsSha256': graph.digest(graph.compact(proof_terms).encode()), 'admission': 'proved',
@@ -404,6 +544,11 @@ def certificate(model, proof_terms):
         'negativeControls': sorted(key.split(':')[1] for key in named.values() if key.startswith('negative:')),
         'compositions': sorted(key.split(':')[1] for key in named.values() if key.startswith('composed:')),
     }
+    if model['version'] == 2:
+        result['coverage'] = coverage(model, verified=True)
+        result['domainTheorems'] = sorted(key for key in named.values()
+                                          if key.startswith(('covers:', 'reachable:', 'total:')))
+    return result
 
 
 def validate_receipt(model, proof_terms, receipt):
@@ -424,10 +569,11 @@ def validate_receipt(model, proof_terms, receipt):
     return receipt
 
 
-def verify(model, proof_terms, binding, *, project_id=None):
+def verify(model, proof_terms, binding, *, project_id=None, historical=False):
     """Compile the bounded model and independently audit the named kernel theorems."""
     from resource_manager import Resources, run
 
+    validate(model, minimum_version=1 if historical else 2)
     source, named = _source(model, proof_terms)
     _shape(binding, 'path sha256', 'local Lean binding')
     if not isinstance(binding['path'], str):

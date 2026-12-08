@@ -22,16 +22,20 @@ def main(argv=None):
             command.add_argument('proofs', type=Path)
             command.add_argument('--lean-binding', type=Path, required=True)
             command.add_argument('--project-id')
+            command.add_argument('--historical', action='store_true',
+                                 help='replay the original version 1 rules for an archived receipt')
     args = parser.parse_args(argv)
     try:
         model = graph.parse(args.model.read_bytes())
         if args.command == 'check':
-            result = {'status': 'structure-valid', 'topology': architecture.validate(model)}
+            result = {'status': 'structure-valid', 'topology': architecture.validate(model),
+                      'coverage': architecture.coverage(model)}
         elif args.command == 'trace':
             result = architecture.trace(model, args.node)
         else:
             result = architecture.verify(model, graph.parse(args.proofs.read_bytes()),
-                                         graph.parse(args.lean_binding.read_bytes()), project_id=args.project_id)
+                                         graph.parse(args.lean_binding.read_bytes()), project_id=args.project_id,
+                                         historical=args.historical)
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         print(json.dumps({'status': 'blocked', 'reason': str(error)}, ensure_ascii=True))
         return 1

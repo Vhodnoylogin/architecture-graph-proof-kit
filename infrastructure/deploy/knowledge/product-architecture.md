@@ -11,7 +11,7 @@ functions and dependencies that are meant to implement it.
 | View | What it records | What it can establish |
 | --- | --- | --- |
 | Product architecture | Requirements, architecture root, modules, contracts, functions, calls, bugs and backlog | Ownership, declared dependency, scope and routes worth reviewing |
-| Lean model | Explicit propositions, environmental assumptions, function laws and composed guarantees | Logical derivability under the specified premises and a concrete negative control |
+| Lean model | Approved input domain, required input classes, assumptions, function laws and composed guarantees | Logical derivability, feasible outcomes across the domain and a concrete negative control |
 | Exact product revision | Source files and symbols, executable tests and product acceptance evidence | Observed behavior under the conditions actually exercised |
 | Coordinating Git/Dolt journal | Approved requirement and proof inputs, exact product changes, capabilities, pinned consumers and evidence | Cross-product impact, provenance and evidence applicability |
 
@@ -47,18 +47,27 @@ acyclic.
 | requires | requirement | prerequisite requirement |
 | uses-module | module | upstream module |
 | calls | function | callee |
-| bug-in | bug | module or function |
+| bug-in | bug | requirement, module, module contract or function |
 | changes | backlog item | requirement, module, module contract, function or bug |
 
-The trace query follows the dependency and work-item links around a selected node and reports
-explanation edges. It separately lists the premises used by that node's Lean judgments, with the
-assumptions and their rationale. Root containment alone has no impact-traversal semantics.
+The trace query returns structural paths through the declared children and connected work items,
+including a structural overview from the product root. Impact follows dependency and work-item
+links and reports the explaining edges. The premises of the selected node's Lean judgments are a
+separate result with the accepted assumptions and their rationale.
 
 The product graph snapshot is appended with the exact product code under
 `docs/development/graph/<plan-id>.json`. Version 2 fragments contain the reviewed topology,
 including public titles, work item states, symbol locators and proof judgment links. The commit
-check requires a regular Git blob for each modeled function's source locator. Review and test
-that the symbol exists and behaves as modeled. The wider topology can include planned functions
+check reads the exact staged Git blobs. The Workflow 3 source reader parses `.py` and `.pyw`
+with Python's AST. It recognizes top-level functions, class-qualified methods, asynchronous
+functions and an explicit top-level `__main__` guard. It blocks modeled files in other languages
+until the kit has a qualified exact Git-blob symbol reader for that language. Changed production
+files and changed declarations must be covered by the topology. Tests in `test/`, `tests/`,
+`src/test/` or root `test_*.py`, and Markdown or reStructuredText in `docs/` or the root may
+accompany implementation.
+A removed function can retain a source locator that names its baseline declaration without a
+current proof judgment. Source presence establishes a declaration link. Use review and tests
+to check how it behaves. The wider topology can include planned functions
 that have no submitted judgment in this plan. Use shareable titles for the product graph. Keep private reasoning
 and evidence in the journal. Fragments retain their historical topology. Use the approved
 topology at the selected product revision to review the current design. The model can contain
@@ -78,21 +87,36 @@ A function can use a judgment for a declared callee. The proof dependency graph 
 A dependency edge permits a premise. Lean checks whether the declared premise suffices and
 reports which kernel axioms the accepted theorem uses.
 
-Choose a concrete valuation of the model parameters and prove that the declared assumptions
-hold together there. Prove each local implication, then check a generated composition theorem
-for every planned requirement. The generated proof applies the kernel-checked judgments in
-dependency order and starts from the explicit premises that its closure uses. The negative
-control supplies a concrete valuation and an independent kernel-checked proof of the negation
-of the requirement implication after dropping a contributing module guarantee. Review whether
-the weakened setup corresponds to a meaningful design failure. Independently review the mapping
-from owner's words to the formula and from model variables to the running program. Run the
-prescribed checks of the implementation.
+Version 2 separates `inputParameters` and modeled outputs. Review the `domain.admissible`
+predicate against the accepted requirement. For each required class, specify its input-only
+`condition`, its expected `outcome` and a concrete input `witness`. Each obligation has
+three types of Lean proof in the submission's `domains` object.
 
-The version 1 model uses bounded predicates and proof terms in core Lean. It supports shared
-`Bool`, `Nat` and `Int` parameters, a pinned Lean version, a proof constant allowlist and a
-kernel axiom audit. An unproved, syntactically unsupported or unsuitable model blocks workflow 3
-approval. Existing workflow 2 retains its original SMT path. Qualify richer domain models
-before using them to support a formal status.
+- `covers` proves that every admissible input belongs to at least one declared class.
+- `reachable` proves that the supplied input for each class satisfies both the admissibility
+  predicate and the class condition.
+- `total` proves that for every admissible input in each class, there are outputs satisfying
+  all modeled assumptions, the class outcome and the stated requirement.
+
+Prove each local implication. AGPK generates a composition theorem that applies the checked
+judgments in dependency order. It retains global environmental assumptions and the explicit
+premises of the proof's transitive closure. The negative control also proves that one concrete
+input from the approved domain and named class satisfies the global environment and every
+transitive premise of the retained branches, while violating the requirement. An assumption
+specific to a removed component can leave the negative control. Classify an assumption as
+`environment` when it applies independently of which components are present, and as
+`component` for a modeled component law.
+
+Review input classes and their expected outcomes alongside the protected requirement before
+approving the model. The proof establishes feasibility over the approved domain and derivability
+under the specified assumptions. Separately check the correspondence between the formal
+requirements, the program and representative runtime scenarios. A domain chosen without
+reference to product intent can omit meaningful cases.
+
+The checker supports `Bool`, `Nat` and `Int` parameters, a pinned Lean version, a proof
+constant allowlist and a kernel axiom audit. New Workflow 3 plans require version 2 for both
+model and proofs. The original version 1 rules are available with `verify --historical` to
+reproduce an archived receipt. Workflow 2 retains its SMT checks.
 
 ## Example
 
@@ -102,8 +126,9 @@ and architecture root. A function in the transport provides a signal law, from w
 contract derives that sending implies a permit. The policy contract derives that a permit implies
 authorization from a different function law. Lean composes these propositions. With the policy
 guarantee removed, a concrete unauthorized request with its permit and send signals set proves
-the weaker rule insufficient. An open bypass bug targets `send-response`. Its backlog item is
-visible in the graph and adds no logical assumption.
+the weaker rule insufficient. The denied and permitted input classes cover both values of the
+authorization input. Each class has a reachable witness and a proof of a valid response for
+every member. An open bypass bug targets `send-response`. Its backlog item is visible in the graph.
 
 Run from the kit checkout with a local binding file containing an absolute `path` to the Lean
 executable and its lowercase SHA-256 under `sha256`. Native Lean runs through the host manager.
@@ -115,8 +140,10 @@ python infrastructure/deploy/tools/architecture-model.py verify infrastructure/d
 ~~~
 
 `check` and `trace` perform structural checks. `check` emits the shareable `topology` object
-for the plan. A successful native `verify` emits `proved-model`. This example qualifies the
-model.
+for the plan and lists declared requirements outside the submitted proof scope. A successful
+native `verify` emits `proved-model`, its obligation and domain audit and the same scope.
+Use `context.py obligations` in the journal to inspect requirements with no declared obligation
+and the freshness of evidence inputs by method. Each evidence record retains its own outcome.
 
 ## Enable a product
 

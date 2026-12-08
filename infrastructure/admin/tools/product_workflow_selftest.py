@@ -76,10 +76,12 @@ def counter_architecture(fixture, journal, scope):
     write_json(Path(fixture.env['AGPK_HOST_STATE']) / 'toolchains/lean' / f'{lean_version}.json', chosen)
     ports = 'observed = Nat.succ value'
     model = {
-        'version': 1, 'product': PROVIDER, 'parameters': {'observed': 'Nat', 'value': 'Nat'},
-        'lean': {'version': lean_version, 'proofIdentifiers': ['rfl', 'Eq.symm', 'Eq.trans', 'Nat.noConfusion'],
+        'version': 2, 'product': PROVIDER, 'parameters': {'observed': 'Nat', 'value': 'Nat'},
+        'inputParameters': ['value'],
+        'lean': {'version': lean_version,
+                 'proofIdentifiers': ['rfl', 'Eq.symm', 'Eq.trans', 'Nat.noConfusion', 'True.intro', 'Nat.succ'],
                  'allowedAxioms': []},
-        'assumptions': [{'id': 'cli-refinement', 'claim': ports,
+        'assumptions': [{'id': 'cli-refinement', 'claim': ports, 'scope': 'component',
                          'rationale': 'The exact runtime CLI converts its response according to the modeled increment.'}],
         'judgments': [
             {'id': 'increment-step', 'node': 'increment-function',
@@ -91,7 +93,11 @@ def counter_architecture(fixture, journal, scope):
             {'id': 'cli-postcondition', 'node': 'cli-post', 'claim': ports, 'premises': ['cli-step']},
             {'id': 'observable-increment', 'node': 'increment-req', 'claim': 'observed = value + 1',
              'premises': ['increment-postcondition', 'cli-postcondition'], 'obligation': 'increment-obligation',
-             'control': {'drop': 'cli-postcondition', 'witness': {'observed': '0', 'value': '0'},
+             'domain': {'admissible': 'True', 'classes': [
+                 {'id': 'natural-input', 'condition': 'True', 'outcome': ports, 'witness': {'value': '0'}},
+             ]},
+             'control': {'drop': 'cli-postcondition', 'class': 'natural-input',
+                         'witness': {'observed': '0', 'value': '0'},
                          'rationale': 'Without the CLI contract, the CLI may print 0 for input 0.'}},
         ],
         'witness': {'value': '0', 'observed': '1'},
@@ -120,11 +126,16 @@ def counter_architecture(fixture, journal, scope):
         ],
     }
     proofs = {
-        'version': 1, 'admission': 'rfl',
+        'version': 2, 'admission': 'rfl',
         'derivations': {'increment-step': 'rfl', 'increment-postcondition': 'fun h => Eq.symm h',
                         'cli-step': 'fun h => Eq.symm h', 'cli-postcondition': 'fun h => Eq.symm h',
                         'observable-increment': 'fun compute response => Eq.trans response (Eq.symm compute)'},
-        'counterexamples': {'observable-increment': 'fun broken => Nat.noConfusion (broken rfl)'},
+        'counterexamples': {'observable-increment': '⟨True.intro, True.intro, rfl, rfl, fun bad => Nat.noConfusion bad⟩'},
+        'domains': {'observable-increment': {
+            'covers': 'fun value admitted => True.intro',
+            'reachable': {'natural-input': '⟨True.intro, True.intro⟩'},
+            'total': {'natural-input': 'fun value admitted chosen => ⟨Nat.succ value, rfl, rfl, rfl⟩'},
+        }},
     }
     model_path = 'knowledge/product-architecture/counter-model.json'
     proofs_path = 'knowledge/product-architecture/counter-proofs.json'
@@ -133,11 +144,11 @@ def counter_architecture(fixture, journal, scope):
     return {'model': model_path, 'proofs': proofs_path, 'topology': topology(model)}
 
 
-def seed(fixture, journal, product, scope):
+def seed(fixture, journal, product, scope, *, source='counter.py'):
     fixture.git(product, 'init', '-q', '-b', 'main')
     fixture.git(product, 'remote', 'add', 'origin', ORIGIN)
     write(product / '.gitignore', '__pycache__/\n')
-    write(product / 'counter.py', 'def increment(value):\n    return value\n')
+    write(product / source, 'def increment(value):\n    return value\n')
     fixture.git(product, 'add', '.')
     fixture.git(product, 'commit', '-qm', 'Record the counter fixture baseline')
     baseline = fixture.git(product, 'rev-parse', 'HEAD')
@@ -170,6 +181,16 @@ def seed(fixture, journal, product, scope):
     write_json(scope / 'knowledge/product-controls.json',
                {'version': 1, 'products': {PROVIDER: {'workflow': workflow, 'requiredChecks': ['test']}}})
     architecture = counter_architecture(fixture, journal, scope) if workflow == 3 else None
+    if architecture and source != 'counter.py':
+        from product_architecture import topology
+
+        path = scope / architecture['model']
+        model = json.loads(path.read_bytes())
+        for item in model['nodes']:
+            if 'locator' in item:
+                item['locator']['path'] = source
+        write_json(path, model)
+        architecture['topology'] = topology(model)
     write(scope / 'knowledge/counter.md',
           '# Counter behavior\n\nA nonnegative input yields exactly the input plus one.\n')
     write_json(scope / 'knowledge/requirements.json', {'version': 1, 'entries': [
@@ -183,9 +204,32 @@ def seed(fixture, journal, product, scope):
         'assumptions': '(declare-const x Int)\n(declare-const y Int)\n(assert (>= x 0))',
         'approved': '(= y (+ x 1))', 'witness': '(and (= x 0) (= y 1))',
     })
+    if workflow == 3:
+        owner = journal.parent / 'local' / 'fixture-owner'
+        fixture.checked(journal, 'ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', owner)
+        signer = journal.parent / 'local' / 'product-authority' / (scope.name + '.allowed-signers')
+        write(signer, 'project-owner ' + owner.with_suffix('.pub').read_text(encoding='utf-8'))
+        authority = ['knowledge/requirements.json', 'knowledge/counter.md', 'knowledge/counter-contract.json',
+                     architecture['model']]
+        approved = write_json(scope / 'knowledge/owner-baseline.json', {
+            'version': 1, 'project': scope.name, 'replaces': None,
+            'files': {name: digest(scope / name) for name in authority},
+        })
+        fixture.checked(journal, 'ssh-keygen', '-Y', 'sign', '-f', owner, '-n', 'agpk-owner-baseline-v1', approved)
     decision = fixture.python(journal, LEDGER, 'decide', '-', 'Use a nonnegative integer input domain')
     decision_id = int(re.search(r'decision recorded: (\d+)', decision)[1])
     fixture.python(journal, TOOLS / 'save.py', 'Save the approved Counter baseline')
+    if workflow == 3:
+        requirement = scope / 'knowledge/counter.md'
+        original = requirement.read_bytes()
+        write(requirement, '# Counter behavior\n\nAlways return zero.\n')
+        fixture.git(journal, 'add', requirement)
+        try:
+            refused(fixture, journal, 'Owner-approved baseline input changed', 'git', 'commit', '-m',
+                    'Attempt an unauthorized requirement change')
+        finally:
+            requirement.write_bytes(original)
+            fixture.git(journal, 'add', requirement)
     return baseline, decision_id, digest(contract), architecture
 
 
@@ -288,16 +332,20 @@ def run(fixture, journal, project_id):
     fixture.git(product, 'commit', '-qm', 'Implement the proven counter design')
     commit = fixture.git(product, 'rev-parse', 'HEAD')
     runner_path = 'knowledge/product-evidence/implementation.json'
+    acceptance_path = 'knowledge/product-evidence/acceptance.json'
+    invocation = ['--product', PROVIDER, '--product-checkout', product, '--after-test', runner_path,
+                  '--evidence', acceptance_path, '--', sys.executable, '-c',
+                  'import subprocess, sys; '
+                  'answer = subprocess.check_output([sys.executable, "counter.py", "0"], text=True); '
+                  'assert answer.strip() == "1", answer; print(answer.strip())']
+    refused(fixture, journal, 'Missing project evidence', sys.executable, journal / DEVELOP, 'acceptance',
+            *invocation, env=env)
     tests = cli(DEVELOP, 'test', '--product', PROVIDER, '--product-checkout', product,
                 '--evidence', runner_path, '--', sys.executable, '-m', 'unittest', 'test_counter')
     expect(tests['status'] == 'passed' and tests['execution']['commit'] == commit, 'Tests were not run on the commit')
-    answer = fixture.checked(journal, sys.executable, journal / TOOLS / 'resource-manager.py', 'run',
-                             '--tool', 'counter-cli-acceptance', '--project-id', project_id,
-                             '--cpu-slots', '1', '--ram-mib', '128', '--timeout', '30', '--',
-                             sys.executable, product / 'counter.py', '0', env=env)
-    expect(answer == '1', 'Product CLI acceptance did not meet the criterion')
-    acceptance_path = 'knowledge/product-evidence/cli.txt'
-    evidence = write(scope / acceptance_path, f'> python counter.py 0\n{answer}\n')
+    acceptance = cli(DEVELOP, 'acceptance', *invocation)
+    expect(acceptance['status'] == 'passed' and Path(acceptance['stdout']).read_text().strip() == '1',
+           'Product CLI acceptance did not meet the criterion')
     record = write_json(scope / f'knowledge/product-changes/{PLAN_ID}.json', {
         'version': 3, 'id': PLAN_ID, 'product': PROVIDER, 'summary': 'Increment a counter',
         'features': ['counter-api'], 'commit': commit, 'plan': proof['plan'],
@@ -309,7 +357,7 @@ def run(fixture, journal, project_id):
                               'reason': 'The installed CLI returned the expected integer',
                               'artifactSha256': digest(product / 'counter.py'),
                               'environment': {'python': sys.version.split()[0]}, 'authority': 'Local fixture',
-                              'evidence': {acceptance_path: digest(evidence)}},
+                              'executionReceipt': acceptance_path, 'evidence': acceptance['evidenceSha256']},
     })
 
     def delivery_requires_saved():

@@ -156,6 +156,29 @@ class DoltDependencyGraphTests(unittest.TestCase):
             self.store.recover(allow_merge=True)
         self.assertTrue(self.store.native_pending.exists())
 
+    def test_dolt_stage_rejects_pin_removal_even_when_sql_bypasses_graph_editor(self):
+        self.seed_graph()
+        native = self.store.native
+        native._run('sql', script=f"""
+            INSERT INTO dependency_nodes VALUES
+                ('api-v1', 'capability', '{{"title":"API","key":"api","version":"1",
+                    "commit":"{'1' * 40}","contract":"{'1' * 64}"}}'),
+                ('api-v2', 'capability', '{{"title":"API","key":"api","version":"2",
+                    "commit":"{'2' * 40}","contract":"{'2' * 64}"}}');
+            INSERT INTO dependency_edges VALUES ('belongs-to','api-v1','product'), ('belongs-to','api-v2','product'),
+                ('supersedes','api-v2','api-v1'), ('uses-runtime','feature-a','api-v1');
+        """)
+        prior = self.store.stage('Add provider versions and pin the consumer')
+        native._run('sql', script="DELETE FROM dependency_edges WHERE relation='uses-runtime';")
+        with self.assertRaisesRegex(ValueError, 'requires a passed receipt'):
+            self.store.stage('Try to remove the old pin')
+        native._run('sql', script="INSERT INTO dependency_edges VALUES ('uses-runtime','feature-a','api-v2');")
+        with self.assertRaisesRegex(ValueError, 'requires a passed receipt'):
+            self.store.stage('Try to install its successor')
+        self.assertEqual(native.head(), prior)
+        self.assertIn({'relation': 'uses-runtime', 'source_id': 'feature-a', 'target_id': 'api-v1'},
+                      native.graph_snapshot(prior)[1])
+
     def test_independent_enable_converges_and_merges_disjoint_rows(self):
         other = self.clone('other writer before enable')
         other.bootstrap()

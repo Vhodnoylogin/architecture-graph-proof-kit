@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'deploy' / 'tools'))
-from product_test_run import run
+from product_test_run import managed_run, run, verify_local_receipt
 
 
 class ProductTestRunTests(unittest.TestCase):
@@ -31,9 +31,10 @@ class ProductTestRunTests(unittest.TestCase):
         self.logs = self.root / 'local' / 'logs'
 
     def git(self, *args):
-        subprocess.run(['git', '-C', str(self.product), '-c', 'user.name=Runner Test',
+        result = subprocess.run(['git', '-C', str(self.product), '-c', 'user.name=Runner Test',
                         '-c', 'user.email=runner@example.invalid', '-c', 'commit.gpgsign=false',
-                        '-c', 'core.autocrlf=false', *args], capture_output=True, check=True, timeout=20)
+                        '-c', 'core.autocrlf=false', *args], capture_output=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
 
     def test_records_exact_source_exit_code_and_raw_byte_digests(self):
         for exit_code in (0, 9):
@@ -42,9 +43,10 @@ class ProductTestRunTests(unittest.TestCase):
                        'import sys; sys.stdout.buffer.write(b"out\\n"); '
                        'sys.stderr.buffer.write(b"err\\n"); sys.exit(int(sys.argv[1]))', str(exit_code)]
             result = run(self.checkout, command, receipt, self.logs)
-            expected = {'version': 1, 'commit': self.checkout.head(), 'command': command,
+            expected = {'version': 2, 'commit': self.checkout.head(), 'command': command,
                         'exitCode': exit_code, 'stdoutSha256': sha256(b'out\n').hexdigest(),
-                        'stderrSha256': sha256(b'err\n').hexdigest()}
+                        'stderrSha256': sha256(b'err\n').hexdigest(), 'project': None, 'product': None,
+                        'run': result['receipt']['run'], 'stage': 'test', 'afterTests': {}}
             self.assertEqual(result['receipt'], expected)
             self.assertEqual(json.loads(receipt.read_bytes()), expected)
             self.assertEqual(Path(result['stdout']).read_bytes(), b'out\n')
@@ -74,6 +76,29 @@ class ProductTestRunTests(unittest.TestCase):
         self.assertFalse(self.receipt.exists())
         self.assertEqual(next(self.logs.glob('*/stdout.log')).read_bytes().strip(), b'ran')
 
+    def test_transient_edit_in_the_working_checkout_is_not_a_test_input(self):
+        def race(*args, prelaunch, **options):
+            def mutate_after_check():
+                prelaunch()
+                self.source.write_bytes(b'transient\n')
+
+            try:
+                return managed_run(*args, prelaunch=mutate_after_check, **options)
+            finally:
+                self.source.write_bytes(b'baseline\n')
+
+        command = [sys.executable, '-c', 'from pathlib import Path; print(Path("src.txt").read_text().strip())']
+        with patch('product_test_run.managed_run', side_effect=race):
+            result = run(self.checkout, command, self.receipt, self.logs, project_id='fixture', product='counter')
+        self.assertEqual(Path(result['stdout']).read_bytes().strip(), b'baseline')
+        raw = self.receipt.read_bytes()
+        self.assertEqual(verify_local_receipt(self.logs, raw, stage='test', project='fixture', product='counter'),
+                         result['receipt'])
+        with self.assertRaisesRegex(ValueError, 'not issued'):
+            verify_local_receipt(self.logs, raw + b'\n', stage='test', project='fixture', product='counter')
+        with self.assertRaisesRegex(ValueError, 'managed acceptance'):
+            verify_local_receipt(self.logs, raw, stage='acceptance', project='fixture', product='counter')
+
     def test_refuses_dirty_tracked_paths_hidden_from_git_status(self):
         command = [sys.executable, '-c', 'raise AssertionError("must not run")']
         for flag in ('assume-unchanged', 'skip-worktree'):
@@ -96,9 +121,16 @@ class ProductTestRunTests(unittest.TestCase):
 
     def test_refuses_to_launch_tests_in_a_hosted_session(self):
         for flag in ('GITHUB_ACTIONS', 'CLAUDE_CODE_REMOTE'):
-            with self.subTest(flag=flag), patch.dict(os.environ, {flag: 'true'}):
-                with self.assertRaisesRegex(ValueError, 'Hosted environment'):
+            old = os.environ.get(flag)
+            try:
+                os.environ[flag] = 'true'
+                with self.subTest(flag=flag), self.assertRaisesRegex(ValueError, 'Hosted environment'):
                     run(self.checkout, [sys.executable, '-c', 'print("must not run")'], self.receipt, self.logs)
+            finally:
+                if old is None:
+                    os.environ.pop(flag, None)
+                else:
+                    os.environ[flag] = old
         self.assertFalse(self.logs.exists())
 
 

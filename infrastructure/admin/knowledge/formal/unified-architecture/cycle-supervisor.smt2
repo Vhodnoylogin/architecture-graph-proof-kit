@@ -14,12 +14,20 @@
 (define-fun eligible () Bool
   (and (> start 0) (< start proof) (< proof edit) (<= edit commit)
        (< commit tests) (< tests graph) (< graph saved)
-       (=> product-check-required (and (< commit acceptance) (< acceptance graph)))))
+       (=> product-check-required (and (< tests acceptance) (< acceptance graph)))))
 
 (echo "A1 SAT - a complete checked cycle can reach saved evidence")
 (push)
 (assert eligible)
 (assert product-check-required)
+(check-sat)
+(pop)
+
+(echo "A5 UNSAT - required product acceptance before passing tests cannot authorize delivery")
+(push)
+(assert eligible)
+(assert product-check-required)
+(assert (<= acceptance tests))
 (check-sat)
 (pop)
 

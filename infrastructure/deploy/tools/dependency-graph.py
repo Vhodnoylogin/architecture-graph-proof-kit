@@ -383,14 +383,11 @@ def main(argv=None):
             print(json.dumps(result, ensure_ascii=True, sort_keys=True))
             return code
         if args.command == 'apply':
-            from product_development import require_reviewed_replacement
-
             edit = graph.parse(bounded_file(args.file))
             if isinstance(edit, dict) and isinstance(edit.get('nodes'), list) and any(
-                    isinstance(node, dict) and node.get('kind') == 'change' for node in edit['nodes']):
-                raise ValueError('Register development changes with product-development.py finish')
-            result = apply(store, edit, validate_edit=lambda _nodes, _edges, _result, edges:
-                           require_reviewed_replacement(edit, edges))
+                    isinstance(node, dict) and node.get('kind') in ('change', 'adoption') for node in edit['nodes']):
+                raise ValueError('Register development changes and adoptions with product-development.py finish')
+            result = apply(store, edit)
         elif args.command == 'import-capability':
             edit = graph.imported(bounded_file(args.file), args.sha256, args.product, args.capability)
             result = apply(store, edit, imported=True)

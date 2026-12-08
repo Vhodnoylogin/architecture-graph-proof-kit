@@ -13,6 +13,9 @@ installations and for version-specific Lean bindings. Compatible projects reuse 
 programs. Existing Dolt executables and journal data stay in their original locations, and
 different artifact pins may coexist. Pass a common workstation binding to the local-agent
 runner to reuse the same model weights and native inference runtime across projects.
+The inference adapter serializes requests sharing the exact ordered model weight fingerprints
+across participating projects. Distinct weight sets can run concurrently within available
+resources. Each finite request starts its server when admitted and shuts it down afterward.
 
 ## Admission and execution
 
@@ -22,7 +25,10 @@ runner to reuse the same model weights and native inference runtime across proje
 2. The request receives a durable ticket. Before admission the queue compares its estimate with
    measured host capacity and every admitted reservation. It admits each feasible request in a
    single transaction. An older feasible request takes precedence over a later competing request.
-   Other requests may proceed while an earlier request waits for memory or GPU capacity.
+   For the first ten seconds, smaller requests may proceed when an older request cannot currently
+   fit. After that the queue holds available portions of the older request's capacity for it.
+   Requests that fit within spare resources still proceed. Eventual admission requires earlier
+   reservations to finish and sufficient host capacity and telemetry to become available.
 3. A queued client waits without using its tool execution timeout. Once admitted, it revalidates
    mutable execution assumptions where relevant, such as the chosen product revision, and starts
    the tool. Completion, failure, cancellation and interruption end its reservation. Requesting more
@@ -62,6 +68,7 @@ commands. The queue is a cooperative local admission layer. It cannot enforce us
 started outside AGPK or by independent OS accounts that do not share the same state directory.
 Routine Git and Dolt transport/storage commands keep their existing storage transaction handling.
 
-The resource-admission SMT checks cover the fit rule and show a counterexample when VRAM is omitted.
-The runtime tests separately race independent project clients, check queue progress, exercise native
-process timeouts and verify that the host lock can be reused after exit.
+The resource-admission SMT checks cover the fit rule, backfill hold and exclusive model admission,
+and show counterexamples when VRAM or the age limit is omitted. The runtime tests separately race
+independent project clients, check queue progress, exercise native process timeouts and verify that
+the host lock can be reused after exit.

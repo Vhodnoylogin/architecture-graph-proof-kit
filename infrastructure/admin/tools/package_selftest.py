@@ -243,13 +243,15 @@ class Fixture:
                        dolt=dolt_pin, architecture=architecture)
         return checkout
 
-    def restore(self, launcher, releases, mode, git_pin, dolt_pin, note, architecture, *, label=None, origin=None):
+    def restore(self, launcher, releases, mode, git_pin, dolt_pin, note, architecture, *, label=None, origin=None, legacy_runtime=False):
         label = label or mode
         root = self.box.root / label
         root.mkdir()
         store = self.box.root / ('store-' + label)
         self.clone(store, origin=origin)
         (root / 'local').mkdir()
+        if legacy_runtime:
+            seed_tool(self.dolt, root / 'local')
         env = self.env
         if mode == 'auto':
             binding = root / 'local/z3.json'
@@ -285,7 +287,8 @@ class Fixture:
             expect(proof['status'] == 'disabled' and not proof['results'],
                    'Off mode unexpectedly replayed a proof')
         expect((root / 'AGENTS.md').is_file(), 'Restore did not install the Codex entrypoint')
-        expect(not (root / 'local/dolt/runtime').exists(), 'Recovery provisioned a duplicate Dolt executable')
+        if not legacy_runtime:
+            expect(not (root / 'local/dolt/runtime').exists(), 'Recovery provisioned a duplicate Dolt executable')
         self.pass_step(f'recovery-{label}', git=git_pin, dolt=dolt_pin, graph=actual_graph, proof=proof)
         return checkout, actual_graph
 
@@ -320,7 +323,7 @@ class Fixture:
         off, off_graph = self.restore(launcher, fixture_releases, 'off', git_pin, dolt_pin, note, pin)
         auto, auto_graph = self.restore(launcher, fixture_releases, 'auto', git_pin, dolt_pin, note, pin)
         _, rollback_graph = self.restore(launcher, fixture_releases, 'off', old_git, dolt_pin, note,
-                                         previous, label='rollback', origin=rollback)
+                                         previous, label='rollback', origin=rollback, legacy_runtime=True)
         expect(off_graph == auto_graph == rollback_graph, 'Restored graph depends on the solver mode or release')
         name_bytes = (launcher / PACKAGE_METADATA).read_bytes()
         for checkout in (new, off, auto):

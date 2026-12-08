@@ -344,7 +344,8 @@ def run(fixture, journal, project_id):
                 '--evidence', runner_path, '--', sys.executable, '-m', 'unittest', 'test_counter')
     expect(tests['status'] == 'passed' and tests['execution']['commit'] == commit, 'Tests were not run on the commit')
     acceptance = cli(DEVELOP, 'acceptance', *invocation)
-    expect(acceptance['status'] == 'passed' and Path(acceptance['stdout']).read_text().strip() == '1',
+    answer = Path(acceptance['stdout']).read_text(encoding='utf-8').strip()
+    expect(acceptance['status'] == 'passed' and answer == '1',
            'Product CLI acceptance did not meet the criterion')
     record = write_json(scope / f'knowledge/product-changes/{PLAN_ID}.json', {
         'version': 3, 'id': PLAN_ID, 'product': PROVIDER, 'summary': 'Increment a counter',

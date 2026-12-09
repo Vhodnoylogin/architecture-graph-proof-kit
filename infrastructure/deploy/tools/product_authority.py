@@ -67,7 +67,7 @@ def preserve(repo, pid, staged):
     policy = _read(repo, '', prefix + 'knowledge/product-controls.json')
     from product_controls import check_policy
 
-    workflow = any(item.get('workflow') == 3 for item in check_policy(graph.parse(policy)).values()) if policy else False
+    workflow = any(item.get('workflow', 1) >= 3 for item in check_policy(graph.parse(policy)).values()) if policy else False
     if (changed.intersection({MANIFEST, SIGNATURE})
             or old is not None and changed.intersection(_files(old, pid))
             or workflow and REQUIREMENTS in changed):

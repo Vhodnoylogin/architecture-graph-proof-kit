@@ -14,13 +14,14 @@ import time
 
 
 STEPS = {'start', 'plan', 'source-graph', 'commit-gate', 'test', 'acceptance',
-         'graph', 'saved', 'delivery-gate', 'researcher', 'lean', 'developer', 'critic', 'review'}
+         'graph', 'saved', 'delivery-gate', 'researcher', 'lean', 'developer', 'critic', 'review',
+         'test-efficacy', 'primary-critic'}
 OUTCOMES = {'running', 'passed', 'failed', 'pending', 'not-applicable', 'blocked'}
 COMMIT = re.compile(r'[0-9a-f]{40}|[0-9a-f]{64}')
 ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}')
 INTERVAL = 5
 MAX_COMMITS = 100
-WATCHER_PROTOCOL = '3'
+WATCHER_PROTOCOL = '4'
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS journals (
     repo TEXT, project TEXT, PRIMARY KEY (repo, project)
@@ -96,7 +97,7 @@ def enabled(repo, project, *, root=None):
                           (_path(repo), project)).fetchone() is not None
 
 
-def register(repo, project, product, checkout, initial, required_test, *, root=None):
+def register(repo, project, product, checkout, initial, required_test, *, verified_tests=False, root=None):
     if not enabled(repo, project, root=root):
         return False
     if not COMMIT.fullmatch(initial) or not ID.fullmatch(product):
@@ -109,7 +110,7 @@ def register(repo, project, product, checkout, initial, required_test, *, root=N
         db.execute("""
             INSERT INTO targets VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL)
             ON CONFLICT(id) DO UPDATE SET required_test=excluded.required_test
-            """, (target, _path(repo), project, product, _path(checkout), initial, int(required_test)))
+            """, (target, _path(repo), project, product, _path(checkout), initial, 2 if verified_tests else int(required_test)))
     return True
 
 
@@ -147,7 +148,8 @@ def record_agent(product, checkout, run, step, outcome, revision, *, root=None):
         target = db.execute('SELECT id FROM targets WHERE checkout=? AND product=?',
                             (_path(checkout), product)).fetchone()
         if target:
-            _record(db, target['id'], 'local-agent', step, outcome, revision, None, run)
+            actor = 'primary-agent' if step == 'primary-critic' else 'local-agent'
+            _record(db, target['id'], actor, step, outcome, revision, None, run)
 
 
 def confirmed_save(repo, project, revision, *, root=None):
@@ -240,6 +242,8 @@ def evaluate(target, snapshot, events):
     graph = {revision for step, revision, _ in passed if step == 'graph'}
     saved = {revision for step, revision, _ in passed if step == 'saved'}
     tested = {revision for step, revision, _ in passed if step == 'test'}
+    efficacious = {revision for step, revision, _ in passed if step == 'test-efficacy'}
+    primary = {revision for step, revision, _ in passed if step == 'primary-critic'}
     acceptance = {event['revision']: event['outcome'] for event in events if event['step'] == 'acceptance'}
     head = snapshot['head']
     if not snapshot['hooksPresent']:
@@ -259,6 +263,12 @@ def evaluate(target, snapshot, events):
                     'Run product-gate.py audit and verify the exact commit against its plan and source graph.', revision)
         if target['required_test'] and revision not in tested:
             finding('implementation-test-pending', 'Run product-development.py test on the exact clean checkout.', revision)
+        if target['required_test'] == 2 and revision in tested:
+            if revision not in efficacious:
+                finding('test-efficacy-pending', 'Run the graph-bound assertion and its failing control.', revision)
+            if revision not in primary:
+                finding('primary-review-pending', 'Have a separate primary-model agent review the tested revision.',
+                        revision)
         if revision in graph:
             if acceptance.get(revision) in {'pending', 'failed'}:
                 finding('product-acceptance-incomplete',
@@ -271,12 +281,20 @@ def evaluate(target, snapshot, events):
                     'Complete the applicable product check, then run product-development.py finish and save.', revision)
 
     completed = {}
+    observed_efficacy = set()
+    prerequisites = {'lean': 'researcher', 'developer': 'lean', 'critic': 'developer',
+                     'review': 'critic', 'primary-critic': 'critic'}
     for event in events:
-        if event['actor'] != 'local-agent' or event['outcome'] != 'passed':
+        if event['step'] == 'test-efficacy' and event['outcome'] == 'passed':
+            observed_efficacy.add(event['revision'])
+        if event['actor'] not in {'local-agent', 'primary-agent'} or event['outcome'] != 'passed':
             continue
         run = event['run']
         prior = completed.setdefault(run, set())
-        required = {'lean': 'researcher', 'developer': 'lean', 'critic': 'developer', 'review': 'critic'}.get(event['step'])
+        required = prerequisites.get(event['step'])
+        if event['step'] == 'primary-critic' and event['revision'] not in observed_efficacy:
+            finding('primary-review-before-test',
+                    f'Review run {run} after the graph-verified tests on the exact commit.', event['revision'])
         if required and required not in prior:
             finding('worker-stage-out-of-order',
                     f'Review run {run}: complete {required} before {event["step"]}.', event['revision'])

@@ -330,7 +330,7 @@
       }
     },
     "AI.md": {
-      "documentSha256": "14babb984a330e96a902a53f09e166ca3ee620482ded6b16b860984c4b7516d4",
+      "documentSha256": "f4524f107bb889d172ce34a48aeb2b08b4ceeb878ab401db9dff04c805ae01d7",
       "sources": {
         ".gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e",
         "infrastructure/admin/knowledge/dependency-graph.md": "dbd627bfdeab776846ae29ed2da8c14785a82ff901135adfed86a846fdadf5fa",
@@ -341,7 +341,7 @@
         "infrastructure/admin/tools/catalog.py": "977cf3475b279ef9fb878b20a76500d823793b5163259e7b95c025a145d53148",
         "infrastructure/admin/tools/context_packet.py": "70d4aa90aafb93cc699c40325ea67fff727878defae9df38124ced6a75b50d77",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
-        "infrastructure/admin/tools/package_selftest.py": "d0e40c83b419da4cc45a2e1b3a9d290cdfd65e54ff22ceaf87d85fbaeff36e9e",
+        "infrastructure/admin/tools/package_selftest.py": "7db148a6fc95a98cb21c32bc63fb504c285dbc026998201361cb1972cf040961",
         "infrastructure/admin/tools/product_workflow_selftest.py": "4e4d0ded4c18a886997431f02d893d28cf9ac2085dc593e2850d7d9344a11f1f",
         "infrastructure/admin/tools/release-verify.py": "e97201b75be842a5de7814a5ee49da0b0f8c5fd026496851b36afecb64fa0554",
         "infrastructure/admin/tools/selftest.py": "035ccd2391f29e47d02cf14ad759309a0af16929f15f912a1ac45e34d4aa9b6a",
@@ -354,13 +354,13 @@
         "infrastructure/deploy/knowledge/architecture-development.md": "6e025c7819793c7476de3f72436f676a5b8299fe25c2b5537031d3ca0d070f34",
         "infrastructure/deploy/knowledge/dolt-storage.md": "091056473866d067590e3a42c992504266d7641513d03faa835613e498c5eb25",
         "infrastructure/deploy/knowledge/formal-verification.md": "adf81c8164dd4ae701b9c8e236dd161aea2a10d9c8e2868bb07a77e1a8bab738",
-        "infrastructure/deploy/knowledge/local-agents.md": "63054bbf56a81a4d329c73fc9e0f1d42973d68cd895d6e23c7ed99c44530cb6e",
+        "infrastructure/deploy/knowledge/local-agents.md": "89696ad6cac1030e4039d0657f93df31532c765675d4831c3f09c52651a8d164",
         "infrastructure/deploy/knowledge/local-package.md": "7b08598beaf6216b1c23d75c9059926e98590cca7332b82a0136165150a50159",
-        "infrastructure/deploy/knowledge/product-controls.md": "651f2522dbb1d6ce7479f010a46f8cef1b89dcbbc89def31a472a231c73991fc",
+        "infrastructure/deploy/knowledge/product-controls.md": "b4bcd8e18e3d4063b817f895b3e827c4b51e75419f97a5fc8aab29f68f7b254f",
         "infrastructure/deploy/knowledge/project-adoption.md": "1ac05624f279d5c279d56ece0b876a2504101112f7b6809f17e583d37d261f9b",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
-        "infrastructure/deploy/tools/agent_capture.py": "e87284678b527a6bd4702a4b91d40432857fe20d023bfe1ccda3021e79798e75",
+        "infrastructure/deploy/tools/agent_capture.py": "3e93348c11fb4bf036b401f083d0eab9eb3757d4f4496878f6584e88e6606fe4",
         "infrastructure/deploy/tools/checkout_setup.py": "8493d4f86a36022671d461ac7bc29e4a094af6dd69abe0ee7169758cc8c6d24b",
         "infrastructure/deploy/tools/dolt_contract.py": "76b296be895969b44c351372b8fab77d6a35a8eebb7f3e1965b88ed38763be02",
         "infrastructure/deploy/tools/dolt_native.py": "bf01107f8f8fff4c9b939495173211ad548f39db8f2929d959cf5d96e0f6ab75",
@@ -371,47 +371,47 @@
         "infrastructure/deploy/tools/formal-verify.py": "49385211f74e6adf0966f8b92a67c87609646133db5553780a85598c6a947028",
         "infrastructure/deploy/tools/formal_runtime.py": "f23b7a8720823837cac9ce99c5fc8fab23b98beb6ef6f86c98d35debc72f3449",
         "infrastructure/deploy/tools/formal_solver.py": "a1a911f47a0f48595d091f20ce964af4f4bd4e9b6eae1f953e495242ae8d0824",
-        "infrastructure/deploy/tools/guard_commit.py": "ecf4383d1a442b0a37b32282f9dc19e80cdafa38f208738d1e3d1780bec27958",
+        "infrastructure/deploy/tools/guard_commit.py": "d214d685420499edc402a3f98c89960baf28adbaa8c74362e7a7956f583661ce",
         "infrastructure/deploy/tools/init-project.py": "7601273dd8725a9d2fad5702fccf19a67472b275a20768ef0e882e0aec0bfa64",
         "infrastructure/deploy/tools/layout.py": "bba4d4e5cf03d5a01de18f6f591494b95ed0b4988945bcae0a58ee88297ac618",
-        "infrastructure/deploy/tools/local-agents.py": "4ee4bd594e87686eb71622cc629429d3b91fe5249924217dc4129e6d3c3f7fca",
+        "infrastructure/deploy/tools/local-agents.py": "b35661b20c0a0a61f48b089ada340d95183b0a42bb5f1b851cdfcc9539bed73b",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
         "infrastructure/deploy/tools/optional_runtime.py": "d6252763f5a07a8e21dcab49bc5f7515d34e4408ae48b3534a3e18bcf8313ff2",
         "infrastructure/deploy/tools/package_runtime.py": "d27573c34e01996d012f58f0b1bec375615f1fd1b05433c6557ec930e9a19ea5",
         "infrastructure/deploy/tools/paths.ps1": "03780f6d6fc6477d9e365ce44276e849cdfd59ea73a300821539bfa65d84de3f",
         "infrastructure/deploy/tools/paths.py": "274511e7461b00766b66ca468e3d07d4f1cb6a81908e0301c7da8b3820b38b01",
         "infrastructure/deploy/tools/paths.sh": "e0942b646cc879fc7a2e5584548137246999f1741fa10be866f0dd0717d0bf2d",
-        "infrastructure/deploy/tools/product-development.py": "99d6641c99251abf6d18d12dcea6354907ed5b31f04b90ece170ea4c5458bde0",
-        "infrastructure/deploy/tools/product-gate.py": "9ca3ef79d7bb6cae01f54dfa836ef030c66b54b5895fc33057d73ec5cb6e0e02",
+        "infrastructure/deploy/tools/product-development.py": "920ae59dc1f8e10e163731800c74d89b120926d73fe991614a9f54381613a369",
+        "infrastructure/deploy/tools/product-gate.py": "818cbb2ba4ae39aa4e7d64473e0b55536a941e4713b40d47ca4c4af7e898f141",
         "infrastructure/deploy/tools/product-validation.py": "96461dc91fb09f487d4898b00d746c3ec5632b99330fdd53eab7b59f678baafd",
-        "infrastructure/deploy/tools/product_acceptance.py": "3d88323cd9819dd55f35b0cf7fb13b10c52dac11ca01c4b399a85a0a99995eca",
-        "infrastructure/deploy/tools/product_controls.py": "f6be9729a2a8aae5fa612c7dc3b6b4377065e10974718d13167aa2ac503dbefc",
-        "infrastructure/deploy/tools/product_development.py": "71d843716ab62d60f86c1b2460ce5508e65e0dc27d8db0804ee1f42040ea5fc4",
-        "infrastructure/deploy/tools/product_plan.py": "df5eb1255b08335e56b7486fb4a277eafbab972c55ac70ef87d6905040cccc1f",
-        "infrastructure/deploy/tools/product_source_graph.py": "3e37374c964d37c0d5efc1147b7ca8676eb05dca800a881351fcfdcacaf07e13",
-        "infrastructure/deploy/tools/product_test_run.py": "85a7ef4d00af25584305acd5ddd0f9d1c4021ed3769f1045e58134174a4c2289",
+        "infrastructure/deploy/tools/product_acceptance.py": "2fb3f4b18fe91d97e9bacec38ee8d107ad5e1fef2ab1d44f089edb70e7778d75",
+        "infrastructure/deploy/tools/product_controls.py": "bbe82a8707585e43baa74b4a151d488226641ef54af7c2b2ed859d47db9ce1fc",
+        "infrastructure/deploy/tools/product_development.py": "56ea5e396ce9a9457e97d2d8421a2cc683b81b036ecf6423d8e55b0eba12a902",
+        "infrastructure/deploy/tools/product_plan.py": "224c152209f940c9e9b82c11aa2b375bb0b99a13fd85a2b1ba591996343b130d",
+        "infrastructure/deploy/tools/product_source_graph.py": "aa6035fc25251f8743cfb7d3c58750cbc7378d41d7867f8fc6074e3248aed7e1",
+        "infrastructure/deploy/tools/product_test_run.py": "ead261d3120a0fc17a495879e40ad3eceeb43e88875fe4d0d0ffb227ec5b3813",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
         "infrastructure/deploy/tools/save.py": "97c8986d102f1e54248f1af9a790c0e4edbea112b344251d49ca6b882fbd20f5",
         "infrastructure/deploy/tools/scoped_save.py": "644c6b07d001140a635505e19b267f18eda36ffc69ceb0c48b87f9b9af461ad7",
-        "infrastructure/deploy/knowledge/product-architecture.md": "1c2253d53b3bdbb97d16247c9aeabff05df9cd5579233ce0f73432140557e427",
-        "infrastructure/deploy/knowledge/cycle-supervisor.md": "e3a2fb0d81994f55ec8499b8afe0a88cc2793f8c0c86b59908a6877b20e21752",
+        "infrastructure/deploy/knowledge/product-architecture.md": "b5bbff88cfb735ce4ab5620f8c468d271c39b93d043cf9f7892a5c90a755191e",
+        "infrastructure/deploy/knowledge/cycle-supervisor.md": "a2b626317bb81b16803e33595128a744ce6071c28b10c7a2a4ae6b987f6ac47a",
         "infrastructure/deploy/knowledge/resource-manager.md": "6798a72cc4e177c2e48cd665eb65bb57832b08432f6dd8a587f821f8974764cd",
         "infrastructure/deploy/tools/product_architecture.py": "f25fc9e3bb1d8e535dc401a7b5669cdbc7a45207a28af210a9cb41ed7bb18b26",
-        "infrastructure/deploy/tools/cycle_supervisor.py": "3a3c5d4994912ddc69b8f76738af4abea47847a633b92d4a7ed82c34ade3afcd",
+        "infrastructure/deploy/tools/cycle_supervisor.py": "3f0036eabeb4c7262c14e7943e9b0cd3f42308d7cf006d00cadd7bd20eb0d191",
         "infrastructure/deploy/tools/resource_manager.py": "72e24636f9d57953b2ad43d53b20a1fb0445118dba2445fed33bdb7a16c9ac8d",
         "infrastructure/deploy/tools/host_resources.py": "78c0a08c9d41f0ee8e736a3ceda0fd8a17a3727fe2223ccef36623837663f0d4",
         "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "63c7cf6e609ba36bcb49193ce520bdcbac8f4c3f040c31b6f50c10c5dac9f726",
-        "infrastructure/admin/knowledge/formal/unified-architecture/VerifiedDevelopmentCycle.lean": "af371177cbd57e7315f3523c6c3e412095244b3611d262f69220146b9780a986",
+        "infrastructure/admin/knowledge/formal/unified-architecture/VerifiedDevelopmentCycle.lean": "f0e3bfaba54c55a65b0d3f6cf91b0dff6cc86b059f9a8d6a916bd9f9e8f7beee",
         "infrastructure/admin/knowledge/formal/unified-architecture/resource-admission.smt2": "dfdfbb082a1b6d1e36af51911fb40abb516a2713ca67c0dbebcbf9515afafc2d",
         "infrastructure/admin/knowledge/formal/unified-architecture/cycle-supervisor.smt2": "cf0f21d766354b6614e9a9e1b400119199c311f073d9920d6410faa61a595276",
         "infrastructure/deploy/tools/dolt_runtime.py": "79acb5052190279b06a6142c28a018d66d8ba437141771fd7ee032b4d294e7d4",
         "infrastructure/admin/tools/tests/test_host_toolchains.py": "7f2c944afdac4f9df7bba05f39aa8a69420626212d7f1a95a4d2bd34a8a1e3e2",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/tests/test_agent_runtime.py": "3652e019ab8799c3a20f0a67020e71424b288937510a39b29e118bf5e3968edb",
-        "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "541140f1ce973a25db058906d8f9af72aff643e0d2a9a543e715dc427db98037",
+        "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "374d932995bc9aed2b1553cb87e13d4e165ab802b2c764070527c27d4a3c4603",
         "infrastructure/admin/tools/tests/test_dolt_dependency_graph.py": "6ee3b3dca21c5d485e8ee5f2e926e23744147e2d8322767e2b7d4dfe81b61ca4",
         "infrastructure/admin/tools/tests/test_product_architecture.py": "2b314652d515aeae4271679b1720c2cb2107cc66c425a5b22db21bda08aae918",
-        "infrastructure/admin/tools/tests/test_product_source_graph.py": "2094d155ed58040f619e1e83844b045e79e324d5fcf73394d8beb440b2b49d75",
+        "infrastructure/admin/tools/tests/test_product_source_graph.py": "6a3f79ccd2f3b9131dae8a3a16d1240598cda48ea63f085f695107635c338272",
         "infrastructure/admin/tools/tests/test_product_test_run.py": "ca8cb5f46053cce7e236c189aaee6010d150646d3e05d1c56b2ad199baa92653",
         "infrastructure/admin/tools/tests/test_requirements_graph.py": "047a1428e957b59ca5f37aaa6e36453238da11bf8a88462479d2e5b6e903c6a5",
         "infrastructure/admin/tools/tests/test_resource_manager.py": "a4f90b248a74176b4fd1775bd54e384ce6db6a4a64e9df777705c6cc7f1a9097",
@@ -421,15 +421,19 @@
         "infrastructure/deploy/tools/architecture-model.py": "e004805b3656f242817cc282d8ca212d14eefb6e43b33667d4c1e5812aecc6ff",
         "infrastructure/deploy/tools/dependency-graph.py": "6351b95f6492c8c488285ce1a838b313ccd7883b0a4311775c0d9fcd0766b147",
         "infrastructure/deploy/tools/dependency_graph.py": "4bd44d620bcc936d262ca52326c3478cb3a5d7b55b0038c329b49d2808022021",
-        "infrastructure/deploy/tools/product_authority.py": "6abcd0f659e7a9b48564ae2431bb22ce8f9b81c56a17c9982a25bb8c6f662927"
+        "infrastructure/deploy/tools/product_authority.py": "f33c43694b63c0e3610d6bf17854ac77906c2551b97c99743459200d72990dd4",
+        "infrastructure/deploy/tools/product_test_efficacy.py": "3d7993e4c8e95e25ba4a901cebd186b59c54734bce136825e49a81b9dfe7da10",
+        "infrastructure/deploy/tools/agent_review.py": "d017aa6384eeb934c39b6f1806b5b4e3f812bcf440f6c30e3c8ebf7b34fb7520",
+        "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "9638f425c68c37f53800ad8d6fc24f8890021c0cc75df3b59489fa1a5e849c37"
       },
-      "checkedAt": "2026-12-09T00:07:50.571341+00:00",
-      "actor": "AGPK Windows watcher review",
+      "checkedAt": "2026-12-09T07:51:41.700510+00:00",
+      "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Compared the entry instructions with the enrolled product workflow, bounded Lean composition, local supervisor and one workstation admission queue.",
         "Real Lean on gateway and counter with dropped-contract controls; native Windows managed tool and hardware readback, targeted product, supervisor and concurrent resource queue regressions.",
         "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows.",
-        "Verified the Windows watcher on isolated Git checkouts through three native scans. Git ran without creating any console window."
+        "Verified the Windows watcher on isolated Git checkouts through three native scans. Git ran without creating any console window.",
+        "Reviewed the Workflow 4 entry points, exact source graph, native Lean efficacy propositions, failing controls and independent review binding."
       ],
       "previousCheck": {
         "documentSha256": "aa4dea52ae0fe68ece373c6aabfdc273fb1abb0eafea7a5309cff7a19d7f449e",
@@ -899,7 +903,7 @@
         "infrastructure/deploy/tools/paths.ps1": "03780f6d6fc6477d9e365ce44276e849cdfd59ea73a300821539bfa65d84de3f",
         "infrastructure/deploy/tools/paths.sh": "e0942b646cc879fc7a2e5584548137246999f1741fa10be866f0dd0717d0bf2d",
         "infrastructure/deploy/tools/save.py": "97c8986d102f1e54248f1af9a790c0e4edbea112b344251d49ca6b882fbd20f5",
-        "infrastructure/deploy/tools/guard_commit.py": "ecf4383d1a442b0a37b32282f9dc19e80cdafa38f208738d1e3d1780bec27958",
+        "infrastructure/deploy/tools/guard_commit.py": "d214d685420499edc402a3f98c89960baf28adbaa8c74362e7a7956f583661ce",
         "infrastructure/deploy/tools/init-project.py": "7601273dd8725a9d2fad5702fccf19a67472b275a20768ef0e882e0aec0bfa64",
         "infrastructure/admin/tools/catalog.py": "977cf3475b279ef9fb878b20a76500d823793b5163259e7b95c025a145d53148",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
@@ -920,22 +924,22 @@
         "infrastructure/admin/knowledge/dependency-graph.md": "dbd627bfdeab776846ae29ed2da8c14785a82ff901135adfed86a846fdadf5fa",
         "infrastructure/deploy/tools/checkout_setup.py": "8493d4f86a36022671d461ac7bc29e4a094af6dd69abe0ee7169758cc8c6d24b",
         "infrastructure/deploy/knowledge/tool-runtime-placement.md": "54c95c35762c38748d37c2b4741978a202334cfa425a7f5e9ea8390d90b5a720",
-        "infrastructure/deploy/tools/product-development.py": "99d6641c99251abf6d18d12dcea6354907ed5b31f04b90ece170ea4c5458bde0",
-        "infrastructure/deploy/tools/product_development.py": "71d843716ab62d60f86c1b2460ce5508e65e0dc27d8db0804ee1f42040ea5fc4",
+        "infrastructure/deploy/tools/product-development.py": "920ae59dc1f8e10e163731800c74d89b120926d73fe991614a9f54381613a369",
+        "infrastructure/deploy/tools/product_development.py": "56ea5e396ce9a9457e97d2d8421a2cc683b81b036ecf6423d8e55b0eba12a902",
         "infrastructure/admin/tools/tests/test_product_development.py": "96bca7b7dbf34d1a4f384b94440d4cc2f0ba98cacf3edf621fb0b5c8bcd8d639",
-        "infrastructure/deploy/knowledge/product-controls.md": "651f2522dbb1d6ce7479f010a46f8cef1b89dcbbc89def31a472a231c73991fc",
-        "infrastructure/deploy/tools/product-gate.py": "9ca3ef79d7bb6cae01f54dfa836ef030c66b54b5895fc33057d73ec5cb6e0e02",
-        "infrastructure/deploy/tools/product_controls.py": "f6be9729a2a8aae5fa612c7dc3b6b4377065e10974718d13167aa2ac503dbefc",
-        "infrastructure/deploy/tools/product_plan.py": "df5eb1255b08335e56b7486fb4a277eafbab972c55ac70ef87d6905040cccc1f",
-        "infrastructure/deploy/tools/product_acceptance.py": "3d88323cd9819dd55f35b0cf7fb13b10c52dac11ca01c4b399a85a0a99995eca",
-        "infrastructure/deploy/tools/product_source_graph.py": "3e37374c964d37c0d5efc1147b7ca8676eb05dca800a881351fcfdcacaf07e13",
-        "infrastructure/deploy/tools/product_test_run.py": "85a7ef4d00af25584305acd5ddd0f9d1c4021ed3769f1045e58134174a4c2289",
+        "infrastructure/deploy/knowledge/product-controls.md": "b4bcd8e18e3d4063b817f895b3e827c4b51e75419f97a5fc8aab29f68f7b254f",
+        "infrastructure/deploy/tools/product-gate.py": "818cbb2ba4ae39aa4e7d64473e0b55536a941e4713b40d47ca4c4af7e898f141",
+        "infrastructure/deploy/tools/product_controls.py": "bbe82a8707585e43baa74b4a151d488226641ef54af7c2b2ed859d47db9ce1fc",
+        "infrastructure/deploy/tools/product_plan.py": "224c152209f940c9e9b82c11aa2b375bb0b99a13fd85a2b1ba591996343b130d",
+        "infrastructure/deploy/tools/product_acceptance.py": "2fb3f4b18fe91d97e9bacec38ee8d107ad5e1fef2ab1d44f089edb70e7778d75",
+        "infrastructure/deploy/tools/product_source_graph.py": "aa6035fc25251f8743cfb7d3c58750cbc7378d41d7867f8fc6074e3248aed7e1",
+        "infrastructure/deploy/tools/product_test_run.py": "ead261d3120a0fc17a495879e40ad3eceeb43e88875fe4d0d0ffb227ec5b3813",
         "infrastructure/admin/tools/release-verify.py": "e97201b75be842a5de7814a5ee49da0b0f8c5fd026496851b36afecb64fa0554",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
         "infrastructure/deploy/knowledge/local-package.md": "7b08598beaf6216b1c23d75c9059926e98590cca7332b82a0136165150a50159",
         "infrastructure/deploy/tools/package_runtime.py": "d27573c34e01996d012f58f0b1bec375615f1fd1b05433c6557ec930e9a19ea5",
-        "infrastructure/admin/tools/package_selftest.py": "d0e40c83b419da4cc45a2e1b3a9d290cdfd65e54ff22ceaf87d85fbaeff36e9e",
+        "infrastructure/admin/tools/package_selftest.py": "7db148a6fc95a98cb21c32bc63fb504c285dbc026998201361cb1972cf040961",
         "infrastructure/deploy/knowledge/architecture-development.md": "6e025c7819793c7476de3f72436f676a5b8299fe25c2b5537031d3ca0d070f34",
         "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e",
         "infrastructure/deploy/knowledge/project-adoption.md": "1ac05624f279d5c279d56ece0b876a2504101112f7b6809f17e583d37d261f9b",
@@ -947,15 +951,15 @@
         "infrastructure/admin/tools/tests/test_product_validation.py": "f6ceec47c15304bea579274623f7efb445299f9c123cefd7e922d2bf39449164",
         "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa",
-        "infrastructure/deploy/knowledge/product-architecture.md": "1c2253d53b3bdbb97d16247c9aeabff05df9cd5579233ce0f73432140557e427",
-        "infrastructure/deploy/knowledge/cycle-supervisor.md": "e3a2fb0d81994f55ec8499b8afe0a88cc2793f8c0c86b59908a6877b20e21752",
+        "infrastructure/deploy/knowledge/product-architecture.md": "b5bbff88cfb735ce4ab5620f8c468d271c39b93d043cf9f7892a5c90a755191e",
+        "infrastructure/deploy/knowledge/cycle-supervisor.md": "a2b626317bb81b16803e33595128a744ce6071c28b10c7a2a4ae6b987f6ac47a",
         "infrastructure/deploy/knowledge/resource-manager.md": "6798a72cc4e177c2e48cd665eb65bb57832b08432f6dd8a587f821f8974764cd",
         "infrastructure/deploy/tools/product_architecture.py": "f25fc9e3bb1d8e535dc401a7b5669cdbc7a45207a28af210a9cb41ed7bb18b26",
-        "infrastructure/deploy/tools/cycle_supervisor.py": "3a3c5d4994912ddc69b8f76738af4abea47847a633b92d4a7ed82c34ade3afcd",
+        "infrastructure/deploy/tools/cycle_supervisor.py": "3f0036eabeb4c7262c14e7943e9b0cd3f42308d7cf006d00cadd7bd20eb0d191",
         "infrastructure/deploy/tools/resource_manager.py": "72e24636f9d57953b2ad43d53b20a1fb0445118dba2445fed33bdb7a16c9ac8d",
         "infrastructure/deploy/tools/host_resources.py": "78c0a08c9d41f0ee8e736a3ceda0fd8a17a3727fe2223ccef36623837663f0d4",
         "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "63c7cf6e609ba36bcb49193ce520bdcbac8f4c3f040c31b6f50c10c5dac9f726",
-        "infrastructure/admin/knowledge/formal/unified-architecture/VerifiedDevelopmentCycle.lean": "af371177cbd57e7315f3523c6c3e412095244b3611d262f69220146b9780a986",
+        "infrastructure/admin/knowledge/formal/unified-architecture/VerifiedDevelopmentCycle.lean": "f0e3bfaba54c55a65b0d3f6cf91b0dff6cc86b059f9a8d6a916bd9f9e8f7beee",
         "infrastructure/admin/knowledge/formal/unified-architecture/resource-admission.smt2": "dfdfbb082a1b6d1e36af51911fb40abb516a2713ca67c0dbebcbf9515afafc2d",
         "infrastructure/admin/knowledge/formal/unified-architecture/cycle-supervisor.smt2": "cf0f21d766354b6614e9a9e1b400119199c311f073d9920d6410faa61a595276",
         "infrastructure/deploy/tools/dolt_runtime.py": "79acb5052190279b06a6142c28a018d66d8ba437141771fd7ee032b4d294e7d4",
@@ -963,10 +967,10 @@
         "infrastructure/admin/tools/tests/test_host_toolchains.py": "7f2c944afdac4f9df7bba05f39aa8a69420626212d7f1a95a4d2bd34a8a1e3e2",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/tests/test_agent_runtime.py": "3652e019ab8799c3a20f0a67020e71424b288937510a39b29e118bf5e3968edb",
-        "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "541140f1ce973a25db058906d8f9af72aff643e0d2a9a543e715dc427db98037",
+        "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "374d932995bc9aed2b1553cb87e13d4e165ab802b2c764070527c27d4a3c4603",
         "infrastructure/admin/tools/tests/test_dolt_dependency_graph.py": "6ee3b3dca21c5d485e8ee5f2e926e23744147e2d8322767e2b7d4dfe81b61ca4",
         "infrastructure/admin/tools/tests/test_product_architecture.py": "2b314652d515aeae4271679b1720c2cb2107cc66c425a5b22db21bda08aae918",
-        "infrastructure/admin/tools/tests/test_product_source_graph.py": "2094d155ed58040f619e1e83844b045e79e324d5fcf73394d8beb440b2b49d75",
+        "infrastructure/admin/tools/tests/test_product_source_graph.py": "6a3f79ccd2f3b9131dae8a3a16d1240598cda48ea63f085f695107635c338272",
         "infrastructure/admin/tools/tests/test_product_test_run.py": "ca8cb5f46053cce7e236c189aaee6010d150646d3e05d1c56b2ad199baa92653",
         "infrastructure/admin/tools/tests/test_requirements_graph.py": "047a1428e957b59ca5f37aaa6e36453238da11bf8a88462479d2e5b6e903c6a5",
         "infrastructure/admin/tools/tests/test_resource_manager.py": "a4f90b248a74176b4fd1775bd54e384ce6db6a4a64e9df777705c6cc7f1a9097",
@@ -976,15 +980,19 @@
         "infrastructure/deploy/tools/architecture-model.py": "e004805b3656f242817cc282d8ca212d14eefb6e43b33667d4c1e5812aecc6ff",
         "infrastructure/deploy/tools/dependency-graph.py": "6351b95f6492c8c488285ce1a838b313ccd7883b0a4311775c0d9fcd0766b147",
         "infrastructure/deploy/tools/dependency_graph.py": "4bd44d620bcc936d262ca52326c3478cb3a5d7b55b0038c329b49d2808022021",
-        "infrastructure/deploy/tools/product_authority.py": "6abcd0f659e7a9b48564ae2431bb22ce8f9b81c56a17c9982a25bb8c6f662927"
+        "infrastructure/deploy/tools/product_authority.py": "f33c43694b63c0e3610d6bf17854ac77906c2551b97c99743459200d72990dd4",
+        "infrastructure/deploy/tools/product_test_efficacy.py": "3d7993e4c8e95e25ba4a901cebd186b59c54734bce136825e49a81b9dfe7da10",
+        "infrastructure/deploy/tools/agent_review.py": "d017aa6384eeb934c39b6f1806b5b4e3f812bcf440f6c30e3c8ebf7b34fb7520",
+        "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "9638f425c68c37f53800ad8d6fc24f8890021c0cc75df3b59489fa1a5e849c37"
       },
-      "checkedAt": "2026-12-09T00:07:50.650441+00:00",
-      "actor": "AGPK Windows watcher review",
+      "checkedAt": "2026-12-09T07:51:41.781299+00:00",
+      "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Compared the entry instructions with the enrolled product workflow, bounded Lean composition, local supervisor and one workstation admission queue.",
         "Real Lean on gateway and counter with dropped-contract controls; native Windows managed tool and hardware readback, targeted product, supervisor and concurrent resource queue regressions.",
         "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows.",
-        "Verified the Windows watcher on isolated Git checkouts through three native scans. Git ran without creating any console window."
+        "Verified the Windows watcher on isolated Git checkouts through three native scans. Git ran without creating any console window.",
+        "Reviewed the Workflow 4 entry points, exact source graph, native Lean efficacy propositions, failing controls and independent review binding."
       ],
       "previousCheck": {
         "documentSha256": "76fd4f2b21019fc25ff45fc40d22aad87473776dbd1ac73e07ac1ddf3f4a3e23",
@@ -1348,7 +1356,7 @@
         "infrastructure/deploy/tools/paths.ps1": "03780f6d6fc6477d9e365ce44276e849cdfd59ea73a300821539bfa65d84de3f",
         "infrastructure/deploy/tools/paths.sh": "e0942b646cc879fc7a2e5584548137246999f1741fa10be866f0dd0717d0bf2d",
         "infrastructure/deploy/tools/save.py": "97c8986d102f1e54248f1af9a790c0e4edbea112b344251d49ca6b882fbd20f5",
-        "infrastructure/deploy/tools/guard_commit.py": "ecf4383d1a442b0a37b32282f9dc19e80cdafa38f208738d1e3d1780bec27958",
+        "infrastructure/deploy/tools/guard_commit.py": "d214d685420499edc402a3f98c89960baf28adbaa8c74362e7a7956f583661ce",
         "infrastructure/deploy/tools/init-project.py": "7601273dd8725a9d2fad5702fccf19a67472b275a20768ef0e882e0aec0bfa64",
         "infrastructure/admin/tools/catalog.py": "977cf3475b279ef9fb878b20a76500d823793b5163259e7b95c025a145d53148",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
@@ -1368,12 +1376,13 @@
         "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa"
       },
-      "checkedAt": "2026-12-08T23:35:58.695214+00:00",
-      "actor": "AGPK critic-audit review",
+      "checkedAt": "2026-12-09T07:51:41.860543+00:00",
+      "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed journal binding, explicit database and file scope, and exact local consumer qualification evidence semantics against the modified entrypoints.",
         "Pinned Z3 model matched eight expected outcomes. Focused product binding, guard, save, and qualification regressions ran locally.",
-        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows."
+        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows.",
+        "Reviewed the Workflow 4 entry points, exact source graph, native Lean efficacy propositions, failing controls and independent review binding."
       ],
       "previousCheck": {
         "documentSha256": "0cb7d5f35d6e929fa620c3af9ad6f281bbd10e5d4bd20e84853b664e37b4efe2",
@@ -1668,7 +1677,7 @@
       "documentSha256": "035cb593ee59285f12922ce81b4961cec7fe507edcdb9fcc0f6fecc02b474dc3",
       "sources": {
         "infrastructure/deploy/tools/architecture_scope.py": "4fdf38f29611cb6c72ed95604d9ff3609b2bfb70ba4ce7c4a9f414eefb31d09f",
-        "infrastructure/deploy/tools/guard_commit.py": "ecf4383d1a442b0a37b32282f9dc19e80cdafa38f208738d1e3d1780bec27958",
+        "infrastructure/deploy/tools/guard_commit.py": "d214d685420499edc402a3f98c89960baf28adbaa8c74362e7a7956f583661ce",
         "infrastructure/deploy/tools/save.py": "97c8986d102f1e54248f1af9a790c0e4edbea112b344251d49ca6b882fbd20f5",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
         "infrastructure/deploy/tools/layout.py": "bba4d4e5cf03d5a01de18f6f591494b95ed0b4988945bcae0a58ee88297ac618",
@@ -1681,12 +1690,13 @@
         "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa"
       },
-      "checkedAt": "2026-12-08T23:35:58.724112+00:00",
-      "actor": "AGPK critic-audit review",
+      "checkedAt": "2026-12-09T07:51:41.893058+00:00",
+      "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed journal binding, explicit database and file scope, and exact local consumer qualification evidence semantics against the modified entrypoints.",
         "Pinned Z3 model matched eight expected outcomes. Focused product binding, guard, save, and qualification regressions ran locally.",
-        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows."
+        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows.",
+        "Reviewed the Workflow 4 entry points, exact source graph, native Lean efficacy propositions, failing controls and independent review binding."
       ],
       "previousCheck": {
         "documentSha256": "035cb593ee59285f12922ce81b4961cec7fe507edcdb9fcc0f6fecc02b474dc3",
@@ -2932,7 +2942,7 @@
         "infrastructure/deploy/tools/dolt-lock.json": "5c5bfc4e4986186e03b1f0d0e7340886846ab23d27626173cf8c7b8d84c524db",
         "infrastructure/deploy/tools/init-project.py": "7601273dd8725a9d2fad5702fccf19a67472b275a20768ef0e882e0aec0bfa64",
         "infrastructure/deploy/tools/save.py": "97c8986d102f1e54248f1af9a790c0e4edbea112b344251d49ca6b882fbd20f5",
-        "infrastructure/deploy/tools/guard_commit.py": "ecf4383d1a442b0a37b32282f9dc19e80cdafa38f208738d1e3d1780bec27958",
+        "infrastructure/deploy/tools/guard_commit.py": "d214d685420499edc402a3f98c89960baf28adbaa8c74362e7a7956f583661ce",
         "infrastructure/deploy/knowledge/formal-verification.md": "adf81c8164dd4ae701b9c8e236dd161aea2a10d9c8e2868bb07a77e1a8bab738",
         "infrastructure/admin/tools/dolt_selftest.py": "8e31e7fd0cf7450ce4ec08ec0049df5b35d31a301efc56c086f0f0ef42d47532",
         "infrastructure/deploy/tools/dolt_session.py": "1d1af2cee280e348dad5a69f5309cc674e3d3842a7376861f062ef84698b2836",
@@ -2952,12 +2962,13 @@
         "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa"
       },
-      "checkedAt": "2026-12-08T23:35:58.749883+00:00",
-      "actor": "AGPK critic-audit review",
+      "checkedAt": "2026-12-09T07:51:41.919753+00:00",
+      "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed journal binding, explicit database and file scope, and exact local consumer qualification evidence semantics against the modified entrypoints.",
         "Pinned Z3 model matched eight expected outcomes. Focused product binding, guard, save, and qualification regressions ran locally.",
-        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows."
+        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows.",
+        "Reviewed the Workflow 4 entry points, exact source graph, native Lean efficacy propositions, failing controls and independent review binding."
       ],
       "previousCheck": {
         "documentSha256": "517fe8b540d28519bbc166a6e2e2381cbd158bcad80b41d72e98deaaf510271a",
@@ -3899,16 +3910,16 @@
         "infrastructure/deploy/tools/metta_evidence.py": "9620e50be830a66cc649d7ca620ff21d1aa28d9655915fb0bbc51e20b00748f6",
         "infrastructure/deploy/tools/dolt_contract.py": "76b296be895969b44c351372b8fab77d6a35a8eebb7f3e1965b88ed38763be02",
         "infrastructure/admin/tools/tests/test_dolt_subject.py": "409859c3b382bfd1912397fde27fdd150d94ef367432041a21a2d7d68e572679",
-        "infrastructure/deploy/tools/product-development.py": "99d6641c99251abf6d18d12dcea6354907ed5b31f04b90ece170ea4c5458bde0",
-        "infrastructure/deploy/tools/product_development.py": "71d843716ab62d60f86c1b2460ce5508e65e0dc27d8db0804ee1f42040ea5fc4",
+        "infrastructure/deploy/tools/product-development.py": "920ae59dc1f8e10e163731800c74d89b120926d73fe991614a9f54381613a369",
+        "infrastructure/deploy/tools/product_development.py": "56ea5e396ce9a9457e97d2d8421a2cc683b81b036ecf6423d8e55b0eba12a902",
         "infrastructure/admin/tools/tests/test_product_development.py": "96bca7b7dbf34d1a4f384b94440d4cc2f0ba98cacf3edf621fb0b5c8bcd8d639",
-        "infrastructure/deploy/knowledge/product-controls.md": "651f2522dbb1d6ce7479f010a46f8cef1b89dcbbc89def31a472a231c73991fc",
-        "infrastructure/deploy/tools/product-gate.py": "9ca3ef79d7bb6cae01f54dfa836ef030c66b54b5895fc33057d73ec5cb6e0e02",
-        "infrastructure/deploy/tools/product_controls.py": "f6be9729a2a8aae5fa612c7dc3b6b4377065e10974718d13167aa2ac503dbefc",
-        "infrastructure/deploy/tools/product_plan.py": "df5eb1255b08335e56b7486fb4a277eafbab972c55ac70ef87d6905040cccc1f",
-        "infrastructure/deploy/tools/product_acceptance.py": "3d88323cd9819dd55f35b0cf7fb13b10c52dac11ca01c4b399a85a0a99995eca",
-        "infrastructure/deploy/tools/product_source_graph.py": "3e37374c964d37c0d5efc1147b7ca8676eb05dca800a881351fcfdcacaf07e13",
-        "infrastructure/deploy/tools/product_test_run.py": "85a7ef4d00af25584305acd5ddd0f9d1c4021ed3769f1045e58134174a4c2289",
+        "infrastructure/deploy/knowledge/product-controls.md": "b4bcd8e18e3d4063b817f895b3e827c4b51e75419f97a5fc8aab29f68f7b254f",
+        "infrastructure/deploy/tools/product-gate.py": "818cbb2ba4ae39aa4e7d64473e0b55536a941e4713b40d47ca4c4af7e898f141",
+        "infrastructure/deploy/tools/product_controls.py": "bbe82a8707585e43baa74b4a151d488226641ef54af7c2b2ed859d47db9ce1fc",
+        "infrastructure/deploy/tools/product_plan.py": "224c152209f940c9e9b82c11aa2b375bb0b99a13fd85a2b1ba591996343b130d",
+        "infrastructure/deploy/tools/product_acceptance.py": "2fb3f4b18fe91d97e9bacec38ee8d107ad5e1fef2ab1d44f089edb70e7778d75",
+        "infrastructure/deploy/tools/product_source_graph.py": "aa6035fc25251f8743cfb7d3c58750cbc7378d41d7867f8fc6074e3248aed7e1",
+        "infrastructure/deploy/tools/product_test_run.py": "ead261d3120a0fc17a495879e40ad3eceeb43e88875fe4d0d0ffb227ec5b3813",
         "infrastructure/deploy/tools/product-validation.py": "96461dc91fb09f487d4898b00d746c3ec5632b99330fdd53eab7b59f678baafd",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
         "infrastructure/deploy/tools/scoped_save.py": "644c6b07d001140a635505e19b267f18eda36ffc69ceb0c48b87f9b9af461ad7",
@@ -3916,12 +3927,13 @@
         "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa"
       },
-      "checkedAt": "2026-12-08T23:35:58.824694+00:00",
-      "actor": "AGPK critic-audit review",
+      "checkedAt": "2026-12-09T07:51:41.958954+00:00",
+      "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed journal binding, explicit database and file scope, and exact local consumer qualification evidence semantics against the modified entrypoints.",
         "Pinned Z3 model matched eight expected outcomes. Focused product binding, guard, save, and qualification regressions ran locally.",
-        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows."
+        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows.",
+        "Reviewed the Workflow 4 entry points, exact source graph, native Lean efficacy propositions, failing controls and independent review binding."
       ],
       "previousCheck": {
         "documentSha256": "0b828ca73818252678b1ea5209281ae62215d7bda8508169fff4d50820bfc32d",
@@ -4411,21 +4423,22 @@
     "infrastructure/deploy/knowledge/project-deployment.md": {
       "documentSha256": "e4bef8df07c369877e081ab3e6b28f656458f6a9a96fc05df231a7cb9699f17e",
       "sources": {
-        "infrastructure/deploy/knowledge/local-package.md": "ff8b165b53392371068e762c13da4ee4043f8d4f63b004555f97f6179a116407",
-        "infrastructure/deploy/tools/package_runtime.py": "70565f4b191d77e50dfcace50994a9cec96e6bbb15ac039cbe365c35a697823b",
+        "infrastructure/deploy/knowledge/local-package.md": "7b08598beaf6216b1c23d75c9059926e98590cca7332b82a0136165150a50159",
+        "infrastructure/deploy/tools/package_runtime.py": "d27573c34e01996d012f58f0b1bec375615f1fd1b05433c6557ec930e9a19ea5",
         "infrastructure/deploy/tools/init-project.py": "7601273dd8725a9d2fad5702fccf19a67472b275a20768ef0e882e0aec0bfa64",
-        "infrastructure/admin/tools/release-verify.py": "569fdc1411440a62dbbeeb23ce776c6eb63245807a70a14e288d658cbaf89a78",
-        "infrastructure/admin/tools/package_selftest.py": "e1350760faf73e7b0d14299af7368aa0983fec49b22d0764e8ec18275a16349d",
-        "infrastructure/deploy/knowledge/architecture-development.md": "e14155e97b1bc326ff288bf96f2862e207db85a5a96cc4708126c5adc9777474",
+        "infrastructure/admin/tools/release-verify.py": "e97201b75be842a5de7814a5ee49da0b0f8c5fd026496851b36afecb64fa0554",
+        "infrastructure/admin/tools/package_selftest.py": "7db148a6fc95a98cb21c32bc63fb504c285dbc026998201361cb1972cf040961",
+        "infrastructure/deploy/knowledge/architecture-development.md": "6e025c7819793c7476de3f72436f676a5b8299fe25c2b5537031d3ca0d070f34",
         "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e"
       },
-      "checkedAt": "2026-12-03T16:03:53.656934+00:00",
-      "actor": "Local architecture self-review",
+      "checkedAt": "2026-12-09T07:51:41.998041+00:00",
+      "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation.",
         "Reviewed the explicit local package upgrade and path restrictions.",
         "Reviewed reproducible ZIP member metadata.",
-        "Reviewed exact attachment of the previous Skyrim Git/Dolt pair with the new launcher and the pinned adapter and DB tools."
+        "Reviewed exact attachment of the previous Skyrim Git/Dolt pair with the new launcher and the pinned adapter and DB tools.",
+        "Reviewed the Workflow 4 entry points, exact source graph, native Lean efficacy propositions, failing controls and independent review binding."
       ]
     },
     "infrastructure/deploy/knowledge/local-package.md": {
@@ -4433,11 +4446,11 @@
       "sources": {
         "infrastructure/deploy/tools/package_runtime.py": "d27573c34e01996d012f58f0b1bec375615f1fd1b05433c6557ec930e9a19ea5",
         "infrastructure/deploy/tools/init-project.py": "7601273dd8725a9d2fad5702fccf19a67472b275a20768ef0e882e0aec0bfa64",
-        "infrastructure/deploy/tools/save.py": "d0040951802842105190d726abfc015621a5bdfec471992e3cfaa7cfdbb7d289",
+        "infrastructure/deploy/tools/save.py": "97c8986d102f1e54248f1af9a790c0e4edbea112b344251d49ca6b882fbd20f5",
         "infrastructure/deploy/tools/formal-verify.py": "49385211f74e6adf0966f8b92a67c87609646133db5553780a85598c6a947028",
-        "infrastructure/admin/tools/release-verify.py": "d5c702e248948bcc40339c83609258b925d58e3af12d4cd6bdb725d37f53ad7a",
-        "infrastructure/admin/tools/package_selftest.py": "25e147e24cf63ed5c8e08e59093a913905260bba112aaa3955fe95698d2b3472",
-        "infrastructure/deploy/knowledge/architecture-development.md": "0eedc411369804f1c331c7d285fe9760f13dcf128308a2fa9a2783aff7574f53",
+        "infrastructure/admin/tools/release-verify.py": "e97201b75be842a5de7814a5ee49da0b0f8c5fd026496851b36afecb64fa0554",
+        "infrastructure/admin/tools/package_selftest.py": "7db148a6fc95a98cb21c32bc63fb504c285dbc026998201361cb1972cf040961",
+        "infrastructure/deploy/knowledge/architecture-development.md": "6e025c7819793c7476de3f72436f676a5b8299fe25c2b5537031d3ca0d070f34",
         "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e",
         "infrastructure/deploy/knowledge/project-adoption.md": "1ac05624f279d5c279d56ece0b876a2504101112f7b6809f17e583d37d261f9b",
         "infrastructure/deploy/templates/journal.gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e",
@@ -4449,11 +4462,12 @@
         "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa"
       },
-      "checkedAt": "2026-12-04T11:59:42.707539+00:00",
-      "actor": "AGPK isolated workflow feedback",
+      "checkedAt": "2026-12-09T07:51:42.027375+00:00",
+      "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed journal binding, explicit database and file scope, and exact local consumer qualification evidence semantics against the modified entrypoints.",
-        "Pinned Z3 model matched eight expected outcomes. Focused product binding, guard, save, and qualification regressions ran locally."
+        "Pinned Z3 model matched eight expected outcomes. Focused product binding, guard, save, and qualification regressions ran locally.",
+        "Reviewed the Workflow 4 entry points, exact source graph, native Lean efficacy propositions, failing controls and independent review binding."
       ],
       "previousCheck": {
         "documentSha256": "7b08598beaf6216b1c23d75c9059926e98590cca7332b82a0136165150a50159",
@@ -4482,18 +4496,19 @@
       "documentSha256": "6e025c7819793c7476de3f72436f676a5b8299fe25c2b5537031d3ca0d070f34",
       "sources": {
         "infrastructure/admin/tools/release-verify.py": "e97201b75be842a5de7814a5ee49da0b0f8c5fd026496851b36afecb64fa0554",
-        "infrastructure/admin/tools/package_selftest.py": "d0e40c83b419da4cc45a2e1b3a9d290cdfd65e54ff22ceaf87d85fbaeff36e9e",
+        "infrastructure/admin/tools/package_selftest.py": "7db148a6fc95a98cb21c32bc63fb504c285dbc026998201361cb1972cf040961",
         "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e",
         "infrastructure/admin/tools/product_workflow_selftest.py": "4e4d0ded4c18a886997431f02d893d28cf9ac2085dc593e2850d7d9344a11f1f",
         "infrastructure/deploy/knowledge/project-adoption.md": "1ac05624f279d5c279d56ece0b876a2504101112f7b6809f17e583d37d261f9b",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c"
       },
-      "checkedAt": "2026-12-08T23:35:58.887244+00:00",
-      "actor": "AGPK critic-audit review",
+      "checkedAt": "2026-12-09T07:51:42.064110+00:00",
+      "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed the updated entrypoint paths and package name against the archive selection and installed projection code. Historical v1 pins and SHA-256 archive lookup use the same protocol.",
         "Replayed the naming model with pinned Z3 4.16.0, including qualification rejection for a missing name and an unnamed historical restore case.",
-        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows."
+        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows.",
+        "Reviewed the Workflow 4 entry points, exact source graph, native Lean efficacy propositions, failing controls and independent review binding."
       ]
     },
     "infrastructure/deploy/knowledge/project-adoption.md": {
@@ -4502,10 +4517,10 @@
         "infrastructure/deploy/tools/init-project.py": "7601273dd8725a9d2fad5702fccf19a67472b275a20768ef0e882e0aec0bfa64",
         "infrastructure/deploy/tools/package_runtime.py": "d27573c34e01996d012f58f0b1bec375615f1fd1b05433c6557ec930e9a19ea5",
         "infrastructure/deploy/tools/formal-verify.py": "49385211f74e6adf0966f8b92a67c87609646133db5553780a85598c6a947028",
-        "infrastructure/deploy/tools/product-development.py": "99d6641c99251abf6d18d12dcea6354907ed5b31f04b90ece170ea4c5458bde0",
-        "infrastructure/deploy/tools/product-gate.py": "9ca3ef79d7bb6cae01f54dfa836ef030c66b54b5895fc33057d73ec5cb6e0e02",
+        "infrastructure/deploy/tools/product-development.py": "920ae59dc1f8e10e163731800c74d89b120926d73fe991614a9f54381613a369",
+        "infrastructure/deploy/tools/product-gate.py": "818cbb2ba4ae39aa4e7d64473e0b55536a941e4713b40d47ca4c4af7e898f141",
         "infrastructure/deploy/tools/dependency-graph.py": "6351b95f6492c8c488285ce1a838b313ccd7883b0a4311775c0d9fcd0766b147",
-        "infrastructure/admin/tools/package_selftest.py": "d0e40c83b419da4cc45a2e1b3a9d290cdfd65e54ff22ceaf87d85fbaeff36e9e",
+        "infrastructure/admin/tools/package_selftest.py": "7db148a6fc95a98cb21c32bc63fb504c285dbc026998201361cb1972cf040961",
         "infrastructure/admin/tools/product_workflow_selftest.py": "4e4d0ded4c18a886997431f02d893d28cf9ac2085dc593e2850d7d9344a11f1f",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/product-validation.py": "96461dc91fb09f487d4898b00d746c3ec5632b99330fdd53eab7b59f678baafd",
@@ -4515,12 +4530,13 @@
         "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa"
       },
-      "checkedAt": "2026-12-08T23:35:58.903122+00:00",
-      "actor": "AGPK critic-audit review",
+      "checkedAt": "2026-12-09T07:51:42.083350+00:00",
+      "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed journal binding, explicit database and file scope, and exact local consumer qualification evidence semantics against the modified entrypoints.",
         "Pinned Z3 model matched eight expected outcomes. Focused product binding, guard, save, and qualification regressions ran locally.",
-        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows."
+        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows.",
+        "Reviewed the Workflow 4 entry points, exact source graph, native Lean efficacy propositions, failing controls and independent review binding."
       ],
       "previousCheck": {
         "documentSha256": "1ac05624f279d5c279d56ece0b876a2504101112f7b6809f17e583d37d261f9b",
@@ -4544,21 +4560,22 @@
       }
     },
     "infrastructure/deploy/knowledge/local-agents.md": {
-      "documentSha256": "63054bbf56a81a4d329c73fc9e0f1d42973d68cd895d6e23c7ed99c44530cb6e",
+      "documentSha256": "89696ad6cac1030e4039d0657f93df31532c765675d4831c3f09c52651a8d164",
       "sources": {
         "infrastructure/deploy/profiles/local-agents-pilot.json": "f3ea5b57ef95c5390f1ddaf6e97962cb8e4a03185bb24fd017d714740e725b67",
-        "infrastructure/deploy/tools/agent_capture.py": "e87284678b527a6bd4702a4b91d40432857fe20d023bfe1ccda3021e79798e75",
+        "infrastructure/deploy/tools/agent_capture.py": "3e93348c11fb4bf036b401f083d0eab9eb3757d4f4496878f6584e88e6606fe4",
         "infrastructure/deploy/tools/agent_lean.py": "e150736d7f9cea1e414af23c28331e6aa0160ef711c9e394643b8fd41b77e1a7",
         "infrastructure/deploy/tools/agent_runtime.py": "b196595ab0b3b3ab7b2975a3c081ced8f4560423134ff6b11e7f4179e81b1772",
-        "infrastructure/deploy/tools/agent_workflow.py": "0d40210054835101400f3c95f1e2da2d72fb9bbc1952cc275fde3bf86568cbaf",
-        "infrastructure/deploy/tools/local-agents.py": "4ee4bd594e87686eb71622cc629429d3b91fe5249924217dc4129e6d3c3f7fca"
+        "infrastructure/deploy/tools/agent_workflow.py": "7c051e42238579d826e262fda9b78933ffe10fc458e218b9d732f81405806190",
+        "infrastructure/deploy/tools/local-agents.py": "b35661b20c0a0a61f48b089ada340d95183b0a42bb5f1b851cdfcc9539bed73b"
       },
-      "checkedAt": "2026-12-08T23:35:58.925814+00:00",
-      "actor": "AGPK critic-audit review",
+      "checkedAt": "2026-12-09T07:51:42.111295+00:00",
+      "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed local agent contracts and replayed the Z3 admission model and independent Lean fixtures. Live model qualification is separate.",
         "Reviewed portable receipt field allowlists and exercised exact timestamps, model/artifact provenance and journal pin controls.",
-        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows."
+        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows.",
+        "Reviewed the Workflow 4 entry points, exact source graph, native Lean efficacy propositions, failing controls and independent review binding."
       ]
     }
   }

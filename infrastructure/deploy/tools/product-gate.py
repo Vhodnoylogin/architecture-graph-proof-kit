@@ -227,10 +227,11 @@ def install(checkout, repo, product, read_only=False):
         states = hook_states(checkout)
         if set(states.values()) != {'active'}:
             raise ValueError('Could not confirm every installed product Git hook')
-        if policies[product].get('workflow') == 3:
+        if policies[product].get('workflow', 1) >= 3:
             supervisor.enable(repo, project)
             supervisor.configure_client(repo, project, settings.get('aiAdapter'))
-        if supervisor.register(repo, project, product, checkout.path, checkout.head(), 'test' in checks):
+        if supervisor.register(repo, project, product, checkout.path, checkout.head(), 'test' in checks,
+                               verified_tests=policies[product].get('workflow', 1) >= 4):
             supervisor.ensure_watcher()
     return {'status': 'ready' if read_only else 'installed', 'product': product, 'hooks': states, 'gitLfs': lfs}
 
@@ -296,7 +297,7 @@ def write_source_graph(checkout, repo, project):
     with journal_environment(checkout):
         policy = policy_at(repo, project, graph_cli.commit_sha(repo, 'HEAD'))
         product_policy = policy.get(data['product'])
-        if minimum_record_version(product_policy) != 3:
+        if minimum_record_version(product_policy) < 3:
             raise ValueError('The product must be enrolled in workflow 2')
         plan, _ = selected_documents(repo, project, reference)
         require_plan(product_policy, plan)
@@ -336,7 +337,7 @@ def pre_commit(checkout):
     tree = checkout.text('write-tree')
     require_passive_tree(checkout, tree)
     product_policy = policy[data['product']]
-    if minimum_record_version(product_policy) == 3:
+    if minimum_record_version(product_policy) >= 3:
         require_plan(product_policy, plan)
         product_source_graph.check(checkout, selector['baseline'], tree, plan, reference)
     write_metadata(seal_path(checkout, selector['baseline'], tree, reference),
@@ -417,7 +418,7 @@ def check_saved_record(repo, project, revision, checkout, commit, product, node,
     record_name = f'{journal}/{payload["path"]}'
     raw_record = graph_cli.blob(repo, revision, record_name)
     record = graph.parse(raw_record)
-    if (not isinstance(record, dict) or type(record.get('version')) is not int or record['version'] not in (2, 3)
+    if (not isinstance(record, dict) or type(record.get('version')) is not int or record['version'] not in (2, 3, 4)
             or record.get('product') != product
             or record.get('commit') != commit or not isinstance(record.get('plan'), dict)
             or record['plan'].keys() != REFERENCE
@@ -456,13 +457,13 @@ def check_saved_record(repo, project, revision, checkout, commit, product, node,
         raise ValueError('Saved proof does not pin the parent of this exact product commit')
     product_plan = import_module('product_plan')
     product_plan.verify_saved_inputs(repo, project, registration, receipt)
-    if record['version'] == 3:
+    if record['version'] >= 3:
         import product_acceptance
 
         require_passive_tree(checkout, tree)
         product_plan.validate_plan(blobs['path'], Path(reference['path']).stem)
         require_plan(registered_policy, blobs['path'])
-        if blobs['path']['version'] < 3:
+        if blobs['path']['version'] < 4:
             require_plan(introduction_policy(repo, project, revision, record_name, raw_record, product), blobs['path'])
         product_plan.verify_saved_architecture(repo, project, registration, blobs['path'], receipt)
         product_acceptance.validate(record, delivery=True)
@@ -471,7 +472,8 @@ def check_saved_record(repo, project, revision, checkout, commit, product, node,
         for path, expected in product_acceptance.evidence(record).items():
             if saved_digest(repo, registration, f'{journal}/{path}') != expected:
                 raise ValueError('A saved product acceptance evidence digest differs')
-        development.check_execution_receipts(record, lambda path: graph_cli.blob(repo, registration, f'{journal}/{path}'))
+        development.check_execution_receipts(
+            record, lambda path: graph_cli.blob(repo, registration, f'{journal}/{path}'), checkout=checkout, project=project)
     passed = set()
     for check in record['checks']:
         if check['method'] == 'pending':

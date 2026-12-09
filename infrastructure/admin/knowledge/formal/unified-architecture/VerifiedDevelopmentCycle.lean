@@ -73,3 +73,83 @@ theorem fitsWithOtherJobs : fits ⟨1, 1, 8⟩ ⟨1, 1, 0⟩ ⟨2, 2, 12⟩ := b
 #print axioms fitsWithOtherJobs
 
 end VerifiedDevelopmentCycle
+
+
+namespace EvidenceBoundCycle
+
+-- Natural numbers abstract stable content identities and monotonically increasing events.
+structure Review (candidate localActor : Nat) where
+  reviewed : Nat
+  exact : reviewed = candidate
+  actor : Nat
+  independent : actor ≠ localActor
+  approved : Bool
+  accepted : approved = true
+
+structure Test (candidate : Nat) where
+  source : Nat
+  exact : source = candidate
+  requirement : Nat
+  linkedToGraph : Prop
+  traced : linkedToGraph
+  accepts : Nat → Bool
+  acceptedValue : Nat
+  violatingValue : Nat
+  positive : accepts acceptedValue = true
+  negative : accepts violatingValue = false
+  controlExit : Nat
+  assertionFailure : controlExit = 1
+
+inductive Cycle (candidate localActor : Nat) (applicable : Bool) : Nat → Type where
+  | start : Cycle candidate localActor applicable 0
+  | plan : Cycle candidate localActor applicable 0 → Cycle candidate localActor applicable 1
+  | propose : Cycle candidate localActor applicable 1 → Cycle candidate localActor applicable 2
+  | localReview : Cycle candidate localActor applicable 2 → Cycle candidate localActor applicable 3
+  | recordTest : Cycle candidate localActor applicable 3 → Test candidate → Cycle candidate localActor applicable 4
+  | primaryReview : Cycle candidate localActor applicable 4 → Review candidate localActor →
+      Cycle candidate localActor applicable 5
+  | accept : Cycle candidate localActor applicable 5 → applicable = true → Cycle candidate localActor applicable 6
+  | skip : Cycle candidate localActor applicable 5 → applicable = false →
+      Cycle candidate localActor applicable 6
+  | save : Cycle candidate localActor applicable 6 → Cycle candidate localActor applicable 7
+
+theorem readiness {candidate localActor applicable} (saved : Cycle candidate localActor applicable 7) :
+    Nonempty (Test candidate) ∧ Nonempty (Review candidate localActor) := by
+  cases saved with
+  | save accepted =>
+    cases accepted with
+    | accept reviewed _ =>
+      cases reviewed with
+      | primaryReview tested review =>
+        cases tested with
+        | recordTest _ test => exact ⟨⟨test⟩, ⟨review⟩⟩
+    | skip reviewed _ =>
+      cases reviewed with
+      | primaryReview tested review =>
+        cases tested with
+        | recordTest _ test => exact ⟨⟨test⟩, ⟨review⟩⟩
+
+theorem assertionSeparates {candidate} (test : Test candidate) :
+    test.acceptedValue ≠ test.violatingValue := by
+  intro equal
+  have onGood := test.positive
+  rw [equal, test.negative] at onGood
+  contradiction
+
+theorem alwaysGreenRejected {candidate} (test : Test candidate)
+    (alwaysGreen : ∀ value, test.accepts value = true) : False := by
+  have onControl := alwaysGreen test.violatingValue
+  rw [test.negative] at onControl
+  contradiction
+
+def completed : Cycle 9 1 true 7 :=
+  let test : Test 9 := ⟨9, rfl, 3, True, True.intro, (· == 1), 1, 0, rfl, rfl, 1, rfl⟩
+  let review : Review 9 1 := ⟨9, rfl, 2, by decide, true, rfl⟩
+  .save (.accept (.primaryReview (.recordTest (.localReview (.propose (.plan .start))) test) review) rfl)
+
+#check completed
+#print axioms readiness
+#print axioms assertionSeparates
+#print axioms alwaysGreenRejected
+
+end EvidenceBoundCycle

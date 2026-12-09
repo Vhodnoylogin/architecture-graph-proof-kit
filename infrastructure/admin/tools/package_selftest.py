@@ -292,6 +292,24 @@ class Fixture:
         self.pass_step(f'recovery-{label}', git=git_pin, dolt=dolt_pin, graph=actual_graph, proof=proof)
         return checkout, actual_graph
 
+    def verify_development_cycle(self, launcher):
+        binding = json.loads(self.lean_binding.read_text(encoding='utf-8-sig'))
+        executable = Path(binding['path']).resolve(strict=True)
+        from hashlib import file_digest
+
+        with executable.open('rb') as binary_stream:
+            expect(file_digest(binary_stream, 'sha256').hexdigest() == binding['sha256'],
+                   'The local Lean binding differs from the checked binary')
+        model = Path('infrastructure/admin/knowledge/formal/unified-architecture/VerifiedDevelopmentCycle.lean')
+        output = self.python(launcher, TOOLS / 'resource-manager.py', 'run', '--tool', 'lean',
+                             '--cpu-slots', '1', '--ram-mib', '512', '--timeout', '30',
+                             '--', executable, launcher / model)
+        expected = ('EvidenceBoundCycle.completed : Cycle 9 1 true 7', 'EvidenceBoundCycle.readiness',
+                    'EvidenceBoundCycle.assertionSeparates', 'EvidenceBoundCycle.alwaysGreenRejected')
+        expect(all(item in output for item in expected) and 'sorryAx' not in output,
+               'Lean did not establish the modeled completed cycle and its exclusions')
+        self.pass_step('evidence-bound-cycle-native-lean', result=output)
+
     def run(self, commit, result):
         releases = result.parent / 'candidate'
         pin = build_release(REPO, commit, releases)
@@ -302,6 +320,8 @@ class Fixture:
         metadata = json.loads((launcher / PACKAGE_METADATA).read_bytes())
         expect(metadata == EXPECTED_PACKAGE_METADATA, 'The archive has incorrect AGPK package metadata')
         self.pass_step('candidate-build', architecture=pin, packageMetadata=metadata)
+        if self.lean_binding:
+            self.verify_development_cycle(launcher)
         note, dolt_pin = self.seed_legacy(commit)
         # Keep only the candidate archive outside of the isolated fixture.
         fixture_releases = self.box.root / 'releases'

@@ -67,7 +67,8 @@ def _snapshot(checkout, commit, target):
 
     command = ['git', '--no-replace-objects', '-C', str(checkout.path), 'cat-file', '--batch']
     hashes = {}
-    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)) as process:
         try:
             for name, mode, oid in objects:
                 process.stdin.write(oid + b'\n')
@@ -110,7 +111,8 @@ def verify_local_receipt(logs_root, raw, *, stage, project, product):
     from dependency_graph import parse
 
     receipt = parse(raw)
-    if (not isinstance(receipt, dict) or receipt.get('version') != 2 or receipt.get('stage') != stage
+    if (not isinstance(receipt, dict) or receipt.get('version') not in (2, 3) or receipt.get('stage') != stage
+            or (receipt['version'] == 3 and stage != 'test')
             or receipt.get('project') != project or receipt.get('product') != product):
         raise ValueError(f'Use a managed {stage} receipt from this project and product')
     recorded = _recorded_path(logs_root, receipt.get('run'))
@@ -119,34 +121,13 @@ def verify_local_receipt(logs_root, raw, *, stage, project, product):
     return receipt
 
 
-def run(checkout, command, receipt_path, logs_root, *, timeout=600, project_id=None, resources=None,
-        product=None, stage='test', after_tests=None):
+def execute_snapshot(checkout, commit, folder, command, *, timeout, project_id, resources, transform=None,
+                     stage='test'):
+    """Run a native command against an isolated exact tree, optionally with a recorded control edit."""
     require_local_execution()
-    if (not isinstance(command, (list, tuple)) or not command or not command[0]
-            or any(not isinstance(arg, str) or '\0' in arg for arg in command)):
-        raise ValueError('Provide a test executable and its argument list')
-    if type(timeout) is not int or timeout <= 0:
-        raise ValueError('The product test timeout must be positive seconds')
-
-    source = Path(checkout.path).resolve()
-    if any(str(source).casefold().replace('\\', '/') in arg.casefold().replace('\\', '/') for arg in command):
-        raise ValueError('Use paths relative to the exact check tree for product files')
-    if stage not in {'test', 'acceptance'} or (stage == 'acceptance' and not after_tests):
-        raise ValueError('Product acceptance requires an earlier passing implementation test')
-    receipt_path = Path(receipt_path)
-    logs_root = Path(logs_root).resolve()
-    if receipt_path.resolve().is_relative_to(source) or logs_root.is_relative_to(source):
-        raise ValueError('Keep test evidence and raw logs outside the product checkout')
-    if receipt_path.exists() or receipt_path.is_symlink():
-        raise FileExistsError(f'Product test receipt already exists: {receipt_path}')
-
-    commit = checkout.head()
     if not _stable(checkout, commit):
-        raise ValueError('Run the product test from the exact clean implementation checkout without hidden tracked paths')
-    logs_root.mkdir(parents=True, exist_ok=True)
-    run_id = uuid4().hex
-    folder = logs_root / run_id
-    folder.mkdir()
+        raise ValueError('The product checkout changed before the exact check')
+    folder.mkdir(parents=True, exist_ok=True)
     stdout, stderr = folder / 'stdout.log', folder / 'stderr.log'
     snapshot = folder / 'source'
     snapshot.mkdir()
@@ -157,6 +138,14 @@ def run(checkout, command, receipt_path, logs_root, *, timeout=600, project_id=N
 
     try:
         hashes = _snapshot(checkout, commit, snapshot)
+        if transform is not None:
+            modified = transform(snapshot)
+            if modified not in hashes or (snapshot / modified).is_symlink():
+                raise ValueError('The failing control must replace one regular tracked file')
+            changed = _digest(snapshot / modified)
+            if changed == hashes[modified]:
+                raise ValueError('The failing control did not change the tested implementation')
+            hashes[modified] = changed
         environment = {**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'}
         for variable in ['PYTHONPATH', *checkout.text('rev-parse', '--local-env-vars').splitlines()]:
             environment.pop(variable, None)
@@ -175,11 +164,54 @@ def run(checkout, command, receipt_path, logs_root, *, timeout=600, project_id=N
     if not _stable(checkout, commit):
         raise ValueError(f'Product checkout changed during the test. Raw logs: {folder}')
 
-    receipt = {'version': 2, 'commit': commit, 'command': list(command), 'exitCode': process.returncode,
-               'stdoutSha256': _digest(stdout), 'stderrSha256': _digest(stderr),
+    return {'exitCode': process.returncode, 'stdoutSha256': _digest(stdout), 'stderrSha256': _digest(stderr),
+            'stdout': str(stdout), 'stderr': str(stderr), 'resourceTicket': process.resource_ticket,
+            'command': list(command)}
+
+
+def run(checkout, command, receipt_path, logs_root, *, timeout=600, project_id=None, resources=None,
+        product=None, stage='test', after_tests=None, verified=None, expected_commit=None):
+    require_local_execution()
+    if (verified is None and (not isinstance(command, (list, tuple)) or not command or not command[0]
+            or any(not isinstance(arg, str) or '\0' in arg for arg in command))):
+        raise ValueError('Provide a test executable and its argument list')
+    if type(timeout) is not int or timeout <= 0:
+        raise ValueError('The product test timeout must be positive seconds')
+
+    source = Path(checkout.path).resolve()
+    if any(str(source).casefold().replace('\\', '/') in arg.casefold().replace('\\', '/') for arg in (command or ())):
+        raise ValueError('Use paths relative to the exact check tree for product files')
+    if stage not in {'test', 'acceptance'} or (stage == 'acceptance' and not after_tests):
+        raise ValueError('Product acceptance requires an earlier passing implementation test')
+    receipt_path = Path(receipt_path)
+    logs_root = Path(logs_root).resolve()
+    if receipt_path.resolve().is_relative_to(source) or logs_root.is_relative_to(source):
+        raise ValueError('Keep test evidence and raw logs outside the product checkout')
+    if receipt_path.exists() or receipt_path.is_symlink():
+        raise FileExistsError(f'Product test receipt already exists: {receipt_path}')
+
+    commit = expected_commit or checkout.head()
+    if not _stable(checkout, commit):
+        raise ValueError('Run the product test from the exact clean implementation checkout without hidden tracked paths')
+    logs_root.mkdir(parents=True, exist_ok=True)
+    run_id = uuid4().hex
+    folder = logs_root / run_id
+    folder.mkdir()
+    efficacy = None
+    if verified is not None:
+        if command or stage != 'test':
+            raise ValueError('A graph-verified test runs the bound assertion without a supplied command')
+        execution, efficacy = verified(checkout, commit, folder, execute_snapshot=execute_snapshot, timeout=timeout,
+                                       project_id=project_id, resources=resources)
+    else:
+        execution = execute_snapshot(checkout, commit, folder, command, timeout=timeout, project_id=project_id,
+                                     resources=resources, stage=stage)
+    receipt = {'version': 3 if efficacy is not None else 2, 'commit': commit,
+               **{key: execution[key] for key in ('command', 'exitCode', 'stdoutSha256', 'stderrSha256')},
                'project': project_id, 'product': product, 'run': run_id, 'stage': stage,
                'afterTests': after_tests or {}}
+    if efficacy is not None:
+        receipt['verifiedTest'] = efficacy
     _write_new(_recorded_path(logs_root, run_id), receipt)
     _write_new(receipt_path, receipt)
-    return {'receipt': receipt, 'stdout': str(stdout), 'stderr': str(stderr),
-            'resourceTicket': process.resource_ticket}
+    return {'receipt': receipt, **{key: execution[key] for key in ('stdout', 'stderr', 'resourceTicket')}}

@@ -5,7 +5,7 @@ It applies fixed rules to local tool evidence and registered Git checkouts. It d
 language model. Product gates still validate the actual design, source graph and saved records.
 The supervisor uses the same host state location as the [resource manager](resource-manager.md).
 
-Installing the product gate for a Workflow 3 product enrolls its checkout automatically and starts
+Installing the product gate for a Workflow 3 or 4 product enrolls its checkout automatically and starts
 the shared supervisor if necessary. A second enrolled journal on the same local account uses that
 compatible process and its own scoped report. Installation prepares the dedicated client hooks when the
 journal has a configured Codex or Claude adapter. Trust these hooks in the client using its normal
@@ -38,8 +38,9 @@ exact staged tree validated by the commit gate, execution and queue receipts, re
 acceptance, coordinating graph registration and the exact saved journal record. Registered product
 commits must carry a seal for their parent and staged tree. A passed save observation includes
 the journal Git revision and Dolt checkpoint. A pre-push observation reports the gate decision
-before any remote transfer. Graph links or a test log alone cannot satisfy the existing Git and
-Dolt delivery checks.
+before any remote transfer. For Workflow 4, the report also flags missing test efficacy, missing
+primary-model review, and a review accepted before the graph-verified test on the same revision.
+The product gate verifies every required receipt independently of the monitor.
 
 Trusted Codex and Claude hooks require the editing session to have passed `start` and then its
 latest plan attempt for that checkout and exact revision. The hook checks the selected task's proof

@@ -78,6 +78,41 @@ automatically consolidate overlapping slices into a single latest graph. The coo
 Git/Dolt graph retains the exact source commit, reviewed plan, capability version, consumer pins
 and evidence.
 
+## Test nodes in Workflow 4
+
+Declare each managed test in the product plan's `tests` list. Give it a stable
+`id`, a source `locator` with a product-relative path and symbol, the architecture
+function ID in `functions`, the requirement or module contract node in `target`,
+the selected requirement `obligation` and the `efficacy.cases` that define its
+observations. The selected requirement's proof dependencies must reach the target
+and, through it, the tested function. Each selected obligation needs a test.
+
+Version 3 of the product graph fragment adds a `tests` overlay alongside the
+architecture topology. Its test nodes carry the obligation, exact source digests
+and symbols for the test and implementation, the assertion locations and the
+definition digest. The overlay edges refer to the same IDs as the topology.
+
+| Relation | From | To |
+| --- | --- | --- |
+| declares-test | product | test |
+| tests-function | test | function |
+| verifies | test | requirement or module contract |
+
+The source gate reads the exact staged blobs and checks the declared assertion
+structure. This profile admits one Python test in each registered file in a
+recognized test location (`test/`, `tests/`, `src/test/` or a root `test_*.py`).
+It qualifies a direct call to one top-level Python function with integer inputs
+and an integer observation. Register every changed test source in these locations.
+Qualifying other test frameworks or observation types requires a corresponding
+source and runner adapter.
+
+Lean checks the modeled cases against the approved requirement and target. Each
+case identifies an admissible input, an expected observation and a violating
+observation. The runner executes the exact source test and replays it against
+a controlled mutation of the exact implementation in a private snapshot. The
+journal keeps that runtime evidence with the Lean result and the reviewed source
+revision. The exercise covers its declared observations, modeled domain and controls.
+
 ## Lean derivation
 
 A judgment binds a proposition to one requirement, module contract or function. Its premises

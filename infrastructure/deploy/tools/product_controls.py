@@ -13,7 +13,8 @@ CHECK_METHODS = {'test', 'review', 'measurement'}
 
 
 def minimum_record_version(policy):
-    return 3 if policy and policy.get('workflow') in (2, 3) else 2
+    workflow = policy.get('workflow', 1) if policy else 1
+    return max(3, workflow) if workflow >= 2 else 2
 
 
 def require_plan(policy, plan):
@@ -31,7 +32,7 @@ def check_policy(data):
         if (not isinstance(policy, dict) or policy.keys() not in ({'requiredChecks'}, {'requiredChecks', 'workflow'})
                 or not ids(policy['requiredChecks']) or not policy['requiredChecks']
                 or not set(policy['requiredChecks']) <= CHECK_METHODS
-                or ('workflow' in policy and (type(policy['workflow']) is not int or policy['workflow'] not in (2, 3)
+                or ('workflow' in policy and (type(policy['workflow']) is not int or policy['workflow'] not in (2, 3, 4)
                                               or 'test' not in policy['requiredChecks']))):
             raise ValueError(f'{product}: declare the required implementation checks')
     return data['products']

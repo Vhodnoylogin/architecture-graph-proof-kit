@@ -111,3 +111,39 @@ and artifact hashes. It checks artifact integrity and model identity fields for 
 run. Only the coordinator records the review decision. Keep raw prompts, Lean files, text
 replacements, machine paths, model files and native logs in the local run directory. Apply
 approved typed graph changes through the normal product and journal tools under one writer.
+
+
+## Workflow 4 review
+
+Use the default workstation recipe to run Goedel-Prover for research, Qwen for development,
+and Muse Glimmer for the first critique. Projects can bind another qualified model to each role.
+The task ID matches the proved product plan ID. Set task.plan to the exact reference returned by
+product-development.py plan, including its path, sha256, receipt and receiptSha256. Set
+task.journal to the Git/Dolt pair from that plan receipt. The runner checks the selected plan
+before model execution. It keeps the original source unchanged and writes proposed text as an artifact.
+
+Apply the ready proposal byte for byte after reading the local critic's findings. Generate and
+commit the product graph, run each graph-declared test with its failing control, and perform
+the planned product acceptance when applicable. Prepare the Workflow 4 change record under
+knowledge/product-changes/ with the exact test and acceptance evidence.
+
+Run these commands from the installed journal or architecture checkout:
+
+    python infrastructure/deploy/tools/local-agents.py request-review --record <draft-change> --checkout <product> --receipt <local-attempt-receipt> --journal-checkout <journal> --project <project-id> --reviewer <separate-agent-id> --model <primary-model-id> --output <local-request>
+
+Give the request file and the returned requestSha256 to an independent agent of the primary model.
+It reads the exact code diff, plan, Lean evidence, tested controls, first critique, and product
+acceptance. Ask it to return version 1, requestSha256, reviewer, verdict, findings and summary.
+Use ready for an accepted candidate or revise for one with a blocking finding. Each finding has
+severity (note or blocking), path (a proposed source path or the empty string), and detail.
+Keep the identity of the actual reviewer and its model in the request. The coordination bridge
+relies on the coordinator to supply the independent agent's genuine response. Its receipt checks
+the ordering and input identities in a trusted local workspace.
+
+    python infrastructure/deploy/tools/local-agents.py complete-review --record <draft-change> --checkout <product> --receipt <local-attempt-receipt> --journal-checkout <journal> --project <project-id> --request <local-request> --response <local-response> --evidence knowledge/product-evidence/<review>.json
+
+Add the returned agentReview reference to the draft, then run product-development.py finish and
+the journal save. An accepted review binds the two role identities, source bytes, Git tree, plan
+and tested evidence. A changed proposal or test receipt requires a new request. A blocking critique
+is retained locally for the next iteration. Keep source-bearing review requests and raw model
+responses in the local workspace.

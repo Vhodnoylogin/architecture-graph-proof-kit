@@ -77,7 +77,8 @@ def validate_impact(edit):
 
 def validate_plan(plan, identifier):
     versions = {1: PLAN_KEYS, 2: PLAN_KEYS | {'productAcceptance'},
-                3: PLAN_KEYS | {'productAcceptance', 'architecture'}}
+                3: PLAN_KEYS | {'productAcceptance', 'architecture'},
+                4: PLAN_KEYS | {'productAcceptance', 'architecture', 'tests'}}
     if (not isinstance(plan, dict) or type(plan.get('version')) is not int
             or plan.keys() != versions.get(plan['version']) or plan['id'] != identifier or not ids([identifier])
             or not ids([plan['product']]) or not nonempty(plan['summary'])
@@ -93,7 +94,7 @@ def validate_plan(plan, identifier):
         from product_acceptance import validate_plan as validate_acceptance_plan
 
         validate_acceptance_plan(plan['productAcceptance'])
-    if plan['version'] == 3:
+    if plan['version'] >= 3:
         architecture = plan['architecture']
         if (not isinstance(architecture, dict) or architecture.keys() != ARCHITECTURE_FIELDS or
                 not isinstance(architecture['topology'], dict) or
@@ -114,6 +115,10 @@ def validate_plan(plan, identifier):
                 != len(model['evidence']) + 3):
             raise ValueError('Each obligation needs a separate approved contract, candidate, negative model and evidence list')
         obligations.add(model['obligation'])
+    if plan['version'] == 4:
+        from product_source_graph import validate_tests
+
+        validate_tests(plan)
 
 
 def _document(repo, pid, path, suffix):
@@ -138,7 +143,8 @@ def read_plan(repo, pid, path):
 def read_receipt(repo, pid, path):
     raw, identifier = _document(repo, pid, path, '.receipt.json')
     receipt = graph.parse(raw)
-    if (not isinstance(receipt, dict) or receipt.keys() not in (RECEIPT_KEYS, RECEIPT_KEYS | {'architecture'})
+    fields = (RECEIPT_KEYS, RECEIPT_KEYS | {'architecture'}, RECEIPT_KEYS | {'architecture', 'testProofs'})
+    if (not isinstance(receipt, dict) or receipt.keys() not in fields
             or receipt['id'] != identifier or type(receipt['version']) is not int or receipt['version'] != 1
             or not ids([receipt['product']])
             or not all(isinstance(receipt[key], str) and graph.COMMIT.fullmatch(receipt[key])
@@ -256,6 +262,18 @@ def verify_saved_architecture(repo, pid, revision, plan, receipt):
 
         model, proofs = _architecture_inputs(plan, read)
     product_architecture.validate_receipt(model, proofs, receipt.get('architecture'))
+    verify_test_proofs(plan.get('tests', []), plan['architecture']['topology'], model, receipt)
+
+
+def verify_test_proofs(tests, topology, model, receipt):
+    entries = receipt.get('testProofs', {})
+    if not isinstance(entries, dict) or set(entries) != {test['id'] for test in tests}:
+        raise ValueError('The plan needs one Lean efficacy proof for each graph-declared test')
+    if tests:
+        from product_test_efficacy import validate_proof
+
+        for test in tests:
+            validate_proof(test, topology, model, entries[test['id']])
 
 
 def _file_inputs(repo, pid, plan, revision, read_package, *, minimum_architecture_version):
@@ -315,6 +333,9 @@ def _file_inputs(repo, pid, plan, revision, read_package, *, minimum_architectur
         verifiers += ARCHITECTURE_VERIFIERS
         if architecture[0]['version'] == 2:
             verifiers += ('product_authority.py',)
+    if 'tests' in plan:
+        verifiers += ('product_test_efficacy.py', 'product_source_graph.py', 'product_test_run.py',
+                      'agent_review.py', 'agent_workflow.py', 'agent_capture.py')
     for filename in verifiers:
         path = 'infrastructure/deploy/tools/' + filename
         bind(path, approved=True)
@@ -477,15 +498,23 @@ def prepare_verification(repo, pid, store, plan, rows, edges, product_commit):
                                                  check_impact=True)
     binding = (product_architecture.load_binding(store.local, architecture[0]['lean']['version'])
                if architecture is not None else None)
-    return receipt, source, architecture, binding
+    return receipt, source, architecture, binding, plan.get('tests', [])
 
 
 def prove_prepared(repo, pid, prepared):
     """Run local proof tools without holding a journal lease."""
-    receipt, source, architecture, binding = prepared
+    receipt, source, architecture, binding, tests = prepared
     result = dict(receipt)
     if architecture is not None:
         result['architecture'] = product_architecture.verify(*architecture, binding, project_id=pid)
+    if tests:
+        from product_test_efficacy import verify
+
+        model, _ = architecture
+        topology = product_architecture.topology(model)
+        result['testProofs'] = {
+            test['id']: verify(test, topology, model, binding, project_id=pid) for test in tests
+        }
     return {**result, 'checks': _prove(repo, source)}
 
 
@@ -497,10 +526,12 @@ def check_record(plan, record):
     if (record['product'] != plan['product'] or set(record['features']) != set(plan['features'])
             or impact(record['graph']) != impact(plan['impact'])):
         raise ValueError('The change exceeds or omits planned features or graph operations; revise the plan')
-    if record.get('version') == 3:
+    if record.get('version', 1) >= 3:
         from product_acceptance import check_plan as check_acceptance_plan
 
         check_acceptance_plan(plan, record)
+    if (plan.get('version') == 4) != (record.get('version') == 4):
+        raise ValueError('A graph-verified test plan requires a Workflow 4 change record')
 
 
 def _check(repo, pid, store, plan, receipt, rows, edges, product_commit, *, check_impact):
@@ -508,9 +539,10 @@ def _check(repo, pid, store, plan, receipt, rows, edges, product_commit, *, chec
                                                 product_commit, check_impact=check_impact)
     if architecture is not None:
         product_architecture.validate_receipt(*architecture, receipt.get('architecture'))
+        verify_test_proofs(plan.get('tests', []), plan['architecture']['topology'], architecture[0], receipt)
     elif 'architecture' in receipt:
         raise ValueError('An unexpected Lean architecture receipt was supplied')
-    if fields != {key: value for key, value in receipt.items() if key not in {'checks', 'architecture'}}:
+    if fields != {key: value for key, value in receipt.items() if key not in {'checks', 'architecture', 'testProofs'}}:
         raise ValueError('Product plan receipt does not match its checked inputs and Git/Dolt snapshot')
     return source
 

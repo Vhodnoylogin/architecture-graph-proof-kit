@@ -226,7 +226,7 @@ def portable_receipt(receipt_path, *, recipe):
         receipt,
         ("version", "id", "task", "product", "baseline", "taskSha256", "roleContractSha256", "workflowSha256",
          "startedAt", "endedAt", "status", "inputs", "artifacts", "stages", "declaredJournal"),
-        ("parentRun",),
+        ("parentRun", "approvedPlan"),
     )
     status = receipt["status"]
     if type(receipt["version"]) is not int or receipt["version"] != 1 or status not in COMPLETED | FAILED:
@@ -248,7 +248,8 @@ def portable_receipt(receipt_path, *, recipe):
             or receipt["taskSha256"] != receipt["artifacts"]["task.json"]
             or any(receipt[name] != task[source] for name, source in (
                 ("task", "id"), ("product", "product"), ("baseline", "baseline"), ("declaredJournal", "journal")))
-            or receipt.get("parentRun") != task.get("parentRun")):
+            or receipt.get("parentRun") != task.get("parentRun")
+            or receipt.get("approvedPlan") != task.get("plan")):
         raise ValueError("Receipt does not bind the exact task and journal pair")
     reached = _stages(receipt["stages"], artifacts, recipe, status=status, start=start, end=end)
     inputs = receipt["inputs"]

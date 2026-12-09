@@ -37,7 +37,11 @@ products, follow the [required workflow](infrastructure/deploy/knowledge/product
 to prove the design and review graph impact before editing. Check the implementation, register
 it with `finish` and save the journal before pushing the product.
 
-Follow the [Workflow 3 architecture and Lean guide](infrastructure/deploy/knowledge/product-architecture.md).
+Follow the [product architecture and Lean guide](infrastructure/deploy/knowledge/product-architecture.md).
+
+For Workflow 4, prove the test oracles with the plan and capture the exact original and
+failing-control executions. Use the local developer and critic, then a separate primary-model
+reviewer of the tested revision before registering the change.
 
 For an explicitly assigned local worker task, use the [local agent roles](infrastructure/deploy/knowledge/local-agents.md) workflow with the approved source,
 Lean target, graph scope and workstation binding. The coordinator reviews proposals and

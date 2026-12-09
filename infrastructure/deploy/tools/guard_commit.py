@@ -184,7 +184,7 @@ def check(repo):
                 for path in records:
                     record = read_record(repo, own, repo / path)
                     evidence.update(record_files(repo, own, record))
-                    if record['version'] == 3:
+                    if record['version'] >= 3:
                         check_execution_receipts(record, lambda name: run(repo, 'show', f':projects/{own}/{name}').stdout,
                                                  local=store.local, project=own)
                 for path in sorted(evidence):

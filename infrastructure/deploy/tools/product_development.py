@@ -42,28 +42,77 @@ def evidence_file(journal, name):
     return source
 
 
-def check_execution_receipts(record, load, *, local=None, project=None):
+def check_execution_receipts(record, load, *, local=None, project=None, checkout=None):
     """Check test execution receipts against the exact revision and recorded commands."""
     from product_acceptance import RUN_STATUSES, validate_acceptance_receipt, validate_test_receipt
     from product_test_run import verify_local_receipt
 
-    def read(path, stage):
+    def read(path, stage, digest):
         raw = load(path)
+        if graph.digest(raw) != digest:
+            raise ValueError(f'The exact managed {stage} receipt changed')
         if local is not None:
             return verify_local_receipt(local / 'product-test-logs', raw, stage=stage,
                                         project=project, product=record['product'])
-        return graph.parse(raw)
+        receipt = graph.parse(raw)
+        if record['version'] == 4 and project is not None and receipt.get('project') != project:
+            raise ValueError('The runner receipt belongs to a different project')
+        return receipt
 
+    tests = []
     for check in record['checks']:
         if check['method'] == 'test':
-            validate_test_receipt(check, read(check['execution']['receipt'], 'test'), record)
+            path = check['execution']['receipt']
+            receipt = read(path, 'test', check['evidenceSha256'][path])
+            validate_test_receipt(check, receipt, record)
+            tests.append(receipt)
+    if record['version'] == 4:
+        check_verified_tests(record, tests, load, checkout=checkout)
+        from agent_review import validate_delivery
+
+        review = record['agentReview']
+        raw = load(review['path'])
+        if graph.digest(raw) != review['sha256']:
+            raise ValueError('The exact independent review receipt changed')
+        validate_delivery(record, raw, checkout=checkout, local=local, project=project)
     acceptance = record['productAcceptance']
     if acceptance['status'] in RUN_STATUSES:
         path = acceptance.get('executionReceipt')
         if path is not None:
-            validate_acceptance_receipt(record, read(path, 'acceptance'))
+            validate_acceptance_receipt(record, read(path, 'acceptance', acceptance['evidence'][path]))
         elif local is not None:
             raise ValueError('Run managed product acceptance after the exact passing implementation tests')
+
+
+def check_verified_tests(record, receipts, load, *, checkout=None):
+    from product_source_graph import test_bindings, validate_tests
+    from product_test_efficacy import validate_run
+
+    reference = record['plan']
+    plan_bytes, proof_bytes = (load(reference[field]) for field in ('path', 'receipt'))
+    if any(graph.digest(raw) != reference[key] for raw, key in [
+            (plan_bytes, 'sha256'), (proof_bytes, 'receiptSha256')]):
+        raise ValueError('The exact test plan or Lean receipt changed')
+    plan, proof = graph.parse(plan_bytes), graph.parse(proof_bytes)
+    selected = validate_tests(plan)
+    seen = set()
+    bindings = test_bindings(checkout, record['commit'], plan) if checkout is not None else {}
+    for receipt in receipts:
+        evidence = receipt.get('verifiedTest')
+        if (not isinstance(evidence, dict) or evidence.keys() != {'id', 'plan', 'result'}
+                or not isinstance(evidence['id'], str) or evidence['id'] not in selected
+                or evidence['id'] in seen or evidence['plan'] != reference or receipt['exitCode'] != 0
+                or proof.get('planSha256') != reference['sha256']
+                or evidence['id'] not in proof.get('testProofs', {})):
+            raise ValueError('Use a passing graph-verified test for each test in this exact plan')
+        identifier = evidence['id']
+        result = validate_run(selected[identifier], bindings.get(identifier), proof['testProofs'][identifier],
+                              record['commit'], evidence['result'])
+        if any(receipt[key] != result['original'][key] for key in ('stdoutSha256', 'stderrSha256')):
+            raise ValueError('The original test output differs from the graph-verified result')
+        seen.add(identifier)
+    if seen != selected.keys():
+        raise ValueError('Run every graph-declared test and its failing control before finalizing')
 
 
 def read_record(repo, pid, path):
@@ -73,7 +122,8 @@ def read_record(repo, pid, path):
         raise ValueError(f'Development records belong in {project_relative(pid)}/{CHANGE_DIRECTORY}')
     _, record = read_json(path)
     fields = {'version', 'id', 'product', 'commit', 'summary', 'features', 'checks', 'graph'}
-    versions = {1: fields, 2: fields | {'plan'}, 3: fields | {'plan', 'productAcceptance'}}
+    versions = {1: fields, 2: fields | {'plan'}, 3: fields | {'plan', 'productAcceptance'},
+                4: fields | {'plan', 'productAcceptance', 'agentReview'}}
     if (not isinstance(record, dict) or type(record.get('version')) is not int
             or record.keys() != versions.get(record['version'])
             or record['id'] != path.stem or not ids([record['id']]) or not ids([record['product']])
@@ -81,12 +131,19 @@ def read_record(repo, pid, path):
             or not nonempty(record['summary']) or not ids(record['features']) or not record['features']
             or not isinstance(record['checks'], list) or not record['checks']):
         raise ValueError(f'{path.name}: invalid change identity, full commit, features or checks')
+    if record['version'] == 4:
+        plan_files(repo, pid, record)
+        review = record['agentReview']
+        if (not isinstance(review, dict) or review.keys() != {'path', 'sha256'}
+                or not isinstance(review['sha256'], str) or not graph.DIGEST.fullmatch(review['sha256'])):
+            raise ValueError('Workflow 4 needs the hashed independent primary-model review receipt')
+        evidence_file(journal, review['path'])
     for check in record['checks']:
         fields = {'method', 'outcome', 'evidence'}
         extras = {'adoptionReceipt'}
         if record['version'] >= 2:
             extras.add('evidenceSha256')
-        if record['version'] == 3 and isinstance(check, dict) and check.get('method') == 'test':
+        if record['version'] >= 3 and isinstance(check, dict) and check.get('method') == 'test':
             extras.add('execution')
         if (not isinstance(check, dict) or not fields <= check.keys() <= fields | extras
                 or not isinstance(check['method'], str) or check['method'] not in graph.METHODS | {'pending'}
@@ -104,7 +161,7 @@ def read_record(repo, pid, path):
                 with evidence_file(journal, name).open('rb') as source:
                     if file_digest(source, 'sha256').hexdigest() != expected:
                         raise ValueError(f'{name}: implementation check evidence SHA-256 differs')
-    if record['version'] == 3:
+    if record['version'] >= 3:
         import product_acceptance
 
         product_acceptance.validate(record)
@@ -149,7 +206,7 @@ def check_policy_for_record(repo, pid, record, *, replay=False):
         passed = {check['method'] for check in record['checks'] if check['outcome'] == 'passed'}
         if not required <= passed:
             raise ValueError('Required passing implementation checks: ' + ', '.join(sorted(required - passed)))
-    if record['version'] == 3:
+    if record['version'] >= 3:
         import product_acceptance
         import product_plan
 
@@ -170,10 +227,12 @@ def record_files(repo, pid, record):
         plan, receipt = plan_files(repo, pid, record)
         paths.update((plan, receipt))
         paths.update(product_plan.input_files(repo, pid, product_plan.read_receipt(repo, pid, receipt)))
-    if record['version'] == 3:
+    if record['version'] >= 3:
         from product_acceptance import evidence
 
         paths.update(evidence_file(journal, name) for name in evidence(record))
+    if record['version'] == 4:
+        paths.add(evidence_file(journal, record['agentReview']['path']))
     return {path.relative_to(repo).as_posix() for path in paths}
 
 

@@ -85,12 +85,13 @@ def validate_test_receipt(check, receipt, record=None):
     """Match the external runner receipt to the execution already validated in the record."""
     execution = check['execution']
     if (not isinstance(receipt, dict) or type(receipt.get('version')) is not int
-            or receipt.keys() != {1: RECEIPT, 2: MANAGED_RECEIPT}.get(receipt['version'])
+            or receipt.keys() != {1: RECEIPT, 2: MANAGED_RECEIPT,
+                                  3: MANAGED_RECEIPT | {'verifiedTest'}}.get(receipt['version'])
             or type(receipt['exitCode']) is not int
             or any(receipt[field] != execution[field] for field in ('commit', 'command', 'exitCode'))
             or not all(_digest(receipt[field]) for field in ('stdoutSha256', 'stderrSha256'))):
         raise ValueError('The implementation test runner receipt differs from the recorded execution')
-    if receipt['version'] == 2 and (receipt['stage'] != 'test' or receipt['afterTests'] != {}
+    if receipt['version'] >= 2 and (receipt['stage'] != 'test' or receipt['afterTests'] != {}
                                     or (record is not None and receipt['product'] != record['product'])):
         raise ValueError('The managed execution is not an implementation test for this product')
 

@@ -171,9 +171,11 @@ def bindings(recipe_path, host_path):
 def run(args):
     import dependency_graph as graph
     from agent_lean import verify
+    from agent_review import verify_plan_before_run
     from agent_runtime import infer
     from agent_workflow import run_task
 
+    verify_plan_before_run(args.checkout, args.task)
     recipe, host, profiles = bindings(args.recipe, args.host)
     lean = checked_file(host["lean"]["path"], host["lean"]["sha256"])
 
@@ -305,6 +307,21 @@ def add_commands(parser):
     record.add_argument("--receipt", type=Path, required=True)
     record.add_argument("--journal-checkout", type=Path, required=True)
     record.add_argument("--project", required=True)
+    request = commands.add_parser("request-review", help="Prepare an exact candidate for an independent primary agent")
+    complete = commands.add_parser("complete-review", help="Record the independent primary agent's critique")
+    for command in (request, complete):
+        command.add_argument("--record", type=Path, required=True)
+        command.add_argument("--checkout", type=Path, required=True)
+        command.add_argument("--receipt", type=Path, required=True)
+        command.add_argument("--journal-checkout", type=Path, required=True)
+        command.add_argument("--project", required=True)
+    request.add_argument("--reviewer", required=True)
+    request.add_argument("--model", required=True)
+    request.add_argument("--effort")
+    request.add_argument("--output", type=Path, required=True)
+    complete.add_argument("--request", type=Path, required=True)
+    complete.add_argument("--response", type=Path, required=True)
+    complete.add_argument("--evidence", required=True)
     return commands
 
 
@@ -320,6 +337,11 @@ def main(argv=None):
             result = plan_install(args)
         elif args.command == "capture":
             result = capture(args)
+        elif args.command in {"request-review", "complete-review"}:
+            import agent_review
+
+            command = agent_review.request_review if args.command == "request-review" else agent_review.complete_review
+            result = command(args)
         elif args.command == "doctor":
             from agent_runtime import doctor
 
@@ -335,7 +357,7 @@ def main(argv=None):
         else:
             result = run(args)
         print(json.dumps(result, ensure_ascii=True, indent=2))
-        return 1 if result.get("status") == "insufficient-disk" or (
+        return 1 if result.get("status") in {"insufficient-disk", "revision-requested"} or (
             args.command == "run" and result["status"] != "pending-review") else 0
     except (KeyError, TypeError, ValueError, RuntimeError, OSError, subprocess.SubprocessError) as exc:
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)

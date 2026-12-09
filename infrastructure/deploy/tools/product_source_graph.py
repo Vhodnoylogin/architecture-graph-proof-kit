@@ -79,7 +79,7 @@ def _topology(plan):
             'edges': internal(impact['edges']), 'removeEdges': internal(impact['removeEdges'])}
 
 
-def _document(base, plan, reference, paths):
+def _document(base, plan, reference, paths, tests):
     document = {'version': 1, 'id': plan['id'], 'product': plan['product'], 'base': base,
                 'features': sorted(plan['features']), 'requirements': sorted(plan['requirements']),
                 'obligations': sorted(item['obligation'] for item in plan['models']),
@@ -87,6 +87,8 @@ def _document(base, plan, reference, paths):
                 'graph': _topology(plan), 'implementationPaths': paths}
     if 'architecture' in plan:
         document.update(version=2, architecture=plan['architecture']['topology'])
+    if tests is not None:
+        document.update(version=3, tests=tests)
     return document
 
 
@@ -130,10 +132,102 @@ def _source_symbols(checkout, tree, path):
     return symbols
 
 
-def _supporting_path(path):
+def _test_path(path):
     return (path.parts[0] in {'test', 'tests'} or path.parts[:2] == ('src', 'test')
-            or len(path.parts) == 1 and path.name.startswith('test_') and path.suffix == '.py'
+            or len(path.parts) == 1 and path.name.startswith('test_') and path.suffix == '.py')
+
+
+def _supporting_path(path):
+    return (_test_path(path)
             or (len(path.parts) == 1 or path.parts[0] == 'docs') and path.suffix in {'.md', '.rst'})
+
+
+def validate_tests(plan):
+    """Resolve declared tests against the selected approved architecture judgments."""
+    from product_architecture import _closure, _index
+    from product_test_efficacy import validate
+
+    if not isinstance(plan, dict):
+        raise ValueError('Product tests need a product plan')
+    reference = plan.get('architecture')
+    topology = reference.get('topology') if isinstance(reference, dict) else None
+    models = plan.get('models')
+    if (not isinstance(topology, dict) or not isinstance(models, list)
+            or any(not isinstance(model, dict) or not isinstance(model.get('obligation'), str)
+                   or not graph.ID.fullmatch(model['obligation']) for model in models)):
+        raise ValueError('Product tests need a topology and selected requirement obligations')
+    tests = _index(plan.get('tests'), 'product tests', maximum=64)
+    nodes = _index(topology.get('nodes'), 'test architecture nodes')
+    judgments = _index(topology.get('judgments'), 'test architecture judgments')
+    by_obligation = {}
+    for judgment in judgments.values():
+        node, premises = judgment.get('node'), judgment.get('premises')
+        if (not isinstance(node, str) or node not in nodes or not isinstance(premises, list)
+                or any(not isinstance(premise, str) for premise in premises)):
+            raise ValueError('A test requires well-formed proofs in the architecture topology')
+        if 'obligation' in judgment:
+            obligation = judgment['obligation']
+            if (not isinstance(obligation, str) or not graph.ID.fullmatch(obligation)
+                    or obligation in by_obligation):
+                raise ValueError('Use distinct requirement obligations in the architecture topology')
+            by_obligation[obligation] = judgment
+    selected = {item['obligation'] for item in models}
+    declared, used_paths = set(), set()
+    for identifier, spec in tests.items():
+        validate(spec, topology)
+        if identifier in nodes or identifier in judgments:
+            raise ValueError(f'{identifier}: use a test ID distinct from architecture nodes and judgments')
+        locator = spec['locator']
+        path = PurePosixPath(locator['path'])
+        if not _test_path(path) or path.as_posix().casefold() in used_paths:
+            raise ValueError(f'{identifier}: use one declared test in each file under a recognized test path')
+        used_paths.add(path.as_posix().casefold())
+        obligation = spec['obligation']
+        if obligation not in selected or obligation not in by_obligation:
+            raise ValueError(f'{identifier}: select a requirement obligation covered by this plan')
+        requirement = by_obligation[obligation]
+        if nodes.get(requirement['node'], {}).get('kind') != 'requirement':
+            raise ValueError(f'{identifier}: the selected obligation must belong to a requirement judgment')
+        contributing = _closure([requirement['id']], judgments) & judgments.keys()
+        targets = [key for key in contributing if judgments[key]['node'] == spec['target']]
+        witnesses = _closure(targets, judgments) & judgments.keys()
+        if (nodes[spec['target']]['kind'] not in {'requirement', 'module-contract'}
+                or not any(judgments[key]['node'] == spec['functions'][0] for key in witnesses)):
+            raise ValueError(f'{identifier}: the tested function must support the target and selected obligation')
+        declared.add(obligation)
+    if not tests or declared != selected:
+        missing = ', '.join(sorted(selected - declared))
+        raise ValueError(f'Declare a test for every selected requirement obligation: {missing}')
+    return tests
+
+
+def test_bindings(checkout, tree, plan):
+    """Return the exact versioned test and implementation bindings by test ID."""
+    from product_test_efficacy import bind
+
+    return {identifier: bind(checkout, tree, spec, plan['architecture']['topology'])
+            for identifier, spec in sorted(validate_tests(plan).items())}
+
+
+def _test_overlay(checkout, tree, plan, paths):
+    if plan.get('version') != 4:
+        return None
+    from product_test_efficacy import bind
+
+    tests = validate_tests(plan)
+    covered = {spec['locator']['path'] for spec in tests.values()}
+    unlisted = [name for name in paths if _test_path(PurePosixPath(name))
+                and PurePosixPath(name).suffix.lower() not in {'.md', '.rst'} and name not in covered]
+    if unlisted:
+        raise ValueError('Changed test paths without a registered test: ' + ', '.join(unlisted))
+    nodes, edges = [], []
+    for identifier, spec in sorted(tests.items()):
+        nodes.append({'id': identifier, 'kind': 'test', 'obligation': spec['obligation'],
+                      'binding': bind(checkout, tree, spec, plan['architecture']['topology'])})
+        edges.append({'relation': 'declares-test', 'source_id': plan['product'], 'target_id': identifier})
+        edges.append({'relation': 'tests-function', 'source_id': identifier, 'target_id': spec['functions'][0]})
+        edges.append({'relation': 'verifies', 'source_id': identifier, 'target_id': spec['target']})
+    return {'nodes': nodes, 'edges': sorted(edges, key=graph.edge_key)}
 
 
 def _architecture_sources(checkout, base, tree, plan, paths):
@@ -184,7 +278,8 @@ def check(checkout, base, tree, plan, reference):
     if entry is None or entry[:2] != ('100644', 'blob'):
         raise ValueError(f'Use a regular, non-executable product graph file: {artifact}')
     _architecture_sources(checkout, base, tree, plan, paths)
-    expected = _serialize(_document(base, plan, reference, paths)).encode('utf-8')
+    tests = _test_overlay(checkout, tree, plan, paths)
+    expected = _serialize(_document(base, plan, reference, paths, tests)).encode('utf-8')
     if checkout.run('cat-file', 'blob', entry[2]).stdout != expected:
         raise ValueError(f'Product graph fragment does not match the plan and changed paths: {artifact}')
     return artifact.as_posix()
@@ -209,20 +304,40 @@ def _working_path(checkout, artifact):
     return path
 
 
+def _refreshable(previous, document):
+    if not isinstance(previous, dict):
+        return False
+    comparable = {**previous, 'implementationPaths': document['implementationPaths']}
+    if document['version'] == 3:
+        overlay = previous.get('tests')
+        old = overlay.get('nodes') if isinstance(overlay, dict) else None
+        new = document['tests']['nodes']
+        if not isinstance(old, list) or len(old) != len(new):
+            return False
+        refreshed = []
+        for former, current in zip(old, new):
+            if not isinstance(former, dict) or 'binding' not in former:
+                return False
+            refreshed.append({**former, 'binding': current['binding']})
+        comparable['tests'] = {**overlay, 'nodes': refreshed}
+    return comparable == document
+
+
 def write(checkout, base, tree, plan, reference):
     """Generate a reviewable artifact from the staged source paths, leaving staging to the caller."""
     artifact = _artifact(plan)
     paths = _changed_paths(checkout, base, tree, artifact, required=False)
     _entry(checkout, tree, artifact)
     _architecture_sources(checkout, base, tree, plan, paths)
-    document = _document(base, plan, reference, paths)
+    tests = _test_overlay(checkout, tree, plan, paths)
+    document = _document(base, plan, reference, paths, tests)
     path = _working_path(checkout, artifact)
     if path.exists():
         try:
             previous = graph.parse(path.read_bytes())
         except ValueError as error:
             raise ValueError(f'Will not overwrite a different working file: {artifact}') from error
-        if not isinstance(previous, dict) or {**previous, 'implementationPaths': paths} != document:
+        if not _refreshable(previous, document):
             raise ValueError(f'Will not overwrite a different working file: {artifact}')
     atomic_write(path, _serialize(document))
     return artifact.as_posix()

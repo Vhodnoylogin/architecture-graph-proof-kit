@@ -1,4 +1,5 @@
 """Product-side graph fragments are checked against real Git trees."""
+from hashlib import sha256
 from importlib import import_module
 import json
 from pathlib import Path
@@ -160,6 +161,75 @@ class ProductSourceGraphTests(unittest.TestCase):
             {'id': 'call-handler', 'kind': 'function', 'locator': {'path': implementation.name, 'symbol': 'run'}},
         ], 'judgments': [{'node': 'call-handler'}]}}
         with self.assertRaisesRegex(ValueError, 'add an exact Git-blob symbol reader'):
+            self.write()
+
+    def stage_workflow_four(self):
+        self.plan.update(version=4, architecture={'topology': {
+            'nodes': [
+                {'id': 'workflow-requirement', 'kind': 'requirement', 'entry': 'demo-requirement'},
+                {'id': 'workflow-contract', 'kind': 'module-contract'},
+                {'id': 'workflow-function', 'kind': 'function',
+                 'locator': {'path': 'workflow.py', 'symbol': 'run'}},
+            ],
+            'edges': [],
+            'judgments': [
+                {'id': 'requirement-check', 'node': 'workflow-requirement',
+                 'obligation': 'demo-obligation', 'premises': ['contract-check']},
+                {'id': 'contract-check', 'node': 'workflow-contract', 'premises': ['function-check']},
+                {'id': 'function-check', 'node': 'workflow-function', 'premises': []},
+            ],
+        }}, tests=[{'id': 'test-workflow', 'locator': {'path': 'test_workflow.py', 'symbol': 'test_run'},
+                    'functions': ['workflow-function'], 'target': 'workflow-contract',
+                    'obligation': 'demo-obligation',
+                    'efficacy': {'cases': [{'args': [0], 'expected': 1, 'violating': 0}]}}])
+        (self.product / 'workflow.py').write_text('def run(value):\n    return value + 1\n', encoding='utf-8')
+        test = self.product / 'test_workflow.py'
+        test.write_text('from workflow import run\n\ndef test_run():\n'
+                        '    observed = run(0)\n    assert type(observed) is int and observed == 1\n',
+                        encoding='utf-8')
+        self.git('add', '--', 'workflow.py', test.name)
+        return test
+
+    def test_workflow_four_links_a_test_to_exact_source_and_the_checked_target(self):
+        test = self.stage_workflow_four()
+        self.assertEqual(self.write(), self.artifact)
+        data = json.loads(self.file.read_bytes())
+        self.assertEqual(data['version'], 3)
+        self.assertEqual(data['tests']['edges'], [
+            {'relation': 'declares-test', 'source_id': 'demo', 'target_id': 'test-workflow'},
+            {'relation': 'tests-function', 'source_id': 'test-workflow', 'target_id': 'workflow-function'},
+            {'relation': 'verifies', 'source_id': 'test-workflow', 'target_id': 'workflow-contract'},
+        ])
+        node, = data['tests']['nodes']
+        self.assertEqual((node['kind'], node['obligation']), ('test', 'demo-obligation'))
+        self.assertEqual(node['binding']['testSource']['sha256'], sha256(test.read_bytes()).hexdigest())
+        self.assertEqual(node['binding']['functionSource']['symbol'], 'run')
+        self.git('add', '--', self.artifact)
+        self.assertEqual(self.check(), self.artifact)
+        test.write_text('\n' + test.read_text(encoding='utf-8'), encoding='utf-8')
+        self.git('add', '--', test.name)
+        with self.assertRaisesRegex(ValueError, 'does not match'):
+            self.check()
+        self.assertEqual(self.write(), self.artifact)
+        self.git('add', '--', self.artifact)
+        self.assertEqual(self.check(), self.artifact)
+
+    def test_workflow_four_rejects_unregistered_tests_and_unrelated_targets(self):
+        self.stage_workflow_four()
+        unlisted = self.product / 'test_unlisted.py'
+        unlisted.write_text('def test_unlisted():\n    assert True\n', encoding='utf-8')
+        self.git('add', '--', unlisted.name)
+        with self.assertRaisesRegex(ValueError, 'without a registered test: test_unlisted.py'):
+            self.write()
+        self.git('rm', '-f', '--cached', '--', unlisted.name)
+        self.plan['architecture']['topology']['judgments'][1]['premises'] = []
+        with self.assertRaisesRegex(ValueError, 'must support the target and selected obligation'):
+            self.write()
+
+    def test_workflow_four_requires_coverage_of_every_planned_obligation(self):
+        self.stage_workflow_four()
+        self.plan['models'].append({'obligation': 'other-obligation'})
+        with self.assertRaisesRegex(ValueError, 'every selected requirement obligation: other-obligation'):
             self.write()
 
     def test_changed_staged_paths_require_regeneration(self):

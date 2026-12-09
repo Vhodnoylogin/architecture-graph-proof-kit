@@ -102,6 +102,14 @@ class CycleSupervisorTests(unittest.TestCase):
         monitor.confirmed_save(self.journal, 'demo', checkpoint, root=self.host)
         self.assertEqual(set(), self.findings())
 
+    def test_primary_review_before_exact_efficacy_is_reported(self):
+        attempt = 'attempt-primary'
+        for step in ('researcher', 'lean', 'developer', 'critic'):
+            monitor.record_agent('tool', self.checkout, attempt, step, 'passed', self.base, root=self.host)
+        monitor.record_agent('tool', self.checkout, attempt, 'primary-critic', 'passed', self.base, root=self.host)
+        self.record('test-efficacy', revision=self.base)
+        self.assertEqual({'primary-review-before-test'}, self.findings())
+
     def test_worker_order_and_privacy(self):
         monitor.record_agent('tool', self.checkout, 'attempt-1', 'developer', 'passed', self.base, root=self.host)
         self.assertEqual({'worker-stage-out-of-order'}, self.findings())

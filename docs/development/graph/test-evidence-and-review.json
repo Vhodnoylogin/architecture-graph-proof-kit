@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "id": "test-evidence-and-review",
+  "product": "architecture-toolkit",
+  "base": "d06b1f11b66e7310934ae2ca57341e2dfe093689",
+  "features": [
+    "test-graph",
+    "lean-test-efficacy",
+    "exact-failing-control",
+    "independent-primary-review",
+    "tested-product-delivery"
+  ],
+  "requirements": [
+    "REQ-TEST-TRACE",
+    "REQ-TEST-EFFICACY",
+    "REQ-TEST-CONTROL",
+    "REQ-ORDERED-AGENT-REVIEW",
+    "REQ-TESTED-DELIVERY"
+  ],
+  "obligations": [
+    "bind-test-to-function-contract-and-exact-source",
+    "reject-vacuous-and-stale-test-oracles",
+    "detect-a-defect-at-the-intended-assertion",
+    "verify-local-developer-local-critic-and-primary-review",
+    "bind-proof-tests-acceptance-and-review-to-the-saved-revision"
+  ],
+  "planSha256": "2ec4881f4a3cc2341c5af1a75e7e7ffaef9338f02c2061763a05d7a9f2012a3f",
+  "proofSha256": "f0e3bfaba54c55a65b0d3f6cf91b0dff6cc86b059f9a8d6a916bd9f9e8f7beee",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "test-graph",
+        "kind": "feature"
+      },
+      {
+        "id": "lean-test-efficacy",
+        "kind": "feature"
+      },
+      {
+        "id": "exact-failing-control",
+        "kind": "feature"
+      },
+      {
+        "id": "independent-primary-review",
+        "kind": "feature"
+      },
+      {
+        "id": "tested-product-delivery",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "test-graph",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "lean-test-efficacy",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "exact-failing-control",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "independent-primary-review",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "tested-product-delivery",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "AI.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/VerifiedDevelopmentCycle.lean",
+    "infrastructure/admin/knowledge/knowledge-checks.json",
+    "infrastructure/admin/tools/package_selftest.py",
+    "infrastructure/admin/tools/tests/test_agent_review.py",
+    "infrastructure/admin/tools/tests/test_cycle_supervisor.py",
+    "infrastructure/admin/tools/tests/test_product_source_graph.py",
+    "infrastructure/admin/tools/tests/test_product_test_efficacy.py",
+    "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/deploy/knowledge/local-agents.md",
+    "infrastructure/deploy/knowledge/product-architecture.md",
+    "infrastructure/deploy/knowledge/product-controls.md",
+    "infrastructure/deploy/tools/agent_capture.py",
+    "infrastructure/deploy/tools/agent_review.py",
+    "infrastructure/deploy/tools/agent_workflow.py",
+    "infrastructure/deploy/tools/cycle_supervisor.py",
+    "infrastructure/deploy/tools/guard_commit.py",
+    "infrastructure/deploy/tools/local-agents.py",
+    "infrastructure/deploy/tools/product-development.py",
+    "infrastructure/deploy/tools/product-gate.py",
+    "infrastructure/deploy/tools/product_acceptance.py",
+    "infrastructure/deploy/tools/product_authority.py",
+    "infrastructure/deploy/tools/product_controls.py",
+    "infrastructure/deploy/tools/product_development.py",
+    "infrastructure/deploy/tools/product_plan.py",
+    "infrastructure/deploy/tools/product_source_graph.py",
+    "infrastructure/deploy/tools/product_test_efficacy.py",
+    "infrastructure/deploy/tools/product_test_run.py"
+  ]
+}

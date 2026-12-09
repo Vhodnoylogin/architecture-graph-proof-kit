@@ -207,3 +207,55 @@ needed to enforce the same policy on every pushed branch or merge. Its worker ne
 the approved journal snapshot and the matching Dolt revision, and must verify the exact candidate
 SHA using a trusted checkout of the verifier. A protected branch with a rule name alone establishes
 no such verification. Keep published check access and write privileges separate.
+
+
+## Workflow 4: prove what each test checks
+
+Enroll a compatible product with `"workflow": 4` and `"requiredChecks": ["test"]` before starting.
+Version 4 adds a `tests` array to the Workflow 3 plan. Each entry names the test's Python
+file and callable, one function from the approved architecture, an associated requirement or
+module contract, the requirement obligation, and concrete compliant and violating observations.
+
+```json
+{
+  "id": "test-increment",
+  "locator": {"path": "test_counter.py", "symbol": "test_increment"},
+  "functions": ["increment-function"],
+  "target": "increment-req",
+  "obligation": "increment-obligation",
+  "efficacy": {"cases": [{"args": [0], "expected": 1, "violating": 0}]}
+}
+```
+
+Use one test file per test and at least one test per obligation in the plan. Under the initial
+Python integer profile, import the declared function directly, call it with the declared arguments
+and assert the exact integer type and value. The test can contain multiple cases. The source graph
+binds the test's exact blob, function blob, assertions and controlled defects to the commit. It
+rejects changed test files without a declaration.
+
+Before code changes, `plan` checks in Lean that each declared input is admissible and that the
+compliant observation satisfies the modeled contract. The exact oracle accepts that observation
+and rejects the declared violation. Retain the checked model, which defines the domain and
+assumptions. The workflow qualifies the listed observations and faults. The resulting finite
+evidence does not establish equivalent behavior for all executable inputs.
+
+Pass the exact plan reference to the local developer and critic workflow. Apply the reviewed
+replacement bytes, generate the source graph and commit the exact candidate. Run each graph
+test with the managed runner:
+
+```text
+python infrastructure/deploy/tools/product-development.py test --product <id> --product-checkout <path> --verified-plan <plan-id> --test-id <test-id> --evidence knowledge/product-evidence/<run>.json
+```
+
+The runner executes the committed test and each controlled defect on fresh local snapshots.
+Success requires the original test to complete and each control to reach the exact assertion.
+A process that exits early or fails at a different point cannot qualify the assertion. The run
+retains original and control log hashes and the binding to the proved model as separate evidence.
+Then run the applicable product acceptance scenario with `--after-test` for each passing test.
+
+Pass the exact candidate and test receipts to a separate primary-model agent through
+[the independent review procedure](local-agents.md). Add the resulting `agentReview` reference
+to the version 4 change record. Finish, save and delivery verify the plan, exact test receipts and
+two reviews. The product graph versions test topology with the code. The saved journal change
+links the product revision and impact graph to the proofs, review and execution evidence.
+Earlier workflows and records retain their original formats.

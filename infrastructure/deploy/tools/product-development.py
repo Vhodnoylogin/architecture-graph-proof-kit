@@ -64,7 +64,7 @@ def validate_plan(repo, pid, store, checkout, record, rows, edges, *, replay=Fal
         raise ValueError('The implementation commit must have the single Git parent checked by the plan')
     if not replay:
         gate = import_module('product-gate')
-        if record['version'] == 3:
+        if record['version'] >= 3:
             gate.check_commit_plan(repo, pid, checkout, commit, record['plan'], source_graph_plan=plan)
         else:
             gate.check_commit_plan(repo, pid, checkout, commit, record['plan'])
@@ -134,14 +134,49 @@ def approve_plan(repo, pid, store, args):
             'checkout': base}
 
 
+def prepared_test(repo, pid, store, checkout, product, plan_id, test_id, rows, edges):
+    from layout import project_path
+    import product_plan
+    import product_test_efficacy
+    from product_source_graph import validate_tests
+
+    if not development.ids([plan_id]) or not development.ids([test_id]):
+        raise ValueError('Provide the exact --verified-plan and --test-id from the proved graph plan')
+    gate = import_module('product-gate')
+    gate.require_binding(checkout, repo, pid, product)
+    plan_path = project_path(repo, pid) / product_plan.DIRECTORY / f'{plan_id}.json'
+    proof_path = plan_path.with_suffix('.receipt.json')
+    reference = gate.plan_reference(repo, pid, plan_path, proof_path)
+    plan, proof = gate.selected_documents(repo, pid, reference)
+    commit = checkout.head()
+    if plan['version'] != 4 or plan['product'] != product:
+        raise ValueError('The selected graph-verified plan must be Workflow 4 for this product')
+    spec = validate_tests(plan).get(test_id)
+    if spec is None:
+        raise ValueError('The selected test is absent from the proved graph plan')
+    gate.check_commit_plan(repo, pid, checkout.path, commit, reference, source_graph_plan=plan)
+    parent, _ = gate.commit_parent_and_tree(checkout, commit)
+    product_plan.check_scope(repo, pid, store, plan, proof, rows, edges, parent, check_impact=False)
+    topology = plan['architecture']['topology']
+    pinned = proof['testProofs'][test_id]
+
+    def execute(source, revision, folder, **options):
+        if revision != commit:
+            raise ValueError('The graph-verified test candidate changed before execution')
+        execution, evidence = product_test_efficacy.run(source, revision, spec, topology, pinned, folder, **options)
+        return execution, {'id': test_id, 'plan': reference, 'result': evidence}
+
+    return execute
+
+
 def run_test(repo, pid, store, args):
     from layout import project_path
     from product_test_run import run, verify_local_receipt
     from resource_manager import Resources
 
     argv = args.argv[1:] if args.argv[:1] == ['--'] else args.argv
-    if not argv or not graph.KNOWLEDGE.fullmatch(args.evidence) or not args.evidence.endswith('.json'):
-        raise ValueError('Give a project-relative knowledge/*.json evidence path and an explicit test command')
+    if not graph.KNOWLEDGE.fullmatch(args.evidence) or not args.evidence.endswith('.json'):
+        raise ValueError('Give a project-relative knowledge/*.json evidence path')
     journal = project_path(repo, pid)
     receipt = journal / args.evidence
     if receipt.is_symlink() or not receipt.parent.resolve().is_relative_to(journal):
@@ -149,26 +184,39 @@ def run_test(repo, pid, store, args):
     logs = store.local / 'product-test-logs'
     stage = 'acceptance' if args.command == 'acceptance' else 'test'
     after_tests = {}
+    verified = None
+    gate = import_module('product-gate')
+    checkout = gate.Checkout(args.product_checkout)
     with SaveLock(store.local / 'save.lock', report=False):
         store.require_readable()
         rows, edges = store.native.graph_snapshot()
         nodes = graph.validate(rows, edges)
         product = nodes[development.product_id(nodes, args.product)]
         check = checkout_info(args.product_checkout, product)
+        policy = gate.policy_at(repo, pid, graph_cli.commit_sha(repo, 'HEAD')).get(args.product, {})
+        workflow = policy.get('workflow', 1)
+        if stage == 'test' and (workflow >= 4 or args.verified_plan or args.test_id):
+            if argv:
+                raise ValueError('Workflow 4 runs the graph-declared test without a supplied command')
+            verified = prepared_test(repo, pid, store, checkout, args.product, args.verified_plan, args.test_id,
+                                     rows, edges)
+        elif not argv:
+            raise ValueError('Provide the explicit local execution command')
         if stage == 'acceptance':
             for name in args.after_test:
                 raw = development.evidence_file(journal, name).read_bytes()
                 earlier = verify_local_receipt(logs, raw, stage='test', project=pid, product=args.product)
-                if earlier['commit'] != check['commit'] or earlier['exitCode'] != 0:
+                if (earlier['commit'] != check['commit'] or earlier['exitCode'] != 0
+                        or (workflow >= 4 and earlier['version'] != 3)):
                     raise ValueError('Product acceptance requires passing tests on this exact implementation commit')
                 after_tests[name] = graph.digest(raw)
-    checkout = import_module('product-gate').Checkout(args.product_checkout)
     if checkout.head() != check['commit']:
         raise ValueError('The product revision moved before the test started')
     supervisor.record(repo, pid, args.product, checkout.path, stage, 'running', revision=check['commit'])
     try:
         result = run(checkout, argv, receipt, logs, timeout=args.timeout, project_id=pid,
-                     product=args.product, stage=stage, after_tests=after_tests,
+                     product=args.product, stage=stage, after_tests=after_tests, verified=verified,
+                     expected_commit=check['commit'],
                      resources=Resources(ram_mib=args.ram_mib, cpu_slots=args.cpu_slots, vram_mib=args.vram_mib,
                                          gpu=args.gpu))
     except (ValueError, RuntimeError, OSError, subprocess.SubprocessError):
@@ -180,6 +228,10 @@ def run_test(repo, pid, store, args):
     supervisor.record(repo, pid, args.product, checkout.path, stage,
                       'passed' if execution['exitCode'] == 0 else 'failed', revision=execution['commit'],
                       evidence=evidence, ticket=result.get('resourceTicket'))
+    if verified is not None:
+        supervisor.record(repo, pid, args.product, checkout.path, 'test-efficacy',
+                          'passed' if execution['exitCode'] == 0 else 'failed', revision=execution['commit'],
+                          evidence=evidence, ticket=result.get('resourceTicket'))
     return {**result, 'execution': execution, 'evidenceSha256': {args.evidence: evidence},
             'status': 'passed' if execution['exitCode'] == 0 else 'failed'}
 
@@ -189,12 +241,16 @@ def start(repo, pid, nodes, edges, args):
     gate = import_module('product-gate')
     revision = graph_cli.commit_sha(repo, 'HEAD')
     result['controls'] = gate.policy_at(repo, pid, revision).get(args.product)
-    if product_controls.minimum_record_version(result['controls']) == 3:
+    if product_controls.minimum_record_version(result['controls']) >= 3:
         from product_source_graph import DIRECTORY
 
         result['sourceGraph'] = DIRECTORY
-        if result['controls'].get('workflow') == 3:
+        workflow = result['controls'].get('workflow', 1)
+        if workflow >= 3:
             result['architectureModel'] = 'required'
+        if workflow >= 4:
+            result['requiredDeliveryEvidence'] = ['graph-verified-tests', 'local-developer', 'local-critic',
+                                                  'independent-primary-review']
     enrolled_checkout = args.product_checkout and result['controls'] is not None
     if args.product_checkout:
         part = checkout_info(args.product_checkout, result['product'])
@@ -214,7 +270,8 @@ def start(repo, pid, nodes, edges, args):
         gate.require_binding(checkout, repo, pid, args.product)
         product_controls.remember_start(repo, pid, args.product, args.product_checkout, part['commit'])
         if supervisor.register(repo, pid, args.product, checkout.path, part['commit'],
-                               'test' in result['controls']['requiredChecks']):
+                               'test' in result['controls']['requiredChecks'],
+                               verified_tests=result['controls'].get('workflow', 1) >= 4):
             supervisor.record(repo, pid, args.product, checkout.path, 'start', 'passed', revision=part['commit'])
             oversight = supervisor.status(repo, pid)
             result['supervisor'] = oversight['supervisor']
@@ -239,6 +296,8 @@ def main(argv=None):
     source_graph = commands.add_parser('graph', help='write the product graph fragment for the staged source changes')
     source_graph.add_argument('--product-checkout', type=Path, required=True)
     test = commands.add_parser('test', help='test an isolated tree of the exact product commit')
+    test.add_argument('--verified-plan', help='ID of the exact proved Workflow 4 plan')
+    test.add_argument('--test-id', help='ID of the test in the proved product graph')
     acceptance = commands.add_parser('acceptance', help='run product acceptance after exact passing tests')
     acceptance.add_argument('--after-test', action='append', required=True)
     for command in (test, acceptance):
@@ -298,13 +357,14 @@ def main(argv=None):
                 product = development.validate_record_edit(record, edit, *snapshots, adoption_receipts=receipts)
                 checkout_info(args.product_checkout, product, record['commit'])
                 require_checked(*snapshots[:2])
-                if record['version'] == 3:
+                if record['version'] >= 3:
                     from layout import project_path
 
                     journal = project_path(REPO, pid)
                     development.check_execution_receipts(
                         record, lambda name: development.evidence_file(journal, name).read_bytes(),
-                        local=store.local, project=pid)
+                        local=store.local, project=pid,
+                        checkout=import_module('product-gate').Checkout(args.product_checkout))
 
             def replay(rows, edges):
                 if not development.already_registered(edit, rows):
@@ -334,7 +394,7 @@ def main(argv=None):
                 from layout import project_path
 
                 saved = record_path.relative_to(project_path(REPO, pid)).as_posix()
-                if (record['version'] == 3
+                if (record['version'] >= 3
                         and record['productAcceptance']['status'] in {'blocked', 'not-applicable'}):
                     supervisor.record(REPO, pid, record['product'], args.product_checkout, 'acceptance',
                                       record['productAcceptance']['status'], revision=record['commit'])

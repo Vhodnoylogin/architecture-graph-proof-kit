@@ -177,6 +177,13 @@ class CycleSupervisorTests(unittest.TestCase):
         monitor.service_tick(self.host)
         self.assertEqual('watching', monitor.status(self.journal, 'demo', root=self.host)['supervisor'])
 
+    @unittest.skipUnless(os.name == 'nt', 'Windows console creation flags')
+    def test_detached_watcher_reads_git_without_creating_windows(self):
+        with patch.object(monitor.subprocess, 'run', return_value=monitor.subprocess.CompletedProcess(
+                ['git'], 0, stdout=b'revision\n')) as git:
+            self.assertEqual(monitor._git(str(self.checkout), 'rev-parse', 'HEAD'), b'revision\n')
+        self.assertEqual(git.call_args.kwargs['creationflags'], monitor.subprocess.CREATE_NO_WINDOW)
+
 
 if __name__ == '__main__':
     unittest.main()

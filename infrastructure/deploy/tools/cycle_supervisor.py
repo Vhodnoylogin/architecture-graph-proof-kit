@@ -20,7 +20,7 @@ COMMIT = re.compile(r'[0-9a-f]{40}|[0-9a-f]{64}')
 ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}')
 INTERVAL = 5
 MAX_COMMITS = 100
-WATCHER_PROTOCOL = '2'
+WATCHER_PROTOCOL = '3'
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS journals (
     repo TEXT, project TEXT, PRIMARY KEY (repo, project)
@@ -188,8 +188,10 @@ def confirmed_save(repo, project, revision, *, root=None):
 
 def _git(checkout, *args):
     env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
+    # A detached Windows watcher has no console for Git to inherit.
+    flags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
     result = subprocess.run(['git', '--no-replace-objects', '-c', 'core.fsmonitor=false', '-C', checkout, *args],
-                            capture_output=True, check=False, timeout=8, env=env)
+                            capture_output=True, check=False, timeout=8, env=env, creationflags=flags)
     if result.returncode:
         raise ValueError('Git command failed in the enrolled checkout')
     return result.stdout

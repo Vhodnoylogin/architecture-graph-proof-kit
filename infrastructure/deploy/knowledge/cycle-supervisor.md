@@ -25,7 +25,8 @@ python infrastructure/deploy/tools/architecture-supervisor.py status --journal <
 
 `status` shows process health, registered products, observed stages and recent incidents.
 `scan` accepts the same journal and project options and requests an immediate local inspection.
-The continuous agent repeats the scan approximately every five seconds. Its SQLite data and logs
+The continuous agent repeats the scan approximately every five seconds. On Windows it starts its
+Git inspections without console windows. Its SQLite data and logs
 stay in the shared local host state. It stores timestamps, states, exact evidence identifiers and
 hashed client identifiers. Model messages, prompts, transcripts and tool input are discarded.
 When the client exports no chat identifier to a tool process, the tool event is associated with

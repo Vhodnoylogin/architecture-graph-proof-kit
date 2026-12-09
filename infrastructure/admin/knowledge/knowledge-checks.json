@@ -394,10 +394,10 @@
         "infrastructure/deploy/tools/save.py": "97c8986d102f1e54248f1af9a790c0e4edbea112b344251d49ca6b882fbd20f5",
         "infrastructure/deploy/tools/scoped_save.py": "644c6b07d001140a635505e19b267f18eda36ffc69ceb0c48b87f9b9af461ad7",
         "infrastructure/deploy/knowledge/product-architecture.md": "1c2253d53b3bdbb97d16247c9aeabff05df9cd5579233ce0f73432140557e427",
-        "infrastructure/deploy/knowledge/cycle-supervisor.md": "cba92499f1a1259f1077936c8a5be989e94c955eacee898bbb7020a4d8ab1464",
+        "infrastructure/deploy/knowledge/cycle-supervisor.md": "e3a2fb0d81994f55ec8499b8afe0a88cc2793f8c0c86b59908a6877b20e21752",
         "infrastructure/deploy/knowledge/resource-manager.md": "6798a72cc4e177c2e48cd665eb65bb57832b08432f6dd8a587f821f8974764cd",
         "infrastructure/deploy/tools/product_architecture.py": "f25fc9e3bb1d8e535dc401a7b5669cdbc7a45207a28af210a9cb41ed7bb18b26",
-        "infrastructure/deploy/tools/cycle_supervisor.py": "a1438ff58f88b38580ac230709c3c9572f8acbd17790fc2014d0a87492186f42",
+        "infrastructure/deploy/tools/cycle_supervisor.py": "3a3c5d4994912ddc69b8f76738af4abea47847a633b92d4a7ed82c34ade3afcd",
         "infrastructure/deploy/tools/resource_manager.py": "72e24636f9d57953b2ad43d53b20a1fb0445118dba2445fed33bdb7a16c9ac8d",
         "infrastructure/deploy/tools/host_resources.py": "78c0a08c9d41f0ee8e736a3ceda0fd8a17a3727fe2223ccef36623837663f0d4",
         "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "63c7cf6e609ba36bcb49193ce520bdcbac8f4c3f040c31b6f50c10c5dac9f726",
@@ -408,7 +408,7 @@
         "infrastructure/admin/tools/tests/test_host_toolchains.py": "7f2c944afdac4f9df7bba05f39aa8a69420626212d7f1a95a4d2bd34a8a1e3e2",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/tests/test_agent_runtime.py": "3652e019ab8799c3a20f0a67020e71424b288937510a39b29e118bf5e3968edb",
-        "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "70c5db5b60919c85bd8e5d1bb4e0eb7d7d8a40cf77c29454844a8ed72b42b100",
+        "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "541140f1ce973a25db058906d8f9af72aff643e0d2a9a543e715dc427db98037",
         "infrastructure/admin/tools/tests/test_dolt_dependency_graph.py": "6ee3b3dca21c5d485e8ee5f2e926e23744147e2d8322767e2b7d4dfe81b61ca4",
         "infrastructure/admin/tools/tests/test_product_architecture.py": "2b314652d515aeae4271679b1720c2cb2107cc66c425a5b22db21bda08aae918",
         "infrastructure/admin/tools/tests/test_product_source_graph.py": "2094d155ed58040f619e1e83844b045e79e324d5fcf73394d8beb440b2b49d75",
@@ -423,12 +423,13 @@
         "infrastructure/deploy/tools/dependency_graph.py": "4bd44d620bcc936d262ca52326c3478cb3a5d7b55b0038c329b49d2808022021",
         "infrastructure/deploy/tools/product_authority.py": "6abcd0f659e7a9b48564ae2431bb22ce8f9b81c56a17c9982a25bb8c6f662927"
       },
-      "checkedAt": "2026-12-08T23:35:58.541294+00:00",
-      "actor": "AGPK critic-audit review",
+      "checkedAt": "2026-12-09T00:07:50.571341+00:00",
+      "actor": "AGPK Windows watcher review",
       "evidence": [
         "Compared the entry instructions with the enrolled product workflow, bounded Lean composition, local supervisor and one workstation admission queue.",
         "Real Lean on gateway and counter with dropped-contract controls; native Windows managed tool and hardware readback, targeted product, supervisor and concurrent resource queue regressions.",
-        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows."
+        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows.",
+        "Verified the Windows watcher on isolated Git checkouts through three native scans. Git ran without creating any console window."
       ],
       "previousCheck": {
         "documentSha256": "aa4dea52ae0fe68ece373c6aabfdc273fb1abb0eafea7a5309cff7a19d7f449e",
@@ -947,10 +948,10 @@
         "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa",
         "infrastructure/deploy/knowledge/product-architecture.md": "1c2253d53b3bdbb97d16247c9aeabff05df9cd5579233ce0f73432140557e427",
-        "infrastructure/deploy/knowledge/cycle-supervisor.md": "cba92499f1a1259f1077936c8a5be989e94c955eacee898bbb7020a4d8ab1464",
+        "infrastructure/deploy/knowledge/cycle-supervisor.md": "e3a2fb0d81994f55ec8499b8afe0a88cc2793f8c0c86b59908a6877b20e21752",
         "infrastructure/deploy/knowledge/resource-manager.md": "6798a72cc4e177c2e48cd665eb65bb57832b08432f6dd8a587f821f8974764cd",
         "infrastructure/deploy/tools/product_architecture.py": "f25fc9e3bb1d8e535dc401a7b5669cdbc7a45207a28af210a9cb41ed7bb18b26",
-        "infrastructure/deploy/tools/cycle_supervisor.py": "a1438ff58f88b38580ac230709c3c9572f8acbd17790fc2014d0a87492186f42",
+        "infrastructure/deploy/tools/cycle_supervisor.py": "3a3c5d4994912ddc69b8f76738af4abea47847a633b92d4a7ed82c34ade3afcd",
         "infrastructure/deploy/tools/resource_manager.py": "72e24636f9d57953b2ad43d53b20a1fb0445118dba2445fed33bdb7a16c9ac8d",
         "infrastructure/deploy/tools/host_resources.py": "78c0a08c9d41f0ee8e736a3ceda0fd8a17a3727fe2223ccef36623837663f0d4",
         "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "63c7cf6e609ba36bcb49193ce520bdcbac8f4c3f040c31b6f50c10c5dac9f726",
@@ -962,7 +963,7 @@
         "infrastructure/admin/tools/tests/test_host_toolchains.py": "7f2c944afdac4f9df7bba05f39aa8a69420626212d7f1a95a4d2bd34a8a1e3e2",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/tests/test_agent_runtime.py": "3652e019ab8799c3a20f0a67020e71424b288937510a39b29e118bf5e3968edb",
-        "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "70c5db5b60919c85bd8e5d1bb4e0eb7d7d8a40cf77c29454844a8ed72b42b100",
+        "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "541140f1ce973a25db058906d8f9af72aff643e0d2a9a543e715dc427db98037",
         "infrastructure/admin/tools/tests/test_dolt_dependency_graph.py": "6ee3b3dca21c5d485e8ee5f2e926e23744147e2d8322767e2b7d4dfe81b61ca4",
         "infrastructure/admin/tools/tests/test_product_architecture.py": "2b314652d515aeae4271679b1720c2cb2107cc66c425a5b22db21bda08aae918",
         "infrastructure/admin/tools/tests/test_product_source_graph.py": "2094d155ed58040f619e1e83844b045e79e324d5fcf73394d8beb440b2b49d75",
@@ -977,12 +978,13 @@
         "infrastructure/deploy/tools/dependency_graph.py": "4bd44d620bcc936d262ca52326c3478cb3a5d7b55b0038c329b49d2808022021",
         "infrastructure/deploy/tools/product_authority.py": "6abcd0f659e7a9b48564ae2431bb22ce8f9b81c56a17c9982a25bb8c6f662927"
       },
-      "checkedAt": "2026-12-08T23:35:58.631058+00:00",
-      "actor": "AGPK critic-audit review",
+      "checkedAt": "2026-12-09T00:07:50.650441+00:00",
+      "actor": "AGPK Windows watcher review",
       "evidence": [
         "Compared the entry instructions with the enrolled product workflow, bounded Lean composition, local supervisor and one workstation admission queue.",
         "Real Lean on gateway and counter with dropped-contract controls; native Windows managed tool and hardware readback, targeted product, supervisor and concurrent resource queue regressions.",
-        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows."
+        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows.",
+        "Verified the Windows watcher on isolated Git checkouts through three native scans. Git ran without creating any console window."
       ],
       "previousCheck": {
         "documentSha256": "76fd4f2b21019fc25ff45fc40d22aad87473776dbd1ac73e07ac1ddf3f4a3e23",

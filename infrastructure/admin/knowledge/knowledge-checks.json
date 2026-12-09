@@ -330,7 +330,7 @@
       }
     },
     "AI.md": {
-      "documentSha256": "f4524f107bb889d172ce34a48aeb2b08b4ceeb878ab401db9dff04c805ae01d7",
+      "documentSha256": "91716e9e468bc84c8d4f0fc2e3189edfd21efdcfb59b167e6ef79c94fcbdbf07",
       "sources": {
         ".gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e",
         "infrastructure/admin/knowledge/dependency-graph.md": "dbd627bfdeab776846ae29ed2da8c14785a82ff901135adfed86a846fdadf5fa",
@@ -426,7 +426,7 @@
         "infrastructure/deploy/tools/agent_review.py": "d017aa6384eeb934c39b6f1806b5b4e3f812bcf440f6c30e3c8ebf7b34fb7520",
         "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "9638f425c68c37f53800ad8d6fc24f8890021c0cc75df3b59489fa1a5e849c37"
       },
-      "checkedAt": "2026-12-09T07:51:41.700510+00:00",
+      "checkedAt": "2026-12-09T07:57:28.234964+00:00",
       "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Compared the entry instructions with the enrolled product workflow, bounded Lean composition, local supervisor and one workstation admission queue.",
@@ -985,7 +985,7 @@
         "infrastructure/deploy/tools/agent_review.py": "d017aa6384eeb934c39b6f1806b5b4e3f812bcf440f6c30e3c8ebf7b34fb7520",
         "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "9638f425c68c37f53800ad8d6fc24f8890021c0cc75df3b59489fa1a5e849c37"
       },
-      "checkedAt": "2026-12-09T07:51:41.781299+00:00",
+      "checkedAt": "2026-12-09T07:57:28.326345+00:00",
       "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Compared the entry instructions with the enrolled product workflow, bounded Lean composition, local supervisor and one workstation admission queue.",
@@ -1376,7 +1376,7 @@
         "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa"
       },
-      "checkedAt": "2026-12-09T07:51:41.860543+00:00",
+      "checkedAt": "2026-12-09T07:57:28.435129+00:00",
       "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed journal binding, explicit database and file scope, and exact local consumer qualification evidence semantics against the modified entrypoints.",
@@ -1690,7 +1690,7 @@
         "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa"
       },
-      "checkedAt": "2026-12-09T07:51:41.893058+00:00",
+      "checkedAt": "2026-12-09T07:57:28.510195+00:00",
       "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed journal binding, explicit database and file scope, and exact local consumer qualification evidence semantics against the modified entrypoints.",
@@ -2962,7 +2962,7 @@
         "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa"
       },
-      "checkedAt": "2026-12-09T07:51:41.919753+00:00",
+      "checkedAt": "2026-12-09T07:57:28.560062+00:00",
       "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed journal binding, explicit database and file scope, and exact local consumer qualification evidence semantics against the modified entrypoints.",
@@ -3927,7 +3927,7 @@
         "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa"
       },
-      "checkedAt": "2026-12-09T07:51:41.958954+00:00",
+      "checkedAt": "2026-12-09T07:57:28.597852+00:00",
       "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed journal binding, explicit database and file scope, and exact local consumer qualification evidence semantics against the modified entrypoints.",
@@ -4431,7 +4431,7 @@
         "infrastructure/deploy/knowledge/architecture-development.md": "6e025c7819793c7476de3f72436f676a5b8299fe25c2b5537031d3ca0d070f34",
         "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e"
       },
-      "checkedAt": "2026-12-09T07:51:41.998041+00:00",
+      "checkedAt": "2026-12-09T07:57:28.634803+00:00",
       "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed the separated layout, pinned release selection, local saving and legacy restore paths against the implementation.",
@@ -4462,7 +4462,7 @@
         "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa"
       },
-      "checkedAt": "2026-12-09T07:51:42.027375+00:00",
+      "checkedAt": "2026-12-09T07:57:28.669934+00:00",
       "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed journal binding, explicit database and file scope, and exact local consumer qualification evidence semantics against the modified entrypoints.",
@@ -4502,7 +4502,7 @@
         "infrastructure/deploy/knowledge/project-adoption.md": "1ac05624f279d5c279d56ece0b876a2504101112f7b6809f17e583d37d261f9b",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c"
       },
-      "checkedAt": "2026-12-09T07:51:42.064110+00:00",
+      "checkedAt": "2026-12-09T07:57:28.697441+00:00",
       "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed the updated entrypoint paths and package name against the archive selection and installed projection code. Historical v1 pins and SHA-256 archive lookup use the same protocol.",
@@ -4530,7 +4530,7 @@
         "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa"
       },
-      "checkedAt": "2026-12-09T07:51:42.083350+00:00",
+      "checkedAt": "2026-12-09T07:57:28.720727+00:00",
       "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed journal binding, explicit database and file scope, and exact local consumer qualification evidence semantics against the modified entrypoints.",
@@ -4569,7 +4569,7 @@
         "infrastructure/deploy/tools/agent_workflow.py": "7c051e42238579d826e262fda9b78933ffe10fc458e218b9d732f81405806190",
         "infrastructure/deploy/tools/local-agents.py": "b35661b20c0a0a61f48b089ada340d95183b0a42bb5f1b851cdfcc9539bed73b"
       },
-      "checkedAt": "2026-12-09T07:51:42.111295+00:00",
+      "checkedAt": "2026-12-09T07:57:28.745311+00:00",
       "actor": "AGPK Workflow 4 review",
       "evidence": [
         "Reviewed local agent contracts and replayed the Z3 admission model and independent Lean fixtures. Live model qualification is separate.",

@@ -1,55 +1,40 @@
 # Architecture Graph & Proof Kit (AGPK)
 
-**Чат-проект** is the owner's term for a group of sessions united by one project.
+A **чат-проект** groups sessions under one project. Use the active journal from
+`../local/paths.json` and branch `projects/<id>`. Read its `projects/<id>/AI.md`
+or legacy `CLAUDE.md`. Scope journal reads and writes to that project.
 
-1. Resolve the active journal from `../local/paths.json` and branch `projects/<id>`.
-   Read its `projects/<id>/AI.md` (legacy fallback: `CLAUDE.md`). Do not read foreign journals.
-2. Read the mandatory shared rules: `infrastructure/admin/knowledge/architecture.md`.
-3. Deployment and recovery: `infrastructure/deploy/knowledge/project-deployment.md`.
-4. Layout migration: `infrastructure/deploy/knowledge/layout-transition.md`.
-5. Nexus access: `infrastructure/admin/knowledge/nexus-access.md` requires
-   human-paced, limited website browsing; the documented key-based API follows
-   only Nexus's own API rules and limits.
-6. Product repositories follow `infrastructure/admin/knowledge/release-branches.md`:
-   release source on `main`, one active development branch, `src/main/` production
-   source/resources, `src/test/` tests/fixtures and ignored `target/` outputs.
-   Track source only, keep independent products in separate repositories with
-   pinned shared-code dependencies, and safely retire obsolete merged branches.
-   End-user archives contain runtime/install files and required notices; extra
-   developer source/build instructions stay on GitHub, with matching source links.
+- [Shared rules](infrastructure/admin/knowledge/architecture.md)
+- [Deployment and recovery](infrastructure/deploy/knowledge/project-deployment.md)
+- [Layout migration](infrastructure/deploy/knowledge/layout-transition.md)
+- [Nexus access](infrastructure/admin/knowledge/nexus-access.md)
+- [Product repositories and releases](infrastructure/admin/knowledge/release-branches.md)
+- [Project extensions](infrastructure/admin/knowledge/project-extensions.md)
 
-`projects/<id>/` owns one journal. All chats may read the shared toolkit.
-Only a direct owner task to change architecture authorizes shared edits.
-Subject work and discovering a bug do not grant this authority. Follow
-`infrastructure/deploy/knowledge/architecture-task-scope.md` before shared changes.
-Project extensions: `infrastructure/admin/knowledge/project-extensions.md`.
+All chats can read the toolkit. Shared edits require a
+[direct architecture assignment](infrastructure/deploy/knowledge/architecture-task-scope.md)
+from the owner. Run computations locally under the [shared execution rule](infrastructure/admin/knowledge/architecture.md#local-execution).
+Git and Dolt version data and completed evidence.
 
-Run computation locally. Git and Dolt store versions and completed evidence.
-Follow the [shared execution rule](infrastructure/admin/knowledge/architecture.md#local-execution).
+For durable claims, follow [formal verification](infrastructure/deploy/knowledge/formal-verification.md).
+Retain the outcome of the declared check and separate evidence for observations.
 
-For durable claims about a rule, algorithm or invariant, use the default formal
-verification workflow in [formal-verification.md](infrastructure/deploy/knowledge/formal-verification.md).
-Follow the outcome of the declared check and retain separate evidence for observations.
+Run `product-development.py start` with the product ID and checkout. Review requirements,
+dependency versions and feedback. For enrolled products, follow
+[product controls](infrastructure/deploy/knowledge/product-controls.md) and the
+[architecture and Lean guide](infrastructure/deploy/knowledge/product-architecture.md).
+Prove the design and review impact before editing. Check the exact implementation,
+run applicable authorized product acceptance, then register the change with `finish`
+and save the journal before publishing the product.
 
-For product work, run `product-development.py start` with the journal's product ID and checkout.
-Use its requirements, dependency versions and feedback to choose tools and checks. For enrolled
-products, follow the [required workflow](infrastructure/deploy/knowledge/product-controls.md)
-to prove the design and review graph impact before editing. Check the implementation, register
-it with `finish` and save the journal before pushing the product.
+In Workflow 4, prove the graph-linked test oracles with the plan. Use the
+[local agent roles](infrastructure/deploy/knowledge/local-agents.md) for development
+and first critique. Capture original and failing-control runs and have a separate
+primary-model agent review the tested revision. Provide the approved source, Lean
+target, graph scope and workstation binding to assigned local workers.
 
-Follow the [product architecture and Lean guide](infrastructure/deploy/knowledge/product-architecture.md).
-
-For Workflow 4, prove the test oracles with the plan and capture the exact original and
-failing-control executions. Use the local developer and critic, then a separate primary-model
-reviewer of the tested revision before registering the change.
-
-For an explicitly assigned local worker task, use the [local agent roles](infrastructure/deploy/knowledge/local-agents.md) workflow with the approved source,
-Lean target, graph scope and workstation binding. The coordinator reviews proposals and
-uses the existing product gates and save procedure for accepted evidence.
-
-Internal knowledge and agent reports use English; explicit human reports follow the owner's language.
-Preserve entity names and original evidence. Read the relevant procedure before executing it.
-`local/` and business repositories in `dev/` live beside the checkout, outside this Git.
-Use `infrastructure/deploy/tools/paths.*` for paths.
-
-Root `AGENTS.md` and `CLAUDE.md` are client entrypoints. Adapter sources live in `infrastructure/adapters/`.
+Use English for internal records and the owner's language for reports to the owner.
+Preserve entity names and original evidence. Read the relevant procedure before use.
+Keep `local/` and business repositories in `dev/` beside the checkout. Resolve paths
+with `infrastructure/deploy/tools/paths.*`. Root `AGENTS.md` and `CLAUDE.md` are client
+entrypoints. Adapter sources live in `infrastructure/adapters/`.

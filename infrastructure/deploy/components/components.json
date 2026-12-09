@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "entrypoint": "infrastructure/deploy/components/start.md",
+  "modules": {
+    "core": {
+      "guide": "infrastructure/deploy/components/core.md",
+      "prerequisites": ["Python", "Git"],
+      "tools": [
+        "infrastructure/deploy/tools/package_runtime.py",
+        "infrastructure/deploy/tools/init-project.py",
+        "infrastructure/deploy/tools/save.py",
+        "infrastructure/admin/tools/context.py",
+        "infrastructure/admin/tools/ledger.py"
+      ]
+    },
+    "required": {
+      "guide": "infrastructure/deploy/components/required.md",
+      "components": {
+        "dependency-graph": {
+          "requires": ["dolt"],
+          "tools": [
+            "infrastructure/deploy/tools/dependency-graph.py",
+            "infrastructure/deploy/tools/product-development.py"
+          ]
+        },
+        "dolt": {
+          "runtimeLock": "infrastructure/deploy/tools/dolt-lock.json",
+          "tools": ["infrastructure/deploy/tools/dolt-install.py"]
+        }
+      }
+    },
+    "recommended": {
+      "guide": "infrastructure/deploy/components/recommended.md",
+      "components": {
+        "solver": {
+          "requiredBy": ["formal proof replay", "enrolled product planning"],
+          "tools": [
+            "infrastructure/deploy/tools/formal-install.py",
+            "infrastructure/deploy/tools/formal-verify.py"
+          ]
+        },
+        "lean": {
+          "requiredBy": ["product Workflow 3 or 4", "AGPK release qualification"],
+          "tools": ["infrastructure/deploy/tools/agent_lean.py"]
+        },
+        "local-agents": {
+          "requiredBy": ["product Workflow 4"],
+          "tools": ["infrastructure/deploy/tools/local-agents.py"]
+        },
+        "supervision-and-queue": {
+          "tools": [
+            "infrastructure/deploy/tools/architecture-supervisor.py",
+            "infrastructure/deploy/tools/resource-manager.py"
+          ]
+        },
+        "evidence-triage": {
+          "tools": ["infrastructure/deploy/tools/install-optional-runtimes.py"]
+        }
+      }
+    }
+  }
+}

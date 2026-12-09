@@ -4,6 +4,7 @@ A **чат-проект** groups sessions under one project. Use the active jour
 `../local/paths.json` and branch `projects/<id>`. Read its `projects/<id>/AI.md`
 or legacy `CLAUDE.md`. Scope journal reads and writes to that project.
 
+- [Agent entrypoint for AGPK](infrastructure/deploy/components/start.md)
 - [Shared rules](infrastructure/admin/knowledge/architecture.md)
 - [Deployment and recovery](infrastructure/deploy/knowledge/project-deployment.md)
 - [Layout migration](infrastructure/deploy/knowledge/layout-transition.md)

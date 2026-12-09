@@ -24,6 +24,7 @@ NEW_PID = 'package-genesis'
 PROJECT = Path('projects') / PID
 BRANCH = PROJECT.as_posix()
 PACKAGE_METADATA = Path('infrastructure/deploy/package-metadata.json')
+COMPONENT_CATALOG = Path('infrastructure/deploy/components/components.json')
 EXPECTED_PACKAGE_METADATA = {
     'name': 'architecture-graph-proof-kit',
     'displayName': 'Architecture Graph & Proof Kit',
@@ -310,6 +311,36 @@ class Fixture:
                'Lean did not establish the modeled completed cycle and its exclusions')
         self.pass_step('evidence-bound-cycle-native-lean', result=output)
 
+    def verify_components(self, launcher, checkouts):
+        catalog = json.loads((launcher / COMPONENT_CATALOG).read_bytes())
+        modules = catalog['modules']
+        expect(catalog['version'] == 1 and set(modules) == {'core', 'required', 'recommended'},
+               'Invalid release module catalog')
+        required = modules['required']['components']
+        expect(set(required) == {'dependency-graph', 'dolt'}
+               and required['dependency-graph']['requires'] == ['dolt'],
+               'The base profile must include the graph and its versioned store')
+        files = {COMPONENT_CATALOG.as_posix(), catalog['entrypoint']}
+        for module in modules.values():
+            files.add(module['guide'])
+            files.update(module.get('tools', []))
+            for component in module.get('components', {}).values():
+                files.update(component['tools'])
+                if 'runtimeLock' in component:
+                    files.add(component['runtimeLock'])
+        for filename in sorted(files):
+            original = (launcher / filename).read_bytes()
+            for checkout in checkouts:
+                expect((checkout / filename).read_bytes() == original,
+                       f'Installed module file differs from the archive: {filename}')
+        for name in ('README.md', 'AI.md', 'AGENTS.md', 'CLAUDE.md'):
+            expect(catalog['entrypoint'] in (launcher / name).read_text(encoding='utf-8'),
+                   f'{name} does not discover the AGPK entrypoint')
+        for checkout in checkouts:
+            expect('AI.md' in (checkout.parent / 'AGENTS.md').read_text(encoding='utf-8'),
+                   'The generated client entrypoint does not discover the common map')
+        self.pass_step('installed-component-modules', modules=list(modules), checkedFiles=len(files))
+
     def run(self, commit, result):
         releases = result.parent / 'candidate'
         pin = build_release(REPO, commit, releases)
@@ -350,6 +381,7 @@ class Fixture:
             expect((checkout / PACKAGE_METADATA).read_bytes() == name_bytes,
                    'A clean installation differs from the archive package metadata')
         self.pass_step('installed-package-metadata', packageMetadata=metadata)
+        self.verify_components(launcher, (new, off, auto))
 
         self.python(off, LEDGER, 'journal-add', 'selftest', 'TEST', LOCAL_ROW)
         self.python(off, TOOLS / 'save.py', 'Checkpoint a local-only row')

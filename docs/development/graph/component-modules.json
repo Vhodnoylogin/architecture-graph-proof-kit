@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "id": "component-modules",
+  "product": "architecture-toolkit",
+  "base": "6ce6f4792793cfc43553bfe5b60a2e62db7186bb",
+  "features": [
+    "agpk-core",
+    "agpk-required-components",
+    "agpk-recommended-components",
+    "agpk-agent-entry"
+  ],
+  "requirements": [
+    "REQ-MODULE-BOUNDARIES",
+    "REQ-REQUIRED-STORE-AND-GRAPH",
+    "REQ-AGENT-ENTRYPOINT"
+  ],
+  "obligations": [
+    "base-without-model-runtime",
+    "profile-dependent-verification",
+    "entrypoint-from-exact-package"
+  ],
+  "planSha256": "40600acb7fedea6a9d1ec836be44b5112be86e550de15a0acc00841c3fe19790",
+  "proofSha256": "09d97aa09860fbfebd362fdfe366ed8486fa9b86d14774b3ca1d880bb41b8143",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "agpk-core",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-required-components",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-recommended-components",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-agent-entry",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "agpk-core",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "agpk-required-components",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "agpk-recommended-components",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "agpk-agent-entry",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "agpk-agent-entry",
+        "target_id": "agpk-core"
+      },
+      {
+        "relation": "requires",
+        "source_id": "agpk-agent-entry",
+        "target_id": "agpk-required-components"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "AGENTS.md",
+    "AI.md",
+    "CLAUDE.md",
+    "README.md",
+    "infrastructure/admin/knowledge/knowledge-checks.json",
+    "infrastructure/admin/tools/package_selftest.py",
+    "infrastructure/deploy/components/components.json",
+    "infrastructure/deploy/components/core.md",
+    "infrastructure/deploy/components/recommended.md",
+    "infrastructure/deploy/components/required.md",
+    "infrastructure/deploy/components/start.md"
+  ]
+}

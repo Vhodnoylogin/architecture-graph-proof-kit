@@ -3,7 +3,24 @@
 The `architecture-graph-proof-kit` package provides dependency graphs, formal verification,
 deployment tools, rules and adapters for projects developed across multiple chats.
 Work on the architecture itself through the [source development workflow](infrastructure/deploy/knowledge/architecture-development.md).
-The [common map](AI.md) is the entry point when the toolkit is installed into a journal.
+Use the [agent entrypoint](infrastructure/deploy/components/start.md) to deploy, restore,
+upgrade or start applying AGPK. Installed journals link to it from the [common map](AI.md).
+
+## Modules
+
+AGPK ships its tools and guides in one versioned ZIP. Provision host runtimes locally
+for the selected workflow. The [component catalog](infrastructure/deploy/components/components.json)
+lists the modules, their tools and prerequisites.
+
+1. [Core](infrastructure/deploy/components/core.md) covers package identity, deployment,
+   maps, adapters, context and evidence checkpoints.
+2. [Required components](infrastructure/deploy/components/required.md) cover the
+   dependency graph and versioned Dolt database, including installation and verification.
+3. [Recommended components](infrastructure/deploy/components/recommended.md) cover the solver,
+   native Lean, local model roles, supervision and evidence triage. An enrolled workflow
+   can require a component from this group.
+
+## Reference
 
 - [Package metadata](infrastructure/deploy/package-metadata.json)
 - [Architecture and administration](infrastructure/admin/README.md)

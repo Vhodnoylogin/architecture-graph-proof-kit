@@ -123,11 +123,18 @@ def _cli(repo, script, *args):
 
 
 def _semantic_graph(full, revision, pid, database):
-    # Only the journal commit and its exact manifest-origin revisions can differ.
+    # Only references to the current journal commit may differ across package versions.
     info = full['sources']['journal']
     if (info['commit'], info['project'], info['doltRevision']) != (revision, pid, database):
         raise ValueError('Regenerated graph selected a different journal checkpoint')
     info['commit'] = None
+    # The completion reader stamps the journal revision it inspected. Verify
+    # that stamp before comparing all product, evidence and database pins.
+    for item in full.get('completions', []):
+        if (not isinstance(item, dict) or item.get('journalCommit') != revision
+                or item.get('doltRevision') != database):
+            raise ValueError('Completion provenance differs from the selected journal checkpoint')
+        item['journalCommit'] = None
     for edge in full['origins']['edges']:
         for ref in edge['origins']:
             if ref['kind'] == 'manifest' and ref['owner'] == 'journal:' + pid:

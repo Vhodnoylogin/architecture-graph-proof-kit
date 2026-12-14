@@ -137,7 +137,7 @@
         "infrastructure/admin/tools/tests/test_experimental_session_router.py": "0913f0be759cb50e7990d7876b9936e0e146b97eb647d21761bf66c6b8fb9faa",
         "infrastructure/admin/tools/tests/test_federated_graph_sources.py": "a20616d8ceb1f85698c796c09f3b7b24c0c1b29d3411ab62d4c715f3ba89c731",
         "infrastructure/admin/tools/tests/test_federated_graph_structure.py": "98e93712d7377c0c8620669066aa593e554114bce7f6193a878827666227f7b9",
-        "infrastructure/admin/tools/tests/test_federated_graph_view.py": "e4fe31d998bd02e8042236cfe84625a392d074cc57b7317b83cdcbce7344e545",
+        "infrastructure/admin/tools/tests/test_federated_graph_view.py": "d6fc47ff34c01191a3f298810cf473f7aae8011a0983021ee352448acdd2bec7",
         "infrastructure/admin/tools/tests/test_first_selection_publication.py": "dec69f00d5633f8d31b6b64e6e44728ca5732c175d5ca16fb2255f9bcbd14ffb",
         "infrastructure/admin/tools/tests/test_formal_bootstrap.py": "f31d16001ac689f1cb2da56405eb36db597b8bec83a4bce911b7719383cb42f6",
         "infrastructure/admin/tools/tests/test_host_toolchains.py": "40bacd6f1c9755a4c79d8b5282a91f36399743d5ee2464bc721381bd5236613d",
@@ -290,7 +290,7 @@
         "infrastructure/deploy/tools/session_control.py": "268f09a765cf1447e786de34721db0f41d0de504ef17dd9315784a156a3a214c",
         "infrastructure/deploy/tools/session_drafts.py": "96ee23edbcc92bdd993d70de81fcb5bd2a0d93143f3ee0cf264c50d7256ec648",
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "d7bb294ea6fa79be19fde26e90d01a1aef399a60e9c8d1acac8ffccc1a93fb3f",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "21fb39c09a47f87c7af7821e167ab064f61595cdfabb4175496d7afbfb086d51",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "2e77971759fa6c2b302298ef46150948e1c39eed4abc2be8546023a3b05e2428",
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
@@ -298,11 +298,11 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2": "fb3ddfd0831b27febba423d053998d42b6cc7ff9d48cc0b1cff7c16979bbf617",
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1"
       },
-      "checkedAt": "2026-12-14T23:11:12+03:00",
-      "actor": "AGPK journal federation review",
+      "checkedAt": "2026-12-14T23:20:02+03:00",
+      "actor": "AGPK upgrade review",
       "evidence": [
-        "Reviewed pinned journal and product ownership, separate provenance, scoped journal readback and portable generation queries. Product proof inputs remain native.",
-        "Checked journal integrity across package transitions, the lost-projection control, rollback and protection of linked details during folding. Reviewed the bounded monitor wait and atomic schema initialization."
+        "Verified that each completed change refers to the exact journal and Dolt input before comparing graph facts across versions.",
+        "Reproduced a false mismatch for a completed delivery and ran graph and upgrade tests with controls for stale pins, missing proof and changed product inputs."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -391,7 +391,7 @@
         "infrastructure/admin/tools/tests/test_experimental_session_router.py": "0913f0be759cb50e7990d7876b9936e0e146b97eb647d21761bf66c6b8fb9faa",
         "infrastructure/admin/tools/tests/test_federated_graph_sources.py": "a20616d8ceb1f85698c796c09f3b7b24c0c1b29d3411ab62d4c715f3ba89c731",
         "infrastructure/admin/tools/tests/test_federated_graph_structure.py": "98e93712d7377c0c8620669066aa593e554114bce7f6193a878827666227f7b9",
-        "infrastructure/admin/tools/tests/test_federated_graph_view.py": "e4fe31d998bd02e8042236cfe84625a392d074cc57b7317b83cdcbce7344e545",
+        "infrastructure/admin/tools/tests/test_federated_graph_view.py": "d6fc47ff34c01191a3f298810cf473f7aae8011a0983021ee352448acdd2bec7",
         "infrastructure/admin/tools/tests/test_first_selection_publication.py": "dec69f00d5633f8d31b6b64e6e44728ca5732c175d5ca16fb2255f9bcbd14ffb",
         "infrastructure/admin/tools/tests/test_formal_bootstrap.py": "f31d16001ac689f1cb2da56405eb36db597b8bec83a4bce911b7719383cb42f6",
         "infrastructure/admin/tools/tests/test_host_toolchains.py": "40bacd6f1c9755a4c79d8b5282a91f36399743d5ee2464bc721381bd5236613d",
@@ -533,7 +533,7 @@
         "infrastructure/deploy/tools/session_control.py": "268f09a765cf1447e786de34721db0f41d0de504ef17dd9315784a156a3a214c",
         "infrastructure/deploy/tools/session_drafts.py": "96ee23edbcc92bdd993d70de81fcb5bd2a0d93143f3ee0cf264c50d7256ec648",
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "d7bb294ea6fa79be19fde26e90d01a1aef399a60e9c8d1acac8ffccc1a93fb3f",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "21fb39c09a47f87c7af7821e167ab064f61595cdfabb4175496d7afbfb086d51",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "2e77971759fa6c2b302298ef46150948e1c39eed4abc2be8546023a3b05e2428",
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
@@ -541,11 +541,11 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2": "fb3ddfd0831b27febba423d053998d42b6cc7ff9d48cc0b1cff7c16979bbf617",
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1"
       },
-      "checkedAt": "2026-12-14T23:11:12+03:00",
-      "actor": "AGPK journal federation review",
+      "checkedAt": "2026-12-14T23:20:03+03:00",
+      "actor": "AGPK upgrade review",
       "evidence": [
-        "Reviewed pinned journal and product ownership, separate provenance, scoped journal readback and portable generation queries. Product proof inputs remain native.",
-        "Checked journal integrity across package transitions, the lost-projection control, rollback and protection of linked details during folding. Reviewed the bounded monitor wait and atomic schema initialization."
+        "Verified that each completed change refers to the exact journal and Dolt input before comparing graph facts across versions.",
+        "Reproduced a false mismatch for a completed delivery and ran graph and upgrade tests with controls for stale pins, missing proof and changed product inputs."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {
@@ -984,7 +984,7 @@
         "infrastructure/deploy/tools/publication_protocol.py": "560495a367bb9b04dd58c79e607a24e91f6daa53b05f3cb1121c5b4b34263888",
         "infrastructure/deploy/tools/save.py": "59e81b0cb17d441d83e1994136a970f7e95e05ab56ab15ae26c2310f7f6a5f54",
         "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "d7bb294ea6fa79be19fde26e90d01a1aef399a60e9c8d1acac8ffccc1a93fb3f",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "21fb39c09a47f87c7af7821e167ab064f61595cdfabb4175496d7afbfb086d51",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "2e77971759fa6c2b302298ef46150948e1c39eed4abc2be8546023a3b05e2428",
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
@@ -993,11 +993,11 @@
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "3ec99d435bbeeea8df01943fda94c79d5a5f607fb8bd5d1464dbe05ca69b4a37"
       },
-      "checkedAt": "2026-12-14T23:11:13+03:00",
-      "actor": "AGPK journal federation review",
+      "checkedAt": "2026-12-14T23:20:03+03:00",
+      "actor": "AGPK upgrade review",
       "evidence": [
-        "Reviewed pinned journal and product ownership, separate provenance, scoped journal readback and portable generation queries. Product proof inputs remain native.",
-        "Checked journal integrity across package transitions, the lost-projection control, rollback and protection of linked details during folding. Reviewed the bounded monitor wait and atomic schema initialization."
+        "Verified that each completed change refers to the exact journal and Dolt input before comparing graph facts across versions.",
+        "Reproduced a false mismatch for a completed delivery and ran graph and upgrade tests with controls for stale pins, missing proof and changed product inputs."
       ]
     },
     "infrastructure/admin/knowledge/dependency-graph.md": {
@@ -1140,7 +1140,7 @@
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
         "infrastructure/deploy/tools/save.py": "59e81b0cb17d441d83e1994136a970f7e95e05ab56ab15ae26c2310f7f6a5f54",
         "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "d7bb294ea6fa79be19fde26e90d01a1aef399a60e9c8d1acac8ffccc1a93fb3f",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "21fb39c09a47f87c7af7821e167ab064f61595cdfabb4175496d7afbfb086d51",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "2e77971759fa6c2b302298ef46150948e1c39eed4abc2be8546023a3b05e2428",
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
@@ -1149,11 +1149,11 @@
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "3ec99d435bbeeea8df01943fda94c79d5a5f607fb8bd5d1464dbe05ca69b4a37"
       },
-      "checkedAt": "2026-12-14T23:11:13+03:00",
-      "actor": "AGPK journal federation review",
+      "checkedAt": "2026-12-14T23:20:04+03:00",
+      "actor": "AGPK upgrade review",
       "evidence": [
-        "Reviewed pinned journal and product ownership, separate provenance, scoped journal readback and portable generation queries. Product proof inputs remain native.",
-        "Checked journal integrity across package transitions, the lost-projection control, rollback and protection of linked details during folding. Reviewed the bounded monitor wait and atomic schema initialization."
+        "Verified that each completed change refers to the exact journal and Dolt input before comparing graph facts across versions.",
+        "Reproduced a false mismatch for a completed delivery and ran graph and upgrade tests with controls for stale pins, missing proof and changed product inputs."
       ]
     },
     "infrastructure/deploy/knowledge/architecture-development.md": {
@@ -1183,7 +1183,7 @@
         "infrastructure/admin/tools/tests/test_agent_jobs.py": "29001f0a06322805f00c80d11ddad480fa1614f196a6597125127b9f9b53672b",
         "infrastructure/admin/tools/tests/test_federated_graph_sources.py": "a20616d8ceb1f85698c796c09f3b7b24c0c1b29d3411ab62d4c715f3ba89c731",
         "infrastructure/admin/tools/tests/test_federated_graph_structure.py": "98e93712d7377c0c8620669066aa593e554114bce7f6193a878827666227f7b9",
-        "infrastructure/admin/tools/tests/test_federated_graph_view.py": "e4fe31d998bd02e8042236cfe84625a392d074cc57b7317b83cdcbce7344e545",
+        "infrastructure/admin/tools/tests/test_federated_graph_view.py": "d6fc47ff34c01191a3f298810cf473f7aae8011a0983021ee352448acdd2bec7",
         "infrastructure/admin/tools/tests/test_primary_w4_package_replay.py": "80c0256c2ba1528fdd2a7815a9cde08b1a2c2c777fd4a7fd80706a57d15351fe",
         "infrastructure/deploy/knowledge/cycle-supervisor.md": "95ba32596a0365fad72fae173ce65fdc3e7770804f644b979f28e67c725f44d0",
         "infrastructure/deploy/knowledge/distributed-graph.md": "3ec99d435bbeeea8df01943fda94c79d5a5f607fb8bd5d1464dbe05ca69b4a37",
@@ -1197,11 +1197,11 @@
         "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d",
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1"
       },
-      "checkedAt": "2026-12-14T23:11:13+03:00",
-      "actor": "AGPK journal federation review",
+      "checkedAt": "2026-12-14T23:20:04+03:00",
+      "actor": "AGPK upgrade review",
       "evidence": [
-        "Reviewed pinned journal and product ownership, separate provenance, scoped journal readback and portable generation queries. Product proof inputs remain native.",
-        "Checked journal integrity across package transitions, the lost-projection control, rollback and protection of linked details during folding. Reviewed the bounded monitor wait and atomic schema initialization."
+        "Verified that each completed change refers to the exact journal and Dolt input before comparing graph facts across versions.",
+        "Reproduced a false mismatch for a completed delivery and ran graph and upgrade tests with controls for stale pins, missing proof and changed product inputs."
       ]
     },
     "infrastructure/deploy/knowledge/project-adoption.md": {
@@ -1233,7 +1233,7 @@
         "infrastructure/deploy/tools/product_test_run.py": "38790931d98b2c6f2c37d881d04cc9b5cad3f4340e4f995e208ebb1eccd23922",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
         "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "d7bb294ea6fa79be19fde26e90d01a1aef399a60e9c8d1acac8ffccc1a93fb3f",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "21fb39c09a47f87c7af7821e167ab064f61595cdfabb4175496d7afbfb086d51",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "2e77971759fa6c2b302298ef46150948e1c39eed4abc2be8546023a3b05e2428",
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
@@ -1242,11 +1242,11 @@
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "3ec99d435bbeeea8df01943fda94c79d5a5f607fb8bd5d1464dbe05ca69b4a37"
       },
-      "checkedAt": "2026-12-14T23:11:13+03:00",
-      "actor": "AGPK journal federation review",
+      "checkedAt": "2026-12-14T23:20:04+03:00",
+      "actor": "AGPK upgrade review",
       "evidence": [
-        "Reviewed pinned journal and product ownership, separate provenance, scoped journal readback and portable generation queries. Product proof inputs remain native.",
-        "Checked journal integrity across package transitions, the lost-projection control, rollback and protection of linked details during folding. Reviewed the bounded monitor wait and atomic schema initialization."
+        "Verified that each completed change refers to the exact journal and Dolt input before comparing graph facts across versions.",
+        "Reproduced a false mismatch for a completed delivery and ran graph and upgrade tests with controls for stale pins, missing proof and changed product inputs."
       ]
     },
     "infrastructure/deploy/knowledge/local-agents.md": {
@@ -1284,7 +1284,7 @@
         "infrastructure/admin/tools/tests/test_experimental_session_router.py": "0913f0be759cb50e7990d7876b9936e0e146b97eb647d21761bf66c6b8fb9faa",
         "infrastructure/admin/tools/tests/test_federated_graph_sources.py": "a20616d8ceb1f85698c796c09f3b7b24c0c1b29d3411ab62d4c715f3ba89c731",
         "infrastructure/admin/tools/tests/test_federated_graph_structure.py": "98e93712d7377c0c8620669066aa593e554114bce7f6193a878827666227f7b9",
-        "infrastructure/admin/tools/tests/test_federated_graph_view.py": "e4fe31d998bd02e8042236cfe84625a392d074cc57b7317b83cdcbce7344e545",
+        "infrastructure/admin/tools/tests/test_federated_graph_view.py": "d6fc47ff34c01191a3f298810cf473f7aae8011a0983021ee352448acdd2bec7",
         "infrastructure/admin/tools/tests/test_primary_w4_package_replay.py": "80c0256c2ba1528fdd2a7815a9cde08b1a2c2c777fd4a7fd80706a57d15351fe",
         "infrastructure/admin/tools/tests/test_private_verifier_dispatch.py": "bb0ba1ee672fafdd4268ce82fcbc071613cb5c37196e1b2a8de4f87a08eacf25",
         "infrastructure/admin/tools/tests/test_product_candidate.py": "d5b6badcbb98a49279452deebe1f30a5cdc7ac4e4c8abb9bc3ea700083ce3ab2",
@@ -1329,11 +1329,11 @@
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1"
       },
-      "checkedAt": "2026-12-14T23:11:13+03:00",
-      "actor": "AGPK journal federation review",
+      "checkedAt": "2026-12-14T23:20:04+03:00",
+      "actor": "AGPK upgrade review",
       "evidence": [
-        "Reviewed pinned journal and product ownership, separate provenance, scoped journal readback and portable generation queries. Product proof inputs remain native.",
-        "Checked journal integrity across package transitions, the lost-projection control, rollback and protection of linked details during folding. Reviewed the bounded monitor wait and atomic schema initialization."
+        "Verified that each completed change refers to the exact journal and Dolt input before comparing graph facts across versions.",
+        "Reproduced a false mismatch for a completed delivery and ran graph and upgrade tests with controls for stale pins, missing proof and changed product inputs."
       ]
     },
     "infrastructure/deploy/knowledge/product-controls.md": {

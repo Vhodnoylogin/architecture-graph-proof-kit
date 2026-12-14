@@ -98,7 +98,7 @@
     {"id": "missing-report-result-links", "kind": "issue", "payload": {"title": "An offline report and a saved graph observation can both exist without a direct route from the owning chat.", "state": "open"}},
     {"id": "monitor-cold-start-contention", "kind": "issue", "payload": {"title": "Concurrent first writes during monitor initialization can lose a context event even when the client received it.", "state": "open"}},
     {"id": "journal-graph-projection", "kind": "feature", "payload": {"title": "Read the pinned journal index and product facts in a single generation with source-checked references, journal context and directed paths", "state": "implemented"}},
-    {"id": "journal-aware-version-migration", "kind": "feature", "payload": {"title": "Compare old and new journal views on pinned snapshots and check the rollback without changing the live installation", "state": "implemented"}},
+    {"id": "journal-aware-version-migration", "kind": "feature", "payload": {"title": "Compare pinned views and completed changes across versions, verifying journal and Dolt provenance before rollback on a copy", "state": "implemented"}},
     {"id": "portable-graph-queries", "kind": "feature", "payload": {"title": "Read a named immutable graph snapshot without project checkouts and without activating it", "state": "implemented"}},
     {"id": "journal-protected-folding", "kind": "feature", "payload": {"title": "Retain native facts and their prerequisites when a journal edge identifies a visible detail", "state": "implemented"}}
   ],

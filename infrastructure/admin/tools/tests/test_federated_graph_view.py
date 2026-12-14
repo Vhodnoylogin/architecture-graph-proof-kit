@@ -110,6 +110,33 @@ class FederatedViewTest(unittest.TestCase):
         self.assertEqual(set(detail['origins']['nodes']), {'detail-a','detail-b'})
         self.assertEqual(len(detail['origins']['edges']), len(detail['edges']))
 
+    def test_upgrade_preserves_exact_completed_delivery_at_new_journal_head(self):
+        from upgrade_rehearsal import _semantic_graph
+
+        def digest_at(full, commit):
+            return _semantic_graph(deepcopy(full), commit, 'demo', '2'*32)
+
+        previous = self.graph['sources']['journal']['commit']
+        current = 'a'*40
+        candidate = deepcopy(self.graph)
+        candidate['sources']['journal']['commit'] = current
+        candidate['completions'] = view.collect_completions(candidate, self.files.get)
+        self.assertEqual(candidate['completions'][0]['journalCommit'], current)
+        old_digest = digest_at(self.graph, previous)
+        self.assertEqual(old_digest, digest_at(candidate, current))
+
+        # Reusing stale provenance or losing a receipt must never compare equal.
+        for field, value in [('journalCommit', previous), ('doltRevision', '3'*32)]:
+            wrong = deepcopy(candidate)
+            wrong['completions'][0][field] = value
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'Completion provenance'):
+                digest_at(wrong, current)
+        for field, value in [('blobSha256', {}), ('commit', 'b'*40), ('features', [])]:
+            wrong = deepcopy(candidate)
+            wrong['completions'][0][field] = value
+            with self.subTest(field=field):
+                self.assertNotEqual(old_digest, digest_at(wrong, current))
+
     def test_journal_boundary_excludes_referenced_details_from_groups(self):
         self.assertTrue(view.completion_review(self.graph)['groups'])
         self.graph['journalGraph'] = {'edges': [edge('references','@journal/task','detail-a')]}

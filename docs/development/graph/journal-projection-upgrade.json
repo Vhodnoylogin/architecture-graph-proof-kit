@@ -19,6 +19,7 @@
     "read-native-and-journal-namespaces-without-collisions-or-new-product-approval",
     "keep-referenced-fold-boundaries-and-their-prerequisites-visible",
     "restore-saved-journal-commit-hashes-and-reject-loss-of-integration",
+    "validate-journal-and-dolt-provenance-of-completions-before-comparing-upgrades",
     "check-cold-context-delivery-and-reject-an-unverified-journal-readback",
     "read-a-digest-named-generation-and-reject-tampering-without-activation"
   ],

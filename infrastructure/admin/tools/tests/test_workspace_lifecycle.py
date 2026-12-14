@@ -148,6 +148,20 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(self.task.end(apply=True)['task'],'alpha')
         self.assertFalse(f.exists())
 
+    def test_route_uses_a_matching_activation(self):
+        from workspace_layout import active
+        self.layout.activate()
+        registry = self.dir/'host/workspaces/demo.json'
+        old = read(registry)
+        write(registry,dict(old,root=str(self.dir/'notmine')))
+        with self.assertRaisesRegex(ValueError,'Inconsistent'):
+            active('demo')
+        write(registry,dict(old,pins={}))
+        with self.assertRaisesRegex(ValueError,'receipt'):
+            active('demo')
+        write(registry,old)
+        self.assertEqual(active('demo').paths,self.paths)
+
     def test_new_journal_has_its_own_graph(self):
         import project_module
         project = self.paths['journal']/'projects/demo'
@@ -241,13 +255,27 @@ class WorkspaceTest(unittest.TestCase):
         self.task.recheck()
         receipt = self.task.end(apply=True)
         self.assertEqual(len(receipt['uncertain']),1)
-        self.assertEqual(len(receipt['removed']),3)
+        self.assertEqual(len(receipt['removed']),2)
+        self.assertFalse(set(receipt['removed']) & set(receipt['uncertain']))
         self.assertFalse(group.exists())
+
+    def test_cache_references_allow_other_evictions(self):
+        root = self.paths['cache']
+        self.publish(attachment='storage/first.bin')
+        for name in ['first.bin','next.bin']:
+            (root/name).write_bytes(name.encode())
+            trim_cache(self.layout,dict(path=name,owner='s',task='alpha',recipe='rebuild'),
+                       apply=True,protected=['first.bin','next.bin'])
+        self.assertEqual(trim_cache(self.layout,apply=True)['selected'],['next.bin'])
+        self.assertTrue((root/'first.bin').exists())
 
     def test_cache_reader(self):
         path = self.paths['cache']/'x'
         path.write_bytes(b'123')
-        trim_cache(self.layout,dict(path='x',owner='s',task='alpha',recipe='compile'))
+        item = dict(path='x',owner='s',task='alpha',recipe='compile')
+        trim_cache(self.layout,item)
+        self.assertFalse((self.paths['state']/'cache.json').exists())
+        trim_cache(self.layout,item,apply=True,protected=['x'])
         with cache_lease(self.layout), self.assertRaises(BlockingIOError):
             trim_cache(self.layout,apply=True)
         trim_cache(self.layout,apply=True,protected=['x'])
@@ -425,7 +453,7 @@ class WorkspaceTest(unittest.TestCase):
     def test_cache_interrupt_persists_intent(self):
         path = self.paths['cache']/'item'
         path.write_bytes(b'abc')
-        trim_cache(self.layout,dict(path='item',task='a',owner='b',recipe='regenerate'))
+        trim_cache(self.layout,dict(path='item',task='a',owner='b',recipe='regenerate'),apply=True,protected=['item'])
         with patch('workspace_storage.discard',side_effect=OSError), self.assertRaises(OSError):
             trim_cache(self.layout,apply=True)
         self.assertEqual(read(self.paths['state']/'cache-intent.json')['phase'],'cleaning')

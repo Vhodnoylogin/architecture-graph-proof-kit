@@ -293,8 +293,12 @@ def active(project):
         return None
     binding = read(path)
     layout = Layout(binding['manifest'],binding['machine'])
-    if layout.project != project or layout.paths['journal'] != Path(binding['journal']):
+    if (layout.project != project or binding['project'] != project or layout.root != Path(binding['root'])
+            or layout.paths['journal'] != Path(binding['journal'])):
         raise ValueError('Inconsistent active project route')
+    receipt = read(child(layout.paths['state'],'activation.json'))
+    if any(receipt[k]!=binding[k] for k in ('project','root','package','pins')):
+        raise ValueError('Activation receipt and host route differ. Audit and repeat activation')
     return layout
 
 

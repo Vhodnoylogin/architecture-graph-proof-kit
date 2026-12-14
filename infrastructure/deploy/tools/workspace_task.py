@@ -270,8 +270,9 @@ class Task:
         files = scan(root)
         retained = sorted(set(files)-{k for g in t['groups'].values() for k in g['files']})
         removable = {}
-        already = set(t['removed']) | set(t.get('batch',[]))
-        references = json.dumps(full,ensure_ascii=False).replace('\\\\','/').casefold()
+        already = set(t['removed']) | set(t.get('uncertain',[])) | set(t.get('batch',[]))
+        from workspace_storage import reference_index, referenced
+        references = reference_index(full)
         for group in t['groups'].values():
             for name,expected in group['files'].items():
                 if resume and (name in already or name == t.get('intent')) and name not in files:
@@ -289,8 +290,7 @@ class Task:
                         raise ValueError('Persistent copy changed')
                     removable[name] = expected
                 elif (group['category'] in TRANSIENT and group['recipe'] and
-                    name.casefold() not in references and root.as_posix().casefold() not in references
-                    and expected[-1] not in references and (group.get('expires') or 0) <= time.time()):
+                    not referenced(references,root,name,expected[-1]) and (group.get('expires') or 0) <= time.time()):
                     removable[name] = expected
                 else:
                     retained.append(name)
@@ -355,7 +355,7 @@ class Task:
                 raise ValueError('Unregistered files appeared during cleanup')
             # Durable batch intent bounds the number of unconfirmed removals on crash.
             # A new object at a previously removed name never inherits permission.
-            removed = set(t['removed'])
+            removed = set(t['removed']) | set(t.get('uncertain',[]))
             interrupted = set(t.get('batch',[])) | {t.get('intent')}
             if removed.intersection(observed):
                 raise ValueError('Replacement must be retained')
@@ -372,11 +372,11 @@ class Task:
                 for name in batch:
                     if child(root,name).exists():
                         discard(root,name,plan['remove'][name])
+                        t['removed'].append(name)
                     elif name in interrupted:
                         t.setdefault('uncertain',[]).append(name)
                     else:
                         raise ValueError('Object disappeared during cleanup')
-                    t['removed'].append(name)
                 t.pop('batch')
                 t.pop('intent',None)
                 self.save(t)
@@ -384,8 +384,11 @@ class Task:
                 raise ValueError('New file appeared during cleanup')
             for base,dirs,files in os.walk(root,topdown=False,followlinks=False):
                 direct(Path(base)).rmdir()
-        elif len(t['removed']) != len(plan['remove']):
+        elif (set(t['removed']) | set(t.get('uncertain',[]))) != plan['remove'].keys():
             raise ValueError('Task directory disappeared')
+        # Older task drafts counted unconfirmed names in both lists.
+        uncertain = set(t.get('uncertain',[]))
+        t['removed'] = [name for name in t['removed'] if name not in uncertain]
         t.update(phase='done',receipt=dict(task=self.id,instance=t['instance'],guard=plan['guard'],
                  graph=plan['graph'],results=plan['results'],removed=t['removed'],uncertain=t.get('uncertain',[]),
                  freeBytesDelta=shutil.disk_usage(root.parent).free-before))

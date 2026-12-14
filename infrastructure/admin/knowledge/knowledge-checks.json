@@ -180,7 +180,7 @@
         "infrastructure/admin/tools/tests/test_w2_native_pin.py": "473bdaf510e78ff34939361c773b0af3bafd020d8cc819c56840e3859074e1db",
         "infrastructure/admin/tools/tests/test_w2_registered_procedures.py": "191e997a98bfa2454f10504e3855fe84e9414b5c54c74dc5596a919ba8cc6116",
         "infrastructure/admin/tools/tests/test_w2_w4_plan_routing.py": "b2df5d0626bea06780c4bb74489d75a6c49000c59f3d48223a2899b23625e039",
-        "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "071c7f6beec3ac858697cb93b85f01815baf9fff3c4e75f4959b926cc6bdaa1c",
+        "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "04f362401838bc91e414f970d97a746a0fa8f7646b944821cf453822afeaa72b",
         "infrastructure/deploy/components/components.json": "c9da7caf9f25eb253177f32e764e7cd653a499858735a784c8f1e91841a195db",
         "infrastructure/deploy/components/core.md": "10dca02d0edf2442bbe28288e815d930ee4d053c0315bd57360feef1c00232ee",
         "infrastructure/deploy/components/recommended.md": "0ab66b2eff19e1d3bd6c2726520521da6e45de44aa3d99343a305cec4238bf68",
@@ -303,12 +303,12 @@
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "21fb39c09a47f87c7af7821e167ab064f61595cdfabb4175496d7afbfb086d51",
         "infrastructure/deploy/tools/workspace.py": "32534fa2c2721c364e313d02efd27c036513cd615aa5183a8d6e8bff57ca403a",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "901579f44d700d3f5df6d2d7db8d90942c29c2e976df2aa08cf80f7ba8a96dca",
-        "infrastructure/deploy/tools/workspace_layout.py": "1983079e58c800196242a8cab358a6cfdc225493d20601fffa374586885e554a",
+        "infrastructure/deploy/tools/workspace_layout.py": "ba7fe35c78298fc7672f17794092658c0634d5cc3409fa43bf651b62232bb323",
         "infrastructure/deploy/tools/workspace_monitor.py": "e63e8ac21eaacc0fe2fcd2b90f4174089893ccf28bdd378ccd0dd5835bd7521a",
-        "infrastructure/deploy/tools/workspace_storage.py": "75a4660364df3a2a7601831ddb59d3401bf75fb4c089ee72c1d428ea8e2ea80a",
-        "infrastructure/deploy/tools/workspace_task.py": "4e2d2ab90df52b88ef549939177c39f861ada22b78f40e1c7cdc7365c9c78cd1"
+        "infrastructure/deploy/tools/workspace_storage.py": "06577e4bff5a9181733c0f7201ecc91982b45e9c433e8fc3911f69976461a665",
+        "infrastructure/deploy/tools/workspace_task.py": "e94b62d108312ea17d0350aabd74b85696e7d0320ba0a6d963facab9ab208782"
       },
-      "checkedAt": "2026-12-15T02:25:32+03:00",
+      "checkedAt": "2026-12-15T02:42:06+03:00",
       "actor": "AGPK workspace review",
       "evidence": [
         "Reviewed turn attribution, first-tool fallback, explicit graph CLI, task ownership and separation of the portable policy from host paths.",
@@ -445,7 +445,7 @@
         "infrastructure/admin/tools/tests/test_w2_native_pin.py": "473bdaf510e78ff34939361c773b0af3bafd020d8cc819c56840e3859074e1db",
         "infrastructure/admin/tools/tests/test_w2_registered_procedures.py": "191e997a98bfa2454f10504e3855fe84e9414b5c54c74dc5596a919ba8cc6116",
         "infrastructure/admin/tools/tests/test_w2_w4_plan_routing.py": "b2df5d0626bea06780c4bb74489d75a6c49000c59f3d48223a2899b23625e039",
-        "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "071c7f6beec3ac858697cb93b85f01815baf9fff3c4e75f4959b926cc6bdaa1c",
+        "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "04f362401838bc91e414f970d97a746a0fa8f7646b944821cf453822afeaa72b",
         "infrastructure/deploy/components/components.json": "c9da7caf9f25eb253177f32e764e7cd653a499858735a784c8f1e91841a195db",
         "infrastructure/deploy/components/core.md": "10dca02d0edf2442bbe28288e815d930ee4d053c0315bd57360feef1c00232ee",
         "infrastructure/deploy/components/start.md": "c71f15efbe3e33e4285b520320b540ecc23893944e3f72a83f6116e5a9ab9450",
@@ -556,12 +556,12 @@
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "21fb39c09a47f87c7af7821e167ab064f61595cdfabb4175496d7afbfb086d51",
         "infrastructure/deploy/tools/workspace.py": "32534fa2c2721c364e313d02efd27c036513cd615aa5183a8d6e8bff57ca403a",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "901579f44d700d3f5df6d2d7db8d90942c29c2e976df2aa08cf80f7ba8a96dca",
-        "infrastructure/deploy/tools/workspace_layout.py": "1983079e58c800196242a8cab358a6cfdc225493d20601fffa374586885e554a",
+        "infrastructure/deploy/tools/workspace_layout.py": "ba7fe35c78298fc7672f17794092658c0634d5cc3409fa43bf651b62232bb323",
         "infrastructure/deploy/tools/workspace_monitor.py": "e63e8ac21eaacc0fe2fcd2b90f4174089893ccf28bdd378ccd0dd5835bd7521a",
-        "infrastructure/deploy/tools/workspace_storage.py": "75a4660364df3a2a7601831ddb59d3401bf75fb4c089ee72c1d428ea8e2ea80a",
-        "infrastructure/deploy/tools/workspace_task.py": "4e2d2ab90df52b88ef549939177c39f861ada22b78f40e1c7cdc7365c9c78cd1"
+        "infrastructure/deploy/tools/workspace_storage.py": "06577e4bff5a9181733c0f7201ecc91982b45e9c433e8fc3911f69976461a665",
+        "infrastructure/deploy/tools/workspace_task.py": "e94b62d108312ea17d0350aabd74b85696e7d0320ba0a6d963facab9ab208782"
       },
-      "checkedAt": "2026-12-15T02:25:32+03:00",
+      "checkedAt": "2026-12-15T02:42:06+03:00",
       "actor": "AGPK workspace review",
       "evidence": [
         "Reviewed turn attribution, first-tool fallback, explicit graph CLI, task ownership and separation of the portable policy from host paths.",
@@ -1415,7 +1415,7 @@
         "infrastructure/admin/tools/tests/test_session_copy_privacy.py": "f185877f0a38ee681d0bc91f840de94ed2239866d4af606689c0bbbdca043e35",
         "infrastructure/admin/tools/tests/test_update_atomic.py": "64488b6eb2dd4d271a1f5f99b6c1b2ecf6dfc997fcca1e5816e9331d764a4db9",
         "infrastructure/admin/tools/tests/test_w2_native_pin.py": "473bdaf510e78ff34939361c773b0af3bafd020d8cc819c56840e3859074e1db",
-        "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "071c7f6beec3ac858697cb93b85f01815baf9fff3c4e75f4959b926cc6bdaa1c",
+        "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "04f362401838bc91e414f970d97a746a0fa8f7646b944821cf453822afeaa72b",
         "infrastructure/deploy/components/start.md": "c71f15efbe3e33e4285b520320b540ecc23893944e3f72a83f6116e5a9ab9450",
         "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "da3cd834a1954b0cc73d15e86858d4b1cdb9e2f8bf31a4875abe63a3c532aec1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "3ec99d435bbeeea8df01943fda94c79d5a5f607fb8bd5d1464dbe05ca69b4a37",
@@ -1443,12 +1443,12 @@
         "infrastructure/deploy/tools/session_control.py": "268f09a765cf1447e786de34721db0f41d0de504ef17dd9315784a156a3a214c",
         "infrastructure/deploy/tools/workspace.py": "32534fa2c2721c364e313d02efd27c036513cd615aa5183a8d6e8bff57ca403a",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "901579f44d700d3f5df6d2d7db8d90942c29c2e976df2aa08cf80f7ba8a96dca",
-        "infrastructure/deploy/tools/workspace_layout.py": "1983079e58c800196242a8cab358a6cfdc225493d20601fffa374586885e554a",
+        "infrastructure/deploy/tools/workspace_layout.py": "ba7fe35c78298fc7672f17794092658c0634d5cc3409fa43bf651b62232bb323",
         "infrastructure/deploy/tools/workspace_monitor.py": "e63e8ac21eaacc0fe2fcd2b90f4174089893ccf28bdd378ccd0dd5835bd7521a",
-        "infrastructure/deploy/tools/workspace_storage.py": "75a4660364df3a2a7601831ddb59d3401bf75fb4c089ee72c1d428ea8e2ea80a",
-        "infrastructure/deploy/tools/workspace_task.py": "4e2d2ab90df52b88ef549939177c39f861ada22b78f40e1c7cdc7365c9c78cd1"
+        "infrastructure/deploy/tools/workspace_storage.py": "06577e4bff5a9181733c0f7201ecc91982b45e9c433e8fc3911f69976461a665",
+        "infrastructure/deploy/tools/workspace_task.py": "e94b62d108312ea17d0350aabd74b85696e7d0320ba0a6d963facab9ab208782"
       },
-      "checkedAt": "2026-12-15T02:25:33+03:00",
+      "checkedAt": "2026-12-15T02:42:07+03:00",
       "actor": "AGPK workspace review",
       "evidence": [
         "Reviewed turn attribution, first-tool fallback, explicit graph CLI, task ownership and separation of the portable policy from host paths.",

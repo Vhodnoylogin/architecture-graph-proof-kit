@@ -145,6 +145,45 @@ def cache_lease(layout, *, exclusive=False):
             yield
 
 
+def reference_index(graph):
+    """Collect exact path suffixes and SHA-256 tokens from graph values once."""
+    import re
+    refs = set()
+    def add(candidate):
+        candidate = candidate.replace(chr(92),'/').casefold().rstrip('/')
+        if candidate:
+            refs.add(candidate)
+            for pos,ch in enumerate(candidate):
+                if ch == '/':
+                    refs.add(candidate[pos+1:])
+    def visit(value):
+        if isinstance(value,str):
+            for token in re.findall(r'[0-9a-fA-F]{64}',value):
+                refs.add(token.lower())
+            if len(value)<4096:
+                add(value)
+            for token in re.findall(r"[^\s,;<>\[\](){}]+",value):
+                if len(token)<4096:
+                    add(token.strip(chr(34)+chr(39)+'.'))
+        elif isinstance(value,dict):
+            for k,v in value.items():
+                visit(k)
+                visit(v)
+        elif isinstance(value,list):
+            for item in value:
+                visit(item)
+    visit(graph)
+    return refs,json.dumps(graph,ensure_ascii=False).casefold().replace(chr(92)*2,'/')
+
+
+def referenced(refs,root,name,digest):
+    refs,full = refs
+    path = (root/name).as_posix().casefold()
+    return (digest in refs or path in full or root.as_posix().casefold() in full
+            or name.casefold() in refs or Path(name).name.casefold() in refs
+            or (len(name)>3 and name.casefold() in full))
+
+
 def trim_cache(layout, register=None, *, apply=False, protected=()):
     """Only explicitly renewable objects in this dedicated shared cache are candidates."""
     from federated_graph import local_store
@@ -172,15 +211,27 @@ def trim_cache(layout, register=None, *, apply=False, protected=()):
             if not register.get('recipe') or not register.get('owner') or not register.get('task'):
                 raise ValueError('Need exact source recipe, task and owner')
             records[register['path']] = dict(register,stamp=stamp(path),used=time.time())
-            write(index, records)
+            if apply:
+                write(index, records)
         files = scan(root)
         used = sum(v[4] for v in files.values())
         limit = layout.manifest['cacheBytes']
+        refs = set()
+        if used > limit:
+            from workspace_layout import git
+            snap = store.get(store.current())
+            if snap['journalCommit']!=git(layout.paths['journal'],'rev-parse','HEAD'):
+                raise ValueError('Refresh graph before cache eviction')
+            if git(layout.paths['journal'],'status','--porcelain','--','projects/'+layout.project+'/index'):
+                raise ValueError('Save changed graph inputs before cache eviction')
+            refs = reference_index(snap['graph'])
+        protected = {x.casefold() for x in protected}
         selected = []
         for name, item in sorted(records.items(),key=lambda pair:pair[1]['used']):
             if used <= limit:
                 break
-            if name not in protected and files.get(name) == item['stamp']:
+            if (name.casefold() not in protected and files.get(name) == item['stamp']
+                    and not referenced(refs,root,name,item['stamp'][-1])):
                 selected.append(name)
                 used -= files[name][4]
         intent = child(layout.paths['state'],'cache-intent.json')
@@ -195,23 +246,14 @@ def trim_cache(layout, register=None, *, apply=False, protected=()):
                     raise ValueError('Changed cache object: preserve and reclassify')
             if apply:
                 old['phase']='interrupted'
-                old['unconfirmed']=[k for k in old['files'] if k not in files]
+                old['unconfirmed']=[k for k in old['files'] if k not in files and k not in old['removed']]
                 write(child(layout.paths['state'],'evictions/'+old['id']+'.json'),old)
                 write(index,records)
                 write(intent,old)
-        if selected:
-            from workspace_layout import git
-            gen = store.current()
-            snap = store.get(gen)
-            if snap['journalCommit']!=git(layout.paths['journal'],'rev-parse','HEAD'):
-                raise ValueError('Refresh graph before cache eviction')
-            refs = json.dumps(snap['graph'],ensure_ascii=False).replace(chr(92),'/').lower()
-            selected = [name for name in selected if records[name]['stamp'][-1] not in refs
-                        and (root/name).as_posix().lower() not in refs and
-                        not any(name.lower() == x.lower() for x in protected)]
-            used = sum(v[4] for name,v in files.items() if name not in selected)
         if apply:
             from uuid import uuid4
+            import shutil
+            before = shutil.disk_usage(root).free
             receipt = dict(id=uuid4().hex,phase='cleaning',files={k:files[k] for k in selected},
                            removed=[],started=time.time())
             write(intent,receipt)
@@ -219,9 +261,11 @@ def trim_cache(layout, register=None, *, apply=False, protected=()):
                 discard(root,name,records[name]['stamp'])
                 del records[name]
                 receipt['removed'].append(name)
-                write(intent,receipt)
+                if len(receipt['removed']) % 256 == 0:
+                    write(intent,receipt)
             write(index, records)
-            receipt.update(phase='done',remainingBytes=used,finished=time.time())
+            receipt.update(phase='done',remainingBytes=used,finished=time.time(),
+                           freeBytesDelta=shutil.disk_usage(root).free-before)
             write(child(layout.paths['state'],'evictions/'+receipt['id']+'.json'),receipt)
             write(intent,receipt)
         return dict(selected=selected,projectedBytes=used,overLimit=used > limit,applied=apply)

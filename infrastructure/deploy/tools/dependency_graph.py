@@ -196,12 +196,6 @@ def validate(nodes, edges):
         if relation == 'introduces' and (
                 owners[source] != owners[target] or by_id[source]['payload']['commit'] != by_id[target]['payload']['commit']):
             raise ValueError(f'{source}: introduced capability must use the recorded product and commit')
-        if relation == 'supersedes':
-            newer, older = by_id[source]['payload'], by_id[target]['payload']
-            if owners[source] != owners[target] or newer['key'] != older['key']:
-                raise ValueError(f'{source}: a replacement must share the previous product and capability key')
-            if all(newer[field] == older[field] for field in ('version', 'commit', 'contract')):
-                raise ValueError(f'{source}: a replacement needs a distinct pin')
         if relation in {'delegates-to', 'calls'} and (
                 owners[source] != owners[target] or by_id[source]['payload']['commit'] != by_id[target]['payload']['commit']):
             raise ValueError(f'{source}: code links must use one product revision')
@@ -217,8 +211,16 @@ def validate(nodes, edges):
     return by_id
 
 
+def _unique_owners(edges):
+    owners = {}
+    for relation, source, target in edges:
+        if relation == 'belongs-to' and owners.setdefault(source, target) != target:
+            raise ValueError(f'{source}: expected exactly one owning product')
+    return owners
+
+
 def _dependency_slots(keys, edges):
-    owners = {source: target for relation, source, target in edges if relation == 'belongs-to'}
+    owners = _unique_owners(edges)
     slots = defaultdict(set)
     for role, feature, capability in edges:
         if role in USES and capability in keys:
@@ -230,6 +232,7 @@ def _dependency_slots(keys, edges):
 
 def validate_dependencies(nodes, edges):
     """Check typed edge keys after removals. New plan nodes have no payload until materialized."""
+    owners = _unique_owners(edges)
     prerequisites = defaultdict(set)
     superseded = defaultdict(set)
     for relation, source, target in edges:
@@ -237,6 +240,14 @@ def validate_dependencies(nodes, edges):
             prerequisites[source].add(target)
         if relation == 'supersedes':
             superseded[source].add(target)
+            if source not in owners or target not in owners or owners[source] != owners[target]:
+                raise ValueError(f'{source}: a replacement must share the previous product and capability key')
+            if source in nodes and target in nodes:
+                newer, older = nodes[source]['payload'], nodes[target]['payload']
+                if newer['key'] != older['key']:
+                    raise ValueError(f'{source}: a replacement must share the previous product and capability key')
+                if all(newer[field] == older[field] for field in ('version', 'commit', 'contract')):
+                    raise ValueError(f'{source}: a replacement needs a distinct pin')
     try:
         TopologicalSorter(prerequisites).prepare()
     except CycleError as error:

@@ -105,8 +105,8 @@ node ID to kind mapping) and lean. Add observable acceptance criteria, and list 
 when the task has known graph links it must propose. Example proof policy:
 
     {
-      "target": "в€Ђ p q : Prop, p в†’ q в†’ p в€§ q",
-      "negativeTarget": "в€Ђ p q : Prop, p в†’ q в†’ p в€§ False",
+      "target": "∀ p q : Prop, p → q → p ∧ q",
+      "negativeTarget": "∀ p q : Prop, p → q → p ∧ False",
       "version": "4.29.1",
       "proofIdentifiers": ["And.intro"],
       "allowedAxioms": [],

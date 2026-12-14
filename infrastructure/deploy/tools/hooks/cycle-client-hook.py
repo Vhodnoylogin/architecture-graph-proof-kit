@@ -75,6 +75,14 @@ def handle(repo, project, client, data, *, prompt_product=None):
             return deny(json.dumps(report, ensure_ascii=False))
         controls = {'session-save-stop', 'session-status', 'session-resume', 'session-restore'}
         paused = session_drafts.is_paused(original_repo, project, session)
+        if request and request[0] == 'session-rebind':
+            if len(request) != 3:
+                return deny('Use session-rebind with a retained product ID and absolute source checkout')
+            try:
+                report = session_drafts.recover_selection(original_repo, project, session, *request[1:])
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+                return deny('Session selection unavailable: ' + str(error))
+            return deny(json.dumps(report, ensure_ascii=True))
         if request and request[0] in controls:
             if len(request) != 1:
                 return deny('Session commands use the current chat and accept no path or session arguments')
@@ -110,13 +118,15 @@ def handle(repo, project, client, data, *, prompt_product=None):
                 chat_activity.observe(repo, project, client, data, 'prompt')
                 return session_control.message(event, 'This session remains paused. The original worktrees are '
                                                'unavailable. Inspect AGPK ["session-status"] and extract any '
-                                               'verified draft with AGPK ["session-restore"].')
+                                               'verified draft with AGPK ["session-restore"]. For a lost selection, use '
+                                               'AGPK ["session-rebind", productId, originalSourceCheckout].')
         source=Path(monitor._path(original_repo))
         token=sha256((str(source)+'\n'+project+'\n'+session).encode('utf8')).hexdigest()
         flags = source.parent / 'local/agpk-experiments'
         marker=monitor.host_state()/'session-routes'/(token+'.json')
         graph_read = codex_prompt or (request and request[0] == 'graph-context')
-        if graph_read or any(path.exists() or path.is_symlink() for path in
+        graph_write = request and request[0] == 'graph-result'
+        if graph_read or graph_write or any(path.exists() or path.is_symlink() for path in
                              (marker, flags / 'primary-w4.json', flags / 'primary-plan.json')):
             import experimental_session_router
             source_request = (request and request[0] in {'experimental-isolate', 'isolate', 'recover-checkout'}
@@ -124,6 +134,11 @@ def handle(repo, project, client, data, *, prompt_product=None):
             try:
                 if graph_read:
                     route = session_drafts.context_route(original_repo, project, session)
+                elif graph_write:
+                    # A lost private selection must never redirect a write to the source journal.
+                    route = session_drafts.context_route(original_repo, project, session)
+                    if experimental_session_router.resolve_binding(original_repo, project, session) != route:
+                        raise ValueError('The private graph selection changed during verification')
                 elif event == 'SessionStart':
                     route = session_drafts.route_for_stop(original_repo, project, session)
                 elif not source_request:

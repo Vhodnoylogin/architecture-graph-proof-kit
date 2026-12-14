@@ -98,6 +98,12 @@ An unavailable monitor leaves the execution receipt and ordinary work independen
 After an explicit stop, a request to continue can reopen the same readable private
 worktrees even if the verifier marker needs repair. Formal operations still check
 the full binding. Use `session-status` or `session-restore` to inspect retained work.
+If an active selection was lost, the chat can issue
+`AGPK ["session-rebind", productId, originalSourceCheckout]` while paused, using
+the exact absolute source checkout. This copies only an existing, matching
+session selection after reading both worktrees. Retry `session-save-stop` if
+the original snapshot failed. Rebinding preserves the pause, existing files and
+normal verification requirements. A standalone request to continue resumes work.
 
 ### Before the first source edit
 

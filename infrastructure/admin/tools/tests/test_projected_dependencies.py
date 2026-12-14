@@ -81,6 +81,15 @@ class ProjectedDependencies(unittest.TestCase):
             case.read(case.pin(case.manifest))
         self.assertIn(case.cross, case.read()['edges'])
 
+    def test_projected_owners_are_unique_and_replacement_cannot_cross_products(self):
+        edit = self.plan['impact']
+        edit['edges'] = [self.new, edge('belongs-to', 'api-v2', 'invoice')]
+        with self.assertRaisesRegex(ValueError, 'one owning product'):
+            self.scope()
+        edit['removeEdges'] = [edge('belongs-to', 'api-v2', 'ledger')]
+        with self.assertRaisesRegex(ValueError, 'previous product'):
+            self.scope()
+
     def test_only_the_final_projection_is_checked(self):
         self.plan['impact'].update(
             nodes=[{'id': 'preview', 'kind': 'feature'}],

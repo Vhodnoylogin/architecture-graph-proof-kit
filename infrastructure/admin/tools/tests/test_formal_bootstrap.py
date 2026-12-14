@@ -96,15 +96,20 @@ class FormalBootstrapTests(unittest.TestCase):
         self.git('add', str(TOOLS / path.name))
         self.git('commit', '-qm', 'add solver installer')
 
-    def add_package(self):
+    def add_package(self, *, with_generator=True):
         source = self.store.parent / 'package-source'
         source.mkdir()
         self.git('init', '-q', '-b', 'main', cwd=source)
-        for relative, content in {
+        sources = {
             'AI.md': 'Archive fixture',
             TOOLS / 'dolt_project.py': PINNED_DOLT,
             TOOLS / 'codex_harness.py': PINNED_CODEX,
-        }.items():
+        }
+        if with_generator:
+            generator = TOOLS / 'project_module.py'
+            sources[generator] = (REPO / generator).read_text(encoding='utf-8').replace(
+                '# Чат-проект: {name}', '# Archived map: {name}')
+        for relative, content in sources.items():
             path = source / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding='utf-8')
@@ -214,6 +219,13 @@ class FormalBootstrapTests(unittest.TestCase):
         self.assertEqual(self.bootstrap('--formal-tools', 'install')[:2], (0, 0))
         self.assertEqual(self.installed(), ['auto', 'auto'])
 
+    def test_missing_generator_fails_before_creating_worktree(self):
+        options = self.add_package(with_generator=False)
+        with self.assertRaisesRegex(SystemExit, 'project generator'):
+            self.bootstrap(*options)
+        self.assertFalse(self.worktree.exists())
+        self.assertFalse(self.git('branch', '--list', 'projects/demo').stdout)
+
     def test_packaged_creation_uses_archived_database_initializer_and_adapter(self):
         options = self.add_package()
         self.assertEqual(self.bootstrap(*options)[:2], (0, 0))
@@ -222,6 +234,10 @@ class FormalBootstrapTests(unittest.TestCase):
         self.assertEqual((self.local / 'pinned-dolt').read_text(encoding='utf-8'), 'bootstrapped')
         self.assertEqual((self.local / 'pinned-codex').read_text(encoding='utf-8'), 'installed')
         self.save.assert_called_once_with(self.worktree / TOOLS, 'project', detached=True)
+        project = self.worktree / 'projects/demo'
+        self.assertTrue((project / 'AI.md').read_text(encoding='utf8').startswith('# Archived map:'))
+        self.assertEqual(json.loads((project / 'index/graph-sources.json').read_bytes()),
+                         {'version': 1, 'project': 'demo', 'products': []})
 
     def test_generic_packaged_attachment_uses_archived_database_toolkit_and_adapter(self):
         options = self.add_package()

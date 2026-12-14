@@ -62,14 +62,51 @@ def route_for_stop(repo, project, session):
     """Read the saved host binding for capture, without requiring edit admission."""
     from experimental_session_router import _read_record, _route_path
 
-    _, _, marker = _route_path(repo, project, session)
+    _, token, marker = _route_path(repo, project, session)
     if not marker.exists() and not marker.is_symlink():
+        retained = marker.parent / token
+        state = _control(_where(repo, project, session))
+        if (retained.exists() or retained.is_symlink() or marker.with_suffix('.lock').exists()
+                or (state and state.get('scope'))):
+            raise ValueError('Private selection is unavailable. Recover the original binding before continuing.')
         return None
     route = _read_record(marker)
     if type(route.get('version')) is not int or route['version'] != 1:
         raise ValueError('Invalid saved draft route version')
     _scope(repo, project, session, route)
     return route
+
+
+def recover_selection(repo, project, session, product, checkout):
+    """Rebind a paused session to its retained selection without admitting work."""
+    from experimental_session_router import _read_record, _route_path, workspace_token
+
+    if not isinstance(product, str) or not isinstance(checkout, str) or not Path(checkout).is_absolute():
+        raise ValueError("Select a retained product ID and its exact absolute source checkout")
+    source, token, marker = _route_path(repo, project, session)
+    retained = marker.parent / token / (workspace_token(source, project, session, product, checkout) + ".json")
+    if marker.parent.resolve() != marker.parent or not retained.is_file():
+        raise ValueError("No retained selection for this session and checkout")
+    selection_lock = SaveLock(marker.with_suffix(".lock"), report=False)
+    selection_lock.WAIT_SEC = 1
+    folder = _where(repo, project, session)
+    with selection_lock, _lock(folder):
+        state = _control(folder)
+        if not state or state["phase"] != "paused" or marker.exists() or marker.is_symlink():
+            raise ValueError("Restore only a missing selection of a paused session")
+        route = _read_record(retained)
+        scope = _scope(repo, project, session, route)
+        if (type(route.get('version')) is not int or route['version'] != 1 or route["product"] != product
+                or supervisor._path(route["sourceCheckout"]) != supervisor._path(checkout)
+                or state["scope"] not in (None, scope)):
+            raise ValueError("The retained selection differs from the paused scope")
+        deadline = time.monotonic() + STOP_SECONDS
+        for path in scope.values():
+            _status(Path(path), deadline)
+        if _read_record(retained) != route or marker.exists() or marker.is_symlink():
+            raise ValueError("The selection changed during recovery")
+        _write(marker, route)
+    return {"phase":"paused", "selection":"recovered", "product":product, "admission":False}
 
 
 def context_route(repo, project, session):
@@ -80,10 +117,9 @@ def context_route(repo, project, session):
     retained = marker.parent / token
     route = route_for_stop(repo, project, session)
     if route is None:
-        state = _control(_where(repo, project, session))
-        if retained.exists() or retained.is_symlink() or (state and state["scope"]):
-            raise ValueError("The selected product binding is unavailable")
-        return resolve_binding(repo, project, session)
+        if resolve_binding(repo, project, session) is not None:
+            raise ValueError("The selected product changed during graph lookup")
+        return None
     # Older single-product copies use a session directory whose name does not
     # identify the product. Compare the independently retained selection when present.
     if retained.exists() or retained.is_symlink():
@@ -196,7 +232,9 @@ def _working(repo, name, folder, budget):
     if (not os.path.samestat(final, after) or info.st_size != len(raw)
             or (info.st_mtime_ns, info.st_mode) != (after.st_mtime_ns, after.st_mode)):
         raise ValueError("Pending content changed during capture")
-    return {"kind":"file", "mode":stat.S_IMODE(info.st_mode), **_blob(folder, raw, budget)}
+    identity = (_blob(folder, raw, budget) if folder is not None
+                else {"sha256":hashlib.sha256(raw).hexdigest(), "bytes":len(raw)})
+    return {"kind":"file", "mode":stat.S_IMODE(info.st_mode), **identity}
 
 
 def _snapshot(repo, folder, deadline, budget):
@@ -228,6 +266,13 @@ def _snapshot(repo, folder, deadline, budget):
     if (head != head_after or staged != index()
             or [(e['path'],e['xy']) for e in changes] != [(e['path'],e['xy']) for e in changes_after]):
         raise ValueError("Git status changed during checkpoint")
+    # XY can stay MM while bytes change. A second content comparison also covers
+    # same-size rewrites, deleted paths, symlinks and untracked files.
+    for change in changes:
+        if time.monotonic() >= deadline:
+            raise ValueError("Draft verification time limit reached")
+        if change["working"] != _working(repo, change["path"], None, [0]):
+            raise ValueError("Pending content changed during checkpoint")
     return {"head":head, "changes":changes}
 
 

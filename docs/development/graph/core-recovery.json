@@ -21,7 +21,11 @@
     "attribute-writes-to-matching-turn",
     "recover-scoped-drafts-before-verifier",
     "check-projected-dependencies-and-approved-contract",
-    "verify-package-and-required-checks"
+    "verify-package-and-required-checks",
+    "require-unambiguous-product-ownership",
+    "recover-only-a-retained-draft-selection",
+    "detect-working-file-drift",
+    "initialize-from-the-verified-generator"
   ],
   "graph": {
     "nodes": [
@@ -139,6 +143,8 @@
     "infrastructure/deploy/tools/dependency_graph.py",
     "infrastructure/deploy/tools/product_plan.py",
     "infrastructure/admin/tools/release-verify.py",
-    "infrastructure/admin/tools/package_selftest.py"
+    "infrastructure/admin/tools/package_selftest.py",
+    "infrastructure/deploy/tools/init-project.py",
+    "infrastructure/deploy/tools/session_control.py"
   ]
 }

@@ -34,7 +34,9 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $report = Get-Content -LiteralPath $reportFile -Raw | ConvertFrom-Json
 $pin = $report.package
-if ($report.qualified -ne $true -or $report.status -ne 'passed' -or $pin.sourceCommit -ne $report.commit -or $pin.sha256 -cnotmatch '^[a-f0-9]{64}$') { throw 'Check release evidence' }
+if ($report.qualified -isnot [bool] -or -not $report.qualified -or $report.profile -cne 'release' -or
+    $report.status -cne 'passed' -or $pin.kind -cne 'architecture' -or
+    $report.commit -cnotmatch '^(?:[a-f0-9]{40}|[a-f0-9]{64})$' -or $pin.sourceCommit -cne $report.commit -or $pin.sha256 -cnotmatch '^[a-f0-9]{64}$') { throw 'Check release evidence' }
 $archive = Join-Path $releaseDir ($pin.sha256 + '.zip')
 if ((Get-FileHash -LiteralPath $archive).Hash -ne $pin.sha256) { throw 'Wrong ZIP' }
 if (Test-Path -LiteralPath $base) { throw 'Use a fresh workspace' }
@@ -52,7 +54,7 @@ git init --initial-branch=main $store
 git -C $store commit --allow-empty -m 'Initialize journal storage'
 python "$tools/package_runtime.py" convert --repo $store --release-dir $releaseDir --architecture $pinFile
 git -C $store commit -m 'Select the verified toolkit'
-python "$tools/init-project.py" --journal-store $store --release-dir $releaseDir --root $root --id $project --adapter codex --formal-tools install
+python "$tools/init-project.py" --journal-store $store --release-dir $releaseDir --root $root --id $project --name 'Counter Lab' --adapter codex --formal-tools install
 $journal = Join-Path $root 'wt-journal'
 Set-Location -LiteralPath $journal
 $tools = Join-Path $journal 'infrastructure/deploy/tools'
@@ -118,7 +120,32 @@ python "$tools/federated-graph.py" origin increment
 python "$tools/federated-graph.py" products
 ```
 
-Z3 проверяет совместность всех посылок до последнего `assert` и выводимость последнего утверждения. Для отрицательного контроля в одноразовой копии замените `(+ n 1)` на `n` и запустите `formal-verify.py --mode auto --strict` без `--commit`. Ожидается `counterexample`. Возврат к сохранённым входам должен дать `proved`. Значение `inconsistent` требует пересмотра самих посылок.
+Z3 проверяет совместность всех посылок до последнего `assert` и выводимость последнего утверждения. Файл `growth.json` описывает учебную проверку SMT. Для разработки со штатной приёмкой требуется [полный контракт продукта](../infrastructure/deploy/knowledge/product-controls.md).
+
+На одноразовой учебной копии выполните отрицательный контроль. Он меняет формулу, проверяет ожидаемый `counterexample`, восстанавливает исходные байты и заново проверяет доказательство. На время этой проверки исключите параллельную правку файла. При `inconsistent` пересмотрите сами посылки.
+
+```powershell
+$model = Join-Path $k 'formal/growth.smt2'
+$original = [IO.File]::ReadAllBytes($model)
+$expected = (Get-FileHash -LiteralPath $model).Hash
+$failureMode = $PSNativeCommandUseErrorActionPreference
+try {
+    $control = [Text.Encoding]::UTF8.GetString($original).Replace('(+ n 1)', 'n')
+    [IO.File]::WriteAllText($model, $control)
+    $PSNativeCommandUseErrorActionPreference = $false
+    $output = python "$tools/formal-verify.py" --mode auto --strict
+    $code = $LASTEXITCODE
+    $negative = $output | ConvertFrom-Json
+    if ($code -ne 1 -or $negative.status -ne 'counterexample') { throw 'Unexpected control result' }
+    $negative | ConvertTo-Json -Depth 16
+} finally {
+    $PSNativeCommandUseErrorActionPreference = $failureMode
+    [IO.File]::WriteAllBytes($model, $original)
+}
+if ((Get-FileHash -LiteralPath $model).Hash -ne $expected) { throw 'Failed to restore input' }
+python "$tools/formal-verify.py" --mode auto --strict
+git status --porcelain
+```
 
 Пока у продукта нет собственных фрагментов, список продуктов покажет `pinned-without-fragments`. Для переноса узлов в продукт примените [prepare-product и snapshot](../infrastructure/deploy/knowledge/distributed-graph.md). Сохраните снимок в `docs/development/graph-snapshot.json` продукта и внесите его новый коммит, режим `snapshot` и полученную делегацию в манифест журнала. Для второго продукта добавьте собственный узел, привязку и запись манифеста. Межпродуктовые связи добавляйте в `links`. После сохранения повторите `refresh` и проверьте `origin` и `path` для известной связи. Локальную опубликованную проекцию можно собрать заново из этих версий.
 

@@ -25,7 +25,8 @@ def is_resume_prompt(prompt):
         return False
     clean = ' '.join(prompt.strip().casefold().split()).strip('.! ')
     return clean in {'продолжай', 'продолжай работу', 'возобнови работу', 'продолжить работу',
-                     'пожалуйста, продолжай работу', 'resume', 'resume work', 'continue working'}
+                     'пожалуйста, продолжай', 'пожалуйста, продолжай работу',
+                     'resume', 'resume work', 'continue working'}
 
 
 def message(event, text):

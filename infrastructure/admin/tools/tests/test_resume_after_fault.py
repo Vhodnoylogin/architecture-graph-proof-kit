@@ -45,6 +45,16 @@ class ResumeDraftTests(unittest.TestCase):
             store.switch(generation, None, self.repo)
         return generation
 
+    def test_owner_can_resume_politely_but_questions_and_quotes_keep_the_pause(self):
+        self.command('session-save-stop')
+        for prompt in ('«Пожалуйста, продолжай»', 'Пожалуйста, продолжай?', 'Не продолжай.',
+                       'Как выполнить «пожалуйста, продолжай»?', 'Остановись, а после продолжай'):
+            with self.subTest(prompt=prompt):
+                self._event('UserPromptSubmit', prompt=prompt)
+                self.assertTrue(drafts.is_paused(*self.args[:3]))
+        self._event('UserPromptSubmit', prompt='Пожалуйста,  продолжай.')
+        self.assertFalse(drafts.is_paused(*self.args[:3]))
+
     def test_stop_before_private_copy_matches_readback_and_allows_later_capture(self):
         first = json.loads(self.command('session-save-stop'))
         self.assertEqual(first['snapshot'], 'no-private-route')
@@ -119,3 +129,45 @@ class ResumeDraftTests(unittest.TestCase):
         self.assertIn('remains paused', blocked['systemMessage'])
         self.assertTrue(drafts.is_paused(*self.args[:3]))
         self.assertEqual(self._event('PreToolUse', tool_name='Bash', tool_input={'command': 'git status'}), {})
+
+    def test_orphaned_selection_never_becomes_an_unbound_journal_write_or_empty_resume(self):
+        self.select()
+        self.marker.unlink()
+        with patch('chat_graph_result.record', return_value={}) as write:
+            denial = self.command('graph-result', 'billing', '1'*40, 'Current result')
+            write.assert_not_called()
+            self.assertIn('private workspace', denial)
+        stop = json.loads(self.command('session-save-stop'))
+        self.assertNotEqual(stop['snapshot'], 'no-private-route')
+        resume = self._event('UserPromptSubmit', prompt='Продолжай работу')
+        self.assertIn('remains paused', resume['systemMessage'])
+        self.assertTrue(drafts.is_paused(*self.args[:3]))
+        self.assertEqual(self._event('PreToolUse', tool_name='Bash', tool_input={'command':'git status'}), {})
+
+        self.assertIn('unavailable', self.command('session-rebind', 'other', self.route['sourceCheckout']))
+        self.assertFalse(self.marker.exists())
+        request = ('session-rebind', 'billing', self.route['sourceCheckout'])
+        result = json.loads(self.command(*request))
+        self.assertFalse(result['admission'])
+        self.assertTrue(drafts.is_paused(*self.args[:3]))
+        self.assertIn('unavailable', self.command(*request))
+        self.assertEqual(json.loads(self.marker.read_bytes()), self.route)
+        self.assertEqual(json.loads(self.command('session-save-stop'))['snapshot'], 'captured')
+        self._event('UserPromptSubmit', prompt='Продолжай')
+        self.assertFalse(drafts.is_paused(*self.args[:3]))
+
+    def test_working_bytes_change_even_with_same_git_status_and_size(self):
+        self.select()
+        original = drafts._working
+        target = self.journal / 'both.txt'
+        def change_after_first_read(*args, **kwargs):
+            data = original(*args, **kwargs)
+            if Path(args[0]) / args[1] == target and target.read_bytes() == b'unstaged\n':
+                target.write_bytes(b'modified\n')
+            return data
+        with patch.object(drafts, '_working', side_effect=change_after_first_read):
+            self.assertEqual(drafts.stop(*self.args)['snapshot'], 'incomplete')
+        self.assertEqual(target.read_bytes(), b'modified\n')
+        self.assertEqual(drafts.stop(*self.args)['snapshot'], 'captured')
+        restored = Path(drafts.restore(*self.args)['directory'])
+        self.assertEqual((restored/'journal/working/both.txt').read_bytes(), b'modified\n')

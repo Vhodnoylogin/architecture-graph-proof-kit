@@ -35,7 +35,7 @@ RELEASE_CHECKS = PACKAGE_CHECKS | {
 }
 UPGRADE_CHECKS = PACKAGE_CHECKS | {'rejected-package-provenance', 'local-save-and-original-draft'}
 LOCAL_UPGRADE_TESTS = (
-    'test_projected_dependencies',
+    'test_formal_bootstrap', 'test_projected_dependencies',
     'test_resume_after_fault',
     'test_passive_telemetry',
     'test_observed_order',

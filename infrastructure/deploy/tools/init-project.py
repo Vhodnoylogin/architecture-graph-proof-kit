@@ -751,9 +751,14 @@ def pinned_generator(archive, members):
     if filename not in members:
         # Historical installers kept templates and lay_journal in the launcher.
         filename = prefix + 'init-project.py'
+    if filename not in members:
+        raise ValueError('The pinned package has no project generator. Check the selected archive.')
     module = types.ModuleType('pinned_project_generator')
     module.__file__ = str(HERE / Path(filename).name)
     exec(compile(archive.read(filename), filename, 'exec'), module.__dict__)
+    if not callable(getattr(module, 'lay_journal', None)) or not all(
+            isinstance(getattr(module, name, None), str) for name in ('TEMPLATE_AI', 'TEMPLATE_CLAUDE')):
+        raise ValueError('The pinned project generator lacks templates or the journal initializer')
     return module
 
 

@@ -164,6 +164,10 @@ runs the installed graph readers in each. Only the core lock changes in the
 candidate. The project extension stays pinned. The comparison covers the native
 and federated graphs, visible groups, product revisions and evidence origins.
 The rollback checkout must reproduce the original commit and generation.
+For older packages that lack a journal projection, the comparison reconstructs
+that layer from each pinned Git tree. Check journalIntegrated on the candidate
+stage and review the journal digest and issue count alongside the native graph.
+The trial rejects loss of existing journal support and keeps the old active view.
 Historical and missing references appear in the receipt as diagnostics.
 
 Check `receipt.json` for the three results and any drift from the published

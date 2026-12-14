@@ -1,0 +1,216 @@
+{
+  "version": 1,
+  "id": "journal-projection-upgrade",
+  "product": "architecture-toolkit",
+  "base": "3c2eceed226e983d4bc208fd7bd21abac0ec2947",
+  "features": [
+    "journal-graph-projection",
+    "journal-aware-version-migration",
+    "portable-graph-queries",
+    "journal-protected-folding"
+  ],
+  "requirements": [
+    "agpk-advisory-client-policy",
+    "agpk-recoverable-working-state",
+    "agpk-snapshot-provenance"
+  ],
+  "obligations": [
+    "prioritize-upgrade-and-rollback-before-scheduling-automatic-folds",
+    "read-native-and-journal-namespaces-without-collisions-or-new-product-approval",
+    "keep-referenced-fold-boundaries-and-their-prerequisites-visible",
+    "restore-saved-journal-commit-hashes-and-reject-loss-of-integration",
+    "check-cold-context-delivery-and-reject-an-unverified-journal-readback",
+    "read-a-digest-named-generation-and-reject-tampering-without-activation"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "agpk-advisory-client-policy",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-recoverable-working-state",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-snapshot-provenance",
+        "kind": "requirement"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "chat-graph-observation",
+        "kind": "feature"
+      },
+      {
+        "id": "distributed-graph-publication",
+        "kind": "feature"
+      },
+      {
+        "id": "federated-source-navigation",
+        "kind": "feature"
+      },
+      {
+        "id": "graph-compaction-scheduling",
+        "kind": "feature"
+      },
+      {
+        "id": "journal-aware-version-migration",
+        "kind": "feature"
+      },
+      {
+        "id": "journal-evidence-readback",
+        "kind": "feature"
+      },
+      {
+        "id": "journal-graph-projection",
+        "kind": "feature"
+      },
+      {
+        "id": "journal-protected-folding",
+        "kind": "feature"
+      },
+      {
+        "id": "managed-project-upgrade",
+        "kind": "feature"
+      },
+      {
+        "id": "monitor-cold-start-contention",
+        "kind": "issue"
+      },
+      {
+        "id": "portable-graph-queries",
+        "kind": "feature"
+      },
+      {
+        "id": "reviewed-graph-view",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "journal-graph-projection",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-snapshot-provenance",
+        "target_id": "journal-graph-projection"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "journal-aware-version-migration",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-snapshot-provenance",
+        "target_id": "journal-aware-version-migration"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "portable-graph-queries",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-snapshot-provenance",
+        "target_id": "portable-graph-queries"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "journal-protected-folding",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-snapshot-provenance",
+        "target_id": "journal-protected-folding"
+      },
+      {
+        "relation": "requires",
+        "source_id": "journal-graph-projection",
+        "target_id": "federated-source-navigation"
+      },
+      {
+        "relation": "requires",
+        "source_id": "journal-aware-version-migration",
+        "target_id": "journal-graph-projection"
+      },
+      {
+        "relation": "requires",
+        "source_id": "managed-project-upgrade",
+        "target_id": "journal-aware-version-migration"
+      },
+      {
+        "relation": "requires",
+        "source_id": "portable-graph-queries",
+        "target_id": "distributed-graph-publication"
+      },
+      {
+        "relation": "requires",
+        "source_id": "journal-protected-folding",
+        "target_id": "reviewed-graph-view"
+      },
+      {
+        "relation": "requires",
+        "source_id": "journal-protected-folding",
+        "target_id": "journal-graph-projection"
+      },
+      {
+        "relation": "requires",
+        "source_id": "graph-compaction-scheduling",
+        "target_id": "journal-protected-folding"
+      },
+      {
+        "relation": "requires",
+        "source_id": "journal-evidence-readback",
+        "target_id": "journal-graph-projection"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-advisory-client-policy",
+        "target_id": "journal-graph-projection"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-recoverable-working-state",
+        "target_id": "journal-aware-version-migration"
+      },
+      {
+        "relation": "motivates",
+        "source_id": "journal-aware-version-migration",
+        "target_id": "graph-compaction-scheduling"
+      },
+      {
+        "relation": "affects",
+        "source_id": "monitor-cold-start-contention",
+        "target_id": "chat-graph-observation"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2",
+    "infrastructure/admin/tools/tests/test_chat_activity.py",
+    "infrastructure/admin/tools/tests/test_federated_graph_sources.py",
+    "infrastructure/admin/tools/tests/test_federated_graph_view.py",
+    "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/deploy/knowledge/distributed-graph.md",
+    "infrastructure/deploy/knowledge/local-package.md",
+    "infrastructure/deploy/tools/chat_activity.py",
+    "infrastructure/deploy/tools/cycle_supervisor.py",
+    "infrastructure/deploy/tools/federated_graph.py",
+    "infrastructure/deploy/tools/federated_graph_sources.py",
+    "infrastructure/deploy/tools/federated_graph_structure.py",
+    "infrastructure/deploy/tools/federated_graph_view.py",
+    "infrastructure/deploy/tools/federated_journal.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/tools/upgrade_rehearsal.py",
+    "docs/development/graph-snapshot.json",
+    "infrastructure/admin/knowledge/knowledge-checks.json"
+  ]
+}

@@ -512,4 +512,10 @@ def load_sources(journal, project, journal_commit, manifest, bindings):
         return source.blob(prefix+name, optional=True)
 
     result['completions'] = collect_completions(result, read_journal_blob)
+    # Resolve the optional journal only after the full native graph is known.
+    # Older projects must retain the exact shape and digest of their generation.
+    import federated_journal
+    index = federated_journal.load(source, project, final.keys())
+    if index is not None:
+        result['journalGraph'] = index
     return result

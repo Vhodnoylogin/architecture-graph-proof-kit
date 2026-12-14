@@ -35,9 +35,40 @@ def build(journal, project, revision, bindings, store, *, review=None, unfolded=
     view = build_view(full, review)
     envelope = {'version': 1, 'project': project, 'journalCommit': revision, 'graph': full, 'view': view}
     gen = store.put(envelope)
-    return {'generation': gen, 'journalCommit': revision, 'sources': full['sources'],
+    extra = {}
+    if 'journalGraph' in full:
+        index = full['journalGraph']
+        extra = dict(journalNodeCount=len(index['nodes']), journalEdgeCount=len(index['edges']),
+                     journalIssueCount=len(index['issues']))
+    return {'generation': gen, 'journalCommit': revision, 'sources': full['sources'], **extra,
             'nodeCount': len(full['nodes']), 'edgeCount': len(full['edges']), 'groupCount': len(view['groups']),
             'visibleNodeCount': len(view['nodes'])}
+
+
+class SavedSnapshot:
+    """An explicit read-only generation, never a source of active graph updates."""
+    def __init__(self, path, project):
+        path = Path(path)
+        if path.suffix != '.json' or not graph.DIGEST.fullmatch(path.stem):
+            raise ValueError('Select an exported <generation-sha256>.json')
+        self.project = project
+        self.generation = path.stem
+        raw = path.read_bytes()
+        if graph.digest(raw) != self.generation:
+            raise ValueError('Snapshot digest mismatch')
+        self.data = graph.parse(raw)
+        if (self.data.get('version') != 1 or self.data.get('project') != project
+                or self.data['graph']['sources']['journal']['project'] != project
+                or self.data['graph']['sources']['journal']['commit'] != self.data['journalCommit']):
+            raise ValueError('Snapshot belongs to another project or journal revision')
+
+    def current(self):
+        return self.generation
+
+    def get(self, identifier):
+        if identifier != self.generation:
+            raise ValueError('Selected snapshot does not contain this generation')
+        return self.data
 
 
 def product_directory(full):
@@ -80,6 +111,8 @@ def query(store, operation, generation, *, node=None, target=None, relations=Non
         if operation == 'show':
             summary = {key: val for key, val in topology.items() if key not in ('nodes', 'edges')}
             value = {'sources': full['sources'], 'view': view, 'structure': summary}
+            if 'journalGraph' in full:
+                value['journalGraph'] = full['journalGraph']
         elif operation == 'structure':
             value = topology
         else:
@@ -96,8 +129,16 @@ def query(store, operation, generation, *, node=None, target=None, relations=Non
     elif operation == 'origin':
         fact = next((row for row in full['nodes'] if row['id'] == node), None)
         if fact is None:
-            raise ValueError('Unknown graph node')
-        value = {'node': fact, 'origins': full['origins']['nodes'][node]}
+            if not isinstance(node, str):
+                raise ValueError('Unknown graph node')
+            from federated_journal import origin
+            fact = next((row for row in full.get('journalGraph', {}).get('nodes', [])
+                         if row['id'] in (node, '@journal/' + node)), None)
+            if fact is None:
+                raise ValueError('Unknown graph node')
+            value = {'node': fact, 'origins': [origin(full)]}
+        else:
+            value = {'node': fact, 'origins': full['origins']['nodes'][node]}
     else:
         raise ValueError('Unknown graph query')
     return {'generation': selected, **value}
@@ -207,6 +248,7 @@ def main(argv=None):
     for op in ('show', 'products', 'compatibility', 'expand', 'path', 'origin', 'structure', 'structure-path'):
         cur = sub.add_parser(op)
         cur.add_argument('--generation', help='Immutable saved generation; defaults to current')
+        cur.add_argument('--snapshot', type=Path, help='Query a portable digest-named generation without activation')
         if op == 'expand':
             cur.add_argument('group')
         if op in ('path', 'origin', 'structure-path', 'compatibility'):
@@ -219,7 +261,10 @@ def main(argv=None):
     try:
         repo = args.journal.resolve(strict=True)
         project, _ = import_module('dependency-graph').active_project(repo)
-        store = local_store(repo, project, args.store)
+        snapshot = getattr(args, 'snapshot', None)
+        if snapshot and args.store:
+            raise ValueError('Select a local store or a saved snapshot')
+        store = SavedSnapshot(snapshot, project) if snapshot else local_store(repo, project, args.store)
         op = args.operation
         if op == 'manifest':
             result = manifest_template(project, args.product)
@@ -251,6 +296,6 @@ def main(argv=None):
                            relations=getattr(args, 'relation', None))
         print(json.dumps(result, ensure_ascii=True, sort_keys=True))
         return 0
-    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
+    except (ValueError, OSError, RuntimeError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as exc:
         print(json.dumps({'status': 'error', 'detail': str(exc)}, ensure_ascii=True), file=sys.stderr)
         return 2

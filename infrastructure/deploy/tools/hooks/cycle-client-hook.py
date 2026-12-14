@@ -199,6 +199,11 @@ def handle(repo, project, client, data, *, prompt_product=None):
                                                          product=route['product'] if route else None)
                     chat_activity.observe(original_repo, project, client, data, 'context', result=result)
                     return deny(json.dumps(result, ensure_ascii=True))
+                if (request[0] == 'graph-result' and len(request) > 1
+                        and isinstance(request[1], str) and request[1].startswith('@journal/')):
+                    result = chat_activity.journal_readback(original_repo, project, request)
+                    chat_activity.observe(original_repo, project, client, data, 'result', result=result)
+                    return deny(json.dumps(result, ensure_ascii=True))
                 if request[0] == 'graph-result':
                     import chat_graph_result
                     result = chat_graph_result.record(selected, project, request,

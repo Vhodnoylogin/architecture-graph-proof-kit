@@ -2,6 +2,7 @@
 from collections import defaultdict, deque
 
 import dependency_graph as graph
+import federated_journal
 from federated_graph_sources import SNAPSHOT
 
 
@@ -82,18 +83,36 @@ def structure(federation):
             edges.append({'relation': 'recorded-in', 'source_id': name, 'target_id': source,
                           'origins': sorted(evidence, key=graph.compact)})
 
-    return {'version': 1, 'root': root, 'nativeNodeCount': len(facts), 'sourceCount': len(pins) + 1,
+    counts = {}
+    if 'journalGraph' in federation:
+        index = federation['journalGraph']
+        provenance = federated_journal.origin(federation)
+        members = set()
+        for row in index['nodes']:
+            key = row['id']
+            if (not isinstance(key, str) or not key.startswith(federated_journal.PREFIX)
+                    or not graph.ID.fullmatch(key.removeprefix(federated_journal.PREFIX)) or key in vertices):
+                raise ValueError('Duplicate or invalid journal graph identifier')
+            members.add(key)
+            vertices[key] = row
+            edges.append(dict(relation='recorded-in', source_id=key, target_id=journal_id, origins=[provenance]))
+        for link in index['edges']:
+            relation, src, dst = graph.edge_key(link)
+            if (src not in members or (dst not in members and dst not in facts)
+                    or relation in ('source-of', 'recorded-in')):
+                raise ValueError('Unresolved or reserved journal graph link')
+            edges.append(dict(link, origins=[provenance]))
+        counts = dict(journalNodeCount=len(members), journalEdgeCount=len(index['edges']),
+                      journalIssueCount=len(index['issues']))
+
+    return {'version': 1, 'root': root, 'nativeNodeCount': len(facts), 'sourceCount': len(pins) + 1, **counts,
             'structuralEdgeCount': len(edges), 'nodes': [vertices[name] for name in sorted(vertices)],
             'edges': sorted(edges, key=lambda edge: (edge['relation'], edge['source_id'], edge['target_id']))}
 
 
-def structure_path(topology, source, target):
-    """Find a shortest undirected navigation witness, retaining the asserted orientation."""
-    nodes = {row['id']: row for row in topology['nodes']}
-    if source not in nodes or target not in nodes:
-        raise ValueError('A structural path requires two identifiers in this generation')
+def _walk(edges, source, target):
     adjacent = defaultdict(list)
-    for edge in topology['edges']:
+    for edge in edges:
         left, right = edge['source_id'], edge['target_id']
         adjacent[left].append((right, edge, 'forward'))
         adjacent[right].append((left, edge, 'reverse'))
@@ -105,6 +124,23 @@ def structure_path(topology, source, target):
             if there not in previous:
                 previous[there] = here, edge, direction
                 queue.append(there)
+    return previous
+
+
+def structure_path(topology, source, target):
+    """Prefer a journal witness for journal endpoints, then shortest physical navigation."""
+    nodes = {row['id']: row for row in topology['nodes']}
+    if source not in nodes or target not in nodes:
+        raise ValueError('A structural path requires two identifiers in this generation')
+    # A shared physical source is a poor substitute for a concrete path from a
+    # chat to a finding and its referenced product. Preserve legacy native paths.
+    previous = {}
+    if source.startswith(federated_journal.PREFIX) or target.startswith(federated_journal.PREFIX):
+        links = (edge for edge in topology['edges'] if edge['relation'] not in ('recorded-in', 'source-of'))
+        previous = _walk(links, source, target)
+    if target not in previous:
+        physical = (edge for edge in topology['edges'] if edge['relation'] in ('recorded-in', 'source-of'))
+        previous = _walk(physical, source, target)
     if target not in previous:
         raise ValueError('The source membership graph is disconnected')
     route, steps = [target], []

@@ -110,6 +110,11 @@ class FederatedViewTest(unittest.TestCase):
         self.assertEqual(set(detail['origins']['nodes']), {'detail-a','detail-b'})
         self.assertEqual(len(detail['origins']['edges']), len(detail['edges']))
 
+    def test_journal_boundary_excludes_referenced_details_from_groups(self):
+        self.assertTrue(view.completion_review(self.graph)['groups'])
+        self.graph['journalGraph'] = {'edges': [edge('references','@journal/task','detail-a')]}
+        self.assertFalse(view.completion_review(self.graph)['groups'])
+
     def test_automatic_review_preserves_detailed_history_and_ambiguous_members(self):
         review = view.completion_review(self.graph)
         self.assertEqual(len(review['groups']), 1)

@@ -67,6 +67,8 @@ CREATE TABLE IF NOT EXISTS state (
     name TEXT PRIMARY KEY, value TEXT
 );
 """
+_SCHEMA_OBJECTS = {(kind.lower(), name) for kind, name in
+                   re.findall(r'CREATE (TABLE|INDEX) IF NOT EXISTS (\w+)', SCHEMA)}
 
 
 def host_state():
@@ -100,7 +102,11 @@ def database(root=None, *, timeout=10):
     connection = sqlite3.connect(folder / 'cycle-supervision.sqlite', timeout=timeout)
     try:
         connection.row_factory = sqlite3.Row
-        connection.executescript(SCHEMA)
+        # A cold start or upgrade should publish all missing tables at once.
+        # Existing readers must not queue for a write lock just to check schema.
+        present = set(map(tuple, connection.execute('SELECT type, name FROM sqlite_master')))
+        if not _SCHEMA_OBJECTS.issubset(present):
+            connection.executescript('BEGIN IMMEDIATE;\n' + SCHEMA + '\nCOMMIT;')
         with connection:
             yield connection
     finally:

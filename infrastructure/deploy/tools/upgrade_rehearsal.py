@@ -93,6 +93,7 @@ def _import(repo, dest, pid, head):
     if Path(_git(dest, 'rev-parse', '--show-toplevel').decode().strip()).resolve() != dest:
         raise ValueError('Rehearsal repository redirected outside the new directory')
     _git(dest, 'fetch', '--no-tags', '--no-recurse-submodules', repo.as_uri(), head)
+    _git(dest, 'sparse-checkout', 'set', '--cone', project_relative(pid))
     _git(dest, 'checkout', '-q', '-b', project_relative(pid), 'FETCH_HEAD')
     if journal_head(dest) != head or _git(dest, '--no-optional-locks', 'status', '--porcelain'):
         raise ValueError('Could not recover the exact clean journal revision')
@@ -170,6 +171,18 @@ def _restore(repo, pid, releases, backup, executable, inputs, database):
         full = envelope['graph']
         view = envelope['view']
         visible = _digest({k: view[k] for k in ('nodes', 'edges', 'edgeBundles', 'groups')})
+        # Reconstruct only the missing journal layer for a legacy reader.
+        # New readers must return exactly what the selected Git tree contains.
+        import federated_journal
+        expected = federated_journal.load(tree, pid, {n['id'] for n in full['nodes']})
+        integrated = 'journalGraph' in full
+        if (expected is not None and not integrated
+                and (repo / TOOLS / 'federated_journal.py').is_file()):
+            raise ValueError('The installed journal reader omitted the pinned index')
+        if integrated and full['journalGraph'] != expected:
+            raise ValueError('Journal graph projection differs from the pinned index')
+        if expected is not None:
+            full['journalGraph'] = expected
         digest = _semantic_graph(full, head, pid, database)
         products = [pin['id'] for pin in full['sources']['products']]
     else:
@@ -181,12 +194,19 @@ def _restore(repo, pid, releases, backup, executable, inputs, database):
     native.assert_clean()
     check = dict(dolt=database, nativeGraph=_digest(local_graph), graph=digest, visible=visible,
                  nodes=len(full['nodes']), edges=len(full['edges']), products=products)
-    return dict(head=head, generation=gen, checked=check), full['nodes']
+    stage = dict(head=head, generation=gen, checked=check)
+    if manifest and expected is not None:
+        stage['journalIntegrated'] = integrated
+        check['journal'] = dict(nodes=len(expected['nodes']), edges=len(expected['edges']),
+                                issues=len(expected['issues']), sha256=_digest(expected))
+    return stage, full['nodes']
 
 
 def _compare(before, after, rollback, original, reread):
     if before['checked'] != after['checked'] or before != rollback:
         raise ValueError('Updated or rollback graph differs from the saved original')
+    if before.get('journalIntegrated') and not after.get('journalIntegrated'):
+        raise ValueError('The new reader would lose journal graph integration')
     if original != reread:
         raise ValueError('Concurrent journal changes detected. Rehearse the new state in a new directory.')
 

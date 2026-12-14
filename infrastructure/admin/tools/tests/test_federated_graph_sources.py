@@ -92,6 +92,151 @@ class FederatedGraphTest(unittest.TestCase):
         self.assertEqual('New', next(n['payload']['title'] for n in self.read(new)['nodes'] if n['id']=='work'))
         self.assertEqual(first, self.read(self.rev))
 
+    def journal_index(self):
+        self.put(self.journal, 'projects/demo/chats/check/report.json', {'result': 'readback'})
+        source = {'path': 'chats/check/report.json',
+                  'sha256': graph.digest((self.journal / 'projects/demo/chats/check/report.json').read_bytes())}
+        return {'version': 1, 'project': 'demo', 'nodes': [
+                    dict(id='demo', kind='project', title='Shared', source=source),
+                    dict(id='check', kind='verification-chat', title='Review', source=source),
+                    dict(id='work', kind='proposal', title='Possible issue', source=source)],
+                'edges': [dict(source='demo', relation='contains', target='check'),
+                          dict(source='check', relation='contains', target='work'),
+                          dict(source='work', relation='references', target='@graph/work')]}
+
+    def save_index(self, doc):
+        self.put(self.journal, 'projects/demo/index/journal-graph.json', doc)
+        return self.commit(self.journal)
+
+    def test_journal_chat_context_saved_readback_and_provenance(self):
+        from chat_activity import graph_context, journal_readback, prompt_context, JOURNAL_PREFIX
+        from federated_graph import local_store, query
+        from federated_graph_view import build_view
+        from upgrade_rehearsal import _compare
+        doc = self.journal_index()
+        doc['nodes'][2]['kind'] = 'evidence'
+        rev = self.save_index(doc)
+        full = self.read(rev)
+        store = local_store(self.journal, 'demo')
+        saved = dict(project='demo', version=1, journalCommit=rev, graph=full, view=build_view(full))
+        gen = store.put(saved)
+        store.switch(gen, None, self.journal)
+        self.assertEqual(query(store, 'origin', gen, node='work')['node']['kind'], 'feature')
+        from federated_graph import SavedSnapshot
+        export = self.root / (gen + '.json')
+        export.write_bytes(store._file(gen).read_bytes())
+        snapshot = SavedSnapshot(export, 'demo')
+        self.assertEqual(query(snapshot, 'path', None, node='@journal/check', target='api'),
+                         query(store, 'path', gen, node='@journal/check', target='api'))
+        with self.assertRaisesRegex(ValueError, 'another project'):
+            SavedSnapshot(export, 'other')
+        with self.assertRaisesRegex(ValueError, 'generation'):
+            snapshot.get('0'*64)
+        export.write_bytes(export.read_bytes() + b' ')
+        with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+            SavedSnapshot(export, 'demo')
+        lookup = query(store, 'origin', gen, node='@journal/work')
+        self.assertEqual(lookup['node']['kind'], 'evidence')
+        self.assertEqual(lookup['origins'][0]['revision'], rev)
+        self.assertEqual(query(store, 'show', gen)['journalGraph'], full['journalGraph'])
+        self.assertEqual(query(store, 'origin', gen, node='check')['node']['id'], '@journal/check')
+        with patch('chat_activity.observe'):
+            automatic = prompt_context(self.journal, 'demo', {}, '@journal/check')
+            self.assertTrue(automatic.startswith(JOURNAL_PREFIX))
+        data = graph_context(self.journal, 'demo', ['graph-context','@journal/check'])
+        self.assertEqual(data['targets'], ['@journal/work'])
+        self.assertNotIn('pinnedProductCommit', data)
+        with self.assertRaisesRegex(ValueError, 'selected product'):
+            graph_context(self.journal, 'demo', ['graph-context','@journal/check'], product='app')
+        args = ['graph-result','@journal/check',rev,'@journal/work']
+        value = journal_readback(self.journal, 'demo', args)
+        self.assertEqual((value['persistence'],value['scope']), ('saved','journal'))
+        for i, wrong in [(1,'@journal/demo'), (2,'0'*40), (3,'@journal/demo')]:
+            with self.assertRaises(ValueError):
+                journal_readback(self.journal, 'demo', [*args[:i],wrong,*args[i+1:]])
+        newer = dict(head=rev, checked={}, journalIntegrated=True)
+        old = dict(newer,journalIntegrated=False)
+        _compare(old, newer, old, {}, {})
+        with self.assertRaisesRegex(ValueError, 'integration'):
+            _compare(newer, old, newer, {}, {})
+        self.put(self.journal, 'projects/demo/chats/check/report.json', {'result': 'changed'})
+        self.commit(self.journal)
+        with self.assertRaisesRegex(ValueError, 'revision'):
+            journal_readback(self.journal, 'demo', args)
+
+    def test_journal_and_product_navigation_uses_pinned_records(self):
+        from federated_graph_structure import structure, structure_path
+        from federated_graph_view import path
+        original = self.read()
+        self.assertNotIn('journalGraph', original)
+        revision = self.save_index(self.journal_index())
+        full = self.read(revision)
+        self.assertEqual(original['nodes'], full['nodes'])
+        self.assertEqual(original['edges'], full['edges'])
+        index = full['journalGraph']
+        self.assertEqual(index['issues'], [])
+        topology = structure(full)
+        self.assertEqual((topology['journalNodeCount'], topology['journalEdgeCount']), (3, 3))
+        route = structure_path(topology, '@journal/check', 'work')
+        self.assertEqual([n['id'] for n in route['nodes']], ['@journal/check', '@journal/work', 'work'])
+        self.assertEqual([e['relation'] for e in route['edges']], ['contains', 'references'])
+        self.assertEqual([n['kind'] for n in route['nodes']], ['verification-chat', 'proposal', 'feature'])
+        self.assertEqual(route['nodes'][0]['sourceStatus'], 'verified')
+        self.assertEqual(route['nodes'][0]['sourceBlob'], self.git(
+            self.journal, 'rev-parse', revision + ':projects/demo/chats/check/report.json'))
+        origin, = route['edges'][0]['origins']
+        self.assertEqual(origin, {'owner': 'journal:demo', 'kind': 'journal-index', 'revision': revision,
+                                  'path': 'projects/demo/index/journal-graph.json',
+                                  'blob': self.git(self.journal, 'rev-parse', revision + ':projects/demo/index/journal-graph.json')})
+        self.assertEqual(structure_path(topology, 'work', '@journal/check')['edges'][0]['direction'], 'reverse')
+        nav = path(full, '@journal/check', 'api')
+        self.assertEqual([e['relation'] for e in nav['edges']], ['contains','references','uses-runtime'])
+        self.assertEqual(nav['origins']['nodes']['@journal/work'], [origin])
+        self.assertFalse(path(full, '@journal/work', 'work', ['requires'])['reachable'])
+        self.assertFalse(path(full, 'work', '@journal/work')['reachable'])
+        self.assertTrue(path(full, 'work', 'api', ['uses-runtime'])['reachable'])
+        self.put(self.journal, 'projects/demo/chats/check/report.json', {'result': 'newer draft'})
+        self.assertEqual(full, self.read(revision))
+        moved = self.read(self.commit(self.journal))
+        self.assertEqual({n['sourceStatus'] for n in moved['journalGraph']['nodes']}, {'stale'})
+        self.assertEqual(len(moved['journalGraph']['issues']), 3)
+        self.assertEqual(full, self.read(revision))
+        self.assertEqual(original, self.read())
+
+    def test_journal_unresolved_references_are_not_claims(self):
+        from federated_graph_structure import structure
+        doc = self.journal_index()
+        doc['nodes'][1]['source'] = {'path': 'knowledge/absent.md', 'sha256': '0' * 64}
+        doc['edges'][2]['target'] = '@graph/absent'
+        full = self.read(self.save_index(doc))
+        index = full['journalGraph']
+        self.assertEqual(len(index['edges']), 2)
+        self.assertEqual(len(index['issues']), 2)
+        self.assertFalse(any(e['target_id'] == 'absent' for e in structure(full)['edges']))
+        self.assertEqual(next(n for n in index['nodes'] if n['id'] == '@journal/check')['sourceStatus'], 'missing')
+        self.assertIn('@graph/absent', graph.compact(index['issues']))
+
+    def test_journal_index_rejects_ambiguous_or_foreign_claims(self):
+        for invalid in ('project', 'duplicate', 'escape', 'cycle', 'collision', 'relation'):
+            with self.subTest(invalid=invalid):
+                doc = self.journal_index()
+                if invalid == 'project':
+                    doc['project'] = 'other'
+                elif invalid == 'duplicate':
+                    doc['nodes'].append(doc['nodes'][1])
+                elif invalid == 'escape':
+                    doc['nodes'][0]['source']['path'] = '../neighbor/report.json'
+                elif invalid == 'cycle':
+                    doc['edges'].extend([dict(source='check', relation='requires', target='work'),
+                                         dict(source='work', relation='requires', target='check')])
+                elif invalid == 'collision':
+                    doc['nodes'][1]['id'] = '@source/journal/demo'
+                else:
+                    doc['edges'][1]['relation'] = 'recorded-in'
+                revision = self.save_index(doc)
+                with self.assertRaises(ValueError):
+                    self.read(revision)
+
     def test_agpk_product_snapshot_uses_only_its_own_current_policy(self):
         from federated_graph_view import path
 

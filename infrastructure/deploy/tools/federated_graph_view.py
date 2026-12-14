@@ -217,6 +217,8 @@ def _unresolved_endpoints(federation, effective_edges):
     # A capability provider is the public boundary of an implemented stage
     # even when no consuming product has been registered in this portfolio.
     blocked.update(source for relation, source, _ in effective_edges if relation == 'provides')
+    # A direct journal reference is a public boundary of a proposed fold.
+    blocked.update(e['target_id'] for e in federation.get('journalGraph', {}).get('edges', []))
     return blocked
 
 
@@ -329,10 +331,25 @@ def expand(federation, view, group_id):
 def path(federation, source, target, relations=None):
     """Find a shortest directed witness in the selected edge types; tie-break by native edge key."""
     nodes, edges = _indexed(federation)
+    snapshot = _snapshot(federation, nodes, edges)
+    kinds = set(graph.RELATIONS)
+    if 'journalGraph' in federation and any(isinstance(k, str) and k.startswith('@journal/')
+                                            for k in (source, target)):
+        from federated_journal import origin
+        index = federation['journalGraph']
+        provenance = [origin(federation)]
+        nodes.update({n['id']: n for n in index['nodes']})
+        edges = sorted(edges + index['edges'], key=graph.edge_key)
+        kinds.update(e['relation'] for e in index['edges'])
+        origins = federation['origins']
+        extra = {n['id']: provenance for n in index['nodes']}
+        annotated = [dict(e, origins=provenance) for e in index['edges']]
+        federation = dict(federation, origins=dict(origins, nodes={**origins['nodes'], **extra},
+                                                    edges=origins['edges'] + annotated))
     if not all(isinstance(k, str) and k in nodes for k in (source, target)):
         raise ValueError('A path requires two original graph node identifiers')
     if relations is not None and (not isinstance(relations, (list,tuple,set,frozenset))
-                                 or any(not isinstance(r,str) or r not in graph.RELATIONS for r in relations)):
+                                 or any(not isinstance(r,str) or r not in kinds for r in relations)):
         raise ValueError('Specify a list of known directed relation types')
     allowed = None if relations is None else set(relations)
     adjacent = defaultdict(list)
@@ -358,6 +375,6 @@ def path(federation, source, target, relations=None):
             current = edge['source_id']
         steps.reverse()
     visit = [source, *(e['target_id'] for e in steps)] if found else []
-    return {'snapshot': _snapshot(federation, nodes, edges), 'source': source, 'target': target,
+    return {'snapshot': snapshot, 'source': source, 'target': target,
             'relations': sorted(allowed) if allowed is not None else None, 'reachable': found,
             'nodes': [nodes[k] for k in visit], 'edges': steps, 'origins': _origins(federation, visit, steps)}

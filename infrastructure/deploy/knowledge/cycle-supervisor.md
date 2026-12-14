@@ -95,6 +95,15 @@ graph. Ordinary work and local Git checkpoints require no plan approval.
 
 `graph-activity` reports recent turns for the current chat. For the whole project, run
 `architecture-supervisor.py chat-activity --journal <source-journal> --project <id>`.
+For a verification chat, the project adapter can provide the explicit
+`@journal/<id>` subject as prompt context. Read its pinned links with
+`AGPK ["graph-context", "@journal/<id>"]`. After a report and evidence node
+have been saved and the graph refreshed, confirm them with
+`AGPK ["graph-result", "@journal/<id>", "<journal-sha>", "@journal/<evidence>"]`.
+This readback verifies the current Git revision, both source hashes and the
+direct contains edge. It neither writes a product observation nor attributes
+authorship. The monitor records the saved readback with writtenInTurn false.
+
 The monitor records bounded identifiers and ordering, without storing prompts, command
 lines or chat transcripts. Every ordinary shell and editor event counts toward
 `workEvents`. After a result, a consecutive series of simple reads such as

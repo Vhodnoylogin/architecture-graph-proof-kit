@@ -11,6 +11,31 @@ The project directory also lists products for which dependencies have yet to be 
 | Product | Current product-owned nodes and typed edges in `docs/development/graph-snapshot.json`. Per-plan fragments in `docs/development/graph/` preserve development history. | Full product Git commit in the journal manifest. |
 | Local graph reader | Validated union, per-fact provenance, unfolded source graph, derived groups and publication history. | SHA-256 over the full generation. Previous active generations remain readable. |
 
+## Follow a journal finding into a product
+
+A project may store its journal graph in `projects/<project>/index/journal-graph.json`.
+Version 1 has `project`, `nodes` and `edges`. Each node has `id`, `kind`, `title` and
+`source` with the project-relative Git `path` and byte-level `sha256`. Use the project
+ID as root. Edges name `source`, `relation` and `target`. Prefix an external target
+with `@graph/`. Keep journal IDs local in this file. Journal relations support
+navigation only. Product ownership, proof and acceptance still use native evidence.
+
+Refresh loads this file from the same Git revision as the Dolt and product pins.
+Use `graph-origin` with `@journal/<id>` for its exact source and status. A native
+ID always wins a bare-name collision. Follow `graph-path` from a journal node into
+native features, or use `graph-structure-path` for undirected navigation. The
+`journalGraph` in `show` preserves journal edges, source status and unresolved
+targets. Native counts stay compatible. The journal counts are additional.
+A reference to a product detail keeps that detail visible during folding.
+
+After reviewing the contents for sharing, a journal may retain the immutable
+`local/federated-graphs/<project>/generations/<sha256>.json` under
+`knowledge/graph-snapshots/`. Pass `--snapshot <file>` to a read query to examine
+that revision without local product checkouts. A digest identifies the bytes.
+Trust follows from the pinned journal that supplies the file. This operation
+cannot publish a generation or confer product acceptance. Rebuild from the
+actual repositories when current verification is needed.
+
 ## Adopt a product
 
 1. From the installed CLI, run `federated-graph.py --journal <journal> prepare-product <id> --checkout <product> --commit <journal-sha> --product-commit <product-sha>`. The read-only result contains the current product-owned facts, their hashes and the exact basis.

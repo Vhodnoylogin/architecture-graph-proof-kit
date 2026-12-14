@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from hashlib import sha256
 import importlib.util
@@ -6,6 +7,7 @@ from pathlib import Path
 import sqlite3
 import sys
 import tempfile
+from threading import Barrier
 import unittest
 from unittest.mock import patch
 
@@ -210,6 +212,42 @@ class ChatGraphActivityTest(unittest.TestCase):
         self.assertEqual(current['explicitContext']['generation'], later['generation'])
         self.assertEqual(current['graphQueries'], 1)
         self.assertNotIn('graph-context-not-observed-before-work', current['findings'])
+
+    def test_parallel_cold_start_retains_each_context_and_work_event(self):
+        start = Barrier(9)
+
+        def writer(i):
+            start.wait(timeout=10)
+            self.observe('prompt', session=str(i), result=dict(self.context, product=f'product-{i}'))
+            self.observe('work', session=str(i))
+
+        with ThreadPoolExecutor(max_workers=9) as workers:
+            list(workers.map(writer, range(9)))
+        for i in range(9):
+            row, = self.report(session=str(i))
+            self.assertEqual(row['context']['product'], f'product-{i}')
+            self.assertEqual(row['context']['afterWorkEvents'], 0)
+            self.assertEqual(row['workEvents'], 1)
+
+    def test_initialized_monitor_can_be_read_while_a_writer_is_active(self):
+        self.observe('prompt', result=self.context)
+        with cycle_supervisor.database(self.host) as writer:
+            writer.execute('BEGIN IMMEDIATE')
+            row, = self.report()
+            self.assertEqual(row['context']['generation'], self.context['generation'])
+
+    def test_schema_upgrade_is_atomic_on_failure(self):
+        self.observe('prompt', result=self.context)
+        with cycle_supervisor.database(self.host) as db:
+            db.execute('DROP TABLE chat_graph_prompt_context')
+        with patch.object(cycle_supervisor, 'SCHEMA', cycle_supervisor.SCHEMA + 'INVALID SQL;'):
+            with self.assertRaises(sqlite3.OperationalError), cycle_supervisor.database(self.host):
+                self.fail('partial migration was accepted')
+        with closing(sqlite3.connect(self.host / 'cycle-supervision.sqlite')) as db:
+            self.assertIsNone(db.execute("SELECT 1 FROM sqlite_master WHERE name='chat_graph_prompt_context'").fetchone())
+            self.assertEqual(db.execute('SELECT count(*) FROM chat_graph_turns').fetchone()[0], 1)
+        self.observe('prompt', result=self.context)
+        self.assertEqual(self.report()[0]['context']['generation'], self.context['generation'])
 
     def test_context_in_prompt_survives_unavailable_telemetry(self):
         source = TOOLS / 'hooks/cycle-client-hook.py'

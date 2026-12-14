@@ -77,7 +77,7 @@
     {"id": "misleading-client-status", "kind": "issue", "payload": {"title": "A handled request can look blocked, or a transient supervisor restart can leave a persistent warning", "state": "open"}},
     {"id": "historical-graph-replay", "kind": "feature", "payload": {"title": "Reconstruct legacy gaps once on a separate timeline, then read regular history directly from pinned revisions", "state": "planned"}},
     {"id": "dependency-version-evidence", "kind": "feature", "payload": {"title": "Compare compatibility ranges with installed, tested and defective versions separately for each consumer and date", "state": "planned"}},
-    {"id": "graph-compaction-scheduling", "kind": "feature", "payload": {"title": "Propose periodic folds of completed work and retain public contracts, open issues, boundary links and reversible provenance", "state": "planned"}},
+    {"id": "graph-compaction-scheduling", "kind": "feature", "payload": {"title": "P1 after version migration. Propose periodic folds of completed work and retain public contracts, open issues, boundary links and reversible provenance", "state": "planned"}},
     {"id": "cross-product-change-impact", "kind": "feature", "payload": {"title": "Trace a symbol change to requirements, downstream products, affected chats, stale proofs and checks to repeat", "state": "planned"}},
     {"id": "source-graph-reconciliation", "kind": "feature", "payload": {"title": "Compare graph and journal indexes with source changes and report stale entities, missing links and overstated coverage", "state": "planned"}},
     {"id": "archive-locator-gap", "kind": "issue", "payload": {"title": "Migrated references can point at missing or moved inputs even when archived objects remain available", "state": "open"}},
@@ -96,7 +96,11 @@
     {"id": "journal-evidence-readback", "kind": "feature", "payload": {"title": "P1. Locate a journal-only result by task and journal revision. For product results, connect each report to its exact saved observation and show pending or stale links separately.", "state": "planned"}},
     {"id": "assignment-without-product", "kind": "issue", "payload": {"title": "Requiring a product and a source commit at intake prevents recording work whose target will only become known through research.", "state": "open"}},
     {"id": "missing-report-result-links", "kind": "issue", "payload": {"title": "An offline report and a saved graph observation can both exist without a direct route from the owning chat.", "state": "open"}},
-    {"id": "monitor-cold-start-contention", "kind": "issue", "payload": {"title": "Concurrent first writes during monitor initialization can lose a context event even when the client received it.", "state": "open"}}
+    {"id": "monitor-cold-start-contention", "kind": "issue", "payload": {"title": "Concurrent first writes during monitor initialization can lose a context event even when the client received it.", "state": "open"}},
+    {"id": "journal-graph-projection", "kind": "feature", "payload": {"title": "Read the pinned journal index and product facts in a single generation with source-checked references, journal context and directed paths", "state": "implemented"}},
+    {"id": "journal-aware-version-migration", "kind": "feature", "payload": {"title": "Compare old and new journal views on pinned snapshots and check the rollback without changing the live installation", "state": "implemented"}},
+    {"id": "portable-graph-queries", "kind": "feature", "payload": {"title": "Read a named immutable graph snapshot without project checkouts and without activating it", "state": "implemented"}},
+    {"id": "journal-protected-folding", "kind": "feature", "payload": {"title": "Retain native facts and their prerequisites when a journal edge identifies a visible detail", "state": "implemented"}}
   ],
   "edges": [
     {"relation": "belongs-to", "source_id": "remote-journal-checkpoints", "target_id": "architecture-toolkit"},
@@ -346,6 +350,26 @@
     {"relation": "affects", "source_id": "missing-report-result-links", "target_id": "journal-evidence-readback"},
     {"relation": "affects", "source_id": "missing-report-result-links", "target_id": "source-graph-reconciliation"},
     {"relation": "affects", "source_id": "monitor-cold-start-contention", "target_id": "turn-observation-audit"},
-    {"relation": "affects", "source_id": "monitor-cold-start-contention", "target_id": "upgrade-recovery-drill"}
+    {"relation": "affects", "source_id": "monitor-cold-start-contention", "target_id": "upgrade-recovery-drill"},
+    {"relation": "belongs-to", "source_id": "journal-graph-projection", "target_id": "architecture-toolkit"},
+    {"relation": "specifies", "source_id": "agpk-snapshot-provenance", "target_id": "journal-graph-projection"},
+    {"relation": "belongs-to", "source_id": "journal-aware-version-migration", "target_id": "architecture-toolkit"},
+    {"relation": "specifies", "source_id": "agpk-snapshot-provenance", "target_id": "journal-aware-version-migration"},
+    {"relation": "belongs-to", "source_id": "portable-graph-queries", "target_id": "architecture-toolkit"},
+    {"relation": "specifies", "source_id": "agpk-snapshot-provenance", "target_id": "portable-graph-queries"},
+    {"relation": "belongs-to", "source_id": "journal-protected-folding", "target_id": "architecture-toolkit"},
+    {"relation": "specifies", "source_id": "agpk-snapshot-provenance", "target_id": "journal-protected-folding"},
+    {"relation": "requires", "source_id": "journal-graph-projection", "target_id": "federated-source-navigation"},
+    {"relation": "requires", "source_id": "journal-aware-version-migration", "target_id": "journal-graph-projection"},
+    {"relation": "requires", "source_id": "managed-project-upgrade", "target_id": "journal-aware-version-migration"},
+    {"relation": "requires", "source_id": "portable-graph-queries", "target_id": "distributed-graph-publication"},
+    {"relation": "requires", "source_id": "journal-protected-folding", "target_id": "reviewed-graph-view"},
+    {"relation": "requires", "source_id": "journal-protected-folding", "target_id": "journal-graph-projection"},
+    {"relation": "requires", "source_id": "graph-compaction-scheduling", "target_id": "journal-protected-folding"},
+    {"relation": "requires", "source_id": "journal-evidence-readback", "target_id": "journal-graph-projection"},
+    {"relation": "specifies", "source_id": "agpk-advisory-client-policy", "target_id": "journal-graph-projection"},
+    {"relation": "specifies", "source_id": "agpk-recoverable-working-state", "target_id": "journal-aware-version-migration"},
+    {"relation": "motivates", "source_id": "journal-aware-version-migration", "target_id": "graph-compaction-scheduling"},
+    {"relation": "affects", "source_id": "monitor-cold-start-contention", "target_id": "chat-graph-observation"}
   ]
 }

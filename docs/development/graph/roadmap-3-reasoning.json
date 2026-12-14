@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "id": "roadmap-3-reasoning",
+  "product": "architecture-toolkit",
+  "base": "e0680865334f350693901896ca6e1ac082a3638e",
+  "features": [
+    "requirement-change-analysis",
+    "agent-role-experiments",
+    "paired-architecture-review",
+    "development-outcome-measurement"
+  ],
+  "requirements": [
+    "agpk-lead-model-ownership",
+    "agpk-exact-verification-evidence",
+    "agpk-chat-graph-observation"
+  ],
+  "obligations": [
+    "compare-add-refine-withdraw-replace-contradiction-and-missing-premise-cases",
+    "retain-superseded-claims-outside-active-assumptions-and-recheck-proposed-repairs",
+    "lead-prepares-the-task-and-decides-after-independent-critique-and-proof",
+    "compare-role-assignments-on-identical-inputs-by-cost-time-quality-and-retries",
+    "separate-test-authorship-from-implementation-and-check-independent-criticism",
+    "compare-independent-review-and-executed-tools-on-the-same-base-revision-and-diff-digest",
+    "explain-disagreements-and-replay-the-detected-defect-with-a-failing-control",
+    "measure-time-to-first-change-maintenance-cost-alert-precision-and-prevented-defects",
+    "compare-recovery-completeness-and-manual-interventions-against-a-matched-baseline"
+  ],
+  "graph": {
+    "nodes": [
+      {"id": "agent-role-experiments", "kind": "feature"},
+      {"id": "agpk-chat-graph-observation", "kind": "requirement"},
+      {"id": "agpk-exact-verification-evidence", "kind": "requirement"},
+      {"id": "agpk-lead-model-ownership", "kind": "requirement"},
+      {"id": "architecture-toolkit", "kind": "product"},
+      {"id": "development-outcome-measurement", "kind": "feature"},
+      {"id": "exact-failing-control", "kind": "feature"},
+      {"id": "independent-primary-review", "kind": "feature"},
+      {"id": "local-agent-review", "kind": "feature"},
+      {"id": "local-agent-task-contract", "kind": "feature"},
+      {"id": "paired-architecture-review", "kind": "feature"},
+      {"id": "primary-model-coordination", "kind": "feature"},
+      {"id": "product-architecture-graph", "kind": "feature"},
+      {"id": "requirement-change-analysis", "kind": "feature"},
+      {"id": "turn-observation-audit", "kind": "feature"}
+    ],
+    "edges": [
+      {"relation": "belongs-to", "source_id": "requirement-change-analysis", "target_id": "architecture-toolkit"},
+      {"relation": "specifies", "source_id": "agpk-lead-model-ownership", "target_id": "requirement-change-analysis"},
+      {"relation": "specifies", "source_id": "agpk-exact-verification-evidence", "target_id": "requirement-change-analysis"},
+      {"relation": "requires", "source_id": "requirement-change-analysis", "target_id": "primary-model-coordination"},
+      {"relation": "requires", "source_id": "requirement-change-analysis", "target_id": "product-architecture-graph"},
+      {"relation": "belongs-to", "source_id": "agent-role-experiments", "target_id": "architecture-toolkit"},
+      {"relation": "specifies", "source_id": "agpk-lead-model-ownership", "target_id": "agent-role-experiments"},
+      {"relation": "requires", "source_id": "agent-role-experiments", "target_id": "local-agent-task-contract"},
+      {"relation": "requires", "source_id": "agent-role-experiments", "target_id": "local-agent-review"},
+      {"relation": "belongs-to", "source_id": "paired-architecture-review", "target_id": "architecture-toolkit"},
+      {"relation": "specifies", "source_id": "agpk-lead-model-ownership", "target_id": "paired-architecture-review"},
+      {"relation": "specifies", "source_id": "agpk-exact-verification-evidence", "target_id": "paired-architecture-review"},
+      {"relation": "requires", "source_id": "paired-architecture-review", "target_id": "independent-primary-review"},
+      {"relation": "requires", "source_id": "paired-architecture-review", "target_id": "exact-failing-control"},
+      {"relation": "belongs-to", "source_id": "development-outcome-measurement", "target_id": "architecture-toolkit"},
+      {"relation": "specifies", "source_id": "agpk-chat-graph-observation", "target_id": "development-outcome-measurement"},
+      {"relation": "requires", "source_id": "development-outcome-measurement", "target_id": "turn-observation-audit"},
+      {"relation": "motivates", "source_id": "development-outcome-measurement", "target_id": "agent-role-experiments"}
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/graph-snapshot.json"
+  ]
+}

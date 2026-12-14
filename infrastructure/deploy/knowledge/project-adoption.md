@@ -43,7 +43,9 @@ separate primary checkout and session with a disposable local bare origin. Use [
 package rollout](local-package.md) for the precise commands.
 
 - A package-backed journal takes an explicit pin update with package_runtime.py update.
-  This stages the common lock in a clean checkout without an installed projection.
+  Start with the [automated rehearsal](local-package.md#select-a-later-release)
+  for a direct Dolt journal. The update command stages the common lock in a clean
+  checkout without an installed projection.
   Existing project branches each retain their own choice of release.
 - A journal with embedded tools uses package_runtime.py convert. Convert its storage main
   and the intended project branch independently. Package project-owned executable files

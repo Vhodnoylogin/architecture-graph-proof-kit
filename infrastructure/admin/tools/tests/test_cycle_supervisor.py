@@ -400,6 +400,31 @@ class CycleSupervisorTests(unittest.TestCase):
         monitor.service_tick(self.host)
         self.assertEqual('watching', monitor.status(self.journal, 'demo', root=self.host)['supervisor'])
 
+    def test_first_recovery_is_quiet_but_a_missing_heartbeat_is_reported(self):
+        def start():
+            return monitor.client_event(self.journal, 'demo', 'codex', {
+                'hook_event_name': 'SessionStart', 'session_id': 'local-session'}, root=self.host)
+
+        with patch.object(monitor.subprocess, 'Popen') as spawn:
+            self.assertEqual(start(), '')
+            self.assertEqual(start(), '')
+            self.assertEqual(spawn.call_count, 1)
+            self.assertEqual('stale', monitor.status(self.journal, 'demo', root=self.host)['supervisor'])
+            with monitor.database(self.host) as db:
+                db.execute("UPDATE state SET value='1' WHERE name='starting'")
+            self.assertIn('heartbeat', start())
+            self.assertEqual(spawn.call_count, 2)
+        monitor.service_tick(self.host)
+        self.assertEqual(start(), '')
+        self.assertEqual('watching', monitor.status(self.journal, 'demo', root=self.host)['supervisor'])
+
+    def test_failed_launch_is_not_silenced(self):
+        with patch.object(monitor.subprocess, 'Popen', side_effect=OSError):
+            message = monitor.client_event(self.journal, 'demo', 'codex', {
+                'hook_event_name': 'SessionStart', 'session_id': 'local-session'}, root=self.host)
+        self.assertIn('could not start', message)
+        self.assertEqual('stale', monitor.status(self.journal, 'demo', root=self.host)['supervisor'])
+
     @unittest.skipUnless(os.name == 'nt', 'Windows console creation flags')
     def test_detached_watcher_reads_git_without_creating_windows(self):
         with patch.object(monitor.subprocess, 'run', return_value=monitor.subprocess.CompletedProcess(

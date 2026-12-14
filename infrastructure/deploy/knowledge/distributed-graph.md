@@ -31,6 +31,15 @@ The scope lists only the manifest path, the current `gitHead`, `version: 1` and
 `preserveDolt` containing the exact `base`, `staged` and `working` hashes. The
 save verifies those three roots and retains the original Git pointer and database layers.
 
+A verification chat without a product can append a result in its own
+`chats/<id>/report.md` and attach one evidence node to the existing
+`verification-chat` in `index/journal-graph.json`. Its scoped Git save can
+retain other chats' Dolt drafts. Select both paths relative to the repository root,
+give their reviewed SHA-256 values in `reviewedFiles` keyed by those exact paths,
+and supply the current `gitHead` and `preserveDolt` roots as above. All references
+to the same report must follow its new digest. The commit hook rechecks the pair
+in the temporary index. A conflicting index edit requires a fresh review.
+
 Each delegated fact names its former journal content by digest. The canonical product
 can subsequently retire or replace its details while historical Dolt records stay
 readable at their pins. The reader checks types, identities, ownership, dangling
@@ -61,6 +70,12 @@ leaves the published pointer intact. `refresh` is safe to run on a timer or afte
 product pin changes. The host keeps generations in `local/federated-graphs/<project>/`.
 To rebuild an old generation, retain its Git objects, the pinned Dolt revision and
 the immutable product refs alongside the journal backup.
+
+Default refresh can reuse an identical winner and rebuild up to twice after
+concurrent fast-forward saves on this project branch. A different published
+view, a rollback, an explicit review or an uncertain write requires inspection.
+Use the existing version history for routine historical queries. Reconstruct
+missing periods on an isolated copy when importing incomplete earlier records.
 
 A protected chat can use `AGPK ["graph-current"]`, `["graph-products"]`,
 `["graph-compatibility", productId]`, `["graph-origin", node]`, `["graph-path", source, target, relation]`,

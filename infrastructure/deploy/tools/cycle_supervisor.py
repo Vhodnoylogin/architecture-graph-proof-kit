@@ -56,6 +56,9 @@ CREATE TABLE IF NOT EXISTS chat_graph_prompt_context (
     turn_id INTEGER PRIMARY KEY, product TEXT NOT NULL, generation TEXT NOT NULL,
     after_work INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS chat_graph_readbacks (
+    turn_id INTEGER PRIMARY KEY, through_work INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS incidents (
     target TEXT, code TEXT, subject TEXT, remedy TEXT, first_seen REAL, last_seen REAL, resolved REAL,
     PRIMARY KEY (target, code, subject, first_seen)
@@ -485,6 +488,7 @@ def status(repo, project, *, root=None, target=None, include_products=True):
 
 
 def ensure_watcher(root=None):
+    """Request asynchronous startup. Report only a retry after a missed heartbeat."""
     folder = Path(root).resolve() if root is not None else host_state()
     now = time.time()
     with database(folder) as db:
@@ -497,12 +501,13 @@ def ensure_watcher(root=None):
             if protocol != WATCHER_PROTOCOL:
                 raise ValueError('Incompatible AGPK supervisor protocol. Run architecture-supervisor.py stop, '
                                  'wait for that same host process to exit, then enable the supervisor again')
-            return
+            return False
         pending = now - float(entries.get('starting', 0))
         if 0 <= pending <= 4 * INTERVAL and 'stop' not in entries:
             if entries.get('startingProtocol') != WATCHER_PROTOCOL:
                 raise ValueError('An incompatible supervisor is starting. Wait for it and then stop it')
-            return
+            return False
+        retry = 'starting' in entries and 'stop' not in entries
         db.execute("DELETE FROM state WHERE name='stop'")
         db.execute("INSERT OR REPLACE INTO state VALUES ('starting', ?)", (str(now),))
         db.execute("INSERT OR REPLACE INTO state VALUES ('startingProtocol', ?)", (WATCHER_PROTOCOL,))
@@ -519,6 +524,7 @@ def ensure_watcher(root=None):
             if removed.rowcount:
                 db.execute("DELETE FROM state WHERE name='startingProtocol'")
         raise
+    return retry
 
 
 def stop_requested(root=None):
@@ -772,8 +778,13 @@ def client_event(repo, project, client, data, *, root=None):
         return ''
     report = status(repo, project, root=root, include_products=False)
     if report['supervisor'] == 'stale':
-        ensure_watcher(root)
-        return 'AGPK supervisor is restarting. Read architecture-supervisor.py status for AGPK diagnostics.'
+        try:
+            retry = ensure_watcher(root)
+        except OSError:
+            return 'AGPK supervisor could not start. Check architecture-supervisor.py status.'
+        if retry:
+            return 'AGPK supervisor missed its startup heartbeat. Retrying. Check architecture-supervisor.py status.'
+        return ''
     if report['supervisor'] == 'incompatible':
         return ('AGPK supervisor is incompatible. Run architecture-supervisor.py stop on the shared host '
                 'state, wait for its process to exit, then enable it again.')

@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "id": "roadmap-2-graph",
+  "product": "architecture-toolkit",
+  "base": "e0680865334f350693901896ca6e1ac082a3638e",
+  "features": [
+    "historical-graph-replay",
+    "dependency-version-evidence",
+    "graph-compaction-scheduling",
+    "cross-product-change-impact",
+    "source-graph-reconciliation"
+  ],
+  "requirements": [
+    "agpk-snapshot-provenance",
+    "agpk-exact-verification-evidence",
+    "agpk-dependency-compatibility"
+  ],
+  "obligations": [
+    "replay-only-missing-history-on-an-isolated-copy-and-compare-the-live-generation-before-and-after",
+    "preserve-effective-time-recording-time-source-revision-path-and-digest",
+    "resolve-archived-inputs-by-origin-and-retain-unresolved-dependencies-without-regranting-approval",
+    "read-versioned-history-without-automatic-reimport",
+    "compare-open-and-bounded-ranges-with-exact-observations-and-unknown-versions",
+    "expand-folded-views-and-compare-boundary-edges-active-claims-and-original-evidence",
+    "trace-a-signature-change-through-consumers-and-identify-only-affected-tests-and-proof-inputs",
+    "detect-removed-symbols-missing-alternative-edges-stale-status-and-uncovered-contracts",
+    "derive-journal-links-and-check-federated-targets-before-recording-results",
+    "review-proposed-repairs-without-editing-the-original-observation"
+  ],
+  "graph": {
+    "nodes": [
+      {"id": "agpk-dependency-compatibility", "kind": "requirement"},
+      {"id": "agpk-exact-verification-evidence", "kind": "requirement"},
+      {"id": "agpk-snapshot-provenance", "kind": "requirement"},
+      {"id": "architecture-toolkit", "kind": "product"},
+      {"id": "archive-locator-gap", "kind": "issue"},
+      {"id": "cross-product-change-impact", "kind": "feature"},
+      {"id": "dependency-compatibility", "kind": "feature"},
+      {"id": "dependency-version-evidence", "kind": "feature"},
+      {"id": "evidence-scope-drift", "kind": "issue"},
+      {"id": "federated-source-navigation", "kind": "feature"},
+      {"id": "graph-compaction-scheduling", "kind": "feature"},
+      {"id": "historical-graph-replay", "kind": "feature"},
+      {"id": "managed-project-upgrade", "kind": "feature"},
+      {"id": "pinned-journal-recovery", "kind": "feature"},
+      {"id": "product-architecture-graph", "kind": "feature"},
+      {"id": "result-target-mismatch", "kind": "issue"},
+      {"id": "reviewed-graph-view", "kind": "feature"},
+      {"id": "source-graph-reconciliation", "kind": "feature"},
+      {"id": "source-status-drift", "kind": "issue"},
+      {"id": "test-graph", "kind": "feature"},
+      {"id": "turn-observation-audit", "kind": "feature"}
+    ],
+    "edges": [
+      {"relation": "belongs-to", "source_id": "historical-graph-replay", "target_id": "architecture-toolkit"},
+      {"relation": "specifies", "source_id": "agpk-snapshot-provenance", "target_id": "historical-graph-replay"},
+      {"relation": "specifies", "source_id": "agpk-exact-verification-evidence", "target_id": "historical-graph-replay"},
+      {"relation": "requires", "source_id": "historical-graph-replay", "target_id": "federated-source-navigation"},
+      {"relation": "requires", "source_id": "historical-graph-replay", "target_id": "pinned-journal-recovery"},
+      {"relation": "belongs-to", "source_id": "dependency-version-evidence", "target_id": "architecture-toolkit"},
+      {"relation": "specifies", "source_id": "agpk-dependency-compatibility", "target_id": "dependency-version-evidence"},
+      {"relation": "specifies", "source_id": "agpk-exact-verification-evidence", "target_id": "dependency-version-evidence"},
+      {"relation": "requires", "source_id": "dependency-version-evidence", "target_id": "dependency-compatibility"},
+      {"relation": "belongs-to", "source_id": "graph-compaction-scheduling", "target_id": "architecture-toolkit"},
+      {"relation": "specifies", "source_id": "agpk-snapshot-provenance", "target_id": "graph-compaction-scheduling"},
+      {"relation": "specifies", "source_id": "agpk-exact-verification-evidence", "target_id": "graph-compaction-scheduling"},
+      {"relation": "requires", "source_id": "graph-compaction-scheduling", "target_id": "reviewed-graph-view"},
+      {"relation": "belongs-to", "source_id": "cross-product-change-impact", "target_id": "architecture-toolkit"},
+      {"relation": "specifies", "source_id": "agpk-snapshot-provenance", "target_id": "cross-product-change-impact"},
+      {"relation": "specifies", "source_id": "agpk-exact-verification-evidence", "target_id": "cross-product-change-impact"},
+      {"relation": "requires", "source_id": "cross-product-change-impact", "target_id": "product-architecture-graph"},
+      {"relation": "requires", "source_id": "cross-product-change-impact", "target_id": "dependency-compatibility"},
+      {"relation": "requires", "source_id": "cross-product-change-impact", "target_id": "test-graph"},
+      {"relation": "belongs-to", "source_id": "source-graph-reconciliation", "target_id": "architecture-toolkit"},
+      {"relation": "specifies", "source_id": "agpk-snapshot-provenance", "target_id": "source-graph-reconciliation"},
+      {"relation": "specifies", "source_id": "agpk-exact-verification-evidence", "target_id": "source-graph-reconciliation"},
+      {"relation": "requires", "source_id": "source-graph-reconciliation", "target_id": "federated-source-navigation"},
+      {"relation": "motivates", "source_id": "source-graph-reconciliation", "target_id": "cross-product-change-impact"},
+      {"relation": "affects", "source_id": "archive-locator-gap", "target_id": "historical-graph-replay"},
+      {"relation": "affects", "source_id": "archive-locator-gap", "target_id": "managed-project-upgrade"},
+      {"relation": "affects", "source_id": "result-target-mismatch", "target_id": "source-graph-reconciliation"},
+      {"relation": "affects", "source_id": "result-target-mismatch", "target_id": "turn-observation-audit"},
+      {"relation": "affects", "source_id": "source-status-drift", "target_id": "source-graph-reconciliation"},
+      {"relation": "affects", "source_id": "evidence-scope-drift", "target_id": "source-graph-reconciliation"},
+      {"relation": "affects", "source_id": "evidence-scope-drift", "target_id": "cross-product-change-impact"}
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/graph-snapshot.json"
+  ]
+}

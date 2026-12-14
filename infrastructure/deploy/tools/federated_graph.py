@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 import dependency_graph as graph
-from federated_graph_store import Store, journal_head
+from federated_graph_store import PublicationConflict, Store, journal_head
 
 
 def read_json(path):
@@ -113,6 +113,43 @@ def manifest_template(project, entries):
     return {'version': 1, 'project': project, 'products': [pins[key] for key in sorted(pins)]}
 
 
+def _refresh(source, project, store):
+    """Follow concurrent journal saves without overriding a different published view."""
+    from federated_graph_sources import GitTree
+    config = source.parent / 'local/graph-bindings' / (project + '.json')
+
+    def bindings():
+        if config.resolve() != config:
+            raise ValueError('The product bindings file must be direct')
+        values = read_json(config) if config.exists() else {}
+        if not isinstance(values, dict):
+            raise ValueError('Bindings must map product IDs to absolute checkout paths')
+        return values
+
+    previous, serial = store.refresh_token()
+    inputs = bindings()
+    revision = journal_head(source)
+    for attempt in range(3):
+        result = build(source, project, revision, inputs, store)
+        if bindings() != inputs:
+            raise ValueError('The product bindings changed during graph refresh')
+        try:
+            result['publication'] = store.switch(result['generation'], previous, source, refresh_serial=serial)
+            return result
+        except PublicationConflict:
+            # Keep the ORIGINAL publication token. After a competing switch
+            # only an identical generation can succeed, without another write.
+            latest = journal_head(source)
+            if attempt == 2 or latest == revision:
+                raise
+            tree = GitTree(source, latest)
+            if (tree.run('symbolic-ref', '--quiet', 'HEAD').stdout.decode('utf8').strip()
+                    != 'refs/heads/projects/' + project
+                    or tree.run('merge-base', '--is-ancestor', revision, latest, check=False).returncode):
+                raise
+            revision = latest
+
+
 def graph_request(source, project, values):
     """Serve bounded, read-only subject queries or rebuild from installed project pins."""
     source = Path(source).resolve(strict=True)
@@ -121,14 +158,7 @@ def graph_request(source, project, values):
     if op == 'graph-current' and not args:
         return {'project': project, 'generation': store.current()}
     if op == 'graph-refresh' and not args:
-        previous = store.current()
-        config = source.parent / 'local/graph-bindings' / (project + '.json')
-        if config.resolve() != config:
-            raise ValueError('The product bindings file must be direct')
-        bindings = read_json(config) if config.exists() else {}
-        result = build(source, project, journal_head(source), bindings, store)
-        result['publication'] = store.switch(result['generation'], previous, source)
-        return result
+        return _refresh(source, project, store)
     if not all(isinstance(item, str) and len(item) <= 160 for item in args):
         raise ValueError('Use graph identifiers and relation names')
     if op in ('graph-show', 'graph-structure') and not args:
@@ -202,6 +232,8 @@ def main(argv=None):
         elif op in ('activate', 'rollback'):
             expected = None if args.expect == 'none' else args.expect
             result = store.switch(args.generation, expected, repo, rollback=(op == 'rollback'))
+        elif op == 'refresh' and not (args.store or args.bindings or args.review or args.unfolded):
+            result = _refresh(repo, project, store)
         elif op in ('rebuild', 'refresh'):
             previous = store.current() if op == 'refresh' else None
             revision = journal_head(repo) if op == 'refresh' else args.commit

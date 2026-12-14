@@ -25,6 +25,10 @@ Retain the outcome of the declared check and separate evidence for observations.
 The primary model interprets the owner's task, inspects the graph, prepares the plan and
 instructions for local models, and decides how to proceed after reviewing their results.
 It preserves the owner's decisions and distinguishes them from its own proposals.
+Treat handoff notes as context. Check the owner's current instructions and the
+scope of a recorded decision before carrying constraints into a different task.
+For a journal-only verification chat, consult the journal graph and record
+[report evidence](infrastructure/deploy/knowledge/distributed-graph.md) without inventing a product.
 In Codex, use the [graph activity workflow](infrastructure/deploy/knowledge/cycle-supervisor.md#graph-activity-in-codex)
 to consult the product graph before work and record the outcome afterward.
 Use the product ID and checkout for the

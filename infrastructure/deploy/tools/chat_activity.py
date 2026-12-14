@@ -13,6 +13,29 @@ import dependency_graph as graph
 
 
 WORK_REQUESTS = {'agent-run', 'agent-submit', 'stage', 'commit', 'test', 'finish', 'graph', 'prepare-graph'}
+# A small telemetry vocabulary, never an execution or permission decision. Only
+# literal arguments and known options qualify. Keep compound commands, redirects,
+# program invocations and unrecognised syntax as potential changes.
+_PATH = r"""(?:[\w./:\\-]+|'[\w ./:\\-]+'|"[\w ./:\\-]+")"""
+_SIMPLE_READ = re.compile(
+    rf'git(?: --no-optional-locks)?(?: -C {_PATH})? (?:'
+    r'status(?: (?:-s|-sb|--short|--branch|--porcelain(?:=v[12])?|-uno))*'
+    r'|rev-parse (?:--short |--verify )?HEAD'
+    r'|diff(?: (?:--stat|--check|--cached|--name-only|--no-ext-diff))*'
+    r'|log -1(?: --oneline)?)'
+    rf'|(?i:Get-(?:Content|Item|ChildItem|FileHash)(?: -(?:LiteralPath|Path))? {_PATH}'
+    r'(?: (?:-Raw|-Name|-TotalCount [0-9]+|-Tail [0-9]+|-Algorithm SHA256))?)'
+    rf'|cat {_PATH}')
+
+
+def _simple_read(data):
+    tool, payload = data.get('tool_name'), data.get('tool_input')
+    if not isinstance(tool, str) or not supervisor.command_tool(tool) or not isinstance(payload, dict):
+        return False
+    command = payload.get('command')
+    return isinstance(command, str) and len(command) <= 4096 and _SIMPLE_READ.fullmatch(command) is not None
+
+
 OVERVIEW_SIZE = 8
 PROMPT_CHARS = 4096
 CONTEXT_BYTES = 8192
@@ -72,6 +95,15 @@ def observe(repo, project, client, data, kind, *, result=None, root=None):
                            (result['product'], result['generation'], *key))
             elif kind == 'work':
                 db.execute('UPDATE chat_graph_turns SET work=work+1' + target, key)
+                if _simple_read(data):
+                    # Extend only a contiguous run of inspections after this
+                    # turn's result. Any other event leaves a permanent gap until
+                    # a new result arrives, including events from older clients.
+                    db.execute('''INSERT OR REPLACE INTO chat_graph_readbacks (turn_id, through_work)
+                                  SELECT id, work FROM chat_graph_turns''' + target + '''
+                                  AND (result_work=work-1 OR EXISTS (
+                                      SELECT 1 FROM chat_graph_readbacks r
+                                      WHERE r.turn_id=chat_graph_turns.id AND r.through_work=work-1))''', key)
             elif kind == 'context':
                 db.execute('''UPDATE chat_graph_turns SET context_product=?, generation=?, context_work=work
                     ''' + target + ' AND (context_work IS NULL OR work=0)',
@@ -260,7 +292,8 @@ def _turn_report(row):
     if row['work']:
         if context is None or context['afterWorkEvents'] != 0:
             findings.append('graph-context-not-observed-before-work')
-        if row['result_work'] != row['work'] or (context and context['product'] != row['result_product']):
+        if ((row['result_work'] != row['work'] and row['read_through'] != row['work'])
+                or (context and context['product'] != row['result_product'])):
             findings.append('graph-result-not-observed')
         elif not row['written']:
             findings.append('graph-write-not-observed-in-turn')
@@ -290,6 +323,8 @@ def report(repo, project, *, client=None, data=None, root=None, limit=30):
                 raise ValueError('A client session is required for graph activity')
             scope = 'repo=? AND project=? AND client=? AND session=?'
         rows = db.execute('''SELECT chat_graph_turns.*, product AS prompt_product,
+                          (SELECT through_work FROM chat_graph_readbacks r
+                           WHERE r.turn_id=chat_graph_turns.id) AS read_through,
                           EXISTS(SELECT 1 FROM chat_graph_writes w
                                  WHERE w.turn_id=chat_graph_turns.id AND w.product=result_product
                                  AND w.observation=chat_graph_turns.observation) AS written,

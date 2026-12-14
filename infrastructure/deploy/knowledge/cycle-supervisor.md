@@ -13,8 +13,10 @@ an enrolled journal. Trust the generated hook definitions in the client and open
 managed session root. Verify that a normal shell command runs and that an explicit AGPK
 request responds in the selected client. AGPK reports `requires-client-trust` after the
 install because writing a configuration file cannot establish that a client will load it.
-The supervisor restarts on the next
-enrolled product start or trusted client event if its heartbeat has expired.
+The supervisor restarts on the next enrolled product start or trusted session start
+if its heartbeat has expired. Normal background recovery is quiet. Status stays
+`stale` until the watcher sends a heartbeat. A failed launch or a retry after a
+missed startup heartbeat produces a diagnostic at session start.
 If status reports `incompatible`, stop the shared watcher for that host state, wait until the
 reported process exits, then enable it using the current package.
 
@@ -94,9 +96,12 @@ graph. Ordinary work and local Git checkpoints require no plan approval.
 `graph-activity` reports recent turns for the current chat. For the whole project, run
 `architecture-supervisor.py chat-activity --journal <source-journal> --project <id>`.
 The monitor records bounded identifiers and ordering, without storing prompts, command
-lines or chat transcripts. The ordinary shell and editor events are potential work
-signals, including read-only shell diagnostics. A finding means the relevant evidence
-was not observed in that turn. It never prevents a command or turn completion.
+lines or chat transcripts. Every ordinary shell and editor event counts toward
+`workEvents`. After a result, a consecutive series of simple reads such as
+`git status`, `git rev-parse HEAD` or `Get-Content -LiteralPath report.md` preserves
+the observation and its original position. Edits, compound commands and unrecognised
+operations remain potential work requiring another result. Findings never prevent
+a command or turn completion.
 The bound journal determines where an observation is written. The project-level report
 aggregates by hashed chat and turn. A working graph observation does not grant formal
 acceptance. When the database or event stream is unavailable, observations may be missing.

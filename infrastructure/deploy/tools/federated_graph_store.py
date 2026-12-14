@@ -10,6 +10,10 @@ from save_lock import SaveLock
 from durable_file import durable_replace as _replace, flush_directory as _flush_directory
 
 
+class PublicationConflict(ValueError):
+    """Publication lost its expected pointer or HEAD before any pointer write."""
+
+
 def encode(value):
     return (graph.compact(value) + '\n').encode('utf-8')
 
@@ -101,6 +105,7 @@ class Store:
         state = graph.parse(_read(path, max_bytes))
         if (state.get('version') != 1 or state.get('project') != self.project
                 or not isinstance(state.get('activated'), list)
+                or type(state.get('serial', 0)) is not int or state.get('serial', 0) < 0
                 or state.get('generation') not in state['activated']):
             raise ValueError('Invalid project graph publication record')
         for identifier in state['activated']:
@@ -110,24 +115,33 @@ class Store:
     def current(self, *, max_bytes=None):
         return self._pointer(max_bytes=max_bytes)['generation']
 
-    def switch(self, identifier, expected, journal, *, rollback=False):
+    def refresh_token(self):
+        """Bind an automatic refresh to the initial pointer, even across a rollback."""
+        state = self._pointer()
+        return state['generation'], state.get('serial', 0)
+
+    def switch(self, identifier, expected, journal, *, rollback=False, refresh_serial=None):
         if expected is not None:
             _generation_id(expected)
         obj = self.get(identifier)
         with SaveLock(self.root / 'publication.lock', report=False):
             state = self._pointer()
             current = state['generation']
-            if expected != current:
-                raise ValueError('The graph publication changed; read current and retry')
+            refreshing = refresh_serial is not None and not rollback
+            if expected != current or (refreshing and refresh_serial != state.get('serial', 0)):
+                # Reuse an exact concurrent build only. A different generation
+                # can be a manual view or rollback even on the same commit.
+                if not refreshing or current != identifier:
+                    raise PublicationConflict('The graph publication changed; read current and retry')
             if rollback:
                 if identifier not in state['activated']:
                     raise ValueError('Rollback requires a previously activated generation')
             elif journal_head(journal) != obj['journalCommit']:
-                raise ValueError('The journal advanced after the graph was built')
+                raise PublicationConflict('The journal advanced after the graph was built')
             if current == identifier:
                 return state
             history = state['activated']
-            state = {**state, 'generation': identifier, 'previous': current,
+            state = {**state, 'generation': identifier, 'previous': current, 'serial': state.get('serial', 0) + 1,
                      'activated': history if identifier in history else [*history, identifier]}
             _write(self.root / 'current.json', encode(state))
             return state

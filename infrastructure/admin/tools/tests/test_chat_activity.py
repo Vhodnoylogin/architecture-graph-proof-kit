@@ -98,6 +98,45 @@ class ChatGraphActivityTest(unittest.TestCase):
         self.observe('result', result=dict(self.result, observation='other', status='unchanged', persistence='saved'))
         self.assertEqual(self.report()[0]['findings'], ['graph-write-not-observed-in-turn'])
 
+    def test_only_contiguous_simple_reads_can_follow_a_confirmed_result(self):
+        spec = importlib.util.spec_from_file_location('chat_readback_hook', TOOLS / 'hooks/cycle-client-hook.py')
+        hook = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(hook)
+
+        def event(command, tool='Bash'):
+            data = {'session_id': 'chat-a', 'turn_id': 'turn-1', 'hook_event_name': 'PreToolUse',
+                    'tool_name': tool, 'tool_input': {'command': command}}
+            with patch.object(cycle_supervisor, 'host_state', return_value=self.host):
+                self.assertEqual(hook.handle(self.repo, 'demo', 'codex', data), {})
+
+        self.observe('prompt', result=self.context)
+        event('git status')
+        self.assertIn('graph-result-not-observed', self.report()[0]['findings'])
+        self.observe('result', result=self.result)
+        event('git rev-parse HEAD')
+        self.assertEqual(self.report()[0]['findings'], ['graph-result-not-confirmed-saved'])
+        saved = dict(self.result, status='unchanged', persistence='saved')
+        self.observe('result', result=saved)
+        for command in ('git status -sb', 'git -C "Private folder" diff --stat',
+                        "Get-Content -LiteralPath 'local/Private folder/file.json' -Raw",
+                        'Get-FileHash -LiteralPath file.json', 'cat notes.md'):
+            event(command)
+        row = self.report()[0]
+        self.assertEqual(row['workEvents'], 7)
+        self.assertEqual(row['result']['afterWorkEvents'], 2)
+        self.assertEqual(row['findings'], [])
+        self.assertNotIn(b'Private folder', (self.host / 'cycle-supervision.sqlite').read_bytes())
+        for command, tool in [('git status', 'apply_patch'), ('git status; git add .', 'Bash'),
+                              ('git status > notes', 'Bash'), ('git diff --output=out', 'Bash'),
+                              ('git status\nmake test', 'Bash'), ('Get-Content $(Set-Content f 1)', 'shell'),
+                              ('git commit -m test', 'Bash'), ('python task.py', 'Bash'),
+                              ('AGPK ["test"]', 'apply_patch')]:
+            with self.subTest(command=command, tool=tool):
+                self.observe('result', result=saved)
+                event(command, tool)
+                event('git status')
+                self.assertEqual(self.report()[0]['findings'], ['graph-result-not-observed'])
+
     def test_late_context_and_mixed_client_ids_are_handled(self):
         self.observe('prompt', turn=None)
         self.observe('work')

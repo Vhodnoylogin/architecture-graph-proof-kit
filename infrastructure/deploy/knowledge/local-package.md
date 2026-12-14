@@ -150,6 +150,32 @@ branch cleanup and promotion to `main` are outside this operation.
 
 ## Select a later release
 
+For a running packaged journal with direct Dolt, rehearse the committed checkpoint
+in a new private directory. Use trusted packages and a short output path. Supply
+the current and candidate ZIPs in the release directory. The optional archive
+parameters resolve historical references against one exact earlier journal.
+
+```powershell
+python infrastructure/deploy/tools/upgrade_rehearsal.py --repo $journal --project $id --architecture $newPin --release-dir $releases --output $trial --archive $oldJournal $oldCommit
+```
+
+The tool makes a local database backup, recovers three independent checkouts and
+runs the installed graph readers in each. Only the core lock changes in the
+candidate. The project extension stays pinned. The comparison covers the native
+and federated graphs, visible groups, product revisions and evidence origins.
+The rollback checkout must reproduce the original commit and generation.
+Historical and missing references appear in the receipt as diagnostics.
+
+Check `receipt.json` for the three results and any drift from the published
+generation. If the input changes while rehearsing, keep both drafts and repeat
+on the new checkpoint. The trial contains private Git draft bytes under
+`drafts/` and local bindings. Its scope is the committed Git/Dolt pair. It records
+pending native roots without claiming to have restored uncommitted database rows.
+Keep the original session and a complete backup of all pending work, ignored
+files and local settings. Check client trust, routing and pending work separately.
+An explicit rollout still needs the project's [adoption checks](project-adoption.md).
+The rehearsal has no live switch or publication step.
+
 Run `package_runtime.py update --repo
 <clean-copy> --release-dir <directory> --architecture <new-pin.json> --project <id>`.
 Omit `--project` to select the default on storage `main`. Keep both releases available.

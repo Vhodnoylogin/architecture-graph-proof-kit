@@ -9,7 +9,7 @@ from z3.z3core import Z3_eval_smtlib2_string
 
 
 MODELS = ('ScopeAndCleanup.smt2', 'merge.smt2', 'knowledge.smt2', 'tool-placement.smt2',
-          'native-attachment.smt2', 'release-qualification.smt2', 'package-adoption.smt2',
+          'native-attachment.smt2', 'release-qualification.smt2', 'package-adoption.smt2', 'upgrade-rehearsal.smt2',
           'package-name.smt2', 'isolated-workflow-feedback.smt2', 'local-agent-roles.smt2',
           'resource-admission.smt2', 'cycle-supervisor.smt2', 'pre-edit-admission.smt2', 'architecture-read-admission.smt2',
           'requirements-authority.smt2', 'local-product-identity.smt2', 'existing-git-hook-preservation.smt2',

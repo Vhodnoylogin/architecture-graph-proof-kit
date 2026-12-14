@@ -1,5 +1,4 @@
 """Save a reviewed subset of an active journal without staging its other drafts."""
-import json
 from pathlib import PurePosixPath
 import re
 
@@ -17,10 +16,12 @@ def is_hash(value, pattern):
 def read_scope(path, repo):
     if path.is_symlink() or path.resolve().is_relative_to(repo.resolve()):
         raise ValueError('Keep the scoped save manifest outside the journal checkout')
-    data = json.loads(path.read_text(encoding='utf-8-sig'))
+    from dependency_graph import parse
+    data = parse(path.read_text(encoding='utf-8-sig'))
     if (not isinstance(data, dict) or set(data) not in ({'version', 'gitHead', 'paths'},
                                                        {'version', 'gitHead', 'paths', 'dolt'},
-                                                       {'version', 'gitHead', 'paths', 'preserveDolt'})
+                                                       {'version', 'gitHead', 'paths', 'preserveDolt'},
+                                                       {'version', 'gitHead', 'paths', 'preserveDolt', 'reviewedFiles'})
             or type(data['version']) is not int or data['version'] != 1
             or not is_hash(data['gitHead'], GIT_HASH) or not isinstance(data['paths'], list)
             or not all(isinstance(item, str) for item in data['paths'])
@@ -36,6 +37,8 @@ def read_scope(path, repo):
         if (not isinstance(roots, dict) or set(roots) != {'base', 'staged', 'working'}
                 or not all(is_hash(value, DOLT_HASH) for value in roots.values())):
             raise ValueError('Preserving database drafts requires their exact base, staged and working roots')
+        if 'reviewedFiles' in data:
+            _review_digest(data['paths'], data['reviewedFiles'])
     if not data['paths'] and 'dolt' not in data:
         raise ValueError('Select at least one journal file or an explicit reviewed Dolt root')
     return data
@@ -93,12 +96,86 @@ def check_retained(store, base, roots):
 RETAINED_CONFIG = 'agpk.retainGraphDolt'
 
 
+def _review_digest(paths, reviewed):
+    from dependency_graph import DIGEST, compact, digest
+
+    if (not isinstance(reviewed, dict) or set(paths) != set(reviewed)
+            or not all(is_hash(value, DIGEST) for value in reviewed.values())):
+        raise ValueError('Bind each reviewed report and graph path to its SHA-256')
+    return digest(compact(reviewed).encode())
+
+
+def _retained_report(project, paths):
+    prefix = project_relative(project) + '/'
+    if paths == [prefix + 'index/graph-sources.json']:
+        return None
+    name = prefix + 'index/journal-graph.json'
+    if len(paths) == 2 and name in paths:
+        report = next((p for p in paths if p != name), '')
+        match = re.fullmatch(prefix + r'chats/([a-z0-9][a-z0-9-]{0,95})/report\.md', report)
+        if match:
+            return match[1], report, name
+    raise ValueError('A retained Dolt declaration is restricted to the graph manifest or one journal report pair')
+
+
+def _check_report(repo, project, base, pair, files, reviewed):
+    """Only one append and one evidence leaf on a pre-existing journal-only chat."""
+    from dependency_graph import ID, compact, digest, parse
+    from federated_graph_sources import GitTree
+
+    chat, report, graph = pair
+    if _review_digest([report, graph], {path: digest(raw) for path, raw in files.items()}) != reviewed:
+        raise ValueError('The report or journal graph changed after review')
+    tree = GitTree(repo, base)
+    if any(tree.entry(key) is None or tree.entry(key)[0] != '100644' for key in files):
+        raise ValueError('A journal report pair needs two regular files at the reviewed base')
+    original = tree.blob(report)
+    current = files[report]
+    if (not current.startswith(original) or b'\0' in current
+            or not current[len(original):].decode('utf-8').strip()):
+        raise ValueError('Append a text result without replacing any prior report bytes')
+    before, after = parse(tree.blob(graph)), parse(files[graph])
+    for doc in (before, after):
+        if (not isinstance(doc, dict) or set(doc) != {'version', 'project', 'nodes', 'edges'}
+                or type(doc['version']) is not int or doc['version'] != 1 or doc['project'] != project
+                or not isinstance(doc['nodes'], list) or not isinstance(doc['edges'], list)
+                or any(not isinstance(node, dict) or not is_hash(node.get('id'), ID)
+                       for node in doc['nodes'])
+                or len({node['id'] for node in doc['nodes']}) != len(doc['nodes'])):
+            raise ValueError('Expected a versioned journal graph with unique node IDs')
+    path = report.removeprefix(project_relative(project) + '/')
+    old = {'path': path, 'sha256': digest(original)}
+    new = {'path': path, 'sha256': digest(current)}
+    nodes = {node['id']: node for node in before['nodes']}
+    owner = nodes.get(chat, {})
+    if owner.get('kind') != 'verification-chat' or owner.get('source') != old:
+        raise ValueError('The journal-only chat must already reference its exact report')
+    for node in nodes.values():
+        ref = node.get('source')
+        if isinstance(ref, dict) and ref.get('path') == path:
+            if ref != old:
+                raise ValueError('The previously recorded report digests disagree')
+            node['source'] = new
+    added = [node for node in after['nodes'] if node['id'] not in nodes]
+    if (len(added) != 1 or set(added[0]) != {'id', 'kind', 'title', 'source'}
+            or added[0]['kind'] != 'evidence' or added[0]['source'] != new
+            or not isinstance(added[0]['title'], str) or not added[0]['title'].strip()):
+        raise ValueError('Add exactly one evidence node bound to the appended report')
+    edge = {'source': chat, 'relation': 'contains', 'target': added[0]['id']}
+    after['nodes'].remove(added[0])
+    if after['edges'].count(edge) != 1:
+        raise ValueError('Attach the new evidence to its verification chat exactly once')
+    after['edges'].remove(edge)
+    if compact(before) != compact(after):
+        raise ValueError('The journal graph includes changes outside this report')
+
+
 def check_retained_commit(repo, project, store, staged, declaration, run):
     """Independently verify what the temporary Git commit index will publish."""
-    name = f'{project_relative(project)}/index/graph-sources.json'
-    if staged != [name]:
-        raise ValueError('A retained Dolt declaration is restricted to the graph manifest')
-    git_base, native_base, staged_root, working = declaration.split(':')
+    pair = _retained_report(project, staged)
+    git_base, native_base, staged_root, working, *reviewed = declaration.split(':')
+    if len(reviewed) != int(pair is not None):
+        raise ValueError('The retained declaration must describe the reviewed files')
     roots = {'base':native_base,'staged':staged_root,'working':working}
     if (not is_hash(git_base, GIT_HASH) or not all(is_hash(v,DOLT_HASH) for v in roots.values())
             or run(repo,'rev-parse','HEAD').stdout.decode('ascii').strip() != git_base):
@@ -117,11 +194,20 @@ def check_retained_commit(repo, project, store, staged, declaration, run):
     store.native.validate_subject_checks(native_base)
     from dependency_graph import parse
     from federated_graph_sources import validate_manifest
-    selected = run(repo,'ls-files','--stage','--',name)
-    blob = run(repo,'show',':'+name)
-    if (selected.returncode or not selected.stdout.startswith(b'100644 ') or blob.returncode):
-        raise ValueError('A retained graph manifest must be an ordinary staged file')
-    validate_manifest(parse(blob.stdout), project)
+    files = {}
+    for name in staged:
+        selected = run(repo,'ls-files','--stage','--',name)
+        blob = run(repo,'show',':'+name)
+        if selected.returncode or not selected.stdout.startswith(b'100644 ') or blob.returncode:
+            raise ValueError('Retained journal inputs must be ordinary staged files')
+        files[name] = blob.stdout
+    if pair:
+        actual = run(repo, 'diff', '--cached', '--no-renames', '--name-only', '-z', git_base)
+        if actual.returncode or set(actual.stdout.decode().split('\0')[:-1]) != set(staged):
+            raise ValueError('The temporary index contains unreviewed paths')
+        _check_report(repo, project, git_base, pair, files, reviewed[0])
+    else:
+        validate_manifest(parse(files[staged[0]]), project)
     check_retained(store,git_base,roots)
 
 
@@ -143,8 +229,14 @@ def commit(repo, pid, store, scope, message, git, check_files):
         raise ValueError('A selected path already contains staged changes; review its index state before saving')
     retained = scope.get('preserveDolt')
     if retained is not None:
-        if paths != [f'{project_relative(pid)}/index/graph-sources.json'] or 'dolt' in scope:
-            raise ValueError('A graph manifest save can preserve database drafts only for its versioned manifest')
+        pair = _retained_report(pid, paths)
+        if 'dolt' in scope or (not pair and 'reviewedFiles' in scope):
+            raise ValueError('Conflicting retained save modes')
+        if pair:
+            if untracked or any(not (repo / p).is_file() for p in paths):
+                raise ValueError('A journal report pair needs two tracked files')
+            report_digest = _review_digest(paths, scope.get('reviewedFiles'))
+            _check_report(repo, pid, base, pair, {p: (repo / p).read_bytes() for p in paths}, report_digest)
         check_retained(store, base, retained)
         if git('diff', 'HEAD', '--name-only', '--', literal(pointer)).stdout:
             raise ValueError('A Git-only save must preserve the existing Dolt pointer exactly')
@@ -180,6 +272,8 @@ def commit(repo, pid, store, scope, message, git, check_files):
             options = []
             if retained is not None:
                 reviewed = ':'.join((base,retained['base'],retained['staged'],retained['working']))
+                if pair:
+                    reviewed += ':' + report_digest
                 options = ['-c', RETAINED_CONFIG + '=' + reviewed]
             git(*options, 'commit', '--only', '-qm', message, '--', *map(literal, changed))
     finally:

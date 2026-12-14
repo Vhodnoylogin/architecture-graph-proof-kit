@@ -341,6 +341,8 @@ def validate_record_edit(record, edit, before_rows, before_edges, after_rows, af
             raise ValueError(f'{identifier}: a development record may only edit its own product')
         if kind in {'feature', 'interface', 'symbol', 'capability', 'change'} and identifier not in owned:
             raise ValueError(f'{identifier}: a development record may only edit elements of its product')
+        if kind == 'compatibility' and not features.intersection(graph.links(after_edges, identifier, 'allows', incoming=True)):
+            raise ValueError(f'{identifier}: a version range belongs to a changed consumer feature')
         if kind == 'feature' and identifier not in features:
             raise ValueError(f'{identifier}: list the changed feature in the development record')
         if kind in {'interface', 'symbol', 'capability', 'observation'} and node['payload']['commit'] != commit:
@@ -360,7 +362,9 @@ def validate_record_edit(record, edit, before_rows, before_edges, after_rows, af
         relation, source, target = graph.edge_key(link)
         if relation == 'supersedes' and (source not in added_capabilities or target not in owned):
             raise ValueError('A replacement must name a capability of this record and a previous capability of its product')
-        if relation in USES | {'requires', 'provides'} and source not in features:
+        if relation == 'from-provider' and not features.intersection(graph.links(after_edges, source, 'allows', incoming=True)):
+            raise ValueError(f'{source}: record the range for a changed consumer feature')
+        if relation in USES | {'requires', 'provides', 'allows'} and source not in features:
             raise ValueError(f'{source}: record dependency edits against a changed feature of its own product')
         if relation == 'belongs-to' and target != product:
             raise ValueError(f'{source}: a development record cannot attach elements to another product')
@@ -473,6 +477,9 @@ def inspect(nodes, edges, product):
     product_id(nodes, product)
     owned = graph.links(edges, product, 'belongs-to', incoming=True)
     features = {item for item in owned if nodes[item]['kind'] == 'feature'}
+    compatibility = graph.compatibility_report(nodes, edges, product)
+    ranges = {(item['feature'], item['role'], item['provider'], item['key']): item['range']
+              for item in compatibility}
     dependencies = []
     incoming = []
     issues = defaultdict(set)
@@ -485,14 +492,17 @@ def inspect(nodes, edges, product):
         feedback_targets.add(target)
         provider, = graph.links(edges, target, 'belongs-to')
         dependencies.append({'feature': nodes[source], 'role': relation, 'provider': nodes[provider],
-                             'pin': nodes[target]})
+                             'pin': nodes[target], 'meaning': 'reference'})
         if target not in replacements:
             replacements[target] = replacement_paths(edges, target)
         for candidate, lineage in replacements[target].items():
             if source not in traces:
                 traces[source] = obligations(nodes, edges, source)
             feedback_targets.add(candidate)
+            expression = ranges[source, relation, provider, nodes[target]['payload']['key']]
+            match = graph.version_matches(nodes[candidate]['payload']['version'], expression) if expression else None
             incoming.append({'status': 'review-required', 'feature': nodes[source], 'role': relation,
+                             'range': expression, 'inRange': match,
                              'provider': nodes[provider], 'previous': nodes[target], 'candidate': nodes[candidate],
                              'lineage': lineage, 'obligations': traces[source],
                              'changes': [nodes[item] for item in graph.links(edges, candidate, 'introduces', incoming=True)]})
@@ -508,7 +518,8 @@ def inspect(nodes, edges, product):
                 'capabilities': graph.links(edges, item, 'introduces')}
                for item in owned if nodes[item]['kind'] == 'change']
     return {'product': nodes[product], 'features': [nodes[item] for item in sorted(features)],
-            'dependencies': dependencies, 'incomingChanges': incoming, 'changes': changes,
+            'dependencies': dependencies, 'compatibility': compatibility,
+            'incomingChanges': incoming, 'changes': changes,
             'openFeedback': [item for item in feedback if item['issue']['payload']['state'] == 'open'],
             'resolvedFeedback': [item for item in feedback if item['issue']['payload']['state'] == 'resolved']}
 
@@ -521,11 +532,13 @@ def impact(nodes, edges, features):
             routes[source].append((role, target))
         if role in USES | {'requires'}:
             routes[target].append((role, source))
+    for _, feature, candidate, _ in graph.range_links(nodes, edges):
+        routes[candidate].append(('range-match', feature))
     paths = {identifier: [] for identifier in sorted(features)}
     pending = deque(paths)
     while pending:
         current = pending.popleft()
-        for role, affected in sorted(routes[current]):
+        for role, affected in sorted(routes[current], key=lambda item: (item[0] == 'range-match', item)):
             if affected not in paths:
                 paths[affected] = [*paths[current], {'from': current, 'relation': role, 'to': affected}]
                 pending.append(affected)
@@ -534,7 +547,7 @@ def impact(nodes, edges, features):
             for identifier in sorted(paths) if nodes.get(identifier, {}).get('kind') == 'feature']
 
 
-def consumers(edges, edit):
+def consumers(edges, edit, nodes=None):
     uses = [(role, feature, pin) for role, feature, pin in map(graph.edge_key, edges) if role in USES]
     lineages = {pin: replacement_paths(edges, pin) for pin in {pin for _, _, pin in uses}}
     affected = set()
@@ -545,8 +558,17 @@ def consumers(edges, edit):
             if pin == previous or previous in lineages[pin]:
                 product, = graph.links(edges, feature, 'belongs-to')
                 affected.add((product, feature, role, pin, candidate))
-    return [{'product': product, 'feature': feature, 'role': role, 'previous': pin, 'candidate': candidate}
-            for product, feature, role, pin, candidate in sorted(affected)]
+    result = [{'product': product, 'feature': feature, 'role': role, 'previous': pin, 'candidate': candidate}
+              for product, feature, role, pin, candidate in sorted(affected)]
+    if nodes is not None:
+        published = {n['id'] for n in edit['nodes'] if n['kind'] == 'capability'}
+        scoped = {(item['feature'], item['role'], item['candidate']) for item in result}
+        for role, feature, candidate, expression in graph.range_links(nodes, edges):
+            if candidate in published and (feature, role, candidate) not in scoped:
+                product, = graph.links(edges, feature, 'belongs-to')
+                result.append({'product': product, 'feature': feature, 'role': role, 'range': expression,
+                               'candidate': candidate})
+    return result
 
 
 def repository_identity(value):

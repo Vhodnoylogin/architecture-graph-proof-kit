@@ -12,6 +12,7 @@ from temp_support import LongPathTemporaryDirectory
 REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO / 'infrastructure/deploy/tools'))
 import chat_graph_result
+import scoped_save
 import dependency_graph as graph
 from dolt_project import ProjectStore, mark
 from dolt_runtime import binary
@@ -110,6 +111,52 @@ class ChatGraphResultTests(unittest.TestCase):
         self.assertEqual(nodes[first['observation']]['payload']['artifact'], first['recordSha256'])
         self.assertEqual(graph.links(edges, first['observation'], 'observed-on'), ['feature'])
         self.assertEqual(len(rows), 3)
+
+    def test_manifest_save_preserves_real_git_and_dolt_draft_layers(self):
+        def git(*args, check=True):
+            return subprocess.run(['git', '-C', str(self.repo), '-c', 'user.name=Fixture',
+                                   '-c', 'user.email=test@local', '-c', 'commit.gpgsign=false', *args],
+                                  capture_output=True, text=True, check=check, timeout=60)
+
+        def change_title(title):
+            payload = graph.compact({'title': title, 'state': 'idea'})
+            self.store.native._run('sql', script=f"UPDATE dependency_nodes SET payload = '{payload}' "
+                                                  "WHERE id = 'feature';")
+
+        def stage_nodes():
+            self.store.native._run('sql', script="CALL DOLT_ADD('dependency_nodes');")
+
+        draft = self.project / 'other.md'
+        draft.write_bytes(b'staged')
+        git('add', '--', 'projects/demo/other.md')
+        draft.write_bytes(b'working')
+        name = 'projects/demo/index/graph-sources.json'
+        (self.repo / name).write_text(graph.compact({'version': 1, 'project': 'demo',
+                                                     'products': [], 'links': []}), encoding='utf8')
+
+        def save(interleave):
+            before = self.store.native.retained_position()
+            scope = {'version': 1, 'gitHead': self.journal, 'paths': [name], 'preserveDolt': before}
+            return scoped_save.commit(self.repo, 'demo', self.store, scope, 'Record graph sources',
+                                      git, lambda store, paths: interleave())
+
+        change_title('staged')
+        stage_nodes()
+        change_title('working')
+        for writer in (lambda: change_title('concurrent edit'), stage_nodes):
+            with self.assertRaisesRegex(ValueError, 'retained Dolt'):
+                save(writer)
+            self.assertEqual(git('rev-parse', 'HEAD').stdout.strip(), self.journal)
+            self.assertEqual(git('ls-files', '--', name).stdout, '')
+        change_title('final draft')
+        before = self.store.native.retained_position()
+        self.assertNotEqual(before['staged'], before['working'])
+        result = save(lambda: None)
+        self.assertEqual(self.store.native.retained_position(), before)
+        self.assertEqual(self.store.point_at(result['journalCommit']), self.pin)
+        self.assertEqual(git('diff', '--name-only', 'HEAD^', 'HEAD').stdout.strip(), name)
+        self.assertEqual(git('show', ':projects/demo/other.md').stdout, 'staged')
+        self.assertEqual(draft.read_bytes(), b'working')
 
     def test_records_against_product_when_no_specific_feature_is_available(self):
         result = self.result('product')

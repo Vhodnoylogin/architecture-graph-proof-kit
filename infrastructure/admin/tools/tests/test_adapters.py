@@ -313,7 +313,28 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn('systemMessage', json.loads(result.stdout))
 
+    def test_package_autosave_stays_offline_until_opted_in(self):
+        self.paths.local.mkdir()
+        (self.paths.local / 'package-runtime.json').write_text('{}', encoding='utf-8')
+        runner = Mock(return_value=SimpleNamespace(returncode=0))
+        for event in ('SessionStart', 'UserPromptSubmit'):
+            self.assertEqual(hook.handle({'hook_event_name': event}, paths=self.paths, runner=runner), {})
+        runner.assert_not_called()
+        self.assertFalse((self.paths.local / 'save-state.json').exists())
+        hook.handle({'hook_event_name': 'Stop', 'session_id': 's', 'turn_id': 't'},
+                    paths=self.paths, runner=runner)
+        self.assertEqual(runner.call_count, 1)
+        self.assertEqual(runner.call_args.args[0][2:4], ['--auto', '--local-only'])
+        for event in ('SessionStart', 'UserPromptSubmit'):
+            runner.reset_mock()
+            hook.handle({'hook_event_name': event}, push=True, paths=self.paths, runner=runner)
+            self.assertEqual(runner.call_count, 1)
+            self.assertEqual(runner.call_args.args[0][2:], ['--pull'])
+
     def test_prompt_refreshes_without_push_and_reports_failure(self):
+        subprocess.run(['git', 'init', '-q', str(self.repo)], check=True)
+        subprocess.run(['git', '-C', str(self.repo), '-c', 'user.name=test', '-c', 'user.email=test@local',
+                        'commit', '-qm', 'legacy journal', '--allow-empty'], check=True)
         runner = Mock(return_value=SimpleNamespace(returncode=0))
         output = hook.handle({'hook_event_name': 'UserPromptSubmit'}, paths=self.paths, runner=runner)
         self.assertIn('systemMessage', output)

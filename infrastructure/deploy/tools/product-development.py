@@ -575,9 +575,10 @@ def main(argv=None):
                 supervisor.record(REPO, pid, record['product'], args.product_checkout, 'graph', 'passed',
                                   revision=record['commit'], evidence=graph.digest(graph.compact(record).encode()),
                                   artifact=saved)
+            nodes = graph.validate(rows, edges)
             result.update({'record': record['id'], 'changeNode': edit['nodes'][0]['id'], 'commit': record['commit'],
-                           'consumers': development.consumers(edges, edit),
-                           'impact': development.impact(graph.validate(rows, edges), edges, record['features'])})
+                           'consumers': development.consumers(edges, edit, nodes),
+                           'impact': development.impact(nodes, edges, record['features'])})
         else:
             with SaveLock(store.local / 'save.lock', report=False):
                 store.require_readable()

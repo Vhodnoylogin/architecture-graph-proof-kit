@@ -90,7 +90,7 @@ import publication_protocol
 from save_network import NET, NET_STALL, NET_CAP, NET_PAUSE, net_down, run_net
 from dolt_project import POINTER as DOLT_POINTER, STORAGE as STORAGE_DESCRIPTOR, activation_marker, descriptor as dolt_enabled
 from storage_io import atomic_write
-from package_runtime import LOCK as PACKAGE_LOCK, runtime_active, verify_projection
+from package_runtime import LOCK as PACKAGE_LOCK, journal_git_environment, runtime_active, verify_projection
 import save_state
 
 try:
@@ -369,18 +369,10 @@ def session_branch(cur):
 
 
 def require_package_storage_origin():
-    """Permit fixture and local storage transfers, with one file destination in either direction."""
-    from package_runtime import is_local_origin
+    """Validate both configured and effective destinations before explicit synchronization."""
+    from package_runtime import journal_transport, restrict_transport
 
-    if not has_remote():
-        return
-    pull = git("remote", "get-url", "--all", "origin", check=False).stdout.splitlines()
-    push = git("remote", "get-url", "--push", "--all", "origin", check=False).stdout.splitlines()
-    if len(pull) == 1 and pull == push and is_local_origin(pull[0]):
-        # Enforce the protocol for Git and the Git subprocesses started by Dolt.
-        os.environ["GIT_ALLOW_PROTOCOL"] = "file"
-        return
-    raise ValueError("Package-backed transfer requires a single local file origin. Use a local save for this journal.")
+    restrict_transport(journal_transport(REPO), os.environ)
 
 
 def journal_side(p, ref):
@@ -447,7 +439,7 @@ def settle_journal(ref, clash):
     return done
 
 
-def merge_project(cur):
+def merge_project(cur, *, store=None, reserved=None):
     """origin/projects/<id> -> текущая ветка. Возвращает (состояние, коммит до слияния).
 
     Ветку проекта ведут две машины: ПК и облачная сессия. Работу другой машины забираем до
@@ -456,15 +448,39 @@ def merge_project(cur):
     pb = project_branch()
     if cur == "main" or not has_remote():
         return "none", None
-    git("fetch", "-q", "origin", pb, check=False)
-    ref = "origin/" + pb
+    packaged = runtime_active(REPO)
+    if packaged:
+        fetched = git("fetch", "-q", "--no-tags", "--no-recurse-submodules", "origin",
+                      f"refs/heads/{pb}:refs/remotes/origin/{pb}", check=False)
+        if fetched.returncode:
+            raise ValueError("Could not refresh the journal branch. Local work is preserved.")
+    else:
+        git("fetch", "-q", "origin", pb, check=False)
+    ref = ("refs/remotes/origin/" if packaged else "origin/") + pb
     if not has_branch(ref):
+        if packaged:
+            raise ValueError("The fetched journal reference is missing")
         return "none", None
     target = git("rev-parse", ref).stdout.strip()
+    if packaged and store is not None:
+        # Validate the incoming pair before fast-forwarding Git, even if a local
+        # copy of the checkpoint exists or this branch appears up to date.
+        revision = store.point_at(target)
+        if not revision or store.remote_point() != revision:
+            raise ValueError("The fetched journal has no unambiguous Dolt checkpoint")
+        store.native.configure_remote(store.origin)
+        if store.native.fetch_checkpoint(revision) != revision:
+            raise ValueError("The incoming Dolt checkpoint could not be verified")
+        if reserved:
+            anchor = publication_protocol.require_lineage(git, store, reserved)
+            if (git('merge-base', '--is-ancestor', reserved, target, check=False).returncode
+                    or not store.native.contains(anchor, revision)):
+                raise ValueError("The incoming journal is outside the reserved project history")
+        if store.direct and not store.native.contains(revision) and store.native.has_author_changes():
+            raise ValueError("Incoming Dolt data is newer. Save local author edits before synchronizing.")
     if git("merge-base", "--is-ancestor", target, "HEAD", check=False).returncode == 0:
         return "up-to-date", None
     before = git("rev-parse", "HEAD").stdout.strip()
-    packaged = runtime_active(REPO)
     if packaged:
         from guard_commit import check_package_paths
 
@@ -558,12 +574,12 @@ def recover_merge_db(cur):
     marker.unlink()
 
 
-def merge_all(cur):
+def merge_all(cur, *, store=None, reserved=None):
     """main и ветка проекта -> текущая ветка. Возвращает (состояние main, тронуто ли общее
     пришедшей работой другой машины)."""
     state = "no-main" if runtime_active(REPO) else merge_main(cur)
     recover_merge_db(cur)
-    proj, before = merge_project(cur)
+    proj, before = merge_project(cur, store=store, reserved=reserved)
     recover_merge_db(cur)
     if state == "merged" or proj == "merged":
         sync_maps(after_merge=True)
@@ -583,7 +599,10 @@ def push(cur, force=False, *, store=None):
     её удаляет drop_session_branch. На сервер она уходит только страховкой, когда доставка не
     прошла: ветка проекта ушла вперёд за это время, и следующий save.py вольёт её и доставит
     заново. В конце - sweep_sessions: ветки сессий, уже целиком влитые, удаляются с сервера."""
+    packaged = runtime_active(REPO)
     if not has_remote():
+        if packaged:
+            raise ValueError("Journal origin is unavailable. Local work is preserved.")
         print("удалённой копии нет: изменения только на этой машине")
         return True
     revision = git("rev-parse", "--verify", f"refs/heads/{cur}^{{commit}}").stdout.strip()
@@ -605,11 +624,13 @@ def push(cur, force=False, *, store=None):
         if has_up:
             ahead = int(git("rev-list", "--count", "origin/%s..%s" % (dst, revision), check=False).stdout.strip() or 0)
             if ahead == 0:
+                if packaged and not landed(dst, revision, store=store):
+                    raise ValueError("Remote journal checkpoint could not be confirmed. Local work is preserved.")
                 delivered = delivered or dst != cur
                 continue
         # Bind readback and the fast-forward-only push to the same immutable Git object.
         r = git("push", "-q", "origin", f"{revision}:refs/heads/{dst}", check=False)
-        if r.returncode == 0 or landed(dst, revision, store=store):
+        if (not packaged and r.returncode == 0) or landed(dst, revision, store=store):
             if r.returncode and dst == cur:
                 git("fetch", "-q", "origin", f"refs/heads/{cur}", check=False)
             if dst == cur:
@@ -623,15 +644,17 @@ def push(cur, force=False, *, store=None):
                     git("branch", "-f", dst, revision, check=False)
             continue
         ok = False
-        FAILS.append("push %s: %s" % (dst, first_line(r.stderr)))
+        detail = first_line(r.stderr) or "Remote journal checkpoint could not be confirmed"
+        FAILS.append("push %s: %s" % (dst, detail))
         if dst == cur:
             # причина - из ответа git: «отстаёт» было верно только для отказа non-fast-forward,
             # а в конце облачной сессии push падает и без сети
-            print("push не прошёл: " + first_line(r.stderr))
+            print("push не прошёл: " + detail)
         else:
             print("в %s не доставлено - она ушла вперёд, следующий save.py вольёт её и доставит; "
                   "до тех пор ветка сессии хранится на сервере: %s" % (dst, first_line(r.stderr)))
-    sweep_sessions(cur, state)
+    if not packaged:
+        sweep_sessions(cur, state)
     atomic_write(state_p, json.dumps(state))
     return ok
 
@@ -672,7 +695,7 @@ def first_publication(cur, store, reserved):
         store.native.configure_remote(store.origin)
         store.native.publish_checkpoint(pin)
         result = publication_protocol.create_ref(git, publication_protocol.project_ref(store.pid), reserved)
-        confirmed = result.returncode == 0 or landed(cur, reserved, store=store)
+        confirmed = (not runtime_active(REPO) and result.returncode == 0) or landed(cur, reserved, store=store)
         detail = first_line(result.stderr)
     if not confirmed:
         FAILS.append('Initial project branch publication is unconfirmed: ' + detail)
@@ -710,7 +733,7 @@ def synchronize_after_save(cur, force, store):
             return 'initial', False, first_publication(cur, store, reserved)
         if reserved:
             publication_protocol.require_lineage(git, store, reserved)
-    state, touched = merge_all(cur)
+    state, touched = merge_all(cur, store=store, reserved=reserved)
     return state, touched, send_after_merge(cur, state, force, reserved=reserved)
 
 
@@ -1103,7 +1126,7 @@ def pull():
     before = git("rev-parse", "HEAD").stdout.strip()
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
-        state, _ = merge_all(cur)
+        state, _ = merge_all(cur, store=store, reserved=reserved)
         store = versioned_store()
         if store is not None and state != "conflict" and not net_down():
             anchor = publication_protocol.require_lineage(git, store, reserved) if reserved else None
@@ -1112,6 +1135,8 @@ def pull():
     for n in NOTES:
         print("актуализация: " + n)
     if state == "conflict":
+        if runtime_active(REPO):
+            raise ValueError("Journal synchronization stopped on a Git conflict. Local work is preserved.")
         # слияние отменено и само не пройдёт: save.py упрётся в тот же конфликт, и Stop попросит модель
         print("актуализация: " + next((l for l in out if "не влил" in l), "конфликт слияния")
               + " - слияние отменено; разреши по «Грабли» (infrastructure/admin/knowledge/chat-project-storage.md)")
@@ -1225,10 +1250,13 @@ def _main() -> int:
     if packaged:
         if do_promote:
             raise ValueError("Release architecture changes from the package source repository")
-        if do_push or do_pull:
+        if do_pull and do_push:
+            raise ValueError("Select either --pull or --push")
+        if do_pull:
             require_package_storage_origin()
-        elif message:
+        elif not do_push:
             local_only = True
+            os.environ.update(GIT_ALLOW_PROTOCOL='', GIT_NO_LAZY_FETCH='1')
     if db_recovery_pending(local_only=local_only):
         return 1
     global NET_SKIP
@@ -1243,7 +1271,7 @@ def _main() -> int:
         try:
             stack.enter_context(lock)
         except SystemExit as e:
-            if not do_pull:
+            if not do_pull or packaged:
                 raise
             print("актуализация пропущена: %s" % e)
             return 0
@@ -1306,7 +1334,7 @@ def _main() -> int:
             try:
                 pull()
             except SystemExit as e:
-                if merge_db_marker().exists():
+                if packaged or merge_db_marker().exists():
                     raise
                 print("актуализация пропущена: %s" % e)
             return 0
@@ -1314,14 +1342,24 @@ def _main() -> int:
         # и его ветка «конфликт - модель решает» была недостижима (ревью 30.09.2026)
         ok, sent, touched_common, state = True, True, False, "dry"
         if message or do_push or not do_promote:
-            touched_common, state, sent = save(message, force_push=do_push, local_only=local_only)
+            if packaged and do_push:
+                # Keep a durable local commit even if the origin is missing or the transfer fails.
+                if message:
+                    with journal_git_environment(offline=True):
+                        save(message, local_only=True)
+                        record(True, local_only=True)
+                    print("Local journal saved. Synchronization is pending confirmation.")
+                require_package_storage_origin()
+                touched_common, state, sent = save("", force_push=True)
+            else:
+                touched_common, state, sent = save(message, force_push=do_push, local_only=local_only)
         if touched_common and session:
             print("общее тронуто: запрос в main откроет save.py на ПК, когда вольёт %s" % project_branch())
         elif do_auto or local_only:
             if touched_common:
                 atomic_write(pending, message)
                 print("общее тронуто: запрос в main откроет следующий save.py без --auto")
-        elif do_promote or touched_common or pending.exists():
+        elif not packaged and (do_promote or touched_common or pending.exists()):
             ok = promote(message, state)
             if ok and pending.exists():
                 pending.unlink()
@@ -1345,8 +1383,11 @@ def record(sent, *, local_only=False):
             print(f"Journal saved; local supervisor could not confirm it: {error}", file=sys.stderr)
 
 
+@journal_git_environment()
 def main() -> int:
     try:
+        if "--local-only" in sys.argv[1:]:
+            os.environ.update(GIT_ALLOW_PROTOCOL='', GIT_NO_LAZY_FETCH='1')
         return _main()
     except (Exception, SystemExit) as exc:
         if isinstance(exc, SystemExit) and exc.code in (None, 0):

@@ -193,6 +193,8 @@ def repo_name(store: Path) -> str:
     url = git("remote", "get-url", "origin", cwd=store, check=False).stdout.strip()
     if url:
         name = url.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+        if name == url and '@' in name and ':' in name:
+            name = name.split(':', 1)[1]
         if name.endswith(".git"):
             name = name[:-4]
         if name:
@@ -762,6 +764,7 @@ def pinned_generator(archive, members):
     return module
 
 
+@package_runtime.journal_git_environment()
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--id", default="", help='project name: projects/<id> branch and journal folder; '
@@ -809,10 +812,11 @@ def main() -> int:
     if detached:
         if not (store / '.git').is_dir():
             raise SystemExit('--journal-store needs an existing primary Git checkout')
-        origins = git('remote', 'get-url', '--all', 'origin', cwd=store, check=False).stdout.splitlines()
-        if origins and (len(origins) != 1 or not package_runtime.is_local_origin(origins[0])):
-            raise SystemExit('Packaged deployment uses a local journal store or an explicit file:// origin')
-        os.environ['GIT_ALLOW_PROTOCOL'] = 'file'
+        try:
+            protocol = package_runtime.journal_transport(store, optional=True)
+            package_runtime.restrict_transport(protocol, os.environ)
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
     root = Path(a.root).resolve() if a.root else Path.cwd().resolve()
     if root == store or store in root.parents or root in store.parents:
         raise SystemExit('the чат-проект root and repository must be separate folders, with neither '

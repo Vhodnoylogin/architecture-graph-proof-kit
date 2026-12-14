@@ -9,7 +9,7 @@ to observable behavior, interfaces, dependency pins and the internal decisions t
 their guarantees. A research task may record a proposed decision and its evidence without
 issuing a plan. Retain failed checks and revise their inputs before continuing.
 
-## Local-only products
+## Products with a local Git identity
 
 Assign a stable `agpk-local:<32 lowercase hex digits>` repository ID to the product node.
 Create a bare copy from the existing, approved Git history on the local machine and configure
@@ -29,8 +29,16 @@ In the session directory, the owner sets `local/product-identities/<32 hex digit
 Use the canonical bare repository path and an exact approved commit that exists in the bare
 origin and precedes or equals the checkout's HEAD. The mapping is machine-local. The graph
 and capability receipts carry the portable ID. The gate checks configured and effective fetch
-and push URLs, then observes Git objects without transport. Local-only product hooks refuse
-publication. Use the journal's local save workflow for records and evidence.
+and push URLs, then observes Git objects without transport. Each pushed branch or tag must
+resolve to the anchor or a descendant, even when it points to a commit other than HEAD.
+
+For an authorized push from the enrolled checkout, keep that local `origin`. You may select
+it, name an additional Git remote or specify a network URL directly. A second local path
+needs a named remote. Give that remote one URL. Its optional `pushurl`, effective fetch and
+push URLs and the destination passed to the hook must all match it exactly. Check for URL
+rewrites if they differ. No separate AGPK approval is needed. Keep the isolated session
+copy on its single origin. Products enrolled by network identity still require a matching
+destination. Synchronize the journal separately.
 
 ## Start and prove the design
 
@@ -98,37 +106,42 @@ product work when that task is authorized.
 
 ### Development branches and delivery evidence
 
-A project can distinguish sharing work in progress from delivery. In the saved
-`knowledge/product-controls.json` policy, add `"developmentBranches": ["develop", "draft/integration"]`
-to a product that uses those branches for shared checkpoints. Keep its existing
-`requiredChecks` and `workflow`. Use exact short names containing letters, digits,
-underscores, dots, hyphens and slash-separated segments. The names `main`, `master`
-and `HEAD` are reserved. Only designate branches which do not publish a release
-or trigger production deployment.
+The product `pre-push` hook checks each destination separately. Every tag and the
+branches `main` and `master` (including case variants) always require delivery evidence.
+All other branches, including `develop`, accept work in progress by default. An authorized
+push to a development branch can share several commits and a graph snapshot while
+verification is pending. It creates no release claim or delivery receipt. Keep these
+destinations free of deployment triggers. The hook rejects draft tips containing files
+under `.github/workflows/`. Origin checks, preserved hooks, Git LFS and server permissions
+still apply. AGPK grants no network authority.
 
-Save the project journal. Run the normal product gate install again on each enrolled
-checkout. Use `audit` to verify the installed names. Removing the field and reinstalling
-restores the strict default. Only the installed list applies to push. An unsaved
-policy or a local branch name cannot opt a destination into this mode. The list
-does not enter a plan selector or a tested tree seal. A change to the actual
-verification policy or other proof inputs still requires verification.
+To narrow the set of development branches, add `"developmentBranches": ["develop", "draft/integration"]`
+to the product in `knowledge/product-controls.json`. Use a nonempty list of distinct exact
+short names. The names `main`, `master` and `HEAD` are reserved. With this list, all unlisted
+branches require delivery evidence. Save the journal, reinstall the product gate on each
+enrolled checkout and check the installed list with `audit`. Remove the field, save and
+reinstall to restore the default. The list leaves plan selectors and tested tree seals
+unchanged. Changes to verification policy or proof inputs still require verification.
 
-An authorized push to exactly one of the designated branches can share several
-commits, including a separate graph snapshot, with verification still pending.
-This does not issue a delivery receipt. Origin checks, preserved hooks, Git LFS,
-local-only restrictions and server permissions still apply. A draft tip must
-also satisfy the local execution rule for hosted workflow files. AGPK never authorizes
-a network operation.
+For a push with several destinations, every strict destination must pass. The hook
+checks the final commit of each such branch or tag against the saved journal Git and
+Dolt pair. Intermediate drafts need no separate records. An exact change record for
+the tip takes precedence. If none exists, the gate can verify a separate graph snapshot
+using all of the following evidence.
 
-Every tag and every other branch requires delivery evidence. If a push combines
-destinations, all strict destinations must pass. The hook checks each strict tip
-and every intervening commit since its previous tip. For a new destination it
-uses the cached direct `origin/main` as the historical base if available. Without
-that base it checks the entire reachable history. Fetch the approved base before
-publishing. Previously sharing a draft cannot hide its unverified commits.
-Each check uses the Git snapshot and exact Dolt graph that first recorded the
-change. The separate `product-gate.py verify` command always requires the saved
-change for each revision selected for verification.
+- In the saved `projects/<id>/index/graph-sources.json`, the product pin has `mode`
+  set to `snapshot`, `commit` equal to the tip and `implementationCommit` equal to its
+  sole, direct parent.
+- The tip changes only `docs/development/graph-snapshot.json`, a regular `100644` file.
+  The snapshot and linked sources pass the same checks as a graph rebuild. Provide
+  `local/graph-bindings/<id>.json` for the other products in the manifest.
+- The exact parent has a saved change record that passes all required checks. The
+  test evidence belongs to that implementation. The graph snapshot records no new test.
+
+Run `product-gate.py verify <tip-sha> --product <id> --product-checkout <path>` for an
+independent check of a full commit SHA. Add `--base <ancestor-sha>` to audit all commits
+in `base..tip` as well. Use the full ancestor SHA. The result maps each checked commit
+to its verified source in `implementations`.
 
 ## Workflow 2: product graph and acceptance
 
@@ -195,7 +208,8 @@ The version 3 change has a top-level `productAcceptance`:
   missing test environment or an explicit restriction on external access. Keep the
   product qualification open.
 - Preserve failed and pending checks in the journal's evidence and report. Resolve these before
-  finalizing. A blocked or inapplicable check keeps its status if the source change is delivered.
+  finalizing. A blocked product check also prevents verified delivery. Retain any planned
+  `not-applicable` disposition and its reason.
 
 `finish`, project save and product delivery validate the declared evidence. The resulting exact
 source SHA, cross-product dependencies, provider versions, consumer impact and acceptance
@@ -284,7 +298,7 @@ mapping each selected `pre-commit`, `pre-push`, or `reference-transaction` hook 
 of its exact executable bytes. AGPK retains the commit and push guards as verified companions
 and leaves the reference-transaction guard in place. The existing local commit guard keeps its
 own exit status. A chained push guard receives the original remote arguments and input, and
-publication still requires both it and the AGPK delivery check to pass.
+publication requires both it and the applicable AGPK destination checks to pass.
 Keep the separate built-in Git LFS preservation path for the standard LFS hook.
 
 The worktree's native hooks apply wherever its Git hook directory is used. A separately

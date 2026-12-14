@@ -92,18 +92,37 @@ def diagnostic(value: bytes) -> str:
 
 
 def git_remote_url(origin: str) -> str:
+    """Use the same checked Git location for the Dolt transport and the journal."""
+    invalid = 'Use an HTTPS, SSH or absolute local Git origin without embedded credentials'
+    if not isinstance(origin, str) or not origin or any(ord(c) < 32 or ord(c) == 127 for c in origin):
+        raise DoltError(invalid)
     value = origin.removeprefix('git+')
-    drive = bool(re.match(r'^[A-Za-z]:[\\/]', value))
-    if drive or '://' not in value and Path(value).is_absolute():
+    if Path(value).is_absolute() and not value.startswith(('\\', '//')):
         return 'git+' + Path(value).resolve().as_uri()
-    if '://' not in value and re.fullmatch(r'[\w.-]+@[\w.-]+:[^\s]+\.git', value):
+    if '://' not in value and re.fullmatch(r'[\w.-]+@[\w.-]+:[^\s]+', value):
         user_host, path = value.split(':', 1)
-        return f'git+ssh://{user_host}/{path.lstrip("/")}'
-    parsed = urlsplit(value)
-    if parsed.scheme not in ('https', 'ssh', 'file') or parsed.query or parsed.fragment or parsed.password:
-        raise DoltError('Dolt requires an HTTPS, SSH or absolute local Git origin without embedded credentials')
-    if parsed.scheme == 'https' and parsed.username is not None:
-        raise DoltError('use the Git credential helper for the Dolt HTTPS origin')
+        value = f'ssh://{user_host}/{path.removeprefix("/")}'
+    try:
+        parsed = urlsplit(value)
+        port = parsed.port
+    except ValueError:
+        raise DoltError(invalid) from None
+    if '?' in value or '#' in value or parsed.password is not None or value != value.strip():
+        raise DoltError(invalid)
+    if parsed.scheme == 'file':
+        from package_runtime import is_local_origin
+        if not is_local_origin(value):
+            raise DoltError(invalid)
+        return 'git+' + value
+    if (parsed.scheme not in ('https', 'ssh') or not value.startswith(parsed.scheme + '://')
+            or not parsed.hostname or parsed.netloc.endswith(':') or port == 0
+            or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.:-]*', parsed.hostname)
+            or parsed.username is not None and (parsed.scheme != 'ssh'
+                                                or not re.fullmatch(r'[a-zA-Z0-9_][a-zA-Z0-9_.-]*', parsed.username))
+            or not parsed.path.startswith('/') or not parsed.path.strip('/')
+            or any(not re.fullmatch(r'[a-zA-Z0-9._~-]+', part) or part in ('.', '..')
+                   for part in parsed.path[1:].removesuffix('/').split('/'))):
+        raise DoltError(invalid)
     return 'git+' + value
 
 
@@ -536,7 +555,11 @@ class DoltNative:
         url = git_remote_url(git_origin)
         self.git_url_aliases = []
         parsed = urlsplit(url.removeprefix('git+'))
-        if parsed.scheme == 'file':
+        if parsed.scheme == 'ssh' and '://' not in git_origin:
+            # SCP paths relative to the SSH home are not absolute SSH URL paths.
+            # Dolt stores the URL form. Restore the exact Git spelling in its child only.
+            self.git_url_aliases.append((f'url.{git_origin}.insteadOf', url.removeprefix('git+')))
+        elif parsed.scheme == 'file':
             path = parsed.path
             if os.name == 'nt' and re.match(r'^/[A-Za-z]:/', path):
                 path = path[1:]
@@ -552,8 +575,10 @@ class DoltNative:
         rows, = self._queries(["SELECT url,params FROM dolt_remotes WHERE name = 'origin'"])
         if not rows:
             self._run('remote', 'add', '--ref', self.transport_ref, 'origin', url)
-        elif (len(rows) != 1 or unquote(rows[0].get('url', '')) != unquote(url)
-              or rows[0].get('params', {}).get('git_ref') != self.transport_ref):
+            return
+        actual = rows[0].get('url', '')
+        matches = unquote(actual) == unquote(url) if url.startswith('git+file:') else actual == url
+        if len(rows) != 1 or not matches or rows[0].get('params', {}).get('git_ref') != self.transport_ref:
             raise DoltError('existing Dolt origin does not match the Git origin and project ref')
 
     def clone_checkpoint(self, git_origin: str, revision: str) -> str:

@@ -68,6 +68,25 @@ theorem mixedTransferRequiresEvidence (destinations : List Destination)
     (strict : required destinations) : evidence :=
   approved.2.2 (List.mem_cons_of_mem _ strict)
 
+def recoverablePair (sameDestination gitConfirmed doltConfirmed : Prop) : Prop :=
+  sameDestination ∧ gitConfirmed ∧ doltConfirmed
+
+theorem pairRequiresBoth (destination git dolt : Prop)
+    (receipt : recoverablePair destination git dolt) : git ∧ dolt := receipt.2
+
+def eligible (minimum : Nat) (exclusiveLimit : Option Nat) (release : Nat) : Prop :=
+  minimum ≤ release ∧ ∀ upper, exclusiveLimit = some upper → release < upper
+
+theorem openRangePreservesLater (minimum release later : Nat)
+    (current : eligible minimum none release) (newer : release ≤ later) :
+    eligible minimum none later :=
+  ⟨Nat.le_trans current.1 newer, fun _ impossible => nomatch impossible⟩
+
+theorem matchingRangeCannotProveObservation (minimum release : Nat)
+    (matchVersion : eligible minimum none release) :
+    eligible minimum none release ∧ ¬ verified .primary .proved True False :=
+  ⟨matchVersion, fun evidence => evidence.2.2.2⟩
+
 end AdvisoryWorkflow
 
 #print axioms AdvisoryWorkflow.ordinaryWorkWithMissingProof
@@ -77,3 +96,6 @@ end AdvisoryWorkflow
 #print axioms AdvisoryWorkflow.authorizedRequestsQueueWhileBusy
 #print axioms AdvisoryWorkflow.developmentWithoutEvidence
 #print axioms AdvisoryWorkflow.mixedTransferRequiresEvidence
+#print axioms AdvisoryWorkflow.pairRequiresBoth
+#print axioms AdvisoryWorkflow.openRangePreservesLater
+#print axioms AdvisoryWorkflow.matchingRangeCannotProveObservation

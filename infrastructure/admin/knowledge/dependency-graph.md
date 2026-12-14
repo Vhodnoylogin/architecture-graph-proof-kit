@@ -96,7 +96,37 @@ obligation.
 A billing service consumes a specific release of a currency converter. Its tests use
 a separate ledger simulator. Model the former as a runtime dependency and the latter
 as `uses-test`. A simulator update can affect the test results without changing the
-deployed billing service. Each consumer pins its provider version independently.
+deployed billing service. Each consumer can specify a range for each role.
+
+### Declare a version range
+
+Use a `compatibility` node for the allowed versions of a named capability. For example,
+apply this edit to a graph with the consumer feature `render` and provider product `ledger`.
+
+```json
+{
+  "version": 1,
+  "nodes": [
+    {"id": "render-api", "kind": "compatibility", "payload": {"role": "uses-runtime", "key": "api", "range": "2.3.7+"}}
+  ],
+  "edges": [
+    {"relation": "allows", "source_id": "render", "target_id": "render-api"},
+    {"relation": "from-provider", "source_id": "render-api", "target_id": "ledger"}
+  ]
+}
+```
+
+`2.3.7+` and `>=2.3.7` have no upper bound. Add one when the contract requires it,
+as in `>=2.3.7,<3.0.0`. Use `=2.3.7` for an exact numeric requirement. Compare one to
+three numeric components, padding missing components with zeros. A leading `v` is optional.
+Opaque and preview labels yield `null`. An empty interval is a contradictory declaration.
+A feature can declare its minimum before a release exists. Keep one declaration per feature,
+role, provider and capability key. Review revisions to its payload in the saved graph.
+
+A `uses-*` edge references an exact contract. Several references can coexist.
+They do not designate an installed binary or imply a minimum version. Preserve observations
+and their exact commits, digests and environments separately. Derived `range-match` routes
+describe potential impact. A matching version alone provides no evidence of a passed test.
 
 ## Storage, identity and recovery
 
@@ -264,15 +294,15 @@ python infrastructure/deploy/tools/product-development.py list
 python infrastructure/deploy/tools/product-development.py start <product-id> "<task>" --product-checkout <repo>
 ```
 
-The start command includes the task's context packet, the product's features and exact dependency
-versions. Provide `--goal` when the task has a saved goal. The checkout check compares its actual
+The start command includes the task's context packet, the product's features, version references
+and compatibility comparisons. Provide `--goal` when the task has a saved goal. The checkout check compares its actual
 remote and HEAD with the registered product and reports uncommitted work separately. Read `incomingChanges` to see newer
 provider revisions that may affect the planned work. Read `openFeedback` for recorded issues and
 follow-up work. If the context is over budget, repeat with the suggested `--max-chars`. Resolve
 missing or disputed mandatory context before treating it as a basis for the work.
 
 For products in `knowledge/product-controls.json`, the [controlled workflow](../../deploy/knowledge/product-controls.md)
-requires a formally verified plan before the implementation commit, with the expected graph
+uses a formally verified plan for a verified delivery, with the expected graph
 edit and affected products. Use the record version and Git guards required by the product's
 enrollment. Workflow 2 stores the product's change graph in its Git tree. This project graph
 tracks the exact source revisions, evidence and connections between products. Historical records
@@ -322,12 +352,10 @@ digests. The check lists the receipt and the exact evidence paths. For verificat
 multiple versions, use [evidence review](#review-evidence-after-a-dependency-update).
 
 `finish` adds an immutable adoption node alongside the consumer change record. Dolt checks
-the active pin against its previous snapshot when saving or merging, including a sequence of
-reviewed transitions. A plain deletion or a second version of the same provider capability in
-the same consumer role is rejected. The journal's Git gate verifies the adoption against the
-checked change record and its evidence before committing the new pin. Keep the old pin while
-the dependency is under evaluation. The reviewed workflow currently supports replacement by
-an explicit successor.
+the retained references against the previous snapshot when saving or merging. Adding a
+reference keeps earlier versions available. Retiring a reference through a reviewed transition
+requires a checked adoption record. The journal checks the consumer change and its evidence.
+Installing or testing another version does not require retiring anything.
 
 Keep saved observation and evidence nodes and their provenance edges intact. Record a
 later observation under a new ID. Dolt validates immutable provenance against each parent
@@ -433,7 +461,9 @@ snapshot and publish the reviewed JSON and its SHA-256. Import it with the expec
 record the relevant `uses-*` edge in the consumer. Consumers can share only the selected feature
 and its capability links using `export-uses`. The portfolio query joins explicitly supplied packets
 on provider repository, key, version, source commit and contract digest. Matches retain the
-dependency role and the packet's SHA-256. Its coverage depends on the shared packets.
+dependency role and the packet's SHA-256. Version 2 use packets also carry declared ranges.
+The `comparisons` list reports numeric eligibility separately from the exact `matches`.
+Version 1 packets remain readable. Coverage depends on the shared packets.
 
 ```text
 python infrastructure/deploy/tools/dependency-graph.py export-capability <capability-id> --commit <provider-git-sha>

@@ -58,13 +58,21 @@ archive and the executable. [Official pinned release](https://github.com/dolthub
 Run `init-project.py --id <id>` from a new PC to attach an existing project. The installer
 reads the published `projects/<id>` branch and restores the exact Dolt commit named in its
 checkpoint, even if the Dolt ref also contains a newer revision. The installation needs
-read access to Git and the Dolt ref. Save and publish changes through a separate command.
+read access to Git and the Dolt ref. For a package-backed journal, use the same
+[checked origin](local-package.md#journal-synchronization) for both. Installation leaves
+the remote project unchanged. To receive later changes, run `save.py --pull`. The
+package-backed workflow checks the incoming Dolt checkpoint before merging the Git branch.
 
-Run `save.py "summary" --local-only` for a local checkpoint with no network access. Run
-`save.py "summary" --push` to synchronize. Before publishing the Git branch, the tool merges
+Run `save.py "summary" --local-only` for a local checkpoint with no network access.
+Package-backed journals also save locally by default. With `save.py "summary" --push`,
+they save the local checkpoint first. Before publishing the Git branch, the tool merges
 author rows using Dolt, sends a branch named for the immutable Dolt revision and fetches it back
-to verify the hash. The Git commit points to this verified checkpoint. A fresh machine restores
-the checkpoint named in the project commit. A Dolt upload followed by a rejected Git push leaves
+to verify the hash. The Git commit points to this verified checkpoint. After a push, the
+package-backed workflow reads the remote branch again, even when Git returns success.
+It confirms the attempted commit is the tip or an ancestor and fetches that commit's exact
+Dolt checkpoint. Check `local/save-state.json` for the synchronization outcome.
+
+A Dolt upload followed by a rejected Git push leaves
 the upload available for retry while fresh machines keep restoring the last Git-published checkpoint.
 For the first publication of a new ID, the tool reserves the exact Git commit via
 `refs/tags/project-genesis/<id>` before uploading its Dolt checkpoint. It then creates

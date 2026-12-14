@@ -9,11 +9,11 @@
   ],
   "requirements": [
     "REQ-AGPK-ENROLL-LOCAL-GIT-PRODUCTS",
-    "REQ-AGPK-KEEP-LOCAL-PRODUCT-HISTORY-OFFLINE"
+    "REQ-AGPK-ALLOW-REMOTE-PRODUCT-CHECKPOINTS"
   ],
   "obligations": [
     "bind-portable-id-to-local-bare-origin-and-approved-ancestry",
-    "refuse-local-product-publication-and-remote-origin-rewrites",
+    "preserve-local-identity-and-check-selected-remote-destination",
     "preserve-existing-remote-product-identities-and-proofs"
   ],
   "graph": {

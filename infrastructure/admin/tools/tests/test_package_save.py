@@ -7,13 +7,14 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "infrastructure/deploy/tools"))
 
 import guard_commit
+from dolt_native import DoltNative, git_remote_url
 import package_runtime
 import save
 
@@ -107,7 +108,7 @@ class PackageSaveTests(unittest.TestCase):
         mock_store.write_pointer.assert_called_once_with("pinned-native-revision")
         synchronize.assert_not_called()
 
-    def test_explicit_transfer_accepts_file_origin_and_rejects_network_destination(self):
+    def test_explicit_transfer_accepts_file_origin_and_rejects_split_destination(self):
         origin = self.root / "local-file.git"
         self.git(self.root, "init", "--bare", str(origin))
         self.git(self.repo, "remote", "add", "origin", origin.as_uri())
@@ -118,6 +119,144 @@ class PackageSaveTests(unittest.TestCase):
         self.git(self.repo, "remote", "set-url", "--push", "origin", "ssh://example.invalid/repo")
         with self.assertRaisesRegex(ValueError, "local file origin"):
             save.require_package_storage_origin()
+
+    def test_package_network_addresses_pin_one_protocol_for_git_and_dolt(self):
+        self.git(self.repo, 'remote', 'add', 'origin', 'https://example.invalid/team/demo.git')
+        for address, protocol, expected in (
+                ('https://example.invalid/team/demo.git', 'https', 'https://example.invalid/team/demo.git'),
+                ('ssh://git@example.invalid:2222/team/demo.git', 'ssh', 'ssh://git@example.invalid:2222/team/demo.git'),
+                ('git@example.invalid:team/demo.git', 'ssh', 'ssh://git@example.invalid/team/demo.git')):
+            with self.subTest(address=address):
+                self.git(self.repo, 'remote', 'set-url', 'origin', address)
+                self.git(self.repo, 'remote', 'set-url', '--push', 'origin', address)
+                isolated = SimpleNamespace(name=os.name, environ={})
+                with patch.object(save, 'os', isolated), patch.object(save, 'run_net') as net:
+                    save.require_package_storage_origin()
+                    net.assert_not_called()
+                self.assertEqual(isolated.environ['GIT_ALLOW_PROTOCOL'], protocol)
+                self.assertEqual(git_remote_url(address), 'git+' + expected)
+                if address.startswith('git@'):
+                    native = DoltNative(Path(sys.executable), self.root / 'scratch', 'demo')
+                    self.assertEqual(native._use_origin(address), 'git+' + expected)
+                    self.assertEqual(native.git_url_aliases, [(f'url.{address}.insteadOf', expected)])
+                    native._use_origin(expected)
+                    self.assertEqual(native.git_url_aliases, [])
+                isolated.environ['GIT_ALLOW_PROTOCOL'] = 'file'
+                with patch.object(save, 'os', isolated), self.assertRaises(ValueError):
+                    save.require_package_storage_origin()
+                self.assertEqual(isolated.environ['GIT_ALLOW_PROTOCOL'], 'file')
+
+    def test_ambiguous_rewritten_or_credentialed_origins_never_transfer_or_echo_the_url(self):
+        with self.assertRaises(ValueError):
+            save.require_package_storage_origin()
+        origin = 'https://example.invalid/team/demo.git'
+        self.git(self.repo, 'remote', 'add', 'origin', origin)
+        for bad in ('https://secret@example.invalid/repo', 'https://user:secret@example.invalid/repo',
+                    'ssh://user:secret@example.invalid/repo', 'git@example.invalid:repo?token=secret.git',
+                    'https://example.invalid/repo?token=secret', 'https://example.invalid/repo#secret',
+                    'https:///missing-host', 'https://host:', 'ssh://git@host:bad/repo',
+                    'file://other/share', 'http://example.invalid/repo', 'ext::command',
+                    'relative/path', 'https://example.invalid/team/../other', 'https://example.invalid/repo\n'):
+            with self.subTest(bad=bad):
+                self.git(self.repo, 'config', 'remote.origin.url', bad)
+                with self.assertRaises(ValueError) as error:
+                    package_runtime.journal_transport(self.repo)
+                self.assertNotIn('secret', str(error.exception))
+        self.git(self.repo, 'config', 'remote.origin.url', origin)
+        for field in ('url', 'pushurl'):
+            with self.subTest(field=field):
+                self.git(self.repo, 'config', '--add', 'remote.origin.' + field, origin)
+                if field == 'pushurl':
+                    self.git(self.repo, 'config', '--add', 'remote.origin.pushurl', origin)
+                with self.assertRaises(ValueError):
+                    package_runtime.journal_transport(self.repo)
+                self.git(self.repo, 'config', '--unset-all', 'remote.origin.' + field)
+                self.git(self.repo, 'config', 'remote.origin.url', origin)
+        self.git(self.repo, 'config', 'url.https://secret@example.invalid/.insteadOf', 'https://example.invalid/')
+        with self.assertRaises(ValueError) as error:
+            package_runtime.journal_transport(self.repo)
+        self.assertNotIn('secret', str(error.exception))
+
+    def test_acknowledgement_requires_exact_readback_without_unrelated_branch_cleanup(self):
+        branch = 'projects/demo'
+        origin = self.root / 'journal.git'
+        self.git(self.root, 'init', '-q', '--bare', str(origin))
+        self.git(self.repo, 'remote', 'add', 'origin', str(origin))
+        head = self.git(self.repo, 'rev-parse', 'HEAD')
+        store = Mock(pid='demo', origin=str(origin))
+        store.point_at.return_value = 'a' * 32
+        store.native.fetch_checkpoint.return_value = 'b' * 32
+        with patch.object(save, 'FAILS', []), patch.object(save, 'sweep_sessions') as sweep, \
+                patch('save_network.P', save.P):
+            self.assertFalse(save.push(branch, store=store))
+            self.assertEqual(self.git(origin, 'rev-parse', branch), head)
+            store.native.fetch_checkpoint.assert_called_once_with('a' * 32)
+            with self.assertRaisesRegex(ValueError, 'could not be confirmed'):
+                save.push(branch, store=store)
+            store.native.fetch_checkpoint.return_value = 'a' * 32
+            self.assertTrue(save.push(branch, store=store))
+            sweep.assert_not_called()
+
+    def test_local_save_survives_missing_origin_and_remote_denial(self):
+        self.git(self.repo, 'config', 'user.name', 'Local draft')
+        self.git(self.repo, 'config', 'user.email', 'draft@example.invalid')
+        self.write(save.P.local / 'paths.json', '{"aiAdapter":"codex"}')
+        save.P.index = self.project / 'index'
+        save.P.db = save.P.local / 'index/index.db'
+        self.enterContext(patch.object(save, 'NET_SKIP', False))
+        self.enterContext(patch.object(save, 'FAILS', []))
+        self.enterContext(patch.object(save, 'root_claude'))
+        self.enterContext(patch.object(save, 'check_product_changes', return_value=False))
+        self.enterContext(patch('cycle_supervisor.enabled', return_value=False))
+        real = save.run
+
+        def observe(*command, **kwargs):
+            if command[0] == sys.executable:
+                self.assertEqual(os.environ['GIT_NO_LAZY_FETCH'], '1')
+                self.assertEqual(os.environ['GIT_ALLOW_PROTOCOL'], '')
+                return
+            return real(*command, **kwargs)
+
+        self.enterContext(patch.object(save, 'run', side_effect=observe))
+        net = self.enterContext(patch.object(save, 'run_net', side_effect=AssertionError('unexpected transfer')))
+        initial = os.environ.get('GIT_ALLOW_PROTOCOL')
+        for args, result in [(['--push', 'missing origin'], 1), (['--local-only', 'offline'], 0),
+                             (['ordinary'], 0), (['--push', 'invalid origin'], 1)]:
+            if args[-1] == 'offline':
+                self.git(self.repo, 'remote', 'add', 'origin', 'https://secret@example.invalid/team/demo.git')
+            self.write(self.project / 'note.md', args[-1])
+            with patch.object(sys, 'argv', ['save.py', *args]):
+                self.assertEqual(save.main(), result)
+            self.assertEqual(self.git(self.repo, 'show', 'HEAD:projects/demo/note.md'), args[-1])
+            self.assertTrue(save.save_state.read(save.P.local, local_only=True)['ok'])
+            status = save.save_state.read(save.P.local)
+            self.assertFalse(status['ok'])
+            self.assertNotIn('secret', status['reason'])
+            self.assertEqual(os.environ.get('GIT_ALLOW_PROTOCOL'), initial)
+        net.assert_not_called()
+
+    def test_failed_fetch_or_missing_incoming_dolt_precedes_any_git_merge(self):
+        branch = 'projects/demo'
+        origin = self.root / 'journal.git'
+        self.git(self.root, 'init', '-q', '--bare', str(origin))
+        self.git(self.repo, 'remote', 'add', 'origin', str(origin))
+        self.git(self.repo, 'push', '-q', 'origin', branch)
+        other = self.root / 'sibling'
+        self.git(self.root, 'clone', '-q', '-b', branch, str(origin), str(other))
+        self.write(other / 'projects/demo/message.md', 'incoming\n')
+        self.commit(other)
+        self.git(other, 'push', '-q', 'origin', branch)
+        head = self.git(self.repo, 'rev-parse', 'HEAD')
+        store = Mock(pid='demo', origin=str(origin))
+        store.point_at.return_value = store.remote_point.return_value = 'a' * 32
+        store.native.fetch_checkpoint.side_effect = ValueError('checkpoint unavailable')
+        with patch.object(save, 'run_net', return_value=SimpleNamespace(returncode=1)):
+            with self.assertRaisesRegex(ValueError, 'refresh'):
+                save.merge_project(branch, store=store)
+        with patch('save_network.P', save.P), self.assertRaisesRegex(ValueError, 'checkpoint unavailable'):
+            save.merge_project(branch, store=store)
+        self.assertEqual(self.git(self.repo, 'rev-parse', 'HEAD'), head)
+        self.assertFalse((self.project / 'message.md').exists())
 
 
 if __name__ == "__main__":

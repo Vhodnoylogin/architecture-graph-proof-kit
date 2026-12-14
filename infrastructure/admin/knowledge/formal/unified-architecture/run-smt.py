@@ -17,7 +17,7 @@ MODELS = ('ScopeAndCleanup.smt2', 'merge.smt2', 'knowledge.smt2', 'tool-placemen
           'project-adapter.smt2', 'worker-journal-lock.smt2', 'graph-view-preview.smt2',
           'graph-metadata-publication.smt2', 'native-plan-replay.smt2', 'native-oracle-header.smt2',
           'private-verifier-dispatch.smt2', 'codex-advisory-hook.smt2', 'advisory-workflow.smt2',
-          'chat-graph-observation.smt2', 'draft-recovery.smt2')
+          'chat-graph-observation.smt2', 'draft-recovery.smt2', 'dependency-compatibility.smt2')
 ECHO = re.compile(r'^\(echo "([^"\r\n]+)"\)$', re.MULTILINE)
 EXPECTATION = re.compile(r'\| expected (sat|unsat)$|\[(sat|unsat)\]$|^[A-Z]\d+ (SAT|UNSAT) - ')
 

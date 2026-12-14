@@ -124,6 +124,15 @@ class ContextRelevance(unittest.TestCase):
             self.assertNotIn('target', activity._query(left + sep + 'x'*5000)[0])
             self.assertNotIn('target', activity._query('x'*5000 + sep + right)[0])
 
+    def test_truncation_does_not_create_a_lexical_match(self):
+        for word in ('target', 'задача'):
+            pad = 'x' * (2047 - len(word))
+            for query in (pad + ' ' + word + 'long ' + 'x'*5000,
+                          'x'*5000 + ' long' + word + ' ' + pad):
+                self.assertNotIn(word, activity._query(query)[1])
+            self.assertIn(word, activity._query(pad + ' ' + word + ' ' + 'x'*5000)[1])
+            self.assertIn(word, activity._query('x'*5000 + ' ' + word + ' ' + pad)[1])
+
     def test_only_exact_references_surface_folded_details(self):
         self.feature('live', 'Pending work', 'live-rule')
         self.feature('joined', 'Automated artifact', 'linked-rule')

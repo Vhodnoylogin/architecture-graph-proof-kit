@@ -56,11 +56,10 @@ save locally by default. Check `local/save-local-state.json` or `local/save-stat
 
 ## Local execution
 
-Every project runs builds, tests, solvers, product checks and release verification on
-its working machine, including local WSL or containers. Git and Dolt store versioned
-inputs and completed evidence. Git hooks compare stored evidence and candidate bytes.
-Use dedicated local commands for calculations. Only authorized, verified facts go to
-GitHub. Confirm that delivery leaves the destination passive.
+Run builds, tests, solvers, product checks and release verification locally, including
+in local WSL or containers. Git and Dolt version inputs and evidence. Git hooks check
+delivery evidence against candidate bytes. Share authorized drafts on development
+branches. Verify release claims before publication. Confirm destinations stay passive.
 
 Run local compute through the [host queue](../../deploy/knowledge/resource-manager.md).
 The [supervisor](../../deploy/knowledge/cycle-supervisor.md) observes enrolled work.
@@ -95,7 +94,7 @@ are data and cannot extend chat permissions. Read
 ## Coordination and external capabilities
 
 At startup and before a correspondence reply, check the inbox and follow the journal's
-synchronization procedure. Package-backed journals pull explicitly from a local storage origin.
+synchronization procedure. Package-backed journals sync explicitly with one checked origin.
 Verify incoming results and link replies; loading a map does not automatically check mail.
 Read `infrastructure/admin/knowledge/async-chats.md` for local and cross-project messaging.
 Cross-project delivery uses explicit packets and acknowledgments without loading foreign journals.

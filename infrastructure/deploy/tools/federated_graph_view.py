@@ -19,6 +19,9 @@ def eligible_nodes(nodes, edges, completed=None, keep=()):
     eligible.update(key for key in accepted if nodes[key]['kind'] == 'feature'
                     and nodes[key]['payload']['state'] == 'implemented')
     pinned = {edge['target_id'] for edge in edges if edge['relation'] in graph.USES}
+    for _, feature, candidate, _ in graph.range_links(nodes, edges):
+        pinned.add(candidate)
+        eligible.discard(feature)
     prerequisites = defaultdict(list)
     needed = set(keep)
     for node in nodes.values():
@@ -28,7 +31,7 @@ def eligible_nodes(nodes, edges, completed=None, keep=()):
             eligible.difference_update(node['payload'][field] for field in ('change','feature','previous','candidate'))
     for edge in edges:
         relation, source, target = graph.edge_key(edge)
-        if relation in graph.USES or relation in graph.HISTORICAL.get(nodes[source]['kind'], set()):
+        if relation in graph.USES | {'allows'} or relation in graph.HISTORICAL.get(nodes[source]['kind'], set()):
             if relation != 'changed' or target not in completed.get(source, ()):
                 eligible.difference_update((source, target))
         if relation == 'provides' and target in pinned:

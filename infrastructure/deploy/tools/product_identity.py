@@ -45,8 +45,8 @@ def _observe_git(repo, *args):
 
 
 def _binding(journal, repository):
-    if journal is None:
-        raise ValueError('Select the owner journal for a local-only product')
+    if journal is None or not is_local(repository):
+        raise ValueError('Select the owner journal and local product identity')
     identifier = LOCAL_ID.fullmatch(repository)[1]
     path = Path(journal).resolve().parent / 'local' / 'product-identities' / f'{identifier}.json'
     if path.resolve() != path:
@@ -67,6 +67,61 @@ def _binding(journal, repository):
     return origin, value['anchor']
 
 
+def _network_url(value):
+    """Recognize ordinary Git network URLs and the SCP spelling of SSH."""
+    if '://' in value:
+        url = urlsplit(value)
+        return url.scheme in {'http', 'https', 'ssh', 'git'} and bool(url.hostname and url.path)
+    if value.startswith('file:') or re.match(r'^[A-Za-z]:', value):
+        return False
+    return bool(re.fullmatch(r'(?:[^@/:\s]+@)?(?:[\w.-]+|\[[0-9a-fA-F:]+\]):[^:].*', value))
+
+
+def verify_push_target(repository, journal, destination, *, remote='origin', git=None):
+    """Compare Git's requested and effective destinations without contacting a remote."""
+    origin, _ = _binding(journal, repository)
+    if any(not isinstance(item, str) or not item or any(ord(c) < 32 for c in item)
+           for item in (remote, destination)):
+        raise ValueError('Invalid Git push destination')
+    if remote == 'origin':
+        if _path(destination) != origin:
+            raise ValueError('The push destination differs from the owner local origin')
+        return
+    network = _network_url(destination)
+    if remote == destination:
+        if not network and _path(destination) != origin:
+            raise ValueError('Choose a named remote for an additional local destination')
+        return
+    if git is None:
+        raise ValueError('A named destination requires the product checkout')
+    # Compare the raw configuration and both effective URLs with the exact hook
+    # argument. Multiple URLs, divergent pushurl and URL rewrites cannot opt in.
+    expected = destination.encode('utf-8')
+    for key in ('url', 'pushurl'):
+        result = git('config', '--local', '--null', '--get-all', f'remote.{remote}.{key}', check=False)
+        if key == 'pushurl' and result.returncode == 1 and not result.stdout:
+            continue
+        if result.returncode or result.stdout != expected + b'\0':
+            raise ValueError('The push destination differs from the single configured remote URL')
+    for options in ((), ('--push',)):
+        result = git('remote', 'get-url', *options, '--all', '--', remote, check=False)
+        if result.returncode or result.stdout != expected + b'\n':
+            raise ValueError('The effective remote URL differs from the selected destination')
+    if not network:
+        target = _path(destination)
+        if target.resolve() != target:
+            raise ValueError('Use a direct local path for an additional Git remote')
+
+
+def verify_push_revision(repository, journal, checkout_path, revision):
+    """A pushed ref can name a different history from the working HEAD."""
+    if not isinstance(revision, str) or not COMMIT.fullmatch(revision):
+        raise ValueError('Use the full product commit for the pushed revision')
+    _, anchor = _binding(journal, repository)
+    if _observe_git(checkout_path, 'merge-base', '--is-ancestor', anchor, revision).returncode:
+        raise ValueError('The pushed revision does not descend from the owner Git anchor')
+
+
 def verify_local_origin(repository, journal, checkout, git, *, revision='HEAD'):
     """Use only Git metadata and the owner binding to verify an exact local product."""
     if revision != 'HEAD' and (not isinstance(revision, str) or not COMMIT.fullmatch(revision)):
@@ -78,7 +133,7 @@ def verify_local_origin(repository, journal, checkout, git, *, revision='HEAD'):
     push = ('remote', 'get-url', '--push', '--all', 'origin')
     for command in (fetch_key, push_key, fetch, push):
         result = git(*command, check=False)
-        urls = result.stdout.decode('utf-8').splitlines()
+        urls = result.stdout.decode('utf-8').removesuffix('\n').split('\n') if result.stdout else []
         if command == push_key and result.returncode == 1 and not urls:
             continue  # Git defaults the push URL to the configured fetch origin.
         if result.returncode or len(urls) != 1 or _path(urls[0]).resolve() != origin:

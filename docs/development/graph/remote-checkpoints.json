@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "id": "remote-checkpoints",
+  "product": "architecture-toolkit",
+  "base": "9140c92adbb98626625f94caaa5728ab28e6f6ed",
+  "features": [
+    "agpk-local-product-identity",
+    "development-branch-transfer",
+    "local-git-checkpoints",
+    "pinned-journal-recovery",
+    "pinned-product-proof",
+    "remote-journal-checkpoints",
+    "tested-product-delivery"
+  ],
+  "requirements": [
+    "agpk-remote-checkpoints",
+    "agpk-recoverable-working-state",
+    "agpk-exact-verification-evidence"
+  ],
+  "obligations": [
+    "retain-local-save-on-transfer-failure",
+    "verify-selected-remote-and-history",
+    "read-back-git-and-dolt",
+    "check-final-delivery-implementation-and-snapshot"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "agpk-exact-verification-evidence",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-local-product-identity",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-recoverable-working-state",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-remote-checkpoints",
+        "kind": "requirement"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "development-branch-transfer",
+        "kind": "feature"
+      },
+      {
+        "id": "local-git-checkpoints",
+        "kind": "feature"
+      },
+      {
+        "id": "pinned-journal-recovery",
+        "kind": "feature"
+      },
+      {
+        "id": "pinned-product-proof",
+        "kind": "feature"
+      },
+      {
+        "id": "remote-journal-checkpoints",
+        "kind": "feature"
+      },
+      {
+        "id": "tested-product-delivery",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "remote-journal-checkpoints",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "agpk-local-product-identity",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "remote-journal-checkpoints",
+        "target_id": "local-git-checkpoints"
+      },
+      {
+        "relation": "requires",
+        "source_id": "remote-journal-checkpoints",
+        "target_id": "pinned-journal-recovery"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-remote-checkpoints",
+        "target_id": "remote-journal-checkpoints"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-remote-checkpoints",
+        "target_id": "agpk-local-product-identity"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-remote-checkpoints",
+        "target_id": "development-branch-transfer"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "development-branch-transfer"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "development-branch-transfer",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "development-branch-transfer",
+        "target_id": "local-git-checkpoints"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "tested-product-delivery"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-recoverable-working-state",
+        "target_id": "pinned-journal-recovery"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "local-git-checkpoints",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "pinned-journal-recovery",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "pinned-product-proof",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "tested-product-delivery",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "tested-product-delivery",
+        "target_id": "pinned-product-proof"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "pinned-product-proof"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/save.py",
+    "infrastructure/deploy/tools/package_runtime.py",
+    "infrastructure/deploy/tools/init-project.py",
+    "infrastructure/deploy/tools/dolt_native.py",
+    "infrastructure/deploy/tools/product-gate.py",
+    "infrastructure/deploy/tools/product_identity.py",
+    "infrastructure/admin/knowledge/formal/unified-architecture/local-product-identity.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/advisory-workflow.smt2"
+  ]
+}

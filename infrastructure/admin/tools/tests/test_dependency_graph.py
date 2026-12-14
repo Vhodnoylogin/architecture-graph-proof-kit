@@ -62,6 +62,17 @@ class DependencyGraphTests(unittest.TestCase):
         edit = graph.imported(provider, graph.digest(provider), 'provider', 'external')
         self.assertEqual(graph.patch([], [], edit), graph.patch(*graph.patch([], [], edit), edit))
 
+    def test_aliases_do_not_create_ambiguous_external_ranges(self):
+        rules = [node('range-' + name, 'compatibility', key='api', role='uses-test', range=value)
+                 for name, value in [('ledger', '1+'), ('alias', '3+')]]
+        links = [edge('allows', 'offline-check', item['id']) for item in rules]
+        links.extend(edge('from-provider', 'range-' + name, name) for name in ('ledger', 'alias'))
+        alias = node('alias', 'product', title='Alias', repository='https://github.com/example/ledger.git')
+        rows, edges = graph.patch([], [], {'version': 1, 'nodes': [*self.nodes, alias, *rules],
+                                          'edges': [*self.edges, *links]})
+        with self.assertRaisesRegex(ValueError, 'Ambiguous export'):
+            graph.export_uses(graph.validate(rows, edges), edges, 'offline-check')
+
     def test_pin_change_fails_and_lifecycle_links_may_cycle(self):
         rows, edges = graph.patch([], [], {'version': 1, 'nodes': self.nodes, 'edges': self.edges})
         altered = {**self.nodes[4], 'payload': {**self.nodes[4]['payload'], 'commit': '0' * 40}}

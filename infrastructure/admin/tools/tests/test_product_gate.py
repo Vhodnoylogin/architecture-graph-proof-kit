@@ -16,6 +16,9 @@ gate = import_module('product-gate')
 controls = import_module('product_controls')
 plan_tool = import_module('product_plan')
 test_runner = import_module('product_test_run')
+sources = import_module('federated_graph_sources')
+dolt_runtime = import_module('dolt_runtime')
+DOLT = os.environ.get('DOLT_TEST_BINARY') or dolt_runtime.binary(Path(__file__).resolve().parents[5] / 'local')
 ORIGIN = 'https://github.com/example/demo.git'
 PRODUCT = 'demo'
 PROJECT = 'testing'
@@ -137,6 +140,7 @@ class ProductGateTest(unittest.TestCase):
             'productAcceptance': ACCEPTANCE,
         })
         receipt = gate.read_metadata(self.receipt)
+        receipt['checks'][0]['obligation'] = 'demo-obligation'
         receipt.update({'version': 1, 'doltRevision': '1' * 32, 'impactSha256': '2' * 64,
                         'planSha256': gate.graph.digest(self.plan.read_bytes())})
         gate.write_metadata(self.receipt, receipt)
@@ -256,7 +260,7 @@ class ProductGateTest(unittest.TestCase):
         data = gate.binding(self.checkout)
         with patch.object(gate, 'binding', return_value=data), \
                 patch.object(gate, 'push_commits', return_value={self.baseline}), \
-                patch.object(gate, 'verify_saved', return_value='a' * 40,
+                patch.object(gate, 'verify_saved', return_value=('a' * 40, {self.baseline: self.baseline}),
                              side_effect=ValueError('missing record')) as verify, \
                 patch.object(gate.subprocess, 'run', return_value=Mock(returncode=0)) as runner:
             with self.assertRaisesRegex(ValueError, 'missing record'):
@@ -276,7 +280,7 @@ class ProductGateTest(unittest.TestCase):
             return run(command, *args, **kwargs)
 
         with patch.object(gate.subprocess, 'run', side_effect=dispatch), \
-                patch.object(gate, 'verify_saved', return_value='a' * 40) as verify:
+                patch.object(gate, 'verify_saved') as verify:
             with self.assertRaisesRegex(ValueError, 'Git LFS pre-push check failed'):
                 gate.pre_push(self.checkout, 'origin', ORIGIN, draft)
             verify.assert_not_called()
@@ -394,7 +398,7 @@ class ProductGateTest(unittest.TestCase):
             gate.check_commit_plan(self.journal, PROJECT, self.product, self.checkout.head(), reference,
                                    source_graph_plan=gate.read_metadata(self.plan))
 
-    def test_pre_push_checks_intermediate_commits_and_exact_tag_tip(self):
+    def test_pre_push_selects_the_exact_final_commit_of_each_branch_and_annotated_tag(self):
         self.file.write_text('first\n')
         self.commit(self.product, 'first', skip=True)
         first = self.checkout.head()
@@ -407,10 +411,15 @@ class ProductGateTest(unittest.TestCase):
                 f'refs/tags/release {tag} refs/tags/release {"0" * 40}']
         self.assertEqual(gate.push_commits(self.checkout, refs), {first, second})
         self.git(self.product, 'update-ref', 'refs/remotes/origin/earlier', first)
-        self.assertEqual(gate.push_commits(self.checkout, refs[:1]), {first, second})
+        self.assertEqual(gate.push_commits(self.checkout, refs[:1]), {second})
         self.assertEqual(gate.push_commits(self.checkout, refs[1:]), {first})
+        checked = []
+        mixed = [*refs, f'HEAD {self.baseline} refs/heads/develop {second}',
+                 f'(delete) {"0" * len(second)} refs/heads/old {first}']
+        self.assertEqual(gate.push_commits(self.checkout, mixed, verify_tip=checked.append), {first, second})
+        self.assertEqual(checked, [second, first, self.baseline])
 
-    def test_promotion_checks_the_full_destination_range_including_already_shared_drafts(self):
+    def test_promotion_checks_the_requested_tip_regardless_of_remote_tracking_refs(self):
         self.file.write_text('candidate\n')
         self.commit(self.product, 'implementation')
         source = self.checkout.head()
@@ -431,20 +440,20 @@ class ProductGateTest(unittest.TestCase):
         promote = f'refs/heads/develop {tip} refs/heads/main {self.baseline}'
         publish = f'refs/tags/develop {tag} refs/tags/develop {zero}'
         self.assertEqual(strict(draft, f'HEAD {tip} refs/heads/draft/integration {zero}'), set())
-        self.assertEqual(strict(draft, promote), {source, tip})
-        self.assertEqual(strict(draft, publish), {source, tip})
-        self.assertEqual(strict(f'HEAD {tip} refs/heads/develop-old {zero}'), {source, tip})
+        self.assertEqual(strict(draft, promote), {tip})
+        self.assertEqual(strict(draft, publish), {tip})
+        self.assertEqual(strict(f'HEAD {tip} refs/heads/develop-old {zero}'), {tip})
         self.assertEqual(strict(f'HEAD {tip} refs/heads/stable {source}'), {tip})
+        self.assertEqual(strict(draft, promote, f'HEAD {source} refs/heads/stable {zero}'), {source, tip})
         self.git(self.product, 'update-ref', 'refs/remotes/origin/main', tip)
-        self.assertEqual(strict(promote), {source, tip})
+        self.assertEqual(strict(promote), {tip})
         self.assertEqual(strict(publish), {tip})
         self.git(self.product, 'update-ref', '-d', 'refs/remotes/origin/main')
-        self.assertEqual(strict(publish), {self.baseline, source, tip})
-        # A tag with a ref-looking short name cannot stand in for a fetched main.
+        self.assertEqual(strict(publish), {tip})
         self.git(self.product, 'tag', 'refs/remotes/origin/main', tip)
-        self.assertEqual(strict(publish), {self.baseline, source, tip})
+        self.assertEqual(strict(publish), {tip})
         self.git(self.product, 'symbolic-ref', 'refs/remotes/origin/main', 'refs/remotes/origin/develop')
-        self.assertEqual(strict(publish), {self.baseline, source, tip})
+        self.assertEqual(strict(publish), {tip})
 
     def test_development_push_uses_only_installed_saved_policy_and_never_attests_the_draft(self):
         policy = self.project / 'knowledge/product-controls.json'
@@ -511,15 +520,22 @@ class ProductGateTest(unittest.TestCase):
             gate.pre_push(self.checkout, 'origin', ORIGIN, raw)
         verify.assert_not_called()
 
-    def test_legacy_binding_does_not_infer_a_development_branch(self):
+    def test_legacy_binding_allows_drafts_and_checks_each_protected_destination(self):
         with self.available_journal():
             self.install()
         self.assertNotIn('developmentBranches', gate.binding(self.checkout))
-        draft = f'HEAD {self.baseline} refs/heads/develop {"0" * 40}\n'.encode()
+        draft = (f'HEAD {self.baseline} refs/heads/develop {"0" * 40}\n'
+                 f'HEAD {self.baseline} refs/heads/feature/work {"0" * 40}\n').encode()
         with patch.object(gate, 'verify_saved', side_effect=ValueError('legacy delivery refused')) as verify:
-            with self.assertRaisesRegex(ValueError, 'legacy delivery refused'):
-                gate.pre_push(self.checkout, 'origin', ORIGIN, draft)
-            verify.assert_called_once_with(self.checkout, self.journal, PROJECT, PRODUCT, {self.baseline})
+            gate.pre_push(self.checkout, 'origin', ORIGIN, draft)
+            verify.assert_not_called()
+            for destination in ('refs/heads/main', 'refs/heads/master', 'refs/heads/MAIN', 'refs/tags/develop'):
+                with self.subTest(destination=destination):
+                    strict = f'HEAD {self.baseline} {destination} {"0" * 40}\n'.encode()
+                    with self.assertRaisesRegex(ValueError, 'legacy delivery refused'):
+                        gate.pre_push(self.checkout, 'origin', ORIGIN, draft + strict)
+                    verify.assert_called_once_with(self.checkout, self.journal, PROJECT, PRODUCT, {self.baseline})
+                    verify.reset_mock()
         old = gate.binding(self.checkout)
         with self.available_journal(development_branches=['develop']):
             self.install(dry_run=True)
@@ -612,7 +628,7 @@ class ProductGateTest(unittest.TestCase):
         merged = gate.Checkout(self.journal).head()
         gate.check_saved_record(self.journal, PROJECT, merged, *args[3:], ['test'])
 
-    def test_saved_workflow2_replays_runner_receipt_acceptance_and_exact_product_graph(self):
+    def workflow2_result(self):
         self.enroll_workflow2()
         reference = self.write_workflow2_plan()
         self.file.write_bytes(b'candidate\n')
@@ -636,7 +652,7 @@ class ProductGateTest(unittest.TestCase):
         accepted = test_runner.run(self.checkout, command, acceptance_file, logs, project_id=PROJECT,
                                    product=PRODUCT, stage='acceptance', after_tests={runner_path: test_hash})
         self.assertEqual(accepted['receipt']['exitCode'], 0)
-        record = {
+        return {
             'version': 3, 'id': 'candidate', 'product': PRODUCT, 'commit': commit, 'summary': 'Implement demo',
             'features': ['demo-feature'], 'graph': {'version': 1}, 'plan': reference,
             'checks': [{'method': 'test', 'outcome': 'passed', 'evidence': [runner_path],
@@ -651,6 +667,10 @@ class ProductGateTest(unittest.TestCase):
                 'evidence': {acceptance_path: gate.graph.digest(acceptance_file.read_bytes())},
             },
         }
+
+    def test_saved_workflow2_replays_runner_receipt_acceptance_and_exact_product_graph(self):
+        record = self.workflow2_result()
+        commit = record['commit']
         node = self.write_saved_record('candidate', record)
         self.commit(self.journal, 'register workflow 2 result', skip=True)
         self.check_saved(commit, node)
@@ -663,7 +683,9 @@ class ProductGateTest(unittest.TestCase):
             self.check_saved(commit, node)
 
         del record['graph']['nodes']
-        receipt = result['receipt']
+        runner_path = record['checks'][0]['execution']['receipt']
+        runner_file = self.project / runner_path
+        receipt = gate.read_metadata(runner_file)
         receipt['command'] = ['different-runner']
         gate.write_metadata(runner_file, receipt)
         record['checks'][0]['evidenceSha256'][runner_path] = gate.graph.digest(runner_file.read_bytes())
@@ -672,6 +694,91 @@ class ProductGateTest(unittest.TestCase):
         self.git(self.journal, 'commit', '--amend', '--no-edit')
         with self.assertRaisesRegex(ValueError, 'runner receipt differs'):
             self.check_saved(commit, node)
+
+    def pin_snapshot(self, tip, implementation):
+        pin = {'id': PRODUCT, 'commit': tip, 'mode': 'snapshot'}
+        if implementation is not None:
+            pin['implementationCommit'] = implementation
+        gate.write_metadata(self.project / sources.MANIFEST,
+                            {'version': 1, 'project': PROJECT, 'products': [pin], 'links': []})
+        self.commit(self.journal, 'Pin graph snapshot and implementation', skip=True)
+        return gate.graph_cli.commit_sha(self.journal, 'HEAD')
+
+    def registered_snapshot(self, *, blocked=False):
+        """Register a real implementation and its receipts in a private Git and Dolt journal."""
+        self.enterContext(patch.object(dolt_runtime, 'binary', return_value=Path(DOLT)))
+        import_module('dolt_project').mark(self.project, direct=True)
+        store = gate.ProjectStore(self.journal, PROJECT)
+        store.bootstrap()
+        feature = {'id': 'demo-feature', 'kind': 'feature', 'payload': {'title': 'Demo', 'state': 'implemented'}}
+        owns = gate.development.edge('belongs-to', feature['id'], PRODUCT)
+        gate.graph_cli.apply(store, {'version': 1, 'nodes': [
+            {'id': PRODUCT, 'kind': 'product', 'payload': {'title': 'Demo', 'repository': ORIGIN}},
+            feature], 'edges': [owns]})
+        record = self.workflow2_result()
+        record['id'] = self.plan.stem
+        if blocked:
+            path = 'knowledge/product-evidence/restriction.txt'
+            restriction = self.project / path
+            restriction.write_bytes(b'Owner withheld delivery pending an additional scenario.\n')
+            record['productAcceptance'] = {'status': 'blocked', 'reason': 'Additional scenario pending',
+                                           'authority': 'Fixture owner',
+                                           'evidence': {path: gate.graph.digest(restriction.read_bytes())}}
+        self.write_saved_record(record['id'], record)
+        path = self.project / 'knowledge/product-changes' / (record['id'] + '.json')
+        saved = gate.development.read_record(self.journal, PROJECT, path)
+        edit = gate.development.edit_for(saved)
+        gate.graph_cli.apply(store, edit, validate_edit=lambda *args:
+                             gate.development.validate_record_edit(saved, edit, *args))
+        store.write_pointer(store.stage('Register checked implementation'))
+        self.commit(self.journal, 'Save test receipts and exact change record', skip=True)
+        implementation = record['commit']
+        gate.write_metadata(self.product / sources.SNAPSHOT, {'version': 1, 'product': PRODUCT,
+                                                             'nodes': [feature], 'edges': [owns]})
+        self.commit(self.product, 'Update only the canonical graph', skip=True)
+        tip = self.checkout.head()
+        revision = self.pin_snapshot(tip, implementation)
+        return implementation, tip, revision
+
+    @unittest.skipUnless(DOLT, 'pinned Dolt runtime required')
+    def test_registered_snapshot_delivers_only_the_pinned_implementation_and_graph(self):
+        source, tip, revision = self.registered_snapshot()
+        self.install()
+        refs = (f'HEAD {self.baseline} refs/heads/develop {"0" * len(tip)}\n'
+                f'HEAD {tip} refs/heads/main {self.baseline}\n').encode()
+        gate.pre_push(self.checkout, 'origin', ORIGIN, refs)
+        with gate.supervisor.database(self.host) as db:
+            events = db.execute('SELECT step, revision, evidence FROM events ORDER BY seq')
+            self.assertEqual([tuple(row) for row in events],
+                             [('saved', source, revision), ('delivery-gate', tip, revision)])
+        result = gate.verify(self.checkout, self.journal, PRODUCT, tip, base=self.baseline)
+        self.assertEqual(result['journal'], revision)
+        self.assertEqual(result['commits'], sorted([source, tip]))
+        self.assertEqual(result['implementations'], {source: source, tip: source})
+
+        def reject(candidate, expected):
+            with self.assertRaisesRegex(ValueError, expected):
+                gate.verify_saved(self.checkout, self.journal, PROJECT, PRODUCT, {candidate})
+
+        self.pin_snapshot(tip, None)
+        reject(tip, 'No exact change record')
+        self.pin_snapshot(tip, self.baseline)
+        reject(tip, 'directly follow')
+        # Keep the same parent and snapshot, but include a change to the tested source.
+        self.file.write_bytes(b'untested implementation\n')
+        self.git(self.product, 'add', 'src.txt')
+        self.git(self.product, 'commit', '--amend', '--no-edit')
+        changed = self.checkout.head()
+        self.assertEqual(self.checkout.text('rev-parse', 'HEAD^'), source)
+        self.pin_snapshot(changed, source)
+        reject(changed, 'changes implementation files')
+
+    @unittest.skipUnless(DOLT, 'pinned Dolt runtime required')
+    def test_registered_snapshot_cannot_promote_blocked_acceptance(self):
+        source, tip, _ = self.registered_snapshot(blocked=True)
+        for commit in (source, tip):
+            with self.subTest(commit=commit), self.assertRaisesRegex(ValueError, 'Blocked product acceptance'):
+                gate.verify_saved(self.checkout, self.journal, PROJECT, PRODUCT, {commit})
 
     def test_workflow2_registration_keeps_earlier_v2_records_readable(self):
         self.file.write_text('candidate\n')

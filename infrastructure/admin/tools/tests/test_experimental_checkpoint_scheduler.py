@@ -8,15 +8,45 @@ import tempfile
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import Mock, patch
 
 TOOLS = Path(__file__).resolve().parents[3]/'deploy/tools';sys.path.insert(0,str(TOOLS))
 import experimental_checkpoint_scheduler as scheduler
 from save_lock import pid_alive
 
 
+def cleanup_worker_fixture(temp):
+    # Windows may retain the child's working directory briefly after PID exit.
+    deadline = time.monotonic() + 2
+    while True:
+        try:
+            return temp.cleanup()
+        except PermissionError as error:
+            if getattr(error, 'winerror', None) != 32 or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.05)
+
+
+class FixtureCleanupTest(unittest.TestCase):
+    def test_windows_sharing_violation_is_bounded_and_unrelated_errors_propagate(self):
+        temporary = Mock()
+        busy = PermissionError('sharing violation')
+        busy.winerror = 32
+        temporary.cleanup.side_effect = [busy, None]
+        with patch.object(time, 'sleep'):
+            cleanup_worker_fixture(temporary)
+        self.assertEqual(temporary.cleanup.call_count, 2)
+        temporary.cleanup.side_effect = busy
+        with patch.object(time, 'monotonic', side_effect=[0, 3]), self.assertRaises(PermissionError):
+            cleanup_worker_fixture(temporary)
+        temporary.cleanup.side_effect = PermissionError('access denied')
+        with self.assertRaisesRegex(PermissionError, 'access denied'):
+            cleanup_worker_fixture(temporary)
+
+
 class SchedulerTest(unittest.TestCase):
     def setUp(self):
-        self.temp=tempfile.TemporaryDirectory(prefix='agpk-claims-');self.addCleanup(self.temp.cleanup)
+        self.temp=tempfile.TemporaryDirectory(prefix='agpk-claims-');self.addCleanup(cleanup_worker_fixture, self.temp)
         self.root=Path(self.temp.name).resolve();self.folder=self.root/'job';self.folder.mkdir()
         self.worker=self.root/'worker.py'
         self.worker.write_text('import os,sys,time\nfrom pathlib import Path\nsys.path.insert(0,'+repr(str(TOOLS))+')\n'

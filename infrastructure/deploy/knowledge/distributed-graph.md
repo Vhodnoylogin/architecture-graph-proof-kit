@@ -63,9 +63,17 @@ To rebuild an old generation, retain its Git objects, the pinned Dolt revision a
 the immutable product refs alongside the journal backup.
 
 A protected chat can use `AGPK ["graph-current"]`, `["graph-products"]`,
-`["graph-origin", node]`, `["graph-path", source, target, relation]`,
+`["graph-compatibility", productId]`, `["graph-origin", node]`, `["graph-path", source, target, relation]`,
 `["graph-show"]`, `["graph-expand", group]` and `["graph-refresh"]` as part of the
 ordinary chat workflow. Graph reading and refresh are independent of product edit admission.
+
+## Compatibility by consumer
+
+Run `federated-graph.py compatibility <product-id>` to compare each declared version range
+with releases known to the saved graph. Use `--generation` to inspect an earlier graph.
+Exact references stay visible even outside the range. A null comparison indicates a missing
+declaration or an opaque release label. Read the [declaration format](../../admin/knowledge/dependency-graph.md#declare-a-version-range)
+before adding a minimum. An installation or a successful test requires its own observation.
 
 ## Navigate the connected project
 

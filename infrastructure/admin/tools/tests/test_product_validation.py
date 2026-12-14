@@ -66,6 +66,27 @@ class ProductValidationTests(unittest.TestCase):
         self.assertEqual(validation.summaries(self.files.__getitem__, 'demo', graph.validate(rows, edges), edges,
                                               'billing', '9' * 40), [])
 
+    def test_successful_review_does_not_rewrite_the_declared_version_range(self):
+        from unittest.mock import patch
+        import product_development
+
+        self.record['outcome'] = 'passed'
+        record, digest = self.read_record()
+        rows, edges = graph.patch(self.rows, self.edges, validation.edit_for(record, digest))
+        rows, edges = graph.patch(rows, edges, {
+            'version': 1, 'nodes': [node('limit', 'compatibility', key='runner', role='uses-test', range='<2')],
+            'edges': [edge('allows', 'consumer', 'limit'), edge('from-provider', 'limit', 'tool')]})
+        nodes = graph.validate(rows, edges)
+        result = product_development.inspect(nodes, edges, 'billing')
+        checked = validation.summaries(self.files.__getitem__, 'demo', nodes, edges, 'billing', self.consumer)
+        with patch.object(validation, 'ProjectStore'), patch.object(validation, 'saved_checks',
+                                                                     return_value={'checks': checked}):
+            validation.annotate_start(None, 'demo', result, nodes, edges, self.consumer)
+        change, = result['incomingChanges']
+        self.assertEqual(change['status'], 'review-recorded')
+        self.assertEqual(change['range'], '<2')
+        self.assertIs(change['inRange'], False)
+
     def test_rejects_incorrect_provider_and_changed_evidence(self):
         self.record['dependency']['providerCommit'] = '9' * 40
         record, _ = self.read_record()

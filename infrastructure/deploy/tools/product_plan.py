@@ -532,7 +532,7 @@ def _inspect_scope(plan, rows, edges):
     if set(declared['removeEdges']) - existing:
         raise ValueError('A planned edge removal is absent in the selected snapshot')
     projected = existing - set(declared['removeEdges']) | set(declared['edges'])
-    graph.validate_dependencies(nodes, projected)
+    graph.validate_dependencies(nodes, projected, planned=kinds)
     features = set(plan['features'])
     # Preserve the actual graph IDs along each path. Two nodes can cite the
     # same journal entry yet only one may specify a feature in this plan.
@@ -572,8 +572,20 @@ def _inspect_scope(plan, rows, edges):
     identifiers.update(item for _, source, target in changes for item in (source, target))
     identifiers.update(item['feature'] for item in downstream)
     identifiers.discard(plan['product'])
+    # A new release can be the first one inside a declared consumer range.
+    # Include nonmatching declarations too, even when no uses edge exists yet.
+    published = {target for rel, source, target in declared['edges']
+                 if rel == 'provides' and source in features}
+    if published:
+        predecessors = {source: nodes[target]['payload']['key']
+                        for rel, source, target in projected
+                        if rel == 'supersedes' and source in published and target in nodes}
+        keys = {nodes[n]['payload']['key'] if n in nodes else predecessors.get(n) for n in published}
+        identifiers.update(source for rel, source, target in existing
+                           if rel == 'from-provider' and target == plan['product']
+                           and (None in keys or nodes[source]['payload']['key'] in keys))
     for relation, source, target in sorted(existing):
-        if (source in features and relation in USES | {'provides', 'requires'}
+        if (source in features and relation in USES | {'provides', 'requires', 'allows'}
                 or target in features and relation == 'specifies'):
             identifiers.update((source, target))
     traced = identifiers.copy()

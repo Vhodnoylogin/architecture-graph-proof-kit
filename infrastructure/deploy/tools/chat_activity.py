@@ -104,7 +104,14 @@ def _query(text):
         # is whitespace or punctuation. Never treat a partial ID as exact.
         left = '_' if re.match(r'[\w-]', text[half]) else ' '
         right = '_' if re.match(r'[\w-]', text[-half - 1]) else ' '
-        text = text[:half] + left + ' ' + right + text[-half:]
+        prefix, suffix = text[:half], text[-half:]
+        # Lexical ranking splits on underscores and hyphens. Drop only a word
+        # actually continued across the cut, preserving complete adjacent words.
+        if text[half].isalnum():
+            prefix = re.sub(r'[^\W_]+\Z', '', prefix)
+        if text[-half - 1].isalnum():
+            suffix = re.sub(r'^[^\W_]+', '', suffix)
+        text = prefix + left + ' ' + right + suffix
     identifiers = set(re.findall(r'(?<![\w-])[a-z0-9][a-z0-9-]{0,95}(?![\w-])', text.casefold()))
     return identifiers, _words(text)
 

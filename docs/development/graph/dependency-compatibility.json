@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "id": "dependency-compatibility",
+  "product": "architecture-toolkit",
+  "base": "9140c92adbb98626625f94caaa5728ab28e6f6ed",
+  "features": [
+    "dependency-compatibility",
+    "product-architecture-graph"
+  ],
+  "requirements": [
+    "agpk-dependency-compatibility",
+    "agpk-exact-verification-evidence"
+  ],
+  "obligations": [
+    "retain-concurrent-version-references",
+    "compare-open-and-bounded-numeric-ranges",
+    "keep-unknown-labels-unresolved",
+    "separate-observation-and-installation-from-version-agreement"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "agpk-dependency-compatibility",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-exact-verification-evidence",
+        "kind": "requirement"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "dependency-compatibility",
+        "kind": "feature"
+      },
+      {
+        "id": "product-architecture-graph",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "dependency-compatibility",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "dependency-compatibility",
+        "target_id": "product-architecture-graph"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-dependency-compatibility",
+        "target_id": "dependency-compatibility"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "dependency-compatibility"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "product-architecture-graph",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "product-architecture-graph"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/dependency_graph.py",
+    "infrastructure/deploy/tools/product_development.py",
+    "infrastructure/deploy/tools/product-development.py",
+    "infrastructure/deploy/tools/product_plan.py",
+    "infrastructure/deploy/tools/federated_graph.py",
+    "infrastructure/deploy/tools/federated_graph_view.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/admin/tools/tests/test_dependency_compatibility.py",
+    "infrastructure/admin/knowledge/formal/unified-architecture/dependency-compatibility.smt2"
+  ]
+}

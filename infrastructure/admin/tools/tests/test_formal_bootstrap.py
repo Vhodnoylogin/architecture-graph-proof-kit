@@ -226,6 +226,31 @@ class FormalBootstrapTests(unittest.TestCase):
         self.assertFalse(self.worktree.exists())
         self.assertFalse(self.git('branch', '--list', 'projects/demo').stdout)
 
+    def test_package_origin_checked_before_first_fetch_and_creation_stays_local(self):
+        options = self.add_package()
+        url = 'https://example.invalid/team/store.git'
+        self.git('remote', 'add', 'origin', url)
+        self.git('remote', 'set-url', '--push', 'origin', 'https://secret@example.invalid/team/other.git')
+        with patch.object(deploy, 'fetch_origin') as fetch, self.assertRaises(SystemExit) as error:
+            self.bootstrap(*options)
+        self.assertNotIn('secret', str(error.exception))
+        fetch.assert_not_called()
+        self.assertFalse(self.worktree.exists())
+        self.git('remote', 'set-url', '--push', 'origin', url)
+
+        def inspect_transport(store):
+            self.assertEqual(os.environ['GIT_ALLOW_PROTOCOL'], 'https')
+            return True
+
+        with (patch.dict(os.environ, {'GIT_ALLOW_PROTOCOL': 'file:https'}),
+              patch.object(deploy, 'fetch_origin', side_effect=inspect_transport) as fetch,
+              patch.object(deploy, 'require_available_project_id') as available):
+            self.assertEqual(self.bootstrap(*options)[:2], (0, 0))
+            self.assertEqual(os.environ['GIT_ALLOW_PROTOCOL'], 'file:https')
+        fetch.assert_called_once_with(self.store)
+        available.assert_called_once_with(self.store, 'demo')
+        self.save.assert_called_once_with(self.worktree / TOOLS, 'project', detached=True)
+
     def test_packaged_creation_uses_archived_database_initializer_and_adapter(self):
         options = self.add_package()
         self.assertEqual(self.bootstrap(*options)[:2], (0, 0))

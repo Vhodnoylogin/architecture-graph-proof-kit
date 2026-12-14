@@ -189,16 +189,39 @@ class ProductDevelopmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'append-only'):
             graph.patch(updated_rows, updated_edges, {'version': 1, 'removeNodes': [marker['id']]})
 
-    def test_unchecked_pin_removal_and_parallel_addition_fail_at_edit_and_checkpoint(self):
+    def test_adding_a_reference_cannot_retire_an_existing_reference(self):
         _, rows, edges = self.apply(self.rows, self.edges, self.record)
         old = edge('uses-test', 'consumer', 'tool-v1')
         new = edge('uses-test', 'consumer', 'tool-v2')
-        for edit in ({'removeEdges': [old]}, {'edges': [new]}, {'removeEdges': [old], 'edges': [new]}):
-            with self.subTest(edit=edit), self.assertRaisesRegex(ValueError, 'current pin cannot be removed or bypassed'):
+        both = [*edges, new]
+        graph.validate_history(rows, edges, rows, both)
+        graph.patch(rows, edges, {'version': 1, 'edges': [new]})
+        for edit in ({'removeEdges': [old]}, {'removeEdges': [old], 'edges': [new]}):
+            with self.subTest(edit=edit), self.assertRaisesRegex(ValueError, 'current pin cannot be removed'):
                 graph.patch(rows, edges, {'version': 1, **edit})
-        for after in ([item for item in edges if item != old], [*edges, new]):
-            with self.assertRaisesRegex(ValueError, 'current pin cannot be removed or bypassed'):
-                graph.validate_history(rows, edges, rows, after)
+        with self.assertRaisesRegex(ValueError, 'current pin cannot be removed'):
+            graph.validate_history(rows, both, rows, [item for item in both if item != old])
+
+    def test_ranges_reach_provider_updates_without_changing_exact_evidence(self):
+        limits = [node(name, 'compatibility', key='scenario-run', range='1+', role='uses-test')
+                  for name in ('runner-range', 'other-range')]
+        links = [edge('allows', 'consumer', 'runner-range'), edge('allows', 'other-consumer', 'other-range'),
+                 *(edge('from-provider', n['id'], 'tool') for n in limits)]
+        rows, edges = graph.patch(self.rows, self.edges, {'version': 1, 'nodes': limits, 'edges': links})
+        edit, rows, edges = self.apply(rows, edges, self.record)
+        nodes = graph.validate(rows, edges)
+        result = development.inspect(nodes, edges, 'billing')
+        update, = result['incomingChanges']
+        self.assertEqual(update['status'], 'review-required')
+        self.assertIs(update['inRange'], True)
+        self.assertEqual(update['range'], '1+')
+        self.assertEqual(graph.links(edges, 'game-run', 'observed-with'), ['tool-v1'])
+        self.assertEqual(graph.links(edges, 'other-consumer', 'uses-test'), [])
+        affected = development.consumers(edges, edit, nodes)
+        self.assertEqual({c['feature'] for c in affected}, {'consumer', 'other-consumer'})
+        routes = {r['feature']: r['route'] for r in development.impact(nodes, edges, ['provider'])}
+        self.assertEqual(routes['other-consumer'][-1]['relation'], 'range-match')
+        self.assertEqual(routes['consumer'][-1]['relation'], 'uses-test')
 
     def test_adoption_rejects_failed_unscoped_or_changed_evidence(self):
         _, rows, edges = self.apply(self.rows, self.edges, self.record)

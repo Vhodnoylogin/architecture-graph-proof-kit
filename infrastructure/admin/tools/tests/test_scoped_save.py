@@ -41,8 +41,21 @@ class ScopedSaveTest(unittest.TestCase):
         self.check_files = Mock()
 
     def git(self, *args, check=True):
+        # The fixture can share a busy workstation with native integration tests.
+        # Wait once. Never retry a commit whose outcome might be unknown.
+        timeout = 60 if 'commit' in args else 15
         return subprocess.run(['git', '-C', str(self.repo), *args], check=check,
-                              capture_output=True, text=True, encoding='utf-8', timeout=15)
+                              capture_output=True, text=True, encoding='utf-8', timeout=timeout)
+
+    def test_each_native_position_is_checked_independently_of_git_pointer(self):
+        roots = dict(base=BASE, staged=ROOT, working=WORKING)
+        self.store.point_at.return_value = BASE
+        self.store.native.retained_position.return_value = roots.copy()
+        scoped_save.check_retained(self.store, self.base, roots)
+        for key in roots:
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'retained Dolt'):
+                self.store.native.retained_position.return_value = dict(roots, **{key: NEW})
+                scoped_save.check_retained(self.store, self.base, roots)
 
     def write(self, relative, text):
         file = self.repo / relative

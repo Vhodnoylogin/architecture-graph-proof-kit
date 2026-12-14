@@ -84,8 +84,9 @@ origin before cold recovery. Keep its previously available checkpoints for histo
 Run the installer from a verified architecture source checkout or from the trusted architecture
 archive extracted outside the journal repository. Before running an extracted launcher, compare
 the archive SHA-256 with the trusted lock. Use a primary journal checkout in `$journalStore`
-that selects the intended project branch from a local file origin. This origin must hold its
-Dolt transport ref when restoring without a local database. Set `$root` to a separate, empty
+that selects the intended project branch from a [checked origin](#journal-synchronization).
+For recovery without a local database the origin must hold the project's Dolt transport
+ref. Set `$root` to a separate, empty
 session directory. The same release directory must provide the archive for every lock in the
 selected journal snapshot.
 
@@ -113,9 +114,43 @@ includes both the journal commit and architecture package identity. With proofs 
 `disabled` and access to the same stored data and evidence. During read-only restoration,
 confirm the source refs and stored checkpoint are stable. Keep the evidence locally.
 
-Use the normal `save.py "<message>"` entry point in a package-backed checkout. It saves the
-journal and checkpoints Dolt locally by default. Explicit synchronization uses a configured
-`file://` origin. To select a later common release, run `package_runtime.py update --repo
+## Journal synchronization
+
+`save.py "<message>"` and `save.py "<message>" --local-only` save the package-backed
+journal and checkpoint Dolt locally. They work offline. Installation can read a configured
+`origin` and leaves publication to a separate command. A new store can start without a remote.
+The optional Codex `--hooks` setting keeps package-backed journals offline. Session start
+and prompt submission stay silent, and Stop saves locally. Adding `--push` to the hook
+configuration enables `save.py --pull` on start and prompt submission and synchronization on Stop.
+
+To synchronize, configure one `origin` for both Git and Dolt. Use one fetch URL. An explicit
+`pushurl` and both effective Git URLs must match it byte for byte. Check URL rewrite rules.
+Supported forms include an absolute local path, a hostless `file://` URL, HTTPS without
+userinfo, `ssh://[user@]host[:port]/path` and `git@host:team/repo.git`. Keep passwords,
+query strings and fragments out of URLs. Use the host's credential setup. The selected
+protocol must be allowed by any inherited `GIT_ALLOW_PROTOCOL`.
+
+Start with an initial branch and commit. Check access to the project branch, the custom
+`refs/dolt/projects/<id>` ref and the reserved `refs/tags/project-genesis/<id>` tag.
+An ordinary Git push alone cannot establish support for these refs. Keep the selected
+release and its pin available on each machine. An existing Dolt origin must already
+match the selected Git destination and project ref. A mismatch stops synchronization
+and leaves the Dolt origin intact.
+
+Package-backed synchronization covers `projects/<id>` and its Dolt checkpoint. Session
+branch cleanup and promotion to `main` are outside this operation.
+
+- Use `save.py --pull` to receive the journal and check its Dolt checkpoint.
+- Use `save.py "<message>" --push` to save locally first and then synchronize. For an
+  existing checkpoint or a retry, use `save.py --push`. Run pull and push separately.
+- Check `local/save-local-state.json` for the local save and `local/save-state.json` for
+  the push. A missing or invalid origin can leave a successful local save with synchronization
+  still unconfirmed. Check the failure reason and follow the [Git/Dolt recovery procedure](dolt-storage.md#two-pc-synchronization-and-recovery)
+  before retrying. Product repository pushes are independent.
+
+## Select a later release
+
+Run `package_runtime.py update --repo
 <clean-copy> --release-dir <directory> --architecture <new-pin.json> --project <id>`.
 Omit `--project` to select the default on storage `main`. Keep both releases available.
 An upgrade is complete after the new pair recovers in a separate root and matches the actual

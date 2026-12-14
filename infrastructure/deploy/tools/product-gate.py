@@ -559,43 +559,31 @@ def check_commit_plan(project_repo, pid, product_checkout, commit, reference, *,
         product_source_graph.check(checkout, parent, tree, source_graph_plan, reference)
 
 
-def push_commits(checkout, refs, development_branches=()):
-    """Collect delivery evidence targets independently for every destination."""
+def push_commits(checkout, refs, development_branches=(), *, verify_tip=None):
+    """Classify destinations separately. Each delivery needs its own final tree."""
     drafts = {'refs/heads/' + name for name in development_branches}
     commits = set()
     for line in refs:
-        # Git separates fields with literal ASCII spaces. Some valid ref names
-        # end in Unicode whitespace and must not compare equal to a shorter name.
+        # Unicode whitespace can be part of a Git ref. Only ASCII space separates fields.
         fields = line.split(' ')
         if len(fields) != 4 or not all(fields):
             raise ValueError('Invalid Git pre-push ref input')
-        _, local, remote_ref, remote = fields
+        _, local, destination, remote = fields
         if not graph.COMMIT.fullmatch(local) or not graph.COMMIT.fullmatch(remote):
             raise ValueError('Invalid Git pre-push object ID')
         if not local.strip('0'):
             continue
-        if not remote_ref.startswith(('refs/heads/', 'refs/tags/')):
+        if not destination.startswith(('refs/heads/', 'refs/tags/')):
             raise ValueError('Product publishing supports branch and tag refs')
         tip = checkout.text('rev-parse', '--verify', local + '^{commit}')
-        if remote_ref in drafts:
-            require_passive_tree(checkout, tip)
-            continue
-        commits.add(tip)
-        preceding = []
-        if remote.strip('0'):
-            previous = checkout.run('rev-parse', '--verify', remote + '^{commit}', check=False)
-            if previous.returncode:
-                raise ValueError(f'Fetch the current destination before updating {remote_ref}')
-            preceding.append('^' + previous.stdout.decode('ascii').strip())
+        if verify_tip is not None:
+            verify_tip(tip)
+        protected = (destination.startswith('refs/tags/')
+                     or destination.casefold() in {'refs/heads/main', 'refs/heads/master'})
+        if protected or (drafts and destination not in drafts):
+            commits.add(tip)
         else:
-            # A new destination may build on main. An unrelated remote branch,
-            # including a development checkpoint, cannot attest its own ancestry.
-            base = 'refs/remotes/origin/main'
-            if checkout.run('symbolic-ref', '--quiet', base, check=False).returncode == 1:
-                previous = checkout.run('show-ref', '--verify', '--hash', base, check=False)
-                if previous.returncode == 0:
-                    preceding.append('^' + previous.stdout.decode('ascii').strip())
-        commits.update(checkout.text('rev-list', tip, *preceding).splitlines())
+            require_passive_tree(checkout, tip)
     return commits
 
 
@@ -671,6 +659,8 @@ def check_saved_record(repo, project, revision, checkout, commit, product, node,
             require_plan(introduction_policy(repo, project, revision, record_name, raw_record, product), blobs['path'])
         product_plan.verify_saved_architecture(repo, project, registration, blobs['path'], receipt)
         product_acceptance.validate(record, delivery=True)
+        if record['productAcceptance']['status'] == 'blocked':
+            raise ValueError('Blocked product acceptance cannot establish a verified delivery')
         product_plan.check_record(blobs['path'], record)
         product_source_graph.check(checkout, parent, tree, blobs['path'], reference)
         for path, expected in product_acceptance.evidence(record).items():
@@ -695,6 +685,52 @@ def check_saved_record(repo, project, revision, checkout, commit, product, node,
         raise ValueError('Missing required passed check evidence: ' + ', '.join(sorted(missing)))
 
 
+def snapshot_implementation(checkout, repo, project, revision, product, tip):
+    """Resolve only the saved journal's explicit implementation-to-snapshot pairing."""
+    import federated_graph_sources as sources
+
+    journal = sources.GitTree(repo, revision)
+    raw = journal.blob(project_relative(project) + '/' + sources.MANIFEST, optional=True)
+    if raw is None:
+        return None
+    manifest = graph.parse(raw)
+    roster = sources.validate_manifest(manifest, project)
+    pin = next((item for item in manifest['products']
+                if item['id'] == product and item['commit'] == tip), None)
+    if not pin or 'implementationCommit' not in pin:
+        return None
+    implementation = pin['implementationCommit']
+    tree = sources.GitTree(checkout.path, tip)
+    if single_parent(tree) != implementation:
+        raise ValueError('The graph-only snapshot must directly follow its checked implementation')
+    snapshot = tree.entry(sources.SNAPSHOT)
+    if not snapshot or snapshot[:2] != ('100644', 'blob'):
+        raise ValueError('Expected a regular canonical graph snapshot at the proposed tip')
+    if sources.GitTree(checkout.path, implementation).entry(sources.SNAPSHOT) == snapshot:
+        raise ValueError('The graph-only snapshot must actually update the canonical graph')
+    sources._verify_implementation_commit(tree, implementation)
+    # Use the same versioned union checks as a rebuild. No active pointer is changed.
+    bindings = {}
+    if roster - {product}:
+        config = Path(repo).parent / 'local/graph-bindings' / (project + '.json')
+        if config.resolve() != config or not config.is_file():
+            raise ValueError('Configure the linked product checkouts to validate this graph snapshot')
+        configured = graph.parse(config.read_bytes())
+        if not isinstance(configured, dict):
+            raise ValueError('Expected a product binding map')
+        bindings = {key: configured[key] for key in roster - {product} if key in configured}
+    bindings[product] = str(checkout.path)
+    sources.load_sources(repo, project, revision, manifest, bindings)
+    return implementation
+
+
+def single_parent(tree):
+    parents = tree.run('rev-list', '--parents', '-n', '1', tree.commit).stdout.decode('ascii').split()
+    if len(parents) != 2 or parents[0] != tree.commit:
+        raise ValueError('The graph-only snapshot must have one implementation parent')
+    return parents[1]
+
+
 def verify_saved(checkout, repo, project, product, commits):
     with journal_environment(checkout):
         revision, _, nodes, edges = saved_graph(repo, project)
@@ -702,37 +738,49 @@ def verify_saved(checkout, repo, project, product, commits):
         checkout.verify_origin(nodes[product]['payload']['repository'], repo)
         required = required_checks(policy_at(repo, project, revision), product)
         saved = development.inspect(nodes, edges, product)['changes']
-        for commit in sorted(commits):
+        sources = {}
+        for tip in sorted(commits):
+            commit = tip
             candidates = [node for node in saved if node['payload']['commit'] == commit]
+            if not candidates:
+                commit = snapshot_implementation(checkout, repo, project, revision, product, tip) or tip
+                candidates = [node for node in saved if node['payload']['commit'] == commit]
             reason = 'No exact change record in the saved journal graph'
             for candidate in candidates:
                 try:
                     check_saved_record(repo, project, revision, checkout, commit, product, candidate, required)
+                    sources[tip] = commit
                     break
                 except (ValueError, KeyError, TypeError, AttributeError) as error:
                     reason = str(error)
             else:
-                raise ValueError(f'{commit}: {reason}. Register and save the checked product change before pushing')
-    return revision
+                raise ValueError(f'{commit}: {reason}. Register and save the tested implementation for delivery. '
+                                 'Development checkpoints do not attest a release.')
+    return revision, sources
 
 
 def pre_push(checkout, remote, remote_url, raw_refs):
     data = binding(checkout)
+    repo = Path(data['journal'])
+    verify_tip = None
     if product_identity.is_local(data['repository']):
-        raise ValueError('Publication is disabled for a local-only product')
-    if development.repository_identity(remote_url) != development.repository_identity(data['repository']):
+        product_identity.verify_push_target(data['repository'], repo, remote_url,
+                                            remote=remote, git=checkout.run)
+
+        def verify_tip(tip):
+            product_identity.verify_push_revision(data['repository'], repo, checkout.path, tip)
+    elif development.repository_identity(remote_url) != development.repository_identity(data['repository']):
         raise ValueError('Product publication target differs from its enrolled origin')
     run_preserved_hook(checkout, data, 'pre-push', (remote, remote_url), raw_refs)
     commits = push_commits(checkout, (line.decode('utf-8') for line in raw_refs.splitlines()),
-                           development_branches=development_branches(data))
+                           development_branches=development_branches(data), verify_tip=verify_tip)
     if commits:
-        repo = Path(data['journal'])
-        revision = verify_saved(checkout, repo, data['project'], data['product'], commits)
-        for commit in commits:
+        revision, sources = verify_saved(checkout, repo, data['project'], data['product'], commits)
+        for tip, source in sources.items():
             supervisor.record(repo, data['project'], data['product'], checkout.path, 'saved', 'passed',
-                              revision=commit, evidence=revision)
+                              revision=source, evidence=revision)
             supervisor.record(repo, data['project'], data['product'], checkout.path, 'delivery-gate', 'passed',
-                              revision=commit, evidence=revision)
+                              revision=tip, evidence=revision)
     if data['gitLfs']:
         # The preserved standard shell wrapper calls this command with the original hook arguments.
         process = subprocess.run(['git', 'lfs', 'pre-push', remote, remote_url], input=raw_refs, cwd=checkout.path)
@@ -752,11 +800,12 @@ def verify(checkout, repo, product, commit, base=None):
         commits.update(checkout.text('rev-list', tip, '^' + base).splitlines())
     with journal_environment(checkout):
         project, _ = graph_cli.active_project(repo)
-    revision = verify_saved(checkout, repo, project, product, commits)
-    for checked in commits:
+    revision, sources = verify_saved(checkout, repo, project, product, commits)
+    for checked in set(sources.values()):
         supervisor.record(repo, project, product, checkout.path, 'saved', 'passed',
                           revision=checked, evidence=revision)
-    return {'status': 'verified', 'product': product, 'commits': sorted(commits), 'journal': revision}
+    return {'status': 'verified', 'product': product, 'commits': sorted(commits), 'journal': revision,
+            'implementations': sources}
 
 
 def main(argv=None):

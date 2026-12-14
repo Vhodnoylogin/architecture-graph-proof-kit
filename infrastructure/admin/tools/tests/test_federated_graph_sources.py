@@ -131,7 +131,12 @@ class FederatedGraphTest(unittest.TestCase):
         self.assertFalse(path(generation, integration, local, ['requires'])['reachable'])
         proof = 'agpk-requirements-approval'
         self.assertTrue(path(generation, 'tested-product-delivery', proof, ['requires'])['reachable'])
-        self.assertFalse(path(generation, 'local-git-checkpoints', proof, ['requires'])['reachable'])
+        for feature in ('local-git-checkpoints', 'remote-journal-checkpoints', 'dependency-compatibility'):
+            self.assertFalse(path(generation, feature, proof, ['requires'])['reachable'])
+        self.assertTrue(path(generation, 'remote-journal-checkpoints', 'pinned-journal-recovery',
+                             ['requires'])['reachable'])
+        self.assertTrue(path(generation, 'dependency-compatibility', 'product-architecture-graph',
+                             ['requires'])['reachable'])
         self.assertFalse(path(generation, 'advisory-client-workflow', proof, ['requires'])['reachable'])
 
     def test_missing_pin_links_and_noncanonical_mode(self):

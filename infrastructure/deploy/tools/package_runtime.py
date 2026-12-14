@@ -63,6 +63,64 @@ def is_local_origin(origin):
     return Path(origin).is_absolute() and not origin.startswith(("\\", "//"))
 
 
+def journal_transport(repo, *, optional=False):
+    """Select a single unambiguous origin before running any Git or Dolt transfer."""
+    from dolt_native import DoltError, git_remote_url
+
+    error = 'Use one matching fetch and push origin for the journal (HTTPS, SSH or absolute local file origin)'
+    if optional and not git(repo, 'remote').stdout:
+        return None
+
+    def configured(name):
+        result = git(repo, 'config', '--null', '--get-all', 'remote.origin.' + name, check=False)
+        if result.returncode == 1:
+            return []
+        if result.returncode or not result.stdout.endswith(b'\0'):
+            raise ValueError(error)
+        return result.stdout[:-1].split(b'\0')
+
+    addresses = configured('url')
+    if len(addresses) != 1 or not addresses[0] or configured('pushurl') not in ([], addresses):
+        raise ValueError(error)
+    for options in ((), ('--push',)):
+        actual = git(repo, 'remote', 'get-url', *options, '--all', 'origin', check=False)
+        if actual.returncode or actual.stdout.splitlines() != addresses:
+            raise ValueError(error)
+    try:
+        origin = addresses[0].decode('utf-8')
+        if origin.startswith('git+') or origin != origin.strip():
+            raise ValueError(error)
+        url = git_remote_url(origin).removeprefix('git+')
+    except (UnicodeError, DoltError):
+        raise ValueError(error) from None
+    return urlsplit(url).scheme
+
+
+def restrict_transport(protocol, environment):
+    """Never widen a caller's explicit protocol allowlist, including offline test runners."""
+    allowed = environment.get('GIT_ALLOW_PROTOCOL')
+    if protocol and allowed is not None and protocol not in allowed.split(':'):
+        raise ValueError('The selected journal protocol is unavailable in this Git environment')
+    environment['GIT_ALLOW_PROTOCOL'] = protocol or ''
+
+
+@contextmanager
+def journal_git_environment(*, offline=False):
+    """Scope transport restrictions to one command, including its nested Git and Dolt processes."""
+    variables = ('GIT_ALLOW_PROTOCOL', 'GIT_NO_LAZY_FETCH')
+    previous = {key: os.environ.get(key) for key in variables}
+    if offline:
+        os.environ.update(GIT_ALLOW_PROTOCOL='', GIT_NO_LAZY_FETCH='1')
+    try:
+        yield
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
 def encode(document):
     return json.dumps(document, indent=2, sort_keys=True) + "\n"
 

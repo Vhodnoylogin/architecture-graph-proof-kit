@@ -29,7 +29,9 @@ python "$tools/init-project.py" --journal-store $journalStore --release-dir $rel
 Stop at the first failed command. Use a separate session root. When the project ID is new,
 the installer creates the project branch, map, direct Dolt database and initial checkpoint.
 When the ID already exists, it attaches to the chosen journal and restores its exact
-database revision. For offline provisioning, stage the pinned Dolt executable and Z3
+database revision. With a [configured journal origin](local-package.md#journal-synchronization),
+the installer reads the store without publishing. For offline provisioning, use a local
+store with the required history and stage the pinned Dolt executable and Z3
 interpreter in the environment before running the installer. Review the generated project
 map and choose the product repositories and acceptance procedures.
 
@@ -72,9 +74,12 @@ needs its own evidence for its actual repositories, data and environment.
    [product controls](product-controls.md) with workflow 2. Run start, prove a plan
    and its negative control, stage the source graph, run implementation tests on the
    exact commit and review an applicable product scenario. Run finish, save locally and
-   use product-gate.py verify on the final commit. Verify an ordinary local commit without a
-   plan, refusal of an explicit implementation check without its source graph, and refusal of
-   delivery before the journal checkpoint. A known consumer should see the
+   use `product-gate.py verify` on the final commit. Check an ordinary local commit without
+   a plan and refusal of an explicit implementation check without its source graph. In a
+   disposable local repository, check that a draft on `develop` under the default policy
+   produces no release claim and the same draft on `main` or a tag fails before the journal
+   checkpoint. If using a graph-only snapshot, confirm the verified implementation is its
+   direct parent. A known consumer should see the
    replacement in start while remaining pinned to its previous version.
 5. Retain the release and Git/Dolt pins, evidence, applicable limitations and recovery
    procedure. Remove disposable worktrees and data copies after verification. Perform

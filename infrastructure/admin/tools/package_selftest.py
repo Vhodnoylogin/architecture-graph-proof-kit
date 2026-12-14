@@ -357,7 +357,8 @@ class Fixture:
         for theorem in ('ordinaryWorkWithMissingProof', 'nativePermissionPreserved',
                         'delegationRequiresPrimary', 'verificationRequiresSameRevision',
                         'authorizedRequestsQueueWhileBusy', 'developmentWithoutEvidence',
-                        'mixedTransferRequiresEvidence'):
+                        'mixedTransferRequiresEvidence', 'pairRequiresBoth', 'openRangePreservesLater',
+                        'matchingRangeCannotProveObservation'):
             expect(f"'AdvisoryWorkflow.{theorem}' does not depend on any axioms" in output,
                    'Missing axiom-free advisory workflow proof: ' + theorem)
         self.pass_step('advisory-workflow-native-lean', result=output)

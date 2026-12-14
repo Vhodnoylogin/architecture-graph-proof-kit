@@ -41,14 +41,20 @@ its events with an identical client session ID. Never set it globally.
 
 The supervisor observes clean-baseline context, proof attempts, source graph preparation, the
 exact staged tree validated by the commit gate, execution and queue receipts, reported product
-acceptance, coordinating graph registration and the exact saved journal record. Registered product
-commits must carry a seal for their parent and staged tree. A passed save observation includes
-the journal Git revision and Dolt checkpoint. A pre-push observation reports the gate decision
-before any remote transfer. For Workflow 4, the report also flags missing test efficacy, missing
-primary-model review, and a review accepted before the graph-verified test on the same revision.
+acceptance, coordinating graph registration and the exact saved journal record. A checked
+implementation needs a seal for its parent and staged tree. A passed `saved` observation identifies
+the implementation and the journal Git revision that pins the Dolt checkpoint. For Workflow 4,
+the report also flags missing test efficacy, missing primary-model review, and a review accepted
+before the graph-verified test on the same revision.
 The product gate verifies every required receipt independently of the monitor.
-Sharing a checkpoint on a [configured development branch](product-controls.md#development-branches-and-delivery-evidence)
-does not issue a saved change or a delivery observation.
+
+Sharing a [development branch](product-controls.md#development-branches-and-delivery-evidence)
+such as `develop` produces no `saved` or `delivery-gate` observation for that destination.
+The optional installed `developmentBranches` list narrows the default set. Every tag,
+`main`, `master` and any branch outside an installed list require delivery checks. A passed
+`delivery-gate` observation identifies the proposed tip, which can be the checked
+implementation or its directly linked graph-only snapshot. The hook reports its decision
+before Git transfers the refs. Confirm the actual destination separately.
 
 ### Graph activity in Codex
 

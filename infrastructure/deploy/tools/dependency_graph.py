@@ -29,6 +29,7 @@ FIELDS = {
     'obligation': 'entry',
     'evidence': 'title method path',
     'capability': 'title key version commit contract',
+    'compatibility': 'role key range',
     'observation': 'title artifact locator commit',
     'issue': 'title state',
 }
@@ -45,6 +46,8 @@ RELATIONS = {
     'motivates': ('feature', 'feature'),
     'requires': ('feature', 'feature'),
     'provides': ('feature', 'capability'),
+    'allows': ('feature', 'compatibility'),
+    'from-provider': ('compatibility', 'product'),
     'supersedes': ('capability', 'capability'),
     'uses-test': ('feature', 'capability'),
     'uses-runtime': ('feature', 'capability'),
@@ -111,8 +114,10 @@ def _node(node):
                    'export': DIGEST, 'path': KNOWLEDGE, 'candidate': KNOWLEDGE}.get(field)
         if kind == 'adoption':
             pattern = None if field == 'role' else ID
-            if field == 'role' and value not in USES:
-                raise ValueError(f'{identifier}: invalid dependency role')
+        if field == 'role' and value not in USES:
+            raise ValueError(f'{identifier}: invalid dependency role')
+        if field == 'range':
+            _interval(value)
         if pattern and not pattern.fullmatch(value):
             raise ValueError(f'{identifier}: invalid {field}')
         if field == 'path' and kind == 'contract' and not value.endswith('.json'):
@@ -219,6 +224,106 @@ def _unique_owners(edges):
     return owners
 
 
+_RELEASE = re.compile(r'v?(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){0,2}')
+
+
+def _release(label):
+    """Compare stable numeric components only. Opaque build names have no implicit order."""
+    if not isinstance(label, str) or len(label) > 1000 or not _RELEASE.fullmatch(label):
+        return None
+    parts = tuple(map(int, label.removeprefix('v').split('.')))
+    return parts + (0,) * (3 - len(parts))
+
+
+def _interval(expression):
+    """Return a half-open interval in the discrete space of stable numeric triples."""
+    if not isinstance(expression, str) or len(expression) > 1000:
+        raise ValueError('Invalid version range')
+    lower, upper = (0, 0, 0), None
+    for clause in expression.split(','):
+        term = clause.strip()
+        if term.endswith('+'):
+            op, value = '>=', _release(term[:-1])
+        else:
+            operator = re.match(r'>=|<=|>|<|=', term)
+            op = operator[0] if operator else '='
+            value = _release(term[operator.end():].strip() if operator else term)
+        if value is None:
+            raise ValueError('Expected a numeric release, minimum such as 2.3.7+, or numeric comparison')
+        following = (*value[:2], value[2] + 1)
+        if op in {'>=', '>', '='}:
+            lower = max(lower, following if op == '>' else value)
+        if op in {'<=', '<', '='}:
+            end = value if op == '<' else following
+            upper = end if upper is None else min(upper, end)
+    if upper is not None and lower >= upper:
+        raise ValueError('Empty version range')
+    return lower, upper
+
+
+def version_matches(version, expression):
+    """Return numeric eligibility, or None if a version label cannot be ordered."""
+    lower, upper = _interval(expression)
+    version = _release(version)
+    if version is None:
+        return None
+    return lower <= version and (upper is None or version < upper)
+
+
+def _declarations(nodes, edges, owners, planned=None):
+    consumers, providers = defaultdict(set), defaultdict(set)
+    for relation, source, target in edges:
+        if relation == 'allows':
+            consumers[target].add(source)
+        if relation == 'from-provider':
+            providers[source].add(target)
+    declarations = {}
+    rules = {identifier for identifier, node in nodes.items() if node['kind'] == 'compatibility'}
+    if planned:
+        rules.update(identifier for identifier, kind in planned.items() if kind == 'compatibility')
+    for identifier in sorted(rules):
+        if len(consumers[identifier]) != 1 or len(providers[identifier]) != 1:
+            raise ValueError(f'{identifier}: a compatibility range needs one consumer feature and one provider')
+        feature, = consumers[identifier]
+        provider, = providers[identifier]
+        if feature not in owners:
+            raise ValueError(f'{feature}: a compatibility range needs an owned feature')
+        if identifier not in nodes:
+            continue  # Plan topology precedes the materialized version expression.
+        data = nodes[identifier]['payload']
+        slot = data['role'], feature, owners[feature], provider, data['key']
+        if slot in declarations:
+            raise ValueError(f'{feature}: multiple compatibility declarations for {provider}/{data["key"]}')
+        declarations[slot] = data['range']
+    return declarations
+
+
+def compatibility_report(nodes, edges, product):
+    """Compare declarations and referenced releases without selecting an installation or awarding evidence."""
+    if nodes.get(product, {}).get('kind') != 'product':
+        raise ValueError('Select a registered consumer product')
+    relations = set(map(edge_key, edges))
+    owners = _unique_owners(relations)
+    declarations = _declarations(nodes, relations, owners)
+    keys = {key: n['payload']['key'] for key, n in nodes.items() if n['kind'] == 'capability'}
+    slots = _dependency_slots(keys, relations)
+    versions = defaultdict(list)
+    for identifier in sorted(keys):
+        versions[owners[identifier], keys[identifier]].append((identifier, nodes[identifier]['payload']['version']))
+    result = []
+    for slot in sorted(slots.keys() | declarations.keys()):
+        role, feature, consumer, provider, key = slot
+        if consumer != product:
+            continue
+        expression = declarations.get(slot)
+        candidates = [{'id': identifier, 'version': version,
+                       'inRange': version_matches(version, expression) if expression else None}
+                      for identifier, version in versions[provider, key]]
+        result.append({'role': role, 'feature': feature, 'provider': provider, 'key': key,
+                       'range': expression, 'references': sorted(slots[slot]), 'candidates': candidates})
+    return result
+
+
 def _dependency_slots(keys, edges):
     owners = _unique_owners(edges)
     slots = defaultdict(set)
@@ -230,7 +335,7 @@ def _dependency_slots(keys, edges):
     return slots
 
 
-def validate_dependencies(nodes, edges):
+def validate_dependencies(nodes, edges, *, planned=None):
     """Check typed edge keys after removals. New plan nodes have no payload until materialized."""
     owners = _unique_owners(edges)
     prerequisites = defaultdict(set)
@@ -257,10 +362,9 @@ def validate_dependencies(nodes, edges):
     except CycleError as error:
         raise ValueError('Capability replacement cycle: ' + ' -> '.join(error.args[1])) from error
     keys = {key: node['payload']['key'] for key, node in nodes.items() if node['kind'] == 'capability'}
-    for (role, feature, _, provider, key), pins in _dependency_slots(keys, edges).items():
-        if len(pins) > 1:
-            raise ValueError(f'{feature}: multiple {role} pins for {provider}/{key} ({", ".join(sorted(pins))}); '
-                             'a current pin cannot be removed or bypassed by adding another version')
+    # Several archived uses can coexist. None asserts exclusive runtime selection.
+    _dependency_slots(keys, edges)
+    _declarations(nodes, edges, owners, planned)
     return superseded
 
 
@@ -278,17 +382,13 @@ def _validate_pin_history(before_nodes, before_edges, after_nodes, after_edges):
             transitions[adoption['role'], adoption['feature']][adoption['previous']].add(adoption['candidate'])
     for slot in before.keys() | after.keys():
         old, new = before.get(slot, set()), after.get(slot, set())
-        if old == new:
+        if old <= new:
             continue
-        if not old and len(new) == 1:
-            continue
-        removed, added = old - new, new - old
-        reachable = [_reachable(previous, transitions[slot[:2]]) & added for previous in removed]
-        if (len(removed) != len(added) or any(not options for options in reachable)
-                or set().union(*reachable) != added):
+        removed = old - new
+        reachable = [_reachable(previous, transitions[slot[:2]]) & new for previous in removed]
+        if any(not options for options in reachable):
             raise ValueError(f'{slot[1]}: changing a dependency pin requires a passed receipt from '
-                             'product-development.py finish; a current pin cannot be removed or bypassed by adding '
-                             'another version')
+                             'product-development.py finish. A current pin cannot be removed without review')
 
 def _validate_node_identity(previous, current):
     identifier, kind = previous['id'], previous['kind']
@@ -360,6 +460,25 @@ def links(edges, identifier, relation, *, incoming=False):
     return sorted(edge[other] for edge in edges if edge[origin] == identifier and edge['relation'] == relation)
 
 
+def range_links(nodes, edges):
+    """Derive candidate routes at read time. A derived match never enters persisted uses."""
+    relations = set(map(edge_key, edges))
+    owners = _unique_owners(relations)
+    limits = _declarations(nodes, relations, owners)
+    if not limits:
+        return
+    by_key = defaultdict(list)
+    for slot, expression in limits.items():
+        role, feature, _, provider, key = slot
+        by_key[provider, key].append((role, feature, expression))
+    for identifier, node in sorted(nodes.items()):
+        if node['kind'] == 'capability':
+            payload = node['payload']
+            for role, feature, expression in by_key[owners[identifier], payload['key']]:
+                if version_matches(payload['version'], expression):
+                    yield role, feature, identifier, expression
+
+
 def impact(nodes, edges, identifier):
     if identifier not in nodes:
         raise ValueError(f'Unknown graph node: {identifier}')
@@ -373,11 +492,19 @@ def impact(nodes, edges, identifier):
             adjacent[target].append((source, edge))
         if relation == 'supports':
             adjacent[target].append((source, edge))
+    for role, feature, candidate, expression in range_links(nodes, edges):
+        adjacent[candidate].append((feature, {'relation': 'range-match', 'source_id': feature,
+                                              'target_id': candidate, 'role': role, 'range': expression}))
+
+    def priority(pair):
+        target, link = pair
+        return target, link['relation'] == 'range-match', link['relation'], link.get('role', '')
+
     parents = {identifier: None}
     pending = deque([identifier])
     while pending:
         source = pending.popleft()
-        for target, edge in sorted(adjacent[source], key=lambda pair: (pair[0], edge_key(pair[1]))):
+        for target, edge in sorted(adjacent[source], key=priority):
             if target not in parents:
                 parents[target] = {'via': source, 'edge': edge}
                 pending.append(target)
@@ -425,8 +552,18 @@ def export_uses(nodes, edges, feature):
             provider, = links(edges, target, 'belongs-to')
             pin = {key: value for key, value in nodes[target]['payload'].items() if key != 'export'}
             uses.append({'role': role, 'provider': nodes[provider]['payload']['repository'], 'capability': pin})
-    return {'version': 1, 'consumer': nodes[product]['payload']['repository'],
-            'feature': {'id': node['id'], **node['payload']}, 'uses': sorted(uses, key=compact)}
+    packet = {'version': 1, 'consumer': nodes[product]['payload']['repository'],
+              'feature': {'id': node['id'], **node['payload']}, 'uses': sorted(uses, key=compact)}
+    ranges = [{'provider': nodes[item['provider']]['payload']['repository'], 'key': item['key'],
+               'role': item['role'], 'range': item['range']}
+              for item in compatibility_report(nodes, edges, product)
+              if item['feature'] == feature and item['range'] is not None]
+    if ranges:
+        slots = {(r['provider'].removesuffix('.git'), r['key'], r['role']) for r in ranges}
+        if len(slots) != len(ranges):
+            raise ValueError('Ambiguous export. Provider IDs resolve to the same repository, key and role')
+        packet.update(version=2, ranges=sorted(ranges, key=compact))
+    return packet
 
 
 def capability_key(repository, payload):
@@ -442,7 +579,7 @@ def portfolio_impact(provider, packets):
             or type(capability['version']) is not int or capability['version'] != 1):
         raise ValueError('Expected a version 1 capability export')
     selected = capability_key(capability['repository'], capability['capability'])
-    matches = []
+    matches, comparisons = [], []
     examined = set()
     for raw in packets:
         fingerprint = digest(raw)
@@ -450,14 +587,32 @@ def portfolio_impact(provider, packets):
             continue
         examined.add(fingerprint)
         packet = parse(raw)
-        if (not isinstance(packet, dict) or packet.keys() != {'version', 'consumer', 'feature', 'uses'}
-                or type(packet['version']) is not int or packet['version'] != 1
+        fields = {'version', 'consumer', 'feature', 'uses'}
+        if isinstance(packet, dict) and packet.get('version') == 2:
+            fields.add('ranges')
+        if (not isinstance(packet, dict) or packet.keys() != fields
+                or type(packet['version']) is not int or packet['version'] not in (1, 2)
+                or not isinstance(packet.get('ranges', []), list)
                 or not isinstance(packet['consumer'], str) or not _repository(packet['consumer'])
                 or not isinstance(packet['feature'], dict) or not isinstance(packet['uses'], list)):
-            raise ValueError('Expected a version 1 capability use export')
+            raise ValueError('Expected a version 1 or 2 capability use export')
         feature = packet['feature']
         node_row({'id': feature.get('id'), 'kind': 'feature',
                   'payload': {key: value for key, value in feature.items() if key != 'id'}})
+        seen = set()
+        for item in packet.get('ranges', []):
+            if (not isinstance(item, dict) or item.keys() != {'provider', 'role', 'key', 'range'}
+                    or not isinstance(item['provider'], str) or not _repository(item['provider'])):
+                raise ValueError('Invalid provider range declaration')
+            data = {key: item[key] for key in ('role', 'key', 'range')}
+            node_row({'id': 'range', 'kind': 'compatibility', 'payload': data})
+            slot = item['provider'].removesuffix('.git'), data['key'], data['role']
+            if slot in seen:
+                raise ValueError('Duplicate provider range')
+            seen.add(slot)
+            if selected[:2] == slot[:2]:
+                comparisons.append({'consumer': packet['consumer'], 'feature': feature, **data,
+                                    'packetSha256': fingerprint, 'inRange': version_matches(selected[2], data['range'])})
         for use in packet['uses']:
             if (not isinstance(use, dict) or use.keys() != {'role', 'provider', 'capability'}
                     or use['role'] not in ('uses-test', 'uses-runtime', 'uses-build', 'uses-operations')):
@@ -466,4 +621,5 @@ def portfolio_impact(provider, packets):
                 matches.append({'consumer': packet['consumer'], 'feature': feature, 'role': use['role'],
                                 'packetSha256': fingerprint})
     return {'capability': capability, 'capabilityPacketSha256': digest(provider),
-            'consumerPackets': len(examined), 'matches': sorted(matches, key=compact)}
+            'consumerPackets': len(examined), 'matches': sorted(matches, key=compact),
+            'comparisons': sorted(comparisons, key=compact)}

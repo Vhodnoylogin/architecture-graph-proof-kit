@@ -12,6 +12,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from package_runtime import journal_git_environment, runtime_active
 from paths import P
 from save_lock import SaveLock
 from save_state import LOCAL_STATUS, SYNC_STATUS
@@ -25,6 +26,11 @@ def handle(data, *, push=False, paths=None, runner=subprocess.run):
     if event not in {'SessionStart', 'UserPromptSubmit', 'Stop'}:
         return {}
     if event != 'Stop':
+        if not push:
+            # An optional local hook must not start a network merge on every prompt.
+            with journal_git_environment(offline=True):
+                if runtime_active(p.repo):
+                    return {}
         command = [sys.executable, str(p.repo / 'infrastructure/deploy/tools/save.py'), '--pull']
         result = runner(command, cwd=p.repo, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=150)
         if result.returncode:

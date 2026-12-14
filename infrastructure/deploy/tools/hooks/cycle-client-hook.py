@@ -208,7 +208,7 @@ def handle(repo, project, client, data, *, prompt_product=None):
                     return deny(json.dumps(result, ensure_ascii=True))
                 if request[0] in {'graph-current', 'graph-refresh', 'graph-show',
                                   'graph-expand', 'graph-path', 'graph-origin', 'graph-products',
-                                  'graph-structure', 'graph-structure-path'}:
+                                  'graph-structure', 'graph-structure-path', 'graph-compatibility'}:
                     from federated_graph import graph_request
                     result = graph_request(original_repo, project, request)
                     output = product_bootstrap._paged_text(

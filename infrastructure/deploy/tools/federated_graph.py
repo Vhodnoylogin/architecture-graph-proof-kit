@@ -84,6 +84,9 @@ def query(store, operation, generation, *, node=None, target=None, relations=Non
             value = topology
         else:
             value = structure_path(topology, node, target)
+    elif operation == 'compatibility':
+        nodes = {item['id']: item for item in full['nodes']}
+        value = {'product': node, 'compatibility': graph.compatibility_report(nodes, full['edges'], node)}
     elif operation == 'products':
         value = product_directory(full)
     elif operation == 'expand':
@@ -134,6 +137,8 @@ def graph_request(source, project, values):
         return query(store, 'structure-path', None, node=args[0], target=args[1])
     if op == 'graph-products' and not args:
         return query(store, 'products', None)
+    if op == 'graph-compatibility' and len(args) == 1:
+        return query(store, 'compatibility', None, node=args[0])
     if op == 'graph-origin' and len(args) == 1:
         return query(store, 'origin', None, node=args[0])
     if op == 'graph-expand' and len(args) == 1:
@@ -169,12 +174,12 @@ def main(argv=None):
         cur = sub.add_parser(op)
         cur.add_argument('generation')
         cur.add_argument('--expect', required=True, help='Currently active SHA-256 or none')
-    for op in ('show', 'products', 'expand', 'path', 'origin', 'structure', 'structure-path'):
+    for op in ('show', 'products', 'compatibility', 'expand', 'path', 'origin', 'structure', 'structure-path'):
         cur = sub.add_parser(op)
         cur.add_argument('--generation', help='Immutable saved generation; defaults to current')
         if op == 'expand':
             cur.add_argument('group')
-        if op in ('path', 'origin', 'structure-path'):
+        if op in ('path', 'origin', 'structure-path', 'compatibility'):
             cur.add_argument('node')
         if op in ('path', 'structure-path'):
             cur.add_argument('target')

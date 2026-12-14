@@ -171,7 +171,10 @@ to attribute a saved write to a turn. The release model distinguishes actual
 test execution and complete package evidence from successful process exit.
 AdvisoryWorkflow also checks that an authorized development-only transfer needs
 no proof and that adding a development destination cannot remove a strict
-destination's evidence obligation. A separate SMT counterexample shows how
-subtracting unrelated remote branches can hide unverified history. These
-models assume the branch classification and input identities. Native tests exercise these assumptions
-against real Git, Dolt and isolated session data.
+destination's evidence obligation. Each final destination retains its own evidence scope.
+[Local identity](local-product-identity.smt2) permits remote recovery and requires both receipts.
+[Version ranges](dependency-compatibility.smt2) allow concurrent references and distinguish
+stable numeric eligibility from actual observations. Lean proves monotonicity for an open
+lower bound on ordered release numbers and the need for both remote confirmations.
+These models assume the branch classification, ordering and input identities. Native tests
+exercise these assumptions against real Git, Dolt and isolated session data.

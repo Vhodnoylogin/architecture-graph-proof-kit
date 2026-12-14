@@ -40,10 +40,12 @@ class LocalProductIdentityTest(unittest.TestCase):
 
     def git(self, cwd, *args, check=True):
         env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
-        env.update(GIT_ALLOW_PROTOCOL='file', GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
+        env.update(GIT_ALLOW_PROTOCOL='file', GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull,
+                   AGPK_HOST_STATE=str(self.root / 'host'), PYTHONDONTWRITEBYTECODE='1')
         return subprocess.run(['git', '-C', str(cwd), '-c', 'user.name=Product Identity',
                                '-c', 'user.email=identity@example.invalid', *args],
-                              env=env, capture_output=True, check=check, timeout=15)
+                              env=env, capture_output=True, check=check, timeout=20,
+                              creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
 
     def write_binding(self, **changes):
         self.settings.write_text(json.dumps({'version': 1, 'origin': str(self.origin),
@@ -115,26 +117,107 @@ class LocalProductIdentityTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'does not descend'):
             product_identity.verify_local_origin(LOCAL, self.journal, self.checkout, runner, revision=unrelated)
 
-    def test_local_product_cannot_publish_even_to_the_configured_origin(self):
-        checkout = gate.Checkout(self.checkout)
-        gate.write_metadata(checkout.binding_path, {'version': 1, 'journal': str(self.journal), 'project': 'test',
-                                                    'product': 'demo', 'repository': LOCAL, 'gitLfs': False})
-        with self.assertRaisesRegex(ValueError, 'Publication is disabled'):
-            gate.pre_push(checkout, 'origin', self.origin.as_uri(), b'')
-
-    def test_installed_hook_allows_local_only_product_to_commit_without_a_plan(self):
+    def install_gate(self):
         checkout = gate.Checkout(self.checkout)
         product = {'id': 'demo', 'kind': 'product', 'payload': {'title': 'Demo', 'repository': LOCAL}}
         graph_view = (self.anchor, '1' * 32, {'demo': product}, [])
-        with (patch.dict(os.environ, {'AGPK_HOST_STATE': str(self.root / 'host')}),
+        with (patch.object(gate.supervisor, 'host_state', return_value=self.root / 'host'),
               patch.object(gate.graph_cli, 'active_project', return_value=('test', {})),
               patch.object(gate, 'saved_graph', return_value=graph_view),
               patch.object(gate, 'policy_at', return_value={'demo': {'workflow': 2, 'requiredChecks': ['test']}}),
               patch.object(gate.supervisor, 'ensure_watcher')):
             gate.install(checkout, self.journal, 'demo')
-            self.git(self.checkout, 'commit', '-qm', 'No approved plan', '--allow-empty')
+        return checkout
+
+    def test_installed_hook_allows_local_product_to_commit_without_a_plan(self):
+        checkout = self.install_gate()
+        self.git(self.checkout, 'commit', '-qm', 'No approved plan', '--allow-empty')
         self.assertEqual(checkout.text('rev-parse', 'HEAD^'), self.anchor)
         self.assertFalse(checkout.plan_path.exists())
+
+    def test_installed_hook_saves_to_origin_and_named_backup_without_changing_identity(self):
+        checkout = self.install_gate()
+        before = (self.settings.read_bytes(), checkout.binding_path.read_bytes())
+        backup = self.root / 'backup with spaces.git'
+        self.git(self.root, 'clone', '-q', '--bare', str(self.origin), str(backup))
+        self.git(self.checkout, 'remote', 'add', 'backup', backup.as_uri())
+        content = b'Work in progress\n'
+        (self.checkout / 'draft.txt').write_bytes(content)
+        self.git(self.checkout, 'add', 'draft.txt')
+        self.git(self.checkout, 'commit', '-qm', 'Unpublished changes')
+        tip = checkout.head()
+        for name, target in [('origin', self.origin), ('backup', backup)]:
+            self.git(self.checkout, 'push', name, 'HEAD:refs/heads/develop')
+            self.assertEqual(self.git(target, 'rev-parse', 'refs/heads/develop').stdout.strip(), tip.encode())
+            self.assertEqual(self.git(target, 'show', 'refs/heads/develop:draft.txt').stdout, content)
+            self.assertEqual(self.git(target, 'rev-parse', 'refs/heads/main').stdout.strip(), self.anchor.encode())
+        self.assertEqual((self.settings.read_bytes(), checkout.binding_path.read_bytes()), before)
+        self.assertFalse(checkout.plan_path.exists())
+        self.verify()
+
+    def test_local_identity_never_grants_delivery_evidence(self):
+        checkout = self.install_gate()
+        for remote, destination, ref in [('origin', self.origin.as_uri(), 'refs/heads/main'),
+                                         ('origin', self.origin.as_uri(), 'refs/heads/master'),
+                                         ('https://example.invalid/demo', 'https://example.invalid/demo', 'refs/tags/v1')]:
+            refs = f'HEAD {self.anchor} {ref} {"0" * len(self.anchor)}\n'.encode()
+            with patch.object(gate, 'verify_saved', side_effect=ValueError('missing evidence')) as verify:
+                with self.assertRaisesRegex(ValueError, 'missing evidence'):
+                    gate.pre_push(checkout, remote, destination, refs)
+                verify.assert_called_once_with(checkout, self.journal, 'test', 'demo', {self.anchor})
+
+    def test_installed_hook_refuses_rewritten_or_substituted_destination(self):
+        self.install_gate()
+        other = self.root / 'unselected.git'
+        self.git(self.root, 'clone', '-q', '--bare', str(self.origin), str(other))
+        self.git(self.checkout, 'remote', 'add', 'backup', self.origin.as_uri())
+        self.git(self.checkout, 'commit', '-qm', 'Draft', '--allow-empty')
+        for name in ('origin', 'backup'):
+            self.git(self.checkout, 'remote', 'set-url', '--push', name, other.as_uri())
+            result = self.git(self.checkout, 'push', name, 'HEAD:refs/heads/develop', check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b'Product gate:', result.stderr)
+            self.git(self.checkout, 'config', '--unset-all', 'remote.' + name + '.pushurl')
+        # Only file transport is enabled. Even the rewritten URL stays inside the fixture.
+        requested = 'https://example.invalid/team/product.git'
+        self.git(self.checkout, 'remote', 'set-url', 'backup', requested)
+        self.git(self.checkout, 'config', 'url.' + other.as_uri() + '.insteadOf', requested)
+        for name in ('backup', requested):
+            result = self.git(self.checkout, 'push', name, 'HEAD:refs/heads/develop', check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b'Product gate:', result.stderr)
+        self.assertNotEqual(self.git(other, 'show-ref', '--verify', 'refs/heads/develop', check=False).returncode, 0)
+
+    def test_network_selection_is_checked_without_transport(self):
+        self.install_gate()
+        chosen = 'https://example.invalid/team/product.git'
+        self.git(self.checkout, 'remote', 'add', 'publish', chosen)
+        refs = self.root / 'push-input'
+        refs.write_bytes(f'HEAD {self.anchor} refs/heads/develop {"0" * len(self.anchor)}\n'.encode())
+
+        def hook(remote, destination):
+            return self.git(self.checkout, 'hook', 'run', '--to-stdin=' + str(refs),
+                            'pre-push', '--', remote, destination, check=False)
+
+        for destination in (chosen, 'ssh://git@example.invalid/team/product', 'git@example.invalid:team/product'):
+            result = hook(destination, destination)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        result = hook('publish', chosen)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for name in ('origin', 'publish', chosen):
+            self.assertNotEqual(hook(name, 'https://example.invalid/other.git').returncode, 0)
+        self.git(self.checkout, 'remote', 'set-url', '--add', 'publish', 'https://example.invalid/other.git')
+        self.assertNotEqual(hook('publish', chosen).returncode, 0)
+
+    def test_pushed_ref_must_descend_from_anchor_even_when_head_is_valid(self):
+        checkout = self.install_gate()
+        unrelated = checkout.text('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                                  'commit-tree', 'HEAD^{tree}', '-m', 'Unrelated root')
+        self.assertEqual(checkout.head(), self.anchor)
+        result = self.git(self.checkout, 'push', 'origin', unrelated + ':refs/heads/develop', check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b'does not descend', result.stderr)
+        self.assertNotEqual(self.git(self.origin, 'show-ref', '--verify', 'refs/heads/develop', check=False).returncode, 0)
 
 
 if __name__ == '__main__':

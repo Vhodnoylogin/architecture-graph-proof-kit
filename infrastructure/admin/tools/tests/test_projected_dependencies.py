@@ -59,7 +59,7 @@ class ProjectedDependencies(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'cycle'):
                     graph.patch(self.rows, self.edges, {'version': 1, **edit})
 
-    def test_federated_manifest_cannot_add_a_second_pin_to_the_product_snapshot(self):
+    def test_federated_manifest_preserves_both_version_references(self):
         import test_federated_graph_sources as sources
 
         case = sources.FederatedGraphTest()
@@ -77,8 +77,12 @@ class ProjectedDependencies(unittest.TestCase):
         merged = case.read(case.pin(case.manifest))
         self.assertEqual(merged['edges'].count(case.cross), 1)
         case.manifest['links'] = [edge('uses-runtime', 'work', 'api-next')]
-        with self.assertRaisesRegex(ValueError, 'multiple uses-runtime pins'):
-            case.read(case.pin(case.manifest))
+        merged = case.read(case.pin(case.manifest))
+        nodes = {node['id']: node for node in merged['nodes']}
+        entry, = graph.compatibility_report(nodes, merged['edges'], 'app')
+        self.assertEqual(entry['references'], ['api', 'api-next'])
+        self.assertIsNone(entry['range'])
+        self.assertTrue(all(item['inRange'] is None for item in entry['candidates']))
         self.assertIn(case.cross, case.read()['edges'])
 
     def test_projected_owners_are_unique_and_replacement_cannot_cross_products(self):
@@ -90,6 +94,34 @@ class ProjectedDependencies(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'previous product'):
             self.scope()
 
+    def test_projected_range_has_one_consumer_and_one_provider_before_materialization(self):
+        edit = self.plan['impact']
+        edit['nodes'] = [{'id': 'new-range', 'kind': 'compatibility'}]
+        links = [edge('allows', 'render', 'new-range'), edge('from-provider', 'new-range', 'ledger')]
+        for edges in ([], links[:1], links[1:], [*links, edge('from-provider', 'new-range', 'invoice')],
+                      [*links, edge('allows', 'share', 'new-range')]):
+            edit['edges'] = edges
+            with self.subTest(edges=edges), self.assertRaisesRegex(ValueError, 'one consumer'):
+                self.scope()
+        edit['edges'] = links
+        self.scope()
+
+    def test_provider_plan_includes_ranges_that_did_not_match_the_previous_release(self):
+        self.plan['impact'] = {
+            'nodes': [{'id': 'next', 'kind': 'capability'}],
+            'edges': [edge('belongs-to', 'next', 'invoice'), edge('provides', 'render', 'next'),
+                      edge('supersedes', 'next', 'prior')], 'removeEdges': []}
+        def scope(expression):
+            rows, edges = graph.patch(self.rows, self.edges, {'version': 1, 'nodes': [
+                node('prior', 'capability', title='Prior', key='out', version='2', commit='c'*40, contract='3'*64),
+                node('reader', 'feature', title='Reads output', state='planned'),
+                node('limit', 'compatibility', role='uses-runtime', key='out', range=expression)],
+                'edges': [edge('belongs-to', 'reader', 'ledger'), edge('belongs-to', 'prior', 'invoice'),
+                          edge('provides', 'render', 'prior'), edge('allows', 'reader', 'limit'),
+                          edge('from-provider', 'limit', 'invoice')]})
+            return product_plan._scope(self.plan, rows, edges)
+        self.assertNotEqual(scope('3+'), scope('4+'))
+
     def test_only_the_final_projection_is_checked(self):
         self.plan['impact'].update(
             nodes=[{'id': 'preview', 'kind': 'feature'}],
@@ -100,12 +132,10 @@ class ProjectedDependencies(unittest.TestCase):
         self.plan['impact']['removeEdges'] = [edge('requires', 'share', 'render')]
         self.scope()
 
-    def test_conflicting_pins_fail_without_history_but_replacement_is_plannable(self):
+    def test_references_coexist_but_reviewed_replacement_still_needs_evidence(self):
         self.plan['impact']['edges'] = [self.new]
-        with self.assertRaisesRegex(ValueError, 'multiple uses-runtime pins'):
-            self.scope()
-        with self.assertRaisesRegex(ValueError, 'multiple uses-runtime pins'):
-            graph.validate(self.rows, [*self.edges, self.new])
+        self.scope()
+        graph.validate(self.rows, [*self.edges, self.new])
         self.plan['impact']['removeEdges'] = [self.old]
         self.scope()
         with self.assertRaisesRegex(ValueError, 'requires a passed receipt'):

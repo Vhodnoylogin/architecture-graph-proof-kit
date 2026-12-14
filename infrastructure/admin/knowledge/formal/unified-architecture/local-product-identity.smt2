@@ -10,7 +10,12 @@
 (declare-const bare-anchor-exists Bool)
 (declare-const source-descends-from-anchor Bool)
 (declare-const remote-publication-approved Bool)
-(declare-const accepted-plan Bool)
+(declare-const destination-matches Bool)
+(declare-const explicit-sync Bool)
+(declare-const network-available Bool)
+(declare-const git-confirmed Bool)
+(declare-const dolt-confirmed Bool)
+(declare-const locally-durable Bool)
 
 (define-fun local-admitted () Bool
   (and local-id owner-binding configured-origin-matches
@@ -18,10 +23,9 @@
        bare-anchor-exists source-descends-from-anchor))
 
 (define-fun publication-admitted () Bool
-  (and (not local-id) remote-publication-approved))
-
-(define-fun local-edit-admitted () Bool
-  (and local-admitted accepted-plan))
+  (and (or (not local-id) local-admitted) remote-publication-approved destination-matches))
+(define-fun pair-confirmed () Bool
+  (and explicit-sync network-available destination-matches git-confirmed dolt-confirmed))
 
 (echo "L1 SAT - a local product with exact origin and ancestry can be enrolled")
 (push)
@@ -41,21 +45,28 @@
 (check-sat)
 (pop)
 
-(echo "L4 UNSAT - even an enrolled local product cannot publish")
+(echo "L4 SAT - locally identified source can be saved to the selected remote")
 (push)
 (assert (and local-admitted publication-admitted))
 (check-sat)
 (pop)
-
-(echo "L5 SAT - checking fetch alone admits a divergent push destination")
+(echo "L5 UNSAT - the destination changed before the operation")
 (push)
-(assert (and local-id owner-binding configured-origin-matches effective-fetch-matches
-             bare-anchor-exists source-descends-from-anchor (not effective-push-matches)))
+(assert (and publication-admitted (not destination-matches)))
 (check-sat)
 (pop)
-
-(echo "L6 UNSAT - a valid local identity alone cannot admit a source edit")
+(echo "L6 SAT - local checkpoint during an outage with remote work left pending")
 (push)
-(assert (and local-edit-admitted (not accepted-plan)))
+(assert (and explicit-sync locally-durable (not network-available) (not pair-confirmed)))
+(check-sat)
+(pop)
+(echo "L7 UNSAT - only Git or only Dolt suffices for confirmed journal recovery")
+(push)
+(assert (and pair-confirmed (or (not git-confirmed) (not dolt-confirmed))))
+(check-sat)
+(pop)
+(echo "L8 SAT - matching journal destination and both remote checkpoints")
+(push)
+(assert (and locally-durable pair-confirmed))
 (check-sat)
 (pop)

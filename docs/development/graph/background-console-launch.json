@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "id": "background-console-launch",
+  "product": "architecture-toolkit",
+  "base": "2e7ff6b91abcbe33dee8d873eba84b7537da607b",
+  "features": [
+    "background-console-launch"
+  ],
+  "requirements": [
+    "REQ-AGPK-BACKGROUND-TOOLS-NO-CONSOLE"
+  ],
+  "obligations": [
+    "apply-no-window-at-each-native-launch",
+    "keep-ordinary-user-launches-independent",
+    "legacy-descendants-inherit-hidden-console",
+    "preserve-pinned-workflow-proof-inputs"
+  ],
+  "planSha256": "473bcb01325dbb638833c8041460914b0f5ba3d4acefd81301902b23fa526e30",
+  "proofSha256": "f4f634af7ecfa564da4f78c27b4bdf9d150ad619a68428fe275b68c9e1a15eb3",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "background-console-launch",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "background-console-launch",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/formal/unified-architecture/codex-advisory-hook.smt2",
+    "infrastructure/admin/tools/tests/test_agent_runtime.py",
+    "infrastructure/admin/tools/tests/test_agent_workflow.py",
+    "infrastructure/admin/tools/tests/test_private_verifier_dispatch.py",
+    "infrastructure/deploy/knowledge/resource-manager.md",
+    "infrastructure/deploy/tools/agent_jobs.py",
+    "infrastructure/deploy/tools/agent_runtime.py",
+    "infrastructure/deploy/tools/agent_workflow.py",
+    "infrastructure/deploy/tools/background_console.py",
+    "infrastructure/deploy/tools/dependency-graph.py",
+    "infrastructure/deploy/tools/dolt_native.py",
+    "infrastructure/deploy/tools/dolt_project.py",
+    "infrastructure/deploy/tools/dolt_session.py",
+    "infrastructure/deploy/tools/experimental_checkpoint_lfs.py",
+    "infrastructure/deploy/tools/experimental_session_checkpoint.py",
+    "infrastructure/deploy/tools/experimental_session_isolation.py",
+    "infrastructure/deploy/tools/experimental_session_router.py",
+    "infrastructure/deploy/tools/experimental_source_view.py",
+    "infrastructure/deploy/tools/federated_graph_sources.py",
+    "infrastructure/deploy/tools/federated_graph_store.py",
+    "infrastructure/deploy/tools/formal-verify.py",
+    "infrastructure/deploy/tools/local-agents.py",
+    "infrastructure/deploy/tools/package_runtime.py",
+    "infrastructure/deploy/tools/private_verifier_dispatch.py",
+    "infrastructure/deploy/tools/product_authority.py",
+    "infrastructure/deploy/tools/product_controls.py",
+    "infrastructure/deploy/tools/product_identity.py",
+    "infrastructure/deploy/tools/resource_manager.py"
+  ]
+}

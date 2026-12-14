@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "primary-w4-package-replay",
+  "product": "architecture-toolkit",
+  "base": "474877243197222d0b3905b5845e8793d13591d6",
+  "features": ["historical-product-plan-replay", "primary-w4-package-replay"],
+  "requirements": ["REQ-TESTED-DELIVERY", "REQ-RECOVERABLE-AGENT-PROVENANCE"],
+  "obligations": [
+    "keep-original-plan-worker-and-product-baseline",
+    "recheck-every-semantic-input-and-both-package-pins",
+    "execute-positive-and-negative-proofs-with-the-new-verifier",
+    "require-independent-host-evidence-and-current-inputs"
+  ],
+  "graph": {
+    "nodes": [
+      {"id": "architecture-toolkit", "kind": "product"},
+      {"id": "historical-product-plan-replay", "kind": "feature"},
+      {"id": "primary-w4-package-replay", "kind": "feature"}
+    ],
+    "edges": [
+      {"relation": "belongs-to", "source_id": "primary-w4-package-replay", "target_id": "architecture-toolkit"},
+      {"relation": "requires", "source_id": "primary-w4-package-replay", "target_id": "historical-product-plan-replay"}
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/formal/unified-architecture/native-plan-replay.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/admin/tools/release-verify.py",
+    "infrastructure/admin/tools/tests/test_primary_w4_package_replay.py",
+    "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/deploy/tools/primary_model_plan.py",
+    "infrastructure/deploy/tools/primary_w4_package_replay.py"
+  ]
+}

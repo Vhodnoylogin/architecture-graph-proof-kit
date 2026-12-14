@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "id": "mandatory-pre-edit",
+  "product": "architecture-toolkit",
+  "base": "37fa6966085b1ab3160ecb4a7b436d8ccdf77c03",
+  "features": [
+    "agpk-pre-edit-admission",
+    "agpk-plan-preparation"
+  ],
+  "requirements": [
+    "REQ-AGPK-START-BEFORE-EDIT",
+    "REQ-AGPK-AUTOMATIC-GUARD-SETUP"
+  ],
+  "obligations": [
+    "checked-plan-for-current-chat-and-checkout",
+    "bounded-pre-plan-operations"
+  ],
+  "planSha256": "7d9af0e81aa5f2becc249dab38f6ec1b76a44d1905253d54ea433fae783bcc28",
+  "proofSha256": "27d94de7a98adcb86146be4a570127d7e63014f121fa68d34e55b1574f7f180f",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "agpk-pre-edit-admission",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-plan-preparation",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "agpk-pre-edit-admission",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "agpk-plan-preparation",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "agpk-pre-edit-admission",
+        "target_id": "agpk-plan-preparation"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/cycle_supervisor.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/tools/product_bootstrap.py",
+    "infrastructure/deploy/tools/product-gate.py",
+    "infrastructure/deploy/tools/codex_harness.py",
+    "infrastructure/deploy/tools/claude_harness.py",
+    "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/deploy/components/start.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/pre-edit-admission.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/admin/tools/tests/test_product_bootstrap.py",
+    "infrastructure/admin/tools/tests/test_cycle_supervisor.py",
+    "infrastructure/deploy/knowledge/codex.md"
+  ]
+}

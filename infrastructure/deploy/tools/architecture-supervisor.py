@@ -12,7 +12,7 @@ import cycle_supervisor as monitor
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('enable', 'status', 'scan'):
+    for name in ('enable', 'status', 'scan', 'chat-activity'):
         command = commands.add_parser(name)
         command.add_argument('--journal', type=Path, required=True)
         command.add_argument('--project', required=True)
@@ -53,6 +53,10 @@ def main(argv=None):
                 monitor.ensure_watcher(root)
         if args.command == 'scan':
             monitor.service_tick(root, heartbeat=False)
+        if args.command == 'chat-activity':
+            from chat_activity import report
+            print(json.dumps(report(args.journal, args.project, root=root), ensure_ascii=True))
+            return 0
         print(json.dumps(monitor.status(args.journal, args.project, root=root), ensure_ascii=True))
         return 0
     except BlockingIOError:

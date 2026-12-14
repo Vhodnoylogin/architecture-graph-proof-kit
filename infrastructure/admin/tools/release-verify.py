@@ -8,8 +8,9 @@ import platform
 import re
 import subprocess
 import sys
-from tempfile import mkdtemp, NamedTemporaryFile, TemporaryDirectory
+from tempfile import mkdtemp, NamedTemporaryFile
 from time import monotonic
+from zipfile import BadZipFile
 
 
 REPO = Path(__file__).resolve().parents[3]
@@ -20,11 +21,49 @@ DEFAULT_CHECKS = ('unit', 'selftest', 'formal', 'dolt', 'smt', 'tlc', 'package')
 CHECK_NAMES = {'unit': 'unit', 'selftest': 'selftest', 'formal': 'formal', 'dolt': 'dolt-selftest',
                'smt': 'architecture-smt', 'tlc': 'architecture-tlc', 'package': 'package'}
 TLC_SHA256 = '936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88'
+# These are the independent acceptance obligations, not an inventory inferred
+# from whichever steps a particular fixture happened to record.
+PACKAGE_CHECKS = {
+    'package-update', 'packaged-genesis', 'recovery-off', 'recovery-auto', 'recovery-rollback',
+    'installed-component-modules', 'identical-core-across-projects', 'enrolled-product-workflow',
+    'workflow-3-native-lean', 'evidence-bound-cycle-native-lean', 'graph-view-native-lean',
+    'advisory-workflow-native-lean', 'chat-graph-observation-native-lean', 'project-adapter-native-lean',
+}
+RELEASE_CHECKS = PACKAGE_CHECKS | {
+    'candidate-build', 'embedded-save', 'journal-conversion', 'installed-package-metadata',
+    'local-save', 'read-only-source',
+}
+UPGRADE_CHECKS = PACKAGE_CHECKS | {'rejected-package-provenance', 'local-save-and-original-draft'}
+LOCAL_UPGRADE_TESTS = (
+    'test_projected_dependencies',
+    'test_resume_after_fault',
+    'test_passive_telemetry',
+    'test_observed_order',
+    'test_experimental_chat_history', 'test_experimental_session_router', 'test_primary_model_plan',
+    'test_product_bootstrap', 'test_primary_w4_observation', 'test_w2_w4_plan_routing', 'test_agent_plan_admission',
+    'test_product_gate', 'test_product_local_git',
+    'test_experimental_w2_task', 'test_experimental_w2_review', 'test_w2_registered_procedures',
+    'test_w2_authorization_recheck', 'test_supervisor_recovery', 'test_session_copy_privacy',
+    'test_release_verify', 'test_host_toolchains', 'test_project_adapter', 'test_experimental_w2_native',
+    'test_project_adapter_response', 'test_w2_native_pin', 'test_update_atomic',
+    'test_product_candidate', 'test_formal_verify', 'test_package_save', 'test_layout',
+    'test_dependency_graph', 'test_product_development', 'test_evidence_projection', 'test_product_validation',
+    'test_experimental_authority_collector',
+    'test_federated_graph_sources', 'test_federated_graph_store', 'test_federated_graph_view',
+    'test_federated_graph_structure',
+    'test_chat_activity', 'test_chat_graph_result',
+    'test_session_drafts', 'test_session_control', 'test_agent_workflow', 'test_local_agents',
+    'test_agent_composition', 'test_agent_review', 'test_primary_w4_package_replay', 'test_private_verifier_dispatch',
+    'test_agent_jobs',
+    'test_product_source_graph', 'test_product_test_efficacy',
+    'test_scoped_save', 'test_publish_graph_metadata', 'test_product_identity', 'test_graph_view_preview',
+)
 
 sys.path[:0] = [str(REPO / DEPLOY), str(REPO / ADMIN)]
+from temporary_directory import TemporaryDirectory
 import knowledge_freshness
 from local_execution import require_local_execution as require_workstation
-from package_runtime import validate_pin
+from package_runtime import package, validate_pin
 
 
 def environment():
@@ -106,6 +145,14 @@ def make_checks(args, logs):
         if kind == 'dolt' and 'unit' not in args.checks:
             steps.append(('dolt-unit', [*discover, '-p', 'test_dolt*.py']))
         steps.append((CHECK_NAMES[kind], commands[kind]))
+    if previous := getattr(args, 'local_upgrade_from', None):
+        # These suites operate on files and local Git/Dolt checkpoints. The legacy
+        # two-machine transport fixture publishes refs even to a filesystem remote.
+        load_tests = ("import sys, unittest; sys.path.insert(0, sys.argv.pop(1)); "
+                      "unittest.main(module=None, verbosity=2)")
+        local_unit = [str(args.smt_python), '-B', '-c', load_tests, str(ADMIN / 'tests'), *LOCAL_UPGRADE_TESTS]
+        package = commands['package'] + ['--local-only', '--previous-commit', previous]
+        return [('upgrade-unit', local_unit), *steps, ('local-package-upgrade', package)]
     if args.metta_python:
         steps.append(('hyperon', [python, *discover[1:], '-p', 'test_metta_evidence.py']))
     return steps
@@ -124,7 +171,7 @@ def planned_checks(args):
 def annotate_log(result, output):
     with output.open('rb') as stream:
         result['logSha256'] = file_digest(stream, 'sha256').hexdigest()
-    if result['check'] not in {'unit', 'dolt-unit', 'hyperon'}:
+    if result['check'] not in {'unit', 'dolt-unit', 'hyperon', 'upgrade-unit'}:
         return
     summary = output.read_text(encoding='utf-8', errors='replace')
     if count := re.search(r'^Ran (\d+) tests? in ', summary, re.MULTILINE):
@@ -165,9 +212,9 @@ def verify_in_scratch(repo, commit, steps, logs, env, staging, *, metta=None):
         output = logs / f'{name}.log'
         child_env = dict(env, PYTHONPYCACHEPREFIX=str(staging / 'pycache'),
                          TMP=str(staging), TEMP=str(staging), TMPDIR=str(staging))
-        if name not in {'formal', 'package'}:
+        if name not in {'formal', 'package', 'local-package-upgrade'}:
             child_env['AI_TOOL_RUNTIME_CONFIG'] = 'off'
-        if name == 'hyperon' and metta is not None:
+        if name in {'unit', 'hyperon'} and metta is not None:
             child_env['METTA_PYTHON'] = str(metta)
         result.update(log=output.name, status='failed')
         started = monotonic()
@@ -192,6 +239,38 @@ def verify_in_scratch(repo, commit, steps, logs, env, staging, *, metta=None):
     return report
 
 
+def checked_tests(row, *, allow_skips):
+    count, skipped = row.get('testCount'), row.get('skippedTests')
+    return (type(count) is int and type(skipped) is int and 0 <= skipped < count
+            and (allow_skips or skipped == 0))
+
+
+def checked_package(logs, receipt, pin, *, previous=None):
+    """Verify the evidence roster and the exact archive before retaining it."""
+    steps = receipt.get('steps')
+    if not isinstance(steps, list) or any(
+            not isinstance(row, dict) or not isinstance(row.get('check'), str)
+            or row.get('status') != 'passed' for row in steps):
+        raise ValueError('Missing or failed package evidence')
+    required = UPGRADE_CHECKS if previous else RELEASE_CHECKS
+    indexed = {row['check']: row for row in steps}
+    # The local upgrade creates two distinct journals, one for each version.
+    genesis = [row.get('architecture') for row in steps if row['check'] == 'packaged-genesis']
+    if (not required <= indexed.keys() or len(steps) != len(indexed) + int(previous is not None)
+            or genesis != ([previous, pin] if previous else [pin])
+            or (not previous and indexed['candidate-build'].get('architecture') != pin)):
+        raise ValueError('Missing required package evidence or inconsistent release identity')
+    common = indexed['identical-core-across-projects']
+    try:
+        with package(pin, logs / 'candidate') as (_, files):
+            hashes = {path: item['sha256'] for path, item in files.items()}
+    except (BadZipFile, KeyError, TypeError, AttributeError, ValueError) as error:
+        raise ValueError(f'Package archive differs from the verified manifest: {error}') from error
+    if (common.get('archiveSha256') != pin['sha256'] or common.get('files') != len(hashes)
+            or common.get('contentSha256') != sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()):
+        raise ValueError('Installed core differs from the package manifest')
+
+
 def qualify(report, logs, *, full, release_dir=None):
     report['profile'] = 'release' if full else 'targeted'
     report['qualified'] = False
@@ -206,13 +285,21 @@ def qualify(report, logs, *, full, release_dir=None):
     if not full:
         report['status'] = 'partial'
         return
-    if not set(CHECK_NAMES.values()) <= {row['check'] for row in results if row['status'] == 'passed'}:
-        raise ValueError('The full release requires every mandatory stage to pass')
+    stages = {row['check']: row for row in results}
+    if (len(stages) != len(results) or any(stages[name]['status'] != 'passed' for name in CHECK_NAMES.values())):
+        raise ValueError('The full release requires every mandatory stage to pass exactly once')
+    if not checked_tests(stages['unit'], allow_skips=True):
+        raise ValueError('Full release needs executed unit tests and recorded skip counts')
+    optional = stages['hyperon']
+    if optional['status'] != 'not-selected' and (
+            optional['status'] != 'passed' or not checked_tests(optional, allow_skips=False)):
+        raise ValueError('The selected Hyperon comparison did not run successfully')
     receipt_bytes = (logs / 'package.json').read_bytes()
     receipt = json.loads(receipt_bytes)
     pin = validate_pin(receipt.get('architecture'), 'architecture')
     if receipt.get('status') != 'passed' or pin['sourceCommit'] != report['commit']:
         raise ValueError('Package acceptance did not verify this source commit')
+    checked_package(logs, receipt, pin)
     name = pin['sha256'] + '.zip'
     payload = (logs / 'candidate' / name).read_bytes()
     if sha256(payload).hexdigest() != pin['sha256']:
@@ -242,6 +329,35 @@ def qualify(report, logs, *, full, release_dir=None):
     report['qualified'] = True
 
 
+def verify_local_upgrade(report, logs, previous):
+    """Accept a local update of an already packaged journal between two exact versions."""
+    report.update(profile='local-journal-upgrade', qualified=False, localUpgradeVerified=False)
+    if report['status'] != 'passed':
+        return
+    stages = {r['check']: r for r in report['results']}
+    required = {'upgrade-unit', 'formal', 'architecture-smt', 'architecture-tlc', 'local-package-upgrade'}
+    if (set(stages) != required or len(stages) != len(report['results'])
+            or any(s['status'] != 'passed' for s in stages.values())
+            or not checked_tests(stages['upgrade-unit'], allow_skips=False)):
+        raise ValueError('The local upgrade needs every listed stage and all targeted unit tests')
+    raw = (logs / 'package.json').read_bytes()
+    receipt = json.loads(raw)
+    prior = validate_pin(receipt.get('previousArchitecture'), 'architecture')
+    pin = validate_pin(receipt.get('architecture'), 'architecture')
+    if (prior['sourceCommit'] != previous or pin['sourceCommit'] != report['commit']
+            or prior == pin or receipt.get('status') != 'rehearsed'
+            or receipt.get('profile') != 'local-package-rehearsal'):
+        raise ValueError('The local upgrade rehearsal does not match the selected package pair')
+    checked_package(logs, receipt, pin, previous=prior)
+    for item in (prior, pin):
+        archive = logs / 'candidate' / (item['sha256'] + '.zip')
+        with archive.open('rb') as stream:
+            if file_digest(stream, 'sha256').hexdigest() != item['sha256']:
+                raise ValueError('The retained local upgrade archive differs from the tested bytes')
+    report.update(localUpgradeVerified=True, previousPackage=prior, package=pin,
+                  packageEvidenceSha256=sha256(raw).hexdigest(), excluded=receipt['excluded'])
+
+
 def local_file(value):
     path = Path(value).resolve(strict=True)
     if not path.is_file():
@@ -254,6 +370,8 @@ def main(argv=None):
     parser.add_argument('--commit', required=True, help='Full SHA of the exact clean local checkout')
     parser.add_argument('--checks', choices=DEFAULT_CHECKS, nargs='+',
                         help='Targeted diagnostic run. Omit for full package qualification.')
+    parser.add_argument('--local-upgrade-from', metavar='COMMIT',
+                        help='Verify a local-only upgrade from this installed package; no publication stages')
     parser.add_argument('--metta-python', help='Installed local Hyperon Python interpreter')
     parser.add_argument('--smt-python', help='Pinned local Z3 interpreter for formal, SMT and package acceptance')
     parser.add_argument('--lean-binding', help='Local Lean path and executable SHA-256 JSON binding')
@@ -263,11 +381,17 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         require_workstation()
-        full = args.checks is None
+        full = args.checks is None and args.local_upgrade_from is None
         for field in ('metta_python', 'smt_python', 'tlc_jar', 'lean_binding'):
             if value := getattr(args, field):
                 setattr(args, field, local_file(value))
-        if full and args.lean_binding is None:
+        if args.local_upgrade_from:
+            if (args.checks or args.release_dir or args.metta_python or not args.smt_python or not args.tlc_jar
+                    or not re.fullmatch('[a-f0-9]{40}', args.local_upgrade_from)
+                    or args.local_upgrade_from == args.commit):
+                raise ValueError('A local upgrade needs a distinct installed SHA, pinned SMT/TLC and the fixed local profile')
+            args.checks = ('formal', 'smt', 'tlc')
+        if (full or args.local_upgrade_from) and args.lean_binding is None:
             raise ValueError('Provide --lean-binding for native Workflow 3 release acceptance')
         args.checks = planned_checks(args)
         release_dir = args.release_dir.resolve() if args.release_dir else None
@@ -275,7 +399,7 @@ def main(argv=None):
             raise ValueError('Release output requires a full run and a directory outside the checkout')
         env = environment()
         snapshot(REPO, args.commit, env)
-        preflight = require_current_knowledge(REPO) if full else None
+        preflight = require_current_knowledge(REPO) if full or args.local_upgrade_from else None
         directory = REPO.parent / 'local/release-verification'
         if directory.resolve() != directory:
             raise ValueError('Keep release verification logs in ordinary local directories beside the checkout')
@@ -292,7 +416,10 @@ def main(argv=None):
         if preflight is not None:
             report['requiredKnowledge'] = preflight
         try:
-            qualify(report, logs, full=full, release_dir=release_dir)
+            if args.local_upgrade_from:
+                verify_local_upgrade(report, logs, args.local_upgrade_from)
+            else:
+                qualify(report, logs, full=full, release_dir=release_dir)
         except (ValueError, OSError, AttributeError) as error:
             report.update(status='failed', qualificationError=str(error))
         report['logs'] = str(logs)

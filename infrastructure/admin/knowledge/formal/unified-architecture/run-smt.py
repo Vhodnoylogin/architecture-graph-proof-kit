@@ -11,7 +11,13 @@ from z3.z3core import Z3_eval_smtlib2_string
 MODELS = ('ScopeAndCleanup.smt2', 'merge.smt2', 'knowledge.smt2', 'tool-placement.smt2',
           'native-attachment.smt2', 'release-qualification.smt2', 'package-adoption.smt2',
           'package-name.smt2', 'isolated-workflow-feedback.smt2', 'local-agent-roles.smt2',
-          'resource-admission.smt2', 'cycle-supervisor.smt2')
+          'resource-admission.smt2', 'cycle-supervisor.smt2', 'pre-edit-admission.smt2', 'architecture-read-admission.smt2',
+          'requirements-authority.smt2', 'local-product-identity.smt2', 'existing-git-hook-preservation.smt2',
+          'five-chat-foundation.smt2', 'chat-preparation.smt2', 'session-copy-isolation.smt2',
+          'project-adapter.smt2', 'worker-journal-lock.smt2', 'graph-view-preview.smt2',
+          'graph-metadata-publication.smt2', 'native-plan-replay.smt2', 'native-oracle-header.smt2',
+          'private-verifier-dispatch.smt2', 'codex-advisory-hook.smt2', 'advisory-workflow.smt2',
+          'chat-graph-observation.smt2', 'draft-recovery.smt2')
 ECHO = re.compile(r'^\(echo "([^"\r\n]+)"\)$', re.MULTILINE)
 EXPECTATION = re.compile(r'\| expected (sat|unsat)$|\[(sat|unsat)\]$|^[A-Z]\d+ (SAT|UNSAT) - ')
 

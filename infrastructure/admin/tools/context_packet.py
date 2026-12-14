@@ -164,7 +164,7 @@ def build(repo: Path, project_id: str, con, search_db: Path, query: str, *, goal
           max_chars: int = DEFAULT_MAX_CHARS, limit: int = 6, dump_dir: Path | None = None,
           excerpt_chars: int = 2800, full_sections: bool = False,
           max_tokens: int | None = None, token_counter: Callable[[str], int] | None = None,
-          tokenizer: str | None = None, direct_search: bool = False) -> dict:
+          tokenizer: str | None = None, direct_search: bool = False, mandatory_only: bool = False) -> dict:
     if not 2000 <= max_chars <= MAX_CHARS or not 0 <= limit <= 30:
         raise ValueError(f"max-chars: 2000..{MAX_CHARS}; limit: 0..30")
     if goal and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}", goal):
@@ -272,10 +272,25 @@ def build(repo: Path, project_id: str, con, search_db: Path, query: str, *, goal
             result['next'] = "Review the mandatory maps, selected goal and decision scope. They exceed the maximum supported packet size."
         render(result)
         return result
-    stems = search_engine.query_terms(query)
-    if direct_search:
-        snapshots, rows = catalog.search_direct(stems, hydrate=False)
+    if mandatory_only:
+        # Caller requests mandatory sources and decisions only. In particular,
+        # do not scan the mutable shared journal while a direct connection holds
+        # its save lock. Never imply that discovery ran or found no results.
+        snapshots, rows = {}, []
+        packet['warnings'].append('Optional search was not requested for this packet.')
+        packet['retrieval']['coverage'] = 'optional_search_not_requested'
+    elif direct_search:
+        stems = search_engine.query_terms(query)
+        try:
+            snapshots, rows = catalog.search_direct(stems, hydrate=False)
+        except catalog.SearchSnapshotChanged:
+            # Optional discovery must not block another chat on a busy journal.
+            # Required maps and decisions remain subject to their independent checks.
+            snapshots, rows = {}, []
+            packet['warnings'].append('Optional search withheld: journal inputs changed repeatedly during capture.')
+            packet['retrieval']['coverage'] = 'optional_search_unavailable'
     elif search_db.is_file():
+        stems = search_engine.query_terms(query)
         snapshots, rows = ledger.search_snapshot(search_db, stems, hydrate=False)
     else:
         snapshots, rows = {}, []
@@ -305,7 +320,7 @@ def build(repo: Path, project_id: str, con, search_db: Path, query: str, *, goal
             return True
         except (OSError, ValueError, RuntimeError):
             return False
-    activation_matches = activation_valid()
+    activation_matches = activation_valid() if rows else False
     scored = [(path, int(line), head) for path, line, head, _, _ in rows]
     seen = set()
     for indexed, line, head in scored:
@@ -398,7 +413,7 @@ def build(repo: Path, project_id: str, con, search_db: Path, query: str, *, goal
         elif item is not None:
             reference["reason"] = "outside_item_limit"
         add_reference(reference)
-    activation_still_matches = activation_valid()
+    activation_still_matches = activation_valid() if rows else False
     for item in packet["context"][:]:
         try:
             if item['path'].startswith('projects/' + project_id + '/extensions/') and not activation_still_matches:

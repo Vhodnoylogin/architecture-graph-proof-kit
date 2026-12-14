@@ -10,6 +10,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 
 TOOLS = Path(__file__).resolve().parents[3] / "deploy" / "tools"
@@ -18,6 +19,7 @@ sys.path.insert(0, str(TOOLS))
 from agent_capture import portable_receipt
 from agent_workflow import ROLES, run_task
 import dependency_graph as graph
+from temp_support import LongPathTemporaryDirectory
 
 
 CLI = runpy.run_path(str(TOOLS / "local-agents.py"))
@@ -134,6 +136,38 @@ class CaptureTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             CLI["capture"](self.args)
 
+    def test_deep_worker_attempt_and_capture_with_long_plan_id(self):
+        with LongPathTemporaryDirectory() as disk:
+            runs = Path(disk).resolve() / ("session-copy-" * 7) / ("worker-state-" * 5) / "runs"
+            while len(str(runs)) < 220:
+                runs = runs / "isolated-worker-session"
+            task = CLI["read_object"](self.task)
+            task["id"] = "billing-0130-export-csv-release"
+            self.write(self.task, task)
+            self.assertGreater(len(str(runs / task["id"] / ("a" * 32) / "receipt.json")), 260)
+            profiles = {role: {"binding": role, "effort": "default", "maxTokens": 200, "timeoutSeconds": 20}
+                        for role in ROLES}
+
+            def infer(binding, **kwargs):
+                response, metadata = self.infer(binding)
+                return {"output": json.dumps(response), "provenance": metadata}
+
+            with (patch.dict(CLI["run"].__globals__, {
+                    "bindings": lambda *_: (self.recipe, {"lean": {"path": "lean", "sha256": "d" * 64}}, profiles),
+                    "checked_file": lambda *_: Path("lean")}),
+                    patch("agent_runtime.infer", side_effect=infer),
+                    patch("agent_lean.verify", side_effect=lambda _exe, policy, term, folder:
+                          self.verify(term, policy, folder))):
+                result = CLI["run"](argparse.Namespace(checkout=self.product, task=self.task, recipe=None,
+                                                        host=None, runs=runs))
+            self.assertEqual(result["status"], "pending-review")
+            self.args.receipt = runs / task["id"] / result["id"] / "receipt.json"
+            self.assertEqual(Path(result["receiptPath"]), self.args.receipt)
+            captured = CLI["capture"](self.args)
+            self.assertEqual(CLI["read_object"](Path(captured["path"]))["receipt"]["task"], task["id"])
+            with self.assertRaises(FileExistsError):
+                CLI["capture"](self.args)
+
     def test_capture_refuses_stale_journal_pin(self):
         self.commit(self.journal, "--allow-empty")
         with self.assertRaisesRegex(ValueError, "journal pair differs"):
@@ -142,6 +176,54 @@ class CaptureTests(unittest.TestCase):
     def test_capture_refuses_mutated_artifact(self):
         self.write(self.receipt.with_name("task.json"), {"id": "changed"})
         with self.assertRaisesRegex(ValueError, "artifact does not match"):
+            portable_receipt(self.receipt, recipe=self.recipe)
+
+    def test_capture_replays_slices_against_full_baseline_and_verifies_untouched_bytes(self):
+        original = b"unchanged\nflag = False\n"
+        (self.product / "app.py").write_bytes(original)
+        self.commit(self.product)
+        task = CLI["read_object"](self.task)
+        task.update(baseline=self.git(self.product, "rev-parse", "HEAD"), sourceSlices={"app.py": [[2, 2]]})
+        self.write(self.task, task)
+
+        def infer(role, *args):
+            response, runtime = self.infer(role, *args)
+            if role == "developer":
+                response = {"edits": [{"path": "app.py", "part": 1, "content": "flag = True\n"}],
+                            "rationale": "Enable the flag."}
+            return response, runtime
+
+        result = run_task(self.task, self.product, self.root / "runs", {role: role for role in ROLES},
+                          infer, self.verify)
+        self.assertEqual(result["status"], "pending-review")
+        self.receipt = Path(result.pop("receiptPath"))
+        self.record = result
+        self.execution = self.receipt.with_name("execution.json")
+        self.save_run()
+        self.args.receipt = self.receipt
+        self.assertEqual(CLI["read_object"](Path(CLI["capture"](self.args)["path"]))["receipt"], result)
+        bases = self.receipt.with_name("source-blobs.json")
+        original_artifact = bases.read_bytes()
+        self.write(bases, {"app.py": "modified\nflag = False\n"})
+        self.record["artifacts"][bases.name] = CLI["sha256"](bases)
+        self.save_run()
+        with self.assertRaisesRegex(ValueError, "differs from its run input"):
+            portable_receipt(self.receipt, recipe=self.recipe)
+        bases.write_bytes(original_artifact)
+        self.record["artifacts"][bases.name] = CLI["sha256"](bases)
+        self.record["inputs"]["app.py"]["oid"] = "a" * 40
+        self.save_run()
+        with self.assertRaisesRegex(ValueError, "differs from its Git blob"):
+            portable_receipt(self.receipt, recipe=self.recipe)
+        self.record["inputs"]["app.py"]["oid"] = self.git(self.product, "rev-parse", "HEAD:app.py")
+        proposal = self.receipt.with_name("development-proposal.json")
+        data = CLI["read_object"](proposal)
+        tampered = "modified\nflag = True\n"
+        data["files"][0].update(content=tampered, afterSha256=graph.digest(tampered.encode()))
+        self.write(proposal, data)
+        self.record["artifacts"][proposal.name] = CLI["sha256"](proposal)
+        self.save_run()
+        with self.assertRaisesRegex(ValueError, "Development artifact does not match"):
             portable_receipt(self.receipt, recipe=self.recipe)
 
     def test_capture_refuses_unknown_portable_metadata(self):

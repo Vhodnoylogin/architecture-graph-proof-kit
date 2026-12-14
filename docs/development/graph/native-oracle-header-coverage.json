@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "id": "native-oracle-header-coverage",
+  "product": "architecture-toolkit",
+  "base": "474877243197222d0b3905b5845e8793d13591d6",
+  "features": [
+    "native-oracle-header-coverage"
+  ],
+  "requirements": [
+    "REQ-TEST-TRACE",
+    "REQ-TEST-EFFICACY",
+    "REQ-TEST-CONTROL"
+  ],
+  "obligations": [
+    "cover-only-the-bodyless-header-named-by-a-verified-native-test",
+    "check-exact-symbol-and-ordered-abi-parameter-types-in-staged-git",
+    "preserve-exact-dependency-closure-and-reject-unmodeled-file-scope-changes"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "native-oracle-header-coverage",
+        "kind": "feature"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "native-oracle-header-coverage",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/formal/unified-architecture/native-oracle-header.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/admin/tools/release-verify.py",
+    "infrastructure/admin/tools/tests/test_product_test_efficacy.py",
+    "infrastructure/deploy/knowledge/product-controls.md",
+    "infrastructure/deploy/tools/product_cpp_oracle.py",
+    "infrastructure/deploy/tools/product_source_graph.py"
+  ]
+}

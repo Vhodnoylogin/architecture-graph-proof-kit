@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "id": "chat-graph-observation",
+  "product": "architecture-toolkit",
+  "base": "53bba37183d513a2e9fc86b10a3262de566cd908",
+  "features": [
+    "chat-graph-observation"
+  ],
+  "requirements": [
+    "agpk-chat-graph-observation"
+  ],
+  "obligations": [
+    "scope-observations-to-the-project-chat-and-turn",
+    "deliver-bound-published-context-before-first-work",
+    "distinguish-prompt-delivery-and-explicit-context-query",
+    "observe-a-typed-working-graph-result-after-last-work",
+    "leave-tool-permission-stop-and-formal-acceptance-independent",
+    "retain-evidence-identifiers-without-transcript-text"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "agpk-chat-graph-observation",
+        "kind": "requirement"
+      },
+      {
+        "id": "chat-graph-observation",
+        "kind": "feature"
+      },
+      {
+        "id": "advisory-client-workflow",
+        "kind": "feature"
+      },
+      {
+        "id": "architecture-cycle-supervision",
+        "kind": "feature"
+      },
+      {
+        "id": "federated-source-navigation",
+        "kind": "feature"
+      },
+      {
+        "id": "product-architecture-graph",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "chat-graph-observation",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-chat-graph-observation",
+        "target_id": "chat-graph-observation"
+      },
+      {
+        "relation": "requires",
+        "source_id": "chat-graph-observation",
+        "target_id": "advisory-client-workflow"
+      },
+      {
+        "relation": "requires",
+        "source_id": "chat-graph-observation",
+        "target_id": "architecture-cycle-supervision"
+      },
+      {
+        "relation": "requires",
+        "source_id": "chat-graph-observation",
+        "target_id": "federated-source-navigation"
+      },
+      {
+        "relation": "requires",
+        "source_id": "chat-graph-observation",
+        "target_id": "product-architecture-graph"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/chat-graph-observation.md",
+    "docs/development/graph-snapshot.json",
+    "infrastructure/admin/knowledge/formal/unified-architecture/ChatGraphObservation.lean",
+    "infrastructure/admin/knowledge/formal/unified-architecture/chat-graph-observation.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/deploy/tools/chat_activity.py",
+    "infrastructure/deploy/tools/chat_graph_result.py",
+    "infrastructure/deploy/tools/cycle_supervisor.py",
+    "infrastructure/deploy/tools/federated_graph_store.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py"
+  ]
+}

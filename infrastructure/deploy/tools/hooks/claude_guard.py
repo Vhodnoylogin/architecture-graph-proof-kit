@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Хук PreToolUse на Read: большой файл целиком не читать - прочитанное едет в каждом следующем вызове.
+"""Хук PreToolUse на Read: совет по чтению больших файлов.
 
 Теги: инструменты, токены
 
     облако: .claude/settings.json репозитория; ПК: <корень>/.claude/settings.json (ставит claude_harness.py)
     {"PreToolUse": [{"matcher": "Read", "hooks": [{"type": "command", "command": "python claude_guard.py"}]}]}
 
-Read без offset и limit по файлу длиннее 400 строк или 32 КБ отклоняется кодом 2, и модель получает
-подсказку: читать диапазоном, взять шапку инструмента (ledger.py card), искать по знанию (ledger.py
-search) или поручить обзор подагенту scout. Чтение с offset или limit, картинки, PDF и тетради
-проходят. Любая ошибка самого хука чтению не мешает: код 0.
+Read без offset и limit по файлу длиннее 400 строк или 32 КБ получает совет читать диапазоном.
+Сообщение не изменяет разрешение клиента. Частичные запросы, медиа и ошибки хука проходят без сообщения.
 
 Почему: каждый вызов API отправляет весь контекст заново. Исходники общего набора, прочитанные
 целиком в начале сессии, стоили 17% её цены (замер 25.09.2026, infrastructure\\deploy\\knowledge\\claude-code.md).
@@ -38,12 +36,11 @@ def main() -> int:
         return 0
     if lines <= MAX_LINES and size <= MAX_BYTES:
         return 0
-    msg = ("claude_guard.py: %s - %d строк, %d КБ; целиком не читаю: прочитанное едет в каждом следующем вызове.\n"
-           "Нужен кусок - Read с offset/limit (строки найдёт grep -n). Шапка инструмента - ledger.py card <имя>; "
-           "знание - ledger.py search <слова>; обзор многих файлов - подагент scout. Весь файл правда нужен "
-           "(правка по всему тексту) - читай частями по %d строк.\n" % (path, lines, size // 1024, MAX_LINES))
-    sys.stderr.buffer.write(msg.encode("utf-8"))
-    return 2
+    msg = ("Чтение большого файла %s (%d строк, %d КБ) увеличивает контекст. Для просмотра участка "
+           "укажите offset и limit. Описание инструмента доступно через ledger.py card."
+           % (path, lines, size // 1024))
+    print(json.dumps({"systemMessage": msg}, ensure_ascii=True))
+    return 0
 
 
 if __name__ == "__main__":

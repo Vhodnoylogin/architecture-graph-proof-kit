@@ -1,4 +1,4 @@
-"""Product Git guards use the staged tree and the saved journal, including from linked worktrees."""
+"""Product Git checkpoints and explicitly checked implementation trees are independent."""
 from contextlib import ExitStack
 from importlib import import_module
 from types import SimpleNamespace
@@ -31,6 +31,9 @@ class ProductGateTest(unittest.TestCase):
         self.tmp = TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name).resolve()
+        self.host = self.root / 'host'
+        self.enterContext(patch.dict(os.environ, {'AGPK_HOST_STATE': str(self.host)}))
+        self.watcher = self.enterContext(patch.object(gate.supervisor, 'ensure_watcher'))
         self.product = self.root / 'product with spaces'
         self.journal = self.root / 'journal'
         self.disabled = self.root / 'empty-hooks'
@@ -127,16 +130,34 @@ class ProductGateTest(unittest.TestCase):
         gate.check_saved_record(self.journal, PROJECT, revision, self.checkout, commit, PRODUCT, node, ['test'])
 
     def test_dry_run_and_real_commit_without_a_plan(self):
-        with self.available_journal():
-            self.assertEqual(self.install(dry_run=True)['status'], 'ready')
+        script = self.journal / 'infrastructure/deploy/tools/hooks/cycle-client-hook.py'
+        script.parent.mkdir(parents=True)
+        script.write_text('pass\n')
+        client_config = self.root / '.codex/hooks.json'
+        with self.available_journal(), patch.object(gate.graph_cli, 'active_project',
+                                                    return_value=(PROJECT, {'aiAdapter': 'codex'})):
+            preview = self.install(dry_run=True)
+            self.assertEqual(preview['status'], 'ready')
+            self.assertEqual(preview['clientHooks'], 'unchecked')
             self.assertFalse(self.checkout.binding_path.exists())
+            self.assertFalse(client_config.exists())
+            self.assertFalse(self.host.exists())
             self.assertEqual(set(gate.hook_states(self.checkout).values()), {'missing'})
-            self.assertEqual(self.install()['status'], 'installed')
-        self.file.write_text('change without plan\n')
-        result = self.commit(self.product, 'blocked', check=False)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(b'Run product-development.py start', result.stderr)
-        self.assertEqual(self.checkout.head(), self.baseline)
+            installed = self.install()
+            self.assertEqual(installed['status'], 'installed')
+            self.assertEqual(installed['clientHooks'], 'requires-client-trust')
+        self.assertIn(b'cycle-client-hook.py', client_config.read_bytes())
+        self.assertNotIn(b'codex_autosave.py', client_config.read_bytes())
+        with gate.supervisor.database(self.host) as db:
+            target = db.execute('SELECT product, required_test FROM targets').fetchone()
+            self.assertEqual(tuple(target), (PRODUCT, 1))
+        self.watcher.assert_called_once_with()
+        self.file.write_bytes(b'change without plan\n')
+        self.commit(self.product, 'local checkpoint')
+        self.assertNotEqual(self.checkout.head(), self.baseline)
+        self.assertEqual(self.checkout.run('show', 'HEAD:src.txt').stdout, b'change without plan\n')
+        self.assertFalse(self.checkout.plan_path.exists())
+        self.assertFalse((self.checkout.common / gate.STATE / 'staged').exists())
 
     def test_custom_hooks_are_preserved(self):
         existing = self.checkout.hooks_path() / 'pre-push'
@@ -148,6 +169,47 @@ class ProductGateTest(unittest.TestCase):
         self.git(self.product, 'config', 'core.hooksPath', str(self.disabled))
         with self.assertRaisesRegex(ValueError, 'Existing core.hooksPath'):
             self.install()
+
+    def test_pinned_hooks_preserve_private_guards_and_complete_push_input(self):
+        hooks = self.checkout.hooks_path()
+        originals = {
+            'pre-commit': b'#!/bin/sh\necho "prior private commit guard" >&2\nexit 42\n',
+            'pre-push': b'#!/bin/sh\ncat > preserved-push-input\nprintf "%s\\n" "$@" > preserved-push-args\n',
+            'reference-transaction': b'#!/bin/sh\nexit 0\n',
+        }
+        for hook, content in originals.items():
+            path = hooks / hook
+            path.write_bytes(content)
+            path.chmod(path.stat().st_mode | 0o111)
+        pins = {hook: gate.graph.digest(content) for hook, content in originals.items()}
+        manifest = self.root / 'preservation.json'
+        gate.write_metadata(manifest, {'version': 1, 'hooks': {**pins, 'pre-commit': '0' * 64}})
+        with self.available_journal():
+            with self.assertRaisesRegex(ValueError, 'Pinned existing Git hook bytes changed'):
+                gate.install(self.checkout, self.journal, PRODUCT, preserve=manifest)
+            self.assertFalse(self.checkout.binding_path.exists())
+            gate.write_metadata(manifest, {'version': 1, 'hooks': pins})
+            dry = gate.install(self.checkout, self.journal, PRODUCT, read_only=True, preserve=manifest)
+            self.assertEqual(dry['preservedHooks'], pins)
+            self.assertFalse(self.checkout.binding_path.exists())
+            installed = gate.install(self.checkout, self.journal, PRODUCT, preserve=manifest)
+            self.assertEqual(installed['preservedHooks'], pins)
+        for hook, content in originals.items():
+            self.assertEqual((hooks / gate.preserved_hook_name(hook)).read_bytes(), content)
+        refused = self.git(self.product, 'commit', '--allow-empty', '-qm', 'Exercise prior guard', check=False)
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn(b'prior private commit guard', refused.stderr)
+        self.assertEqual(self.checkout.head(), self.baseline)
+        refs = f'refs/heads/main {self.baseline} refs/heads/main {self.baseline}\n'.encode()
+        with patch.object(gate, 'verify_saved', side_effect=ValueError('AGPK delivery check refused')) as verify:
+            with self.assertRaisesRegex(ValueError, 'AGPK delivery check refused'):
+                gate.pre_push(self.checkout, 'origin', ORIGIN, refs)
+            verify.assert_called_once()
+        self.assertEqual((self.product / 'preserved-push-input').read_bytes(), refs)
+        self.assertEqual((self.product / 'preserved-push-args').read_text().splitlines(), ['origin', ORIGIN])
+        (hooks / 'reference-transaction').write_bytes(b'#!/bin/sh\nexit 1\n')
+        with self.assertRaisesRegex(ValueError, 'Pinned existing Git hook bytes changed'):
+            gate.binding(self.checkout)
 
     def test_standard_lfs_is_preserved_and_called_only_after_checks(self):
         existing = self.checkout.hooks_path() / 'pre-push'
@@ -164,7 +226,8 @@ class ProductGateTest(unittest.TestCase):
         data = gate.binding(self.checkout)
         with patch.object(gate, 'binding', return_value=data), \
                 patch.object(gate, 'push_commits', return_value={self.baseline}), \
-                patch.object(gate, 'verify_saved', side_effect=ValueError('missing record')) as verify, \
+                patch.object(gate, 'verify_saved', return_value='a' * 40,
+                             side_effect=ValueError('missing record')) as verify, \
                 patch.object(gate.subprocess, 'run', return_value=Mock(returncode=0)) as runner:
             with self.assertRaisesRegex(ValueError, 'missing record'):
                 gate.pre_push(self.checkout, 'origin', ORIGIN, raw)
@@ -176,6 +239,22 @@ class ProductGateTest(unittest.TestCase):
         preserved.write_bytes(b'changed')
         with self.assertRaisesRegex(ValueError, 'preserved Git LFS'):
             gate.binding(self.checkout)
+
+    @unittest.skipUnless(os.name == 'nt', 'Win32 staged seal path limit')
+    def test_staged_seal_creation_and_readback_on_long_session_paths(self):
+        common = self.root / 'session-workspaces' / ('a' * 64) / 'product' / '.git'
+        while len(str(common)) < 192:
+            common = common / 'nested-project'
+        checkout = SimpleNamespace(common=common)
+        reference = {'receiptSha256': 'c' * 64}
+        path = gate.seal_path(checkout, 'a' * 40, 'b' * 40, reference)
+        self.assertGreater(len(str(path)), 260)
+        gate.write_metadata(path, reference)
+        self.addCleanup(path.unlink)
+        same = gate.seal_path(checkout, 'a' * 40, 'b' * 40, reference)
+        self.assertTrue(same.is_file())
+        self.assertEqual(gate.read_metadata(same), reference)
+        self.assertFalse(gate.seal_path(checkout, 'a' * 40, 'd' * 40, reference).exists())
 
     def test_preparation_and_commit_seal_bind_worktree_baseline_and_tree(self):
         with self.mock_proof():
@@ -192,7 +271,7 @@ class ProductGateTest(unittest.TestCase):
             self.assertNotEqual(alternate.private, self.checkout.private)
             self.assertFalse(alternate.plan_path.exists())
             with self.assertRaisesRegex(ValueError, 'Run product-development.py start'):
-                gate.pre_commit(alternate)
+                gate.check_staged(alternate)
             self.file.write_text('staged with a valid plan\n')
             self.git(self.product, 'add', 'src.txt')
             workflow = self.product / '.github/workflows/check.yml'
@@ -200,18 +279,18 @@ class ProductGateTest(unittest.TestCase):
             workflow.write_text('name: hosted checks\n')
             self.git(self.product, 'add', str(workflow))
             with self.assertRaisesRegex(ValueError, 'contains hosted workflows'):
-                gate.pre_commit(self.checkout)
+                gate.check_staged(self.checkout)
             self.git(self.product, 'rm', '-f', str(workflow))
-            gate.pre_commit(self.checkout)
+            gate.check_staged(self.checkout)
             tree = self.checkout.text('write-tree')
             self.assertTrue(gate.seal_path(self.checkout, self.baseline, tree, ref).is_file())
-            self.commit(self.product, 'accepted sealed tree', skip=True)
+            self.commit(self.product, 'accepted sealed tree')
             gate.check_commit_plan(self.journal, PROJECT, self.product, self.checkout.head(), ref)
             with self.assertRaisesRegex(ValueError, 'does not apply'):
-                gate.pre_commit(self.checkout)
+                gate.check_staged(self.checkout)
         self.file.write_text('unsealed altered tree\n')
-        self.commit(self.product, 'different commit', skip=True)
-        with self.assertRaisesRegex(ValueError, 'lacks a product pre-commit plan seal'):
+        self.commit(self.product, 'different commit')
+        with self.assertRaisesRegex(ValueError, 'lacks an explicit AGPK implementation check'):
             gate.check_commit_plan(self.journal, PROJECT, self.product, self.checkout.head(), ref)
 
     def test_enrolled_start_validates_binding_before_context_or_marker(self):
@@ -258,14 +337,14 @@ class ProductGateTest(unittest.TestCase):
             self.git(self.product, 'add', 'src.txt')
             source_only = self.checkout.text('write-tree')
             with self.assertRaisesRegex(ValueError, 'Stage the product graph fragment'):
-                gate.pre_commit(self.checkout)
+                gate.check_staged(self.checkout)
             self.assertFalse(gate.seal_path(self.checkout, self.baseline, source_only, reference).exists())
             fragment = gate.write_source_graph(self.checkout, self.journal, PROJECT)
             self.git(self.product, 'add', '--', fragment)
-            gate.pre_commit(self.checkout)
+            gate.check_staged(self.checkout)
             tree = self.checkout.text('write-tree')
             self.assertTrue(gate.seal_path(self.checkout, self.baseline, tree, reference).is_file())
-            self.commit(self.product, 'implementation and source graph', skip=True)
+            self.commit(self.product, 'implementation and source graph')
             gate.check_commit_plan(self.journal, PROJECT, self.product, self.checkout.head(), reference,
                                    source_graph_plan=gate.read_metadata(self.plan))
 

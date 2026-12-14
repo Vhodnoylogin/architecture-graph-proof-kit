@@ -83,6 +83,21 @@ class IndependentReview(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'source tree differs'):
             review.validate_delivery(self.record, self.encode(self.evidence), checkout=self.checkout)
 
+    def test_each_composed_member_requires_complete_independent_ordered_roles(self):
+        original = self.evidence['localAttempt']
+        second = {**deepcopy(original), 'id': '5' * 32}
+        self.evidence['localAttempt'] = {'id': 'f' * 32, 'compositionSha256': 'f' * 64,
+                                         'members': [original, second]}
+        self.assertEqual(review.validate_delivery(self.record, self.encode(self.evidence)), self.evidence)
+        for edit in (lambda value: value.update(id=original['id']),
+                     lambda value: value['critic'].update(model=value['developer']['model']),
+                     lambda value: value['critic'].update(endedAt='2026-12-09T10:04:00+00:00'),
+                     lambda value: value['orderedStages'].remove('lean')):
+            data = deepcopy(self.evidence)
+            edit(data['localAttempt']['members'][1])
+            with self.assertRaises(ValueError):
+                review.validate_delivery(self.record, self.encode(data))
+
     def test_review_order_actor_and_blocking_findings(self):
         def self_review(value):
             value['reviewer']['coordinator'] = value['reviewer']['id']

@@ -1,0 +1,27 @@
+; The source hook owns chat routing and pause. Product admission uses the
+; selected private package at an exact checkout. Its receipt names that package.
+(set-logic QF_UF)
+(declare-sort Id 0)
+(declare-const sourcePackage Id)
+(declare-const privatePackage Id)
+(declare-const receiptPackage Id)
+(declare-const otherSession Bool)
+(declare-const movedRoute Bool)
+(declare-const paused Bool)
+(declare-const verified Bool)
+(declare-const scoped Bool)
+(declare-const admitted Bool)
+(define-fun accept ((runner Id)) Bool
+  (and (not otherSession) (not movedRoute) (not paused) verified scoped admitted
+       (= runner privatePackage) (= runner receiptPackage)))
+(define-fun selected () Id (ite (= sourcePackage privatePackage) sourcePackage privatePackage))
+(echo "D1 SAT - a source upgrade leaves the exact private W4 receipt usable")
+(push) (assert (and (distinct sourcePackage privatePackage) (accept selected))) (check-sat) (pop)
+(echo "D2 UNSAT - another session, replaced route, unsupported operation or paused chat reaches execution")
+(push) (assert (and (accept selected) (or otherSession movedRoute (not scoped) paused))) (check-sat) (pop)
+(echo "D3 UNSAT - changing the private package or losing the real proof retains the receipt")
+(push) (assert (and (accept selected) (or (distinct privatePackage receiptPackage)
+                                      (not admitted) (not verified)))) (check-sat) (pop)
+(echo "D4 SAT - using the source verifier instead reproduces the private self-block")
+(push) (assert (and (distinct sourcePackage privatePackage) (accept selected)
+                    (not (accept sourcePackage)))) (check-sat) (pop)

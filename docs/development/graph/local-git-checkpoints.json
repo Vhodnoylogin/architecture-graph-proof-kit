@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "id": "local-git-checkpoints",
+  "product": "architecture-toolkit",
+  "base": "28731b4fca5e848199b88f5e53c60ea13d8cbaa7",
+  "features": [
+    "local-git-checkpoints"
+  ],
+  "requirements": [
+    "REQ-AGPK-LOCAL-GIT-INDEPENDENT-OF-PLAN"
+  ],
+  "obligations": [
+    "local-git-checkpoint-without-plan",
+    "explicit-check-pins-exact-implementation-tree",
+    "retain-native-git-hook"
+  ],
+  "planSha256": "0002ce9467ec836e81c046477506110bb7df3c3c68f18eb24f35cfcca1c19a4a",
+  "proofSha256": "cf4139eb818ed1f555f7f5cde2c09dcf8dac77445d501ea0ff1749df705c1faf",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "local-git-checkpoints",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "local-git-checkpoints",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/formal/unified-architecture/codex-advisory-hook.smt2",
+    "infrastructure/deploy/tools/product_local_git.py",
+    "infrastructure/deploy/tools/product-gate.py",
+    "infrastructure/deploy/tools/product_bootstrap.py",
+    "infrastructure/deploy/tools/session_control.py",
+    "infrastructure/admin/tools/tests/test_product_local_git.py",
+    "infrastructure/admin/tools/product_workflow_selftest.py"
+  ]
+}

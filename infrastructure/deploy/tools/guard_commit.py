@@ -52,7 +52,7 @@ def check(repo):
         try:
             if not own or branch != f"projects/{own}":
                 raise ValueError("Save a package-backed journal on its canonical projects/<id> branch")
-            check_package_paths(own, staged, verify_projection(repo, own))
+            check_package_paths(own, staged, verify_projection(repo, own, core_only=True))
         except (ValueError, OSError, subprocess.SubprocessError) as error:
             return reject(str(error))
     main = next((ref for ref in ("origin/main", "main") if run(repo, "rev-parse", "-q", "--verify", ref).returncode == 0), "")
@@ -142,10 +142,16 @@ def check(repo):
             store = ProjectStore(repo, own)
             if store.direct != (staged_mode == DIRECT_DESCRIPTOR):
                 raise ValueError("режим хранилища в индексе Git отличается от рабочего")
-            if staged != [pointer]:
-                store.check()
-            if committed_pointer:
-                store.check(pointer=committed_pointer.stdout.decode('utf-8'))
+            from scoped_save import RETAINED_CONFIG, check_retained_commit
+            declaration = run(repo, 'config', '--show-scope', '--get', RETAINED_CONFIG)
+            if declaration.returncode == 0 and declaration.stdout.startswith(b'command\t'):
+                reviewed = declaration.stdout.partition(b'\t')[2].decode('ascii').strip()
+                check_retained_commit(repo,own,store,staged,reviewed,run)
+            else:
+                if staged != [pointer]:
+                    store.check()
+                if committed_pointer:
+                    store.check(pointer=committed_pointer.stdout.decode('utf-8'))
             if store.direct and pointer in staged and committed_pointer is not None:
                 from dolt_project import checkpoint
                 from product_development import check_pin_checkpoint

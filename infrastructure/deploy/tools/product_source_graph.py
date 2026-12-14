@@ -6,6 +6,7 @@ from pathlib import PurePosixPath
 import stat
 
 import dependency_graph as graph
+import product_cpp_oracle as cpp
 from storage_io import atomic_write
 
 
@@ -119,6 +120,8 @@ def _source_symbols(checkout, tree, path):
         return {}
     if entry[1] != 'blob' or entry[0] not in {'100644', '100755'}:
         raise ValueError(f'Architecture source must be a regular committed file: {path}')
+    if path.suffix.lower() in cpp.SUFFIXES:
+        return cpp.symbols(checkout.run('cat-file', 'blob', entry[2]).stdout)
     if path.suffix.lower() not in {'.py', '.pyw'}:
         raise ValueError(f'Workflow 3 cannot verify source symbols in {path}: add an exact Git-blob symbol '
                          'reader for this language to AGPK and qualify it before enrolling this source')
@@ -165,6 +168,10 @@ def validate_tests(plan):
         if (not isinstance(node, str) or node not in nodes or not isinstance(premises, list)
                 or any(not isinstance(premise, str) for premise in premises)):
             raise ValueError('A test requires well-formed proofs in the architecture topology')
+        if nodes[node]['kind'] == 'function':
+            path = PurePosixPath(nodes[node]['locator']['path'])
+            if path.suffix.lower() not in {'.py', '.pyw', *cpp.SUFFIXES}:
+                raise ValueError(f'Workflow 4 has no exact source reader for {path}')
         if 'obligation' in judgment:
             obligation = judgment['obligation']
             if (not isinstance(obligation, str) or not graph.ID.fullmatch(obligation)
@@ -216,8 +223,12 @@ def _test_overlay(checkout, tree, plan, paths):
 
     tests = validate_tests(plan)
     covered = {spec['locator']['path'] for spec in tests.values()}
+    test_subjects = {spec['functions'][0] for spec in tests.values()}
+    implementation = {node['locator']['path'] for node in plan['architecture']['topology']['nodes']
+                      if node['id'] in test_subjects and node['kind'] == 'function'}
     unlisted = [name for name in paths if _test_path(PurePosixPath(name))
-                and PurePosixPath(name).suffix.lower() not in {'.md', '.rst'} and name not in covered]
+                and PurePosixPath(name).suffix.lower() not in {'.md', '.rst'}
+                and name not in covered and name not in implementation]
     if unlisted:
         raise ValueError('Changed test paths without a registered test: ' + ', '.join(unlisted))
     nodes, edges = [], []
@@ -228,6 +239,64 @@ def _test_overlay(checkout, tree, plan, paths):
         edges.append({'relation': 'tests-function', 'source_id': identifier, 'target_id': spec['functions'][0]})
         edges.append({'relation': 'verifies', 'source_id': identifier, 'target_id': spec['target']})
     return {'nodes': nodes, 'edges': sorted(edges, key=graph.edge_key)}
+
+
+def _oracle_headers(checkout, base, tree, plan, changed):
+    """Cover just the registered ABI declaration and its implementation include."""
+    signatures, includes = defaultdict(dict), defaultdict(set)
+    if plan.get('version') != 4:
+        return signatures, includes
+    from product_test_efficacy import _blob, profile
+
+    locators = {node['id']: node['locator'] for node in plan['architecture']['topology']['nodes']
+                if node['kind'] == 'function'}
+
+    for spec in validate_tests(plan).values():
+        if profile(spec) != cpp.PROFILE:
+            continue
+        native = spec['efficacy']['native']
+        source = locators[spec['functions'][0]]
+        path, header = PurePosixPath(source['path']), PurePosixPath(native['header'])
+        symbol, types = source['symbol'], tuple(native['parameters'])
+        if signatures[header].setdefault(symbol, types) != types:
+            raise ValueError('A modeled C ABI function cannot have conflicting oracle signatures')
+        # The selected exact implementation translation unit may include its own
+        # approved header. All other changed top-level tokens still need coverage.
+        includes[path].add(header)
+    for header in signatures.keys() & changed:
+        entry, previous = _entry(checkout, tree, header), _entry(checkout, base, header)
+        if not entry or entry[0] != (previous[0] if previous else '100644'):
+            raise ValueError('An oracle declaration requires a regular header with its original file mode')
+        header_name = header.as_posix()
+        cpp.check_declaration_header(_blob(checkout, tree, header_name), signatures[header])
+        if previous is not None:
+            cpp.check_declaration_header(_blob(checkout, base, header_name), signatures[header], require_all=False)
+    return signatures, includes
+
+
+def _omit_oracle_includes(symbols, path, headers, checkout, tree):
+    """Ignore at most one direct, Git-resolved include per approved header."""
+    key = '<translation-unit>'
+    if key not in symbols or not headers:
+        return symbols
+    remaining = set(headers)
+    other = []
+    for token in symbols[key][0]:
+        match = cpp.QUOTED_INCLUDE.fullmatch(token)
+        if match:
+            name = PurePosixPath(match[1])
+            if not name.is_absolute() and '..' not in name.parts and name.as_posix() == match[1]:
+                relative = path.parent / name
+                resolved = relative if _entry(checkout, tree, relative) is not None else name
+                if resolved in remaining:
+                    remaining.remove(resolved)
+                    continue
+        other.append(token)
+    if other:
+        symbols[key] = [other]
+    else:
+        del symbols[key]
+    return symbols
 
 
 def _architecture_sources(checkout, base, tree, plan, paths):
@@ -244,7 +313,8 @@ def _architecture_sources(checkout, base, tree, plan, paths):
                 raise ValueError(f'Use one architecture function for the source declaration {path}:{symbol}')
             locators[path][symbol] = node['id']
     changed = {PurePosixPath(path) for path in paths}
-    uncovered = sorted(path for path in changed - locators.keys() if not _supporting_path(path))
+    headers, includes = _oracle_headers(checkout, base, tree, plan, changed)
+    uncovered = sorted(path for path in changed - locators.keys() - headers.keys() if not _supporting_path(path))
     if uncovered:
         raise ValueError('Changed product files without architecture source locators: ' + ', '.join(map(str, uncovered)))
     for path, declarations in locators.items():
@@ -252,12 +322,20 @@ def _architecture_sources(checkout, base, tree, plan, paths):
         if path not in changed and not expected:
             continue
         actual = _source_symbols(checkout, tree, path)
+        if path.suffix.lower() in cpp.SUFFIXES:
+            if '<translation-unit>' in declarations:
+                raise ValueError(f'Use a named C++ function, not a translation unit, as the source locator: {path}')
+            if any(len(actual.get(name, [])) > 1 for name in expected):
+                raise ValueError(f'Overloaded C++ architecture source requires a unique supported locator: {path}')
         for name in sorted(expected - actual.keys()):
             if not actual and _entry(checkout, tree, path) is None:
                 raise ValueError(f'The architectural function {declarations[name]} needs a committed source file: {path}')
             raise ValueError(f'The architectural function {declarations[name]} has no declared symbol {name!r}: {path}')
         if path in changed:
             prior = _source_symbols(checkout, base, path)
+            if path in includes:
+                _omit_oracle_includes(actual, path, includes[path], checkout, tree)
+                _omit_oracle_includes(prior, path, includes[path], checkout, base)
             allowed = expected | {name for name in declarations if name not in actual}
             untracked = sorted(name for name in prior.keys() | actual.keys()
                                if prior.get(name) != actual.get(name) and name not in allowed)

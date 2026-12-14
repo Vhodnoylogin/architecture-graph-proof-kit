@@ -37,6 +37,7 @@ def main(argv=None):
     pack.add_argument('--max-tokens', type=int, help='additional serialized JSON token cap')
     pack.add_argument('--tokenizer', help='explicit tiktoken encoding name; requires optional tiktoken')
     pack.add_argument("--limit", type=int, default=6)
+    pack.add_argument('--mandatory-only', action='store_true', help='skip optional discovery and report its omission')
     pack.add_argument('--excerpt-chars', type=int, default=2800)
     pack.add_argument('--full-sections', action='store_true')
     check = subs.add_parser("freshness")
@@ -77,14 +78,15 @@ def main(argv=None):
                 old_decisions = dump_dir / "decisions.jsonl"
                 if not P.db.exists() and old_decisions.is_file() and old_decisions.read_text(encoding="utf-8-sig").strip():
                     raise ValueError("local database not restored: run db-export.py --restore first; an empty database is not complete context")
-            with redirect_stdout(io.StringIO()):
-                ledger.fresh_catalog()
+            if not args.mandatory_only:
+                with redirect_stdout(io.StringIO()):
+                    ledger.fresh_catalog()
             with closing(ledger.connect()) as con:
                 result = context_packet.build(P.repo, P.project_id, con, P.index_data/"search.db", args.query,
                                               goal=args.goal, max_chars=args.max_chars, limit=args.limit,
                                               dump_dir=dump_dir, excerpt_chars=args.excerpt_chars, full_sections=args.full_sections,
                                               max_tokens=args.max_tokens, tokenizer=args.tokenizer, token_counter=counter,
-                                              direct_search=direct_search)
+                                              direct_search=direct_search, mandatory_only=args.mandatory_only)
             print(context_packet.render(result))
             return 0 if result["complete"] else 3
         print(json.dumps(result, ensure_ascii=False, indent=2))

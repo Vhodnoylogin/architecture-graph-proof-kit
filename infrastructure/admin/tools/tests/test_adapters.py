@@ -1,5 +1,7 @@
 """Контракты клиентских адаптеров: сохранность настроек, события и выбор среды."""
+from contextlib import redirect_stdout
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -15,6 +17,7 @@ REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO / 'infrastructure/deploy/tools'))
 import codex_harness
 import claude_harness
+import cycle_supervisor
 import save
 
 spec = importlib.util.spec_from_file_location('codex_hook', REPO / 'infrastructure/deploy/tools/hooks/codex_autosave.py')
@@ -22,10 +25,17 @@ hook = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hook)
 
 
+claude_spec = importlib.util.spec_from_file_location(
+    'claude_hook', REPO / 'infrastructure/deploy/tools/hooks/claude_autosave.py')
+claude_hook = importlib.util.module_from_spec(claude_spec)
+claude_spec.loader.exec_module(claude_hook)
+
+
 class AdapterTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
+        self.enterContext(patch.dict(os.environ, {'AGPK_HOST_STATE': str(self.root / 'host')}))
         self.repo = self.root / 'wt-meta'
         (self.repo / 'projects' / 'demo').mkdir(parents=True)
         (self.repo / 'projects/demo/AI.md').write_text('# Предмет\n', encoding='utf-8')
@@ -52,6 +62,46 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(entries[0]['hooks'][0]['command'], 'owner-hook')
         self.assertFalse((self.root / '.claude').exists())
         self.assertEqual(json.loads((self.root / 'local/paths.json').read_text())['aiAdapter'], 'codex')
+
+    def enroll_product(self):
+        policy = self.repo / 'projects/demo/knowledge/product-controls.json'
+        policy.parent.mkdir()
+        policy.write_text('{"version":1,"products":{"tool":{"requiredChecks":["test"],"workflow":2}}}')
+        script = self.repo / 'infrastructure/deploy/tools/hooks/cycle-client-hook.py'
+        script.parent.mkdir(parents=True)
+        script.write_text('pass\n')
+
+    def test_product_policy_automatically_configures_codex_edit_hooks_without_autosave(self):
+        codex_harness.sync_root(self.root, self.repo, 'demo')
+        path = self.root / '.codex/hooks.json'
+        self.assertFalse(path.exists())
+        self.assertFalse(cycle_supervisor.enabled(self.repo, 'demo'))
+        self.enroll_product()
+        existing = {'matcher': 'example', 'hooks': [{'type': 'command', 'command': 'owner-hook'}]}
+        path.parent.mkdir()
+        path.write_text(json.dumps({'hooks': {'PreToolUse': [existing]}}))
+        for _ in range(2):
+            self.assertTrue(any('client trust' in line for line in
+                                codex_harness.sync_root(self.root, self.repo, 'demo')))
+        self.assertTrue(cycle_supervisor.enabled(self.repo, 'demo'))
+        body = path.read_text()
+        entries = json.loads(body)['hooks']['PreToolUse']
+        self.assertEqual(entries[0], existing)
+        self.assertEqual(len(entries), 2)
+        self.assertIn('cycle-client-hook.py', entries[1]['hooks'][0]['command'])
+        self.assertNotIn('codex_autosave.py', body)
+
+    def test_product_policy_automatically_configures_claude_request_hooks(self):
+        self.enroll_product()
+        messages = claude_harness.sync_root(self.root, self.repo, 'demo')
+        self.assertTrue(any('client trust' in line for line in messages))
+        self.assertTrue(cycle_supervisor.enabled(self.repo, 'demo'))
+        path = self.root / '.claude/settings.json'
+        expected = path.read_bytes()
+        self.assertIn(b'cycle-client-hook.py', expected)
+        self.assertEqual([group['matcher'] for group in json.loads(expected)['hooks']['PreToolUse']], ['^Bash$'])
+        self.assertEqual(claude_harness.sync_root(self.root, self.repo, 'demo'), [])
+        self.assertEqual(path.read_bytes(), expected)
 
     def test_changed_local_skill_blocks_update_before_owner_map_changes(self):
         codex_harness.sync_root(self.root, self.repo, 'demo')
@@ -81,6 +131,86 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(len(commands), 2)
         self.assertIn('owner-hook', commands)
         self.assertTrue(any('claude_autosave.py' in c for c in commands))
+
+    def test_claude_start_and_prompt_do_not_synchronize(self):
+        with patch.object(claude_hook, 'P', self.paths), \
+                patch.object(claude_hook.subprocess, 'run') as run, redirect_stdout(io.StringIO()):
+            self.assertEqual(claude_hook.on_hook('start', {}), 0)
+            self.assertEqual(claude_hook.on_hook('prompt', {}), 0)
+        run.assert_not_called()
+
+    def test_claude_stop_attempts_local_save_and_completes_even_if_it_fails(self):
+        transcript = self.root / 'claude-transcript.jsonl'
+        transcript.write_text('', encoding='utf-8')
+        self.paths.deploy_tools = self.repo / 'infrastructure/deploy/tools'
+        self.paths.project = self.root
+        event = {'session_id': 'session', 'transcript_path': str(transcript)}
+        with patch.object(claude_hook, 'P', self.paths), patch.object(claude_hook, 'write_log') as write, \
+                patch.object(claude_hook, 'nudge', return_value='Goal advice'), \
+                patch.object(claude_hook.subprocess, 'run',
+                             return_value=subprocess.CompletedProcess([], 1, stdout='failed', stderr='')) as run, \
+                redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(claude_hook.on_hook('stop', event), 0)
+        write.assert_called_once()
+        argv = run.call_args.args[0]
+        self.assertEqual(argv[2:4], ['--auto', '--local-only'])
+        self.assertNotIn('--push', argv)
+        result = json.loads(out.getvalue())
+        self.assertEqual(set(result), {'systemMessage'})
+        self.assertIn('save-local-state.json', result['systemMessage'])
+        self.assertIn('Goal advice', result['systemMessage'])
+        self.assertNotIn('saved', json.loads((self.paths.local / 'hooks/session.json').read_text()))
+
+    def test_claude_stop_scans_unsaved_knowledge_before_committing(self):
+        transcript = self.root / 'claude-transcript.jsonl'
+        transcript.write_text('', encoding='utf-8')
+        changed = self.paths.repo_project / 'knowledge.md'
+        changed.write_text('new unchecked fact', encoding='utf-8')
+        event = {'session_id': 'session', 'transcript_path': str(transcript)}
+
+        def save(_message):
+            self.assertTrue(changed.is_file())
+            changed.unlink()
+            return 0, ''
+
+        def inspect(_state):
+            self.assertEqual(changed.read_text(encoding='utf-8'), 'new unchecked fact')
+            return 'Knowledge advice'
+
+        with patch.object(claude_hook, 'P', self.paths), \
+                patch.object(claude_hook, 'unchecked_msg', side_effect=inspect) as inspect_knowledge, \
+                patch.object(claude_hook, 'run_save', side_effect=save) as save_local, \
+                redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(claude_hook.on_hook('stop', event), 0)
+        inspect_knowledge.assert_called_once()
+        save_local.assert_called_once()
+        self.assertEqual(json.loads(out.getvalue()), {'systemMessage': 'Knowledge advice'})
+
+    def test_claude_stop_saves_after_advice_scan_failure(self):
+        transcript = self.root / 'claude-transcript.jsonl'
+        transcript.write_text('', encoding='utf-8')
+        event = {'session_id': 'session', 'transcript_path': str(transcript)}
+        with patch.object(claude_hook, 'P', self.paths), \
+                patch.object(claude_hook, 'unchecked_msg', side_effect=FileNotFoundError('moved inputs')), \
+                patch.object(claude_hook, 'run_save', return_value=(0, '')) as save_local:
+            self.assertEqual(claude_hook.on_hook('stop', event), 0)
+        save_local.assert_called_once()
+
+    def test_claude_large_read_is_advisory(self):
+        path = self.root / 'large.txt'
+        path.write_text('line\n' * 401, encoding='utf-8')
+        tool = REPO / 'infrastructure/deploy/tools/hooks/claude_guard.py'
+        event = {'tool_name': 'Read', 'tool_input': {'file_path': str(path)}}
+
+        def run():
+            return subprocess.run([sys.executable, str(tool)], input=json.dumps(event),
+                                  capture_output=True, encoding='utf-8', check=True).stdout
+
+        result = json.loads(run())
+        self.assertEqual(set(result), {'systemMessage'})
+        self.assertIn('offset', result['systemMessage'])
+        event['tool_input']['offset'] = 3
+        self.assertEqual(run(), '')
 
     def test_stop_retry_deduplicates_record_and_marks_success_only_after_save(self):
         data = {'hook_event_name': 'Stop', 'session_id': '../unsafe', 'turn_id': 't1', 'last_assistant_message': 'private reply'}
@@ -217,6 +347,7 @@ class AdapterTests(unittest.TestCase):
             marker.parent.mkdir(parents=True, exist_ok=True)
             with self.subTest(marker=name, args=args), patch.object(save, 'P', self.paths), \
                     patch.object(save, 'REPO', self.repo), patch.object(save, 'NET_SKIP', False), \
+                    patch.object(save, 'runtime_active', return_value=False), \
                     patch.object(sys, 'argv', ['save.py', *args]), patch.object(sys, 'stderr'), \
                     patch.object(save, 'Lock') as lock, patch.object(save, 'install_hook') as install, \
                     patch.object(save, 'sparse') as sparse, patch.object(save, 'git') as git:

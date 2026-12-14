@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "id": "local-product-identity",
+  "product": "architecture-toolkit",
+  "base": "4e95b8fc4dc38e735db05a5ab90f389c8779006e",
+  "features": [
+    "agpk-local-product-identity",
+    "agpk-local-product-planning"
+  ],
+  "requirements": [
+    "REQ-AGPK-ENROLL-LOCAL-GIT-PRODUCTS",
+    "REQ-AGPK-KEEP-LOCAL-PRODUCT-HISTORY-OFFLINE"
+  ],
+  "obligations": [
+    "bind-portable-id-to-local-bare-origin-and-approved-ancestry",
+    "refuse-local-product-publication-and-remote-origin-rewrites",
+    "preserve-existing-remote-product-identities-and-proofs"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "agpk-local-product-identity",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-local-product-planning",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "agpk-local-product-identity",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "agpk-local-product-planning",
+        "target_id": "agpk-local-product-identity"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/product_identity.py",
+    "infrastructure/deploy/tools/product-gate.py",
+    "infrastructure/deploy/tools/product-development.py",
+    "infrastructure/deploy/tools/product_plan.py",
+    "infrastructure/deploy/tools/dependency-graph.py",
+    "infrastructure/deploy/tools/dependency_graph.py",
+    "infrastructure/deploy/knowledge/product-controls.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/local-product-identity.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/admin/tools/tests/test_product_identity.py"
+  ]
+}

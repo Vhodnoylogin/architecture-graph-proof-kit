@@ -25,8 +25,8 @@ def edge(relation, source, target):
 class DependencyGraphTests(unittest.TestCase):
     def setUp(self):
         self.nodes = [
-            node('claw', 'product', title='CLAW', repository='https://github.com/example/claw'),
-            node('morphbench', 'product', title='Morphbench', repository='https://github.com/example/morphbench'),
+            node('billing', 'product', title='Billing', repository='https://github.com/example/billing'),
+            node('ledger', 'product', title='Ledger', repository='https://github.com/example/ledger'),
             node('offline-check', 'feature', title='Offline check', state='implemented'),
             node('morph-engine', 'feature', title='Morph engine', state='implemented'),
             node('bench-v1', 'capability', title='Morph run', key='morph-run', version='1',
@@ -35,10 +35,10 @@ class DependencyGraphTests(unittest.TestCase):
                  commit='2' * 40, contract='d' * 64),
         ]
         self.edges = [
-            edge('belongs-to', 'offline-check', 'claw'),
-            edge('belongs-to', 'morph-engine', 'morphbench'),
-            edge('belongs-to', 'bench-v1', 'morphbench'),
-            edge('belongs-to', 'bench-v2', 'morphbench'),
+            edge('belongs-to', 'offline-check', 'billing'),
+            edge('belongs-to', 'morph-engine', 'ledger'),
+            edge('belongs-to', 'bench-v1', 'ledger'),
+            edge('belongs-to', 'bench-v2', 'ledger'),
             edge('provides', 'morph-engine', 'bench-v1'),
             edge('provides', 'morph-engine', 'bench-v2'),
             edge('uses-test', 'offline-check', 'bench-v1'),
@@ -58,7 +58,7 @@ class DependencyGraphTests(unittest.TestCase):
                          [('offline-check', 'uses-test')])
         self.assertEqual(graph.portfolio_impact(newer, [packet])['matches'], [])
         with self.assertRaisesRegex(ValueError, 'differs'):
-            graph.imported(provider, graph.digest(newer), 'morphbench', 'external')
+            graph.imported(provider, graph.digest(newer), 'ledger', 'external')
         edit = graph.imported(provider, graph.digest(provider), 'provider', 'external')
         self.assertEqual(graph.patch([], [], edit), graph.patch(*graph.patch([], [], edit), edit))
 

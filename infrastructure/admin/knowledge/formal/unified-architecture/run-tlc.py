@@ -28,18 +28,30 @@ CHECKS = {
     "witness-old-snapshot": "NoLostReplyRecoveryWitness",
     "witness-advanced-head": "NoAdvancedHeadRecoveryWitness",
     "witness-selected-main": "NoSelectedMainWitness",
+    "worker-safe": None,
+    "worker-repeated-submit": "DuplicateDoesNotClaim",
+    "worker-status-denied": "StatusReachable",
+    "worker-circular-submit": "SubmissionReachable",
+    "worker-intent-needs-admission": "SubmissionReachable",
+    "worker-double-claim": "SingleClaim",
+    "worker-lost-receipt": "SealedSuccess",
+    "worker-stale-retry": "NoStaleRestart",
+    "worker-partial-restore": "NoPartialRestoredRetry",
+    "worker-restored-witness": "NoRestoredWitness",
+    "worker-retry-witness": "NoRetriedWitness",
 }
 
 
 def run(check, jar, log_dir):
     name, violation = check
+    model = "AsyncWorker.tla" if name.startswith("worker-") else "ProjectDeployment.tla"
     root = Path(__file__).resolve().parent
     with TemporaryDirectory(prefix="project-deployment-tlc-") as metadata:
         result = subprocess.run(
             [
                 "java", "-XX:+UseParallelGC", "-Xmx384m", f"-Djava.io.tmpdir={metadata}", "-cp", str(jar),
                 "tlc2.TLC", "-workers", "1", "-metadir", metadata,
-                "-config", f"{name}.cfg", "ProjectDeployment.tla",
+                "-config", f"{name}.cfg", model,
             ],
             cwd=root,
             stdout=subprocess.PIPE,
@@ -52,9 +64,11 @@ def run(check, jar, log_dir):
     (log_dir / f"{name}.log").write_text(output, encoding="utf-8")
     if violation is None:
         expected = result.returncode == 0 and "Model checking completed. No error has been found." in output
-        detail = next((line for line in output.splitlines() if "distinct states found" in line), "")
+        detail = next((line for line in reversed(output.splitlines()) if "distinct states found" in line), "")
     else:
-        expected = result.returncode != 0 and f"Invariant {violation} is violated." in output
+        expected = result.returncode != 0 and (
+            f"Invariant {violation} is violated." in output
+            or f"Invariant {violation} is violated by the initial state:" in output)
         detail = f"{violation} violation"
     return expected, f'{name}: {"OK" if expected else "FAILED"} ({detail})'
 

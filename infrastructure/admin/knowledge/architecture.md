@@ -13,6 +13,8 @@ Git/Dolt invariants and proof-backed knowledge. Deploy with the released procedu
 - `projects/<id>` owns one journal. Git versions knowledge, reports and checkpoints.
   Dolt versions structured data and the journal's coordinating graph.
 - Each product's code and development graph live in its product repository.
+  Use the [distributed graph](../../deploy/knowledge/distributed-graph.md) to inspect
+  product facts and journal decisions together at exact Git and Dolt revisions.
 - `local/` holds databases, caches, drafts, media and program outputs beside the checkout.
   `dev/` holds business repositories with their own Git. Use `paths.P`, not invented paths.
 - Subject-specific path/schema additions belong to the active project's extensions;
@@ -35,6 +37,11 @@ Git/Dolt invariants and proof-backed knowledge. Deploy with the released procedu
 All chats may read shared infrastructure. Only a direct owner assignment to research and change
 architecture authorizes editing COMMON, including shared entrypoints and discovery files.
 Subject work, finding a bug, a branch name or technical access does not grant this authority.
+Reproduce a suspected common defect independently of the subject configuration before
+qualifying a common fix. Keep the local reproduction in its project journal and review
+each project's adoption on its pinned versions.
+Managed recovery may restore an absent package member byte-for-byte from the journal's verified
+local pinned archive. Changed members remain untouched and require reviewed recovery.
 Record subject proposals in the active journal; do not edit or read foreign journals.
 Release delivery uses the bytes verified from the shared source `main`.
 Before authorized changes, record task scope as specified in
@@ -95,15 +102,25 @@ Cross-project delivery uses explicit packets and acknowledgments without loading
 
 External programs require separately authorized execution and capability checks. Keep media and
 intermediate outputs in local; verified knowledge includes source references and timestamps.
-For Nexus Mods, follow [website/API access rules](nexus-access.md): limited,
-human-paced browser access across chats; the documented key-based technical API
-is exempt from those browser delays and follows Nexus's own API limits.
+Follow owner rules for each external service in the applicable local or project policy.
 Process long streams in finite batches. Read `infrastructure/admin/knowledge/external-tools.md`
 and `capabilities.md` before using program/media/export/usage tools.
 Actual task cost must include outputs, children, retries and cache conditions with equivalent quality;
 characters and proxy token counts are not measured provider usage.
 
 ## Agents and environment adapters
+
+The primary model in the chat reads the owner's task, decides its scope, prepares the plan
+and delegates bounded work. A local researcher proposes graph changes or formalization.
+A local developer prepares changes and a critic checks them. The primary model reviews
+their findings and decides whether to revise the design, continue implementation, or
+register the tested result. Deterministic tools validate scoped inputs, run proofs and
+tests, and preserve exact evidence.
+
+Ordinary tool calls use native client permissions. AGPK's explicit verification operations
+check their declared inputs and evidence. Work can be inspected, tested and checkpointed
+while a proof or journal is unavailable, and a failed check leaves the draft available.
+Project integrations coordinate exclusive access to their resources.
 
 Give subagents bounded, separate questions: researchers supply evidence and critics find contract
 counterexamples. Do not copy entire conversations; each edited file has one writer.

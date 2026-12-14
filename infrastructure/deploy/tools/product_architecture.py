@@ -228,8 +228,17 @@ def _manifest(model):
     if type(version) is not int or version not in {1, 2}:
         raise ValueError('Expected architecture model version 1 or 2')
     domain_checked = version == 2
+    projected_tests = domain_checked and 'testProjections' in model
     _shape(model, 'version product parameters lean assumptions judgments witness nodes edges' +
-           (' inputParameters' if domain_checked else ''), 'architecture model')
+           (' inputParameters' if domain_checked else '') +
+           (' testProjections' if projected_tests else ''), 'architecture model')
+    if projected_tests:
+        projections = model['testProjections']
+        if not isinstance(projections, dict) or not 1 <= len(projections) <= 64:
+            raise ValueError('Use a bounded object of approved test projections')
+        for identifier, projection in projections.items():
+            _id(identifier, 'projected test')
+            _shape(projection, 'inputs outputs', f'{identifier} projection')
     _id(model['product'], 'product')
     nodes, owners, outbound, inbound = _graph(model)
     params = model['parameters']

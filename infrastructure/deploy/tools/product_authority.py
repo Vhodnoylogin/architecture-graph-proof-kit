@@ -1,5 +1,6 @@
-"""Owner-approved requirement baselines, verified locally with an enrolled SSH signer."""
+"""Select owner approval or a distinctly attributed primary-model baseline."""
 from pathlib import Path
+import re
 import subprocess
 from tempfile import TemporaryDirectory
 
@@ -11,12 +12,55 @@ MANIFEST = 'knowledge/owner-baseline.json'
 SIGNATURE = MANIFEST + '.sig'
 REQUIREMENTS = 'knowledge/requirements.json'
 NAMESPACE = 'agpk-owner-baseline-v1'
+ASSIGNMENT = re.compile(r'codex:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}')
 
 
 def _read(repo, ref, name):
     output = subprocess.run(['git', '--no-replace-objects', '-C', str(repo), 'show', f'{ref}:{name}'],
-                            capture_output=True, timeout=15)
+                            capture_output=True, timeout=15, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     return output.stdout if output.returncode == 0 else None
+
+
+def _signer(repo, pid):
+    return repo.parent / 'local' / 'product-authority' / (pid + '.allowed-signers')
+
+
+def configured(repo, pid):
+    path = _signer(repo, pid).with_suffix('.json')
+    if path.resolve() != path:
+        raise ValueError('Use a direct local owner requirements authority file')
+    try:
+        raw = path.read_bytes()
+    except FileNotFoundError:
+        # An existing workstation enrollment is an explicit opt-in from older releases.
+        signer = _signer(repo, pid)
+        if signer.exists() or signer.is_symlink():
+            return {'version': 1, 'mode': 'signed'}
+        return {'version': 1}
+    value = graph.parse(raw)
+    if isinstance(value, dict) and type(value.get('version')) is int and value['version'] == 1:
+        if (value.keys() == {'version', 'commit'} and isinstance(value['commit'], str)
+                and graph.COMMIT.fullmatch(value['commit'])):
+            return value
+        if value == {'version': 1, 'mode': 'signed'}:
+            return value
+        if (value.keys() in ({'version', 'commit', 'primaryAssignments'}, {'version', 'primaryAssignments'})
+                and ('commit' not in value or isinstance(value['commit'], str) and graph.COMMIT.fullmatch(value['commit']))
+                and isinstance(value['primaryAssignments'], dict) and 1 <= len(value['primaryAssignments']) <= 64
+                and all(isinstance(product, str) and graph.ID.fullmatch(product)
+                        and isinstance(source, str) and ASSIGNMENT.fullmatch(source)
+                        for product, source in value['primaryAssignments'].items())):
+            signer = _signer(repo, pid)
+            if signer.exists() or signer.is_symlink():
+                raise ValueError('Remove the signed enrollment only through an explicit owner-controlled migration')
+            return value
+    raise ValueError('Invalid local owner requirements authority: expected an exact Git commit or signed mode')
+
+
+def enroll_primary(repo, pid, product, assignment):
+    """Do not enroll unverified references or product-wide standing authority."""
+    raise ValueError('Primary-model authority enrollment is unavailable until the user message '
+                     'and this task scope can be verified')
 
 
 def _files(raw, pid):
@@ -33,12 +77,12 @@ def _files(raw, pid):
     return value['files']
 
 
-def verify(repo, pid, ref, *, required=()):
+def verify_signed(repo, pid, ref, *, required=()):
     prefix = project_relative(pid) + '/'
     raw = _read(repo, ref, prefix + MANIFEST)
     signature = _read(repo, ref, prefix + SIGNATURE)
-    signer = repo.parent / 'local' / 'product-authority' / (pid + '.allowed-signers')
-    if not (raw and signature and signer.is_file() and not signer.is_symlink()):
+    signer = _signer(repo, pid)
+    if not (raw and signature and signer.is_file() and signer.resolve() == signer):
         raise ValueError('Require the signed owner baseline and a locally enrolled owner verification key')
     files = _files(raw, pid)
     if not set(required) <= files.keys():
@@ -52,7 +96,7 @@ def verify(repo, pid, ref, *, required=()):
         signature_path.write_bytes(signature)
         verified = subprocess.run(['ssh-keygen', '-Y', 'verify', '-f', str(signer), '-I', 'project-owner',
                                    '-n', NAMESPACE, '-s', str(signature_path)], input=raw, capture_output=True,
-                                  timeout=15)
+                                  timeout=15, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     if verified.returncode:
         raise ValueError('Owner baseline signature does not match the locally enrolled project owner')
     return files
@@ -61,7 +105,7 @@ def verify(repo, pid, ref, *, required=()):
 def preserve(repo, pid, staged):
     prefix = project_relative(pid) + '/'
     changed = {name.removeprefix(prefix) for name in staged if name.startswith(prefix)}
-    if not changed:
+    if not changed or configured(repo, pid).get('mode') != 'signed':
         return
     old = _read(repo, 'HEAD', prefix + MANIFEST)
     policy = _read(repo, '', prefix + 'knowledge/product-controls.json')
@@ -71,7 +115,7 @@ def preserve(repo, pid, staged):
     if (changed.intersection({MANIFEST, SIGNATURE})
             or old is not None and changed.intersection(_files(old, pid))
             or workflow and REQUIREMENTS in changed):
-        verify(repo, pid, '')
+        verify_signed(repo, pid, '')
         staged_manifest = _read(repo, '', prefix + MANIFEST)
         if staged_manifest != old:
             previous = graph.digest(old) if old is not None else None

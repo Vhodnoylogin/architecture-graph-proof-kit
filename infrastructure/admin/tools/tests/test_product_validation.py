@@ -29,7 +29,7 @@ class ProductValidationTests(unittest.TestCase):
         self.files = {self.prefix + self.runner: self.runner_bytes}
         self.record = {
             'version': 1, 'id': 'replay', 'kind': 'dependency-review', 'scope': 'offline',
-            'product': 'claw', 'feature': 'consumer', 'commit': self.consumer,
+            'product': 'billing', 'feature': 'consumer', 'commit': self.consumer,
             'scenario': 'admission', 'environment': 'test-se', 'outcome': 'blocked',
             'title': 'Archived admission refused the candidate',
             'evidence': {self.runner: graph.digest(self.runner_bytes)},
@@ -37,7 +37,7 @@ class ProductValidationTests(unittest.TestCase):
                            'providerCommit': self.provider, 'runner': self.runner},
         }
         self.rows, self.edges = graph.patch([], [], {'version': 1, 'nodes': [
-            node('claw', 'product', title='CLAW', repository='https://github.com/example/claw'),
+            node('billing', 'product', title='Billing', repository='https://github.com/example/billing'),
             node('tool', 'product', title='Tool', repository='https://github.com/example/tool'),
             node('consumer', 'feature', title='Play a scenario', state='implemented'),
             node('tool-v1', 'capability', title='Tool v1', key='runner', version='v1',
@@ -45,7 +45,7 @@ class ProductValidationTests(unittest.TestCase):
             node('tool-v2', 'capability', title='Tool v2', key='runner', version='v2',
                  commit=self.provider, contract='a' * 64),
         ], 'edges': [
-            edge('belongs-to', 'consumer', 'claw'), edge('belongs-to', 'tool-v1', 'tool'),
+            edge('belongs-to', 'consumer', 'billing'), edge('belongs-to', 'tool-v1', 'tool'),
             edge('belongs-to', 'tool-v2', 'tool'), edge('uses-test', 'consumer', 'tool-v1'),
             edge('supersedes', 'tool-v2', 'tool-v1'),
         ]})
@@ -61,10 +61,10 @@ class ProductValidationTests(unittest.TestCase):
         self.assertEqual(graph.links(edges, 'consumer', 'uses-test'), ['tool-v1'])
         self.assertEqual(graph.links(edges, 'replay', 'observed-with'), ['tool-v2'])
         checks = validation.summaries(self.files.__getitem__, 'demo', graph.validate(rows, edges), edges,
-                                      'claw', self.consumer)
+                                      'billing', self.consumer)
         self.assertEqual([check['outcome'] for check in checks], ['blocked'])
         self.assertEqual(validation.summaries(self.files.__getitem__, 'demo', graph.validate(rows, edges), edges,
-                                              'claw', '9' * 40), [])
+                                              'billing', '9' * 40), [])
 
     def test_rejects_incorrect_provider_and_changed_evidence(self):
         self.record['dependency']['providerCommit'] = '9' * 40

@@ -139,8 +139,8 @@ class Box:
                        "message": {"id": text, "content": [{"type": "text", "text": "\u043e\u0442\u0432\u0435\u0442: " + text + "\n\n\u0414\u0430\u043b\u044c\u0448\u0435: \u0448\u0430\u0433 " + text}]}}):
                 f.write(json.dumps(e, ensure_ascii=False) + "\n")
 
-    def stop(self) -> tuple:
-        inp = json.dumps({"transcript_path": str(self.transcript), "session_id": "5e1f7e57-0000"})
+    def stop(self, session="5e1f7e57-0000") -> tuple:
+        inp = json.dumps({"transcript_path": str(self.transcript), "session_id": session})
         return run([PY, self.clone / "infrastructure" / "deploy" / "tools" / "hooks" / "claude_autosave.py", "stop", "--if-remote"],
                    self.clone, CL, inp)
 
@@ -286,17 +286,19 @@ def s_rows(box: Box) -> str:
 
 def s_stop(box: Box) -> str:
     box.tool("cl", "save.py", "--push", "\u043e\u0431\u043b\u0430\u043a\u043e \u0437\u0430\u0431\u0438\u0440\u0430\u0435\u0442")
-    h0 = box.head()
+    remote = box.head()
+    h0 = git(box.clone, "rev-parse", "HEAD")
     box.turn("\u043f\u0435\u0440\u0432\u044b\u0439 \u0432\u043e\u043f\u0440\u043e\u0441")
     rc, out = box.stop()
-    h1 = box.head()
+    h1 = git(box.clone, "rev-parse", "HEAD")
     box.turn("\u0432\u0442\u043e\u0440\u043e\u0439 \u0432\u043e\u043f\u0440\u043e\u0441")
     rc2, out2 = box.stop()
-    expect(rc == 0 and rc2 == 0 and h0 != h1 != box.head(), "Stop did not save every reply: %s" % (out + out2)[-200:])
+    expect(rc == 0 and rc2 == 0 and h0 != h1 != git(box.clone, "rev-parse", "HEAD") and box.head() == remote,
+           "Stop must save each reply locally: %s" % (out + out2)[-200:])
     log = "".join(f.read_text(encoding="utf-8") for f in (box.clone / "projects" / "demo" / "sessions").glob("*.md"))
     expect("- \u0437\u0430\u043f\u0440\u043e\u0441: \u043f\u0435\u0440\u0432\u044b\u0439 \u0432\u043e\u043f\u0440\u043e\u0441" in log and "- \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u043e: \u0448\u0430\u0433 \u043f\u0435\u0440\u0432\u044b\u0439 \u0432\u043e\u043f\u0440\u043e\u0441" in log and "\u043e\u0442\u0432\u0435\u0442:" not in log,
            "session journal lacks proposal history: %s" % log[-300:])
-    return "every reply end saved and delivered (cloud); journal records request, work and proposals"
+    return "each reply saved locally; journal records request, work and proposals"
 
 
 def s_prompt(box: Box) -> str:
@@ -304,13 +306,18 @@ def s_prompt(box: Box) -> str:
         f.write("\n- \u041f\u0440\u0430\u0432\u0438\u043b\u043e \u0438\u0437 \u043e\u0431\u043b\u0430\u043a\u0430.\n")
     box.turn("\u0442\u0440\u0435\u0442\u0438\u0439 \u0432\u043e\u043f\u0440\u043e\u0441")
     box.stop()
+    rc, out = box.tool("cl", "save.py", "--push")
+    expect(rc == 0, "explicit delivery failed: " + out[-300:])
     prompt = [PY, box.wt / "infrastructure" / "admin" / "tools" / "hooks" / "autosave.py", "prompt"]
+    rule = "\u041f\u0440\u0430\u0432\u0438\u043b\u043e \u0438\u0437 \u043e\u0431\u043b\u0430\u043a\u0430"
+    before = git(box.wt, "rev-parse", "HEAD")
     rc, out = run(prompt, box.pc, PC, "{}")
-    expect("\u0430\u043a\u0442\u0443\u0430\u043b\u0438\u0437\u0430\u0446\u0438\u044f" in out and "+- \u041f\u0440\u0430\u0432\u0438\u043b\u043e \u0438\u0437 \u043e\u0431\u043b\u0430\u043a\u0430." in out, "map refresh: %s" % out.strip()[:200])
-    expect("\u041f\u0440\u0430\u0432\u0438\u043b\u043e \u0438\u0437 \u043e\u0431\u043b\u0430\u043a\u0430" in (box.pc / "CLAUDE.md").read_text(encoding="utf-8"), "root map not refreshed")
-    rc, out = run(prompt, box.pc, PC, "{}")
-    expect(not out.strip(), "hook emitted output without changes: %s" % out.strip()[:150])
-    return "pre-prompt refresh: received changes only; no changes produce no output"
+    expect(rc == 0 and git(box.wt, "rev-parse", "HEAD") == before and rule not in out,
+           "prompt synchronized without an explicit request: " + out[-200:])
+    rc, out = box.tool("pc", "save.py", "--pull")
+    expect(rc == 0 and rule in (box.pc / "CLAUDE.md").read_text(encoding="utf-8"),
+           "explicit synchronization did not update the root map: " + out[-300:])
+    return "prompt uses local state; explicit synchronization refreshes the map"
 
 
 def s_resume(box: Box) -> str:
@@ -534,7 +541,7 @@ def s_budget(box: Box) -> str:
 def s_journal(box: Box) -> str:
     """Two machines edit a journal. Merge goals by line: shared edits use the later commit;
     single-machine edits survive. log.md retains the alternative reference and both machines' entries.
-    Code conflicts require the model via Stop exit 2; save.py returns 1 (П26/П27, 2026-09-30 review)."""
+    Explicit synchronization reports code conflicts while Stop can checkpoint a local draft."""
     g, log, code = (Path("projects/demo") / "goals" / "g1" / f for f in ("goal.md", "log.md", "x.py"))
     for rel, text in ((g, "# g1\n\n\u0422\u0435\u0433\u0438: \u0446\u0435\u043b\u044c\n\u0421\u0442\u0430\u0442\u0443\u0441: \u0430\u043a\u0442\u0438\u0432\u043d\u0430\n\u0421\u043e\u0441\u0442\u043e\u044f\u043d\u0438\u0435: \u043d\u0430\u0447\u0430\u043b\u043e\n\n\u0430\n\u0431\n\u0432\n\n\u0428\u0430\u0433: \u043e\u0434\u0438\u043d\n"), (log, "# g1\n"),
                       (code, "x = 0\n")):
@@ -552,6 +559,8 @@ def s_journal(box: Box) -> str:
             time.sleep(1.1)                     # Commit time has second precision; the cloud edits later.
     box.turn("\u0447\u0435\u0442\u0432\u0451\u0440\u0442\u044b\u0439 \u0432\u043e\u043f\u0440\u043e\u0441")
     rc, out = box.stop()
+    expect(rc == 0, "Stop did not checkpoint the journal: " + out[-300:])
+    rc, out = box.tool("cl", "save.py", "--push")
     got = git(box.bare, "show", "projects/demo:" + g.as_posix()), git(box.bare, "show", "projects/demo:" + log.as_posix())
     expect(rc == 0 and "\u043f\u0440\u0430\u0432\u0438\u0442 \u043e\u0431\u043b\u0430\u043a\u043e" in got[0] and "\u0428\u0430\u0433: \u041f\u041a" in got[0], "goal: %s %s %s" % (rc, got[0][-120:],
                                                                                         out.strip()[-300:]))
@@ -564,12 +573,16 @@ def s_journal(box: Box) -> str:
             box.tool("pc", "save.py", "--push", "\u041f\u041a: \u043a\u043e\u0434")
     box.turn("\u043f\u044f\u0442\u044b\u0439 \u0432\u043e\u043f\u0440\u043e\u0441")
     rc, out = box.stop()
-    expect(rc == 2 and "\u043a\u043e\u043d\u0444\u043b\u0438\u043a\u0442" in out, "code conflict not reported: %s %s" % (rc, out.strip()[-200:]))
-    return "two-machine journal: linewise goal merge, both log.md histories, code conflict escalated to model"
+    expect(rc == 0 and "x = '" in git(box.clone, "show", "HEAD:" + code.as_posix()),
+           "local code checkpoint lost: " + out[-200:])
+    rc, out = box.tool("cl", "save.py", "--push")
+    expect(rc != 0 and "\u043a\u043e\u043d\u0444\u043b\u0438\u043a\u0442" in out,
+           "explicit synchronization must report the code conflict: " + out[-300:])
+    return "two-machine journal: linewise goal merge, both histories, explicit code conflict"
 
 
 def s_offline(box: Box) -> str:
-    """When delivery fails, notify the model before the next prompt and the owner through systemMessage (П26)."""
+    """Keep saving drafts offline and report a failed explicit delivery on the next prompt."""
     run(["git", "-C", box.clone, "merge", "-q", "--no-edit", "-X", "ours", "origin/projects/demo"], box.clone)
     box.tool("cl", "save.py", "--push", "\u043a\u043e\u043d\u0444\u043b\u0438\u043a\u0442 \u043a\u043e\u0434\u0430 \u0440\u0435\u0448\u0451\u043d")
     away = box.bare.with_name("away.git")
@@ -578,7 +591,10 @@ def s_offline(box: Box) -> str:
         (box.clone / "projects" / "demo" / "note.md").write_text("# \u043e\u0444\u043b\u0430\u0439\u043d\n\n\u0422\u0435\u0433\u0438: \u0437\u0430\u043c\u0435\u0442\u043a\u0430\n", encoding="utf-8")
         box.turn("\u0448\u0435\u0441\u0442\u043e\u0439 \u0432\u043e\u043f\u0440\u043e\u0441")
         rc, out = box.stop()
-        expect(rc == 0 and "systemMessage" in out, "owner not notified: %s %s" % (rc, out.strip()[-200:]))
+        expect(rc == 0 and "projects/demo/note.md" in git(box.clone, "ls-tree", "-r", "--name-only", "HEAD"),
+               "offline Stop did not retain the note: " + out[-200:])
+        rc, out = box.tool("cl", "save.py", "--push")
+        expect(rc != 0, "delivery succeeded while the fixture origin was unavailable")
         rc, out = run([PY, box.clone / "infrastructure" / "admin" / "tools" / "hooks" / "autosave.py", "prompt"], box.clone, CL, "{}")
         expect("\u043d\u0435 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043e" in out, "model not notified: " + out.strip()[-200:])
     finally:
@@ -593,11 +609,14 @@ def s_knowledge(box: Box) -> str:
     k.write_text("# \u0424\u0430\u043a\u0442\n\n\u0422\u0435\u0433\u0438: \u0441\u0443\u0449\u043d\u043e\u0441\u0442\u044c\n\n## \u041f\u0435\u0440\u0432\u044b\u0439\n\n\u0431\u0435\u0437 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438\n\n## \u0412\u0442\u043e\u0440\u043e\u0439\n\n\u0418\u0441\u0442\u043e\u0447\u043d\u0438\u043a: \u0432\u043b\u0430\u0434\u0435\u043b\u0435\u0446, 30.09.2026\n",
                  encoding="utf-8")
     box.turn("\u0441\u0435\u0434\u044c\u043c\u043e\u0439 \u0432\u043e\u043f\u0440\u043e\u0441")
-    rc, out = box.stop()
-    expect(rc == 2 and "«\u041f\u0435\u0440\u0432\u044b\u0439»" in out and "«\u0412\u0442\u043e\u0440\u043e\u0439»" not in out, "unverified knowledge: %s %s" % (rc, out[-200:]))
-    rc, out = box.stop()
-    expect(rc == 0 and "projects/demo/knowledge/fact.md" in git(box.bare, "ls-tree", "-r", "--name-only", "projects/demo"),
-           "second Stop did not save: %s %s" % (rc, out[-200:]))
+    rc, out = box.stop("e71deace-0000")
+    message = json.loads(out).get("systemMessage", "") if out.strip() else ""
+    expect(rc == 0 and "«\u041f\u0435\u0440\u0432\u044b\u0439»" in message and "«\u0412\u0442\u043e\u0440\u043e\u0439»" not in message,
+           "unverified knowledge: %s %s" % (rc, out[-200:]))
+    expect("projects/demo/knowledge/fact.md" in git(box.clone, "ls-tree", "-r", "--name-only", "HEAD"),
+           "Stop did not save the draft on the first call")
+    rc, out = box.stop("e71deace-0000")
+    expect(rc == 0 and not out.strip(), "Stop repeated the same advisory message")
     return "unverified knowledge reported to model once"
 
 
@@ -714,10 +733,21 @@ def s_decision_context(box: Box) -> str:
     checked("cl", "ledger.py", "decision", "set", str(decision_id), "accepted", "owner-record", "chats/test/report.md")
     checked("cl", "save.py", "--push", "\u0440\u0435\u0448\u0435\u043d\u0438\u0435: \u043f\u0440\u0438\u043d\u044f\u0442\u0438\u0435")
     checked("pc", "save.py", "--push", "\u0440\u0435\u0448\u0435\u043d\u0438\u0435: \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u043f\u0440\u0438\u043d\u044f\u0442\u0438\u0435")
-    packet_text = checked("pc", "context.py", "pack", "\u0430\u0442\u043e\u043c\u0430\u0440\u043d\u043e\u0435 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u0434\u0430\u043d\u043d\u044b\u0445", "--max-chars", "16000")
+    question = "\u0430\u0442\u043e\u043c\u0430\u0440\u043d\u043e\u0435 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u0434\u0430\u043d\u043d\u044b\u0445"
+    budget = 16000
+    rc, packet_text = box.tool("pc", "context.py", "pack", question, "--max-chars", str(budget))
+    if rc == 3:
+        diagnostic = json.loads(packet_text)
+        expect(diagnostic.get("error") == "required_context_exceeds_budget"
+               and diagnostic.get("retryArgs") == ["--max-chars", str(diagnostic.get("requiredChars"))]
+               and diagnostic["requiredChars"] > budget, "invalid required-context retry: " + packet_text[:800])
+        budget = diagnostic["requiredChars"]
+        packet_text = checked("pc", "context.py", "pack", question, *diagnostic["retryArgs"])
+    else:
+        expect(rc == 0, "decisions/context pack: %s %s" % (rc, packet_text[-400:]))
     packet = json.loads(packet_text)
     expect(packet["complete"] and decision_id in [d["id"] for d in packet["required"]["accepted_decisions"]], "decision missing from context")
-    expect(len(packet_text.rstrip()) == packet["budget"]["used"] <= 16000, "context size not measured exactly")
+    expect(len(packet_text.rstrip()) == packet["budget"]["used"] <= budget, "context size not measured exactly")
     events = box.db("pc", "SELECT statusFrom,statusTo FROM decision_events WHERE decisionId=%d" % decision_id)
     expect(set(events) == {("", "proposed"), ("proposed", "accepted")}, "decision history lost: " + str(events))
     doc = box.wt / "projects" / "demo" / "knowledge" / "context-source.md"
@@ -813,7 +843,11 @@ def s_codex(box: Box) -> str:
                           'WHERE d.text=?', ('Restore the authored knowledge',)).fetchall()
         expect(got == [('proposed', 'proposed')], 'Codex decision or its event not restored: ' + str(got))
         expect(con.execute('PRAGMA integrity_check').fetchone() == ('ok',), 'Restored SQLite integrity check failed')
-    rc, out = run([PY, restored / 'infrastructure/deploy/tools/formal-verify.py', '--commit', 'HEAD'], restored)
+    # The second machine deliberately has no project or host solver. Isolate its
+    # discovery from the workstation that runs the release qualification.
+    fresh_machine = dict(PC, AI_TOOL_RUNTIME_CONFIG='off', AGPK_HOST_STATE=str(other / 'host'))
+    rc, out = run([PY, restored / 'infrastructure/deploy/tools/formal-verify.py', '--commit', 'HEAD'],
+                  restored, fresh_machine)
     expect(rc == 0 and json.loads(out)['status'] == 'unavailable',
            'Other machine should use auto with an unavailable solver: ' + out[-500:])
     return 'Codex restored on a fresh machine with exact knowledge, decision history and formal declarations'

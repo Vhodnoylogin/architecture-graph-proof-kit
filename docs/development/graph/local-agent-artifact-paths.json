@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "id": "local-agent-artifact-paths",
+  "product": "architecture-toolkit",
+  "base": "941a73175b34a841522eee5dc68f19b66d885d3c",
+  "features": [
+    "local-agent-journal-evidence",
+    "checked-lean-proposal"
+  ],
+  "requirements": [
+    "REQ-RECOVERABLE-AGENT-PROVENANCE"
+  ],
+  "obligations": [
+    "retain-and-capture-artifacts-for-valid-long-plan-identifiers",
+    "preserve-source-hashes-and-checkout-exclusion",
+    "verify-lean-from-a-supported-process-working-directory"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "local-agent-journal-evidence",
+        "kind": "feature"
+      },
+      {
+        "id": "checked-lean-proposal",
+        "kind": "feature"
+      },
+      {
+        "id": "local-agent-artifact-paths",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "requires",
+        "source_id": "local-agent-journal-evidence",
+        "target_id": "local-agent-artifact-paths"
+      },
+      {
+        "relation": "requires",
+        "source_id": "checked-lean-proposal",
+        "target_id": "local-agent-artifact-paths"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/tools/tests/test_local_agents.py",
+    "infrastructure/deploy/tools/agent_capture.py",
+    "infrastructure/deploy/tools/agent_lean.py",
+    "infrastructure/deploy/tools/agent_review.py",
+    "infrastructure/deploy/tools/agent_workflow.py",
+    "infrastructure/deploy/tools/local-agents.py",
+    "infrastructure/deploy/tools/storage_io.py"
+  ]
+}

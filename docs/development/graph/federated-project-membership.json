@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "federated-project-membership",
+  "product": "architecture-toolkit",
+  "base": "ee4e04086c60ee3443c9aae456c74fae9fa08afb",
+  "features": ["distributed-graph-publication", "federated-source-navigation"],
+  "requirements": ["REQ-CONNECTED-DISTRIBUTED-GRAPH", "REQ-ORIGINAL-TYPED-PATH"],
+  "obligations": ["connect-every-recorded-node-to-its-project", "verify-actual-physical-origin",
+                  "preserve-saved-generation-bytes", "keep-membership-out-of-subject-witnesses"],
+  "graph": {
+    "nodes": [{"id": "architecture-toolkit", "kind": "product"},
+              {"id": "distributed-graph-publication", "kind": "feature"},
+              {"id": "federated-source-navigation", "kind": "feature"}],
+    "edges": [{"relation": "belongs-to", "source_id": "federated-source-navigation", "target_id": "architecture-toolkit"},
+              {"relation": "requires", "source_id": "federated-source-navigation", "target_id": "distributed-graph-publication"}],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/formal/unified-architecture/GraphView.lean",
+    "infrastructure/admin/tools/tests/test_federated_graph_structure.py",
+    "infrastructure/deploy/knowledge/distributed-graph.md",
+    "infrastructure/deploy/tools/federated_graph.py",
+    "infrastructure/deploy/tools/federated_graph_structure.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py"
+  ]
+}

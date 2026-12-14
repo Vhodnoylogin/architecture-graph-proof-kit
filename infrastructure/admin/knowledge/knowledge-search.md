@@ -173,6 +173,10 @@ Use exact source references to fetch omitted context when it is needed to resolv
 
 `complete=true` describes mandatory context and decision consistency. It is not proof that all relevant
 knowledge was retrieved or that a literal excerpt contains every qualification elsewhere in a file.
+For direct search, repeatedly changing optional inputs receive three bounded snapshot attempts.
+If they remain unstable, the packet omits the optional candidates, reports
+`optional_search_unavailable` and keeps the mandatory checks. This fallback does not suppress
+invalid configuration, broken required context or extension integrity errors.
 The `retrieval` field reports bounded optional coverage and the candidate count. Reference cards are
 capped at 12 to keep the packet useful; additional candidates stay in the local program/index.
 The default transport cap is 48,000 serialized characters. Explicit caps remain strict. Optional
@@ -279,3 +283,7 @@ indexing does not declare knowledge verified. Project journals and project branc
 Windows runner short/long path aliases are mapped from canonical active-payload locations back to
 logical checkout paths before inventory construction. A portable symlink/junction regression covers
 the mapping without weakening the common/own boundary or changing pinned payload bytes.
+
+A product start requests `--mandatory-only` to avoid scanning optional documents while holding
+the journal lock. Its `optional_search_not_requested` status means no optional discovery ran;
+use the ordinary context or search commands for additional sources as needed.

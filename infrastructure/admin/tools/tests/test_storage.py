@@ -115,10 +115,11 @@ class StorageTests(unittest.TestCase):
                 patch.object(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(b"{}"))), \
                 contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(autosave.main(), 0)
-        state = json.loads((self.root / "save-state.json").read_text(encoding="utf-8"))
+        state = json.loads((self.root / "save-local-state.json").read_text(encoding="utf-8"))
         self.assertFalse(state["ok"])
         self.assertIn("journal failed", state["reason"])
         self.assertIn("systemMessage", out.getvalue())
+        self.assertFalse((self.root / "save-state.json").exists())
 
     def test_catalog_finds_canonical_tool_not_compatibility_copy(self):
         names = {name for _, name in catalog.scan_dirs()}

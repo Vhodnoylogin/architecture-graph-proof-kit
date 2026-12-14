@@ -91,25 +91,12 @@ negative conditions and other combinations in the contract. A reachability query
 possible impact. Contract expressions determine which prerequisites can jointly satisfy an
 obligation.
 
-### Example map for Skyrim products
+### Example across applications
 
-The following map illustrates the supplied scenario. Specific interface names, repository revisions
-and active dependencies require confirmation by the owning project.
-
-| Consumer feature | Dependency role | Provider capability to describe |
-| --- | --- | --- |
-| CLAW candidate morph behavior | `uses-test` | Morphbench runs an offline morph scenario and returns its measured output. |
-| CLAW in-game scenario | `uses-test` | `skyrim-autotest` drives the player and game world and records the scenario result. |
-| CLAW test environment setup | `uses-operations` | `mo2 api bridge` controls the required Mod Organizer 2 environment. |
-| Living Physique and TIC planned checks | Proposed `uses-test` links | Existing Morphbench and `skyrim-autotest` capabilities, subject to confirmation and version selection. |
-
-Each shared capability has one canonical identity in its product. Each consumer pins the release and
-interface it uses. If Morphbench changes, an impact lookup can find the declared CLAW consumer and
-the planned Living Physique and TIC consumers without inferring a runtime dependency. A shared mod
-component uses the same model. A Skyrim test failure can create a tool issue with the exact context
-and affected consumer edges. A new tool release is a separate version that consumers can adopt
-deliberately. Assign distinct local node IDs to coexisting versions and preserve the provider's
-capability key across them.
+A billing service consumes a specific release of a currency converter. Its tests use
+a separate ledger simulator. Model the former as a runtime dependency and the latter
+as `uses-test`. A simulator update can affect the test results without changing the
+deployed billing service. Each consumer pins its provider version independently.
 
 ## Storage, identity and recovery
 
@@ -379,8 +366,8 @@ code separately.
 
 Record intended runtime qualifications with `kind: qualification` for each exact environment and
 scope. A scope-specific scenario gate can be checked from a saved Git/Dolt pair without access to a
-live game, for example `product-validation.py qualification claw <source-sha> --feature
-<feature-id> --scenario <scenario-id> --scope live --environment test-se --environment test-vr`.
+live system, for example `product-validation.py qualification billing <source-sha> --feature
+<feature-id> --scenario <scenario-id> --scope live --environment linux --environment windows`.
 `show` reads all scoped results for a source SHA. Qualification needs a passing result for every
 selected environment. Missing, blocked, failed or conflicting evidence leaves readiness open.
 
@@ -452,7 +439,7 @@ dependency role and the packet's SHA-256. Its coverage depends on the shared pac
 python infrastructure/deploy/tools/dependency-graph.py export-capability <capability-id> --commit <provider-git-sha>
 python infrastructure/deploy/tools/dependency-graph.py import-capability <release.json> --sha256 <digest> --product <local-provider-id> --capability <local-capability-id>
 python infrastructure/deploy/tools/dependency-graph.py export-uses <feature-id> --commit <consumer-git-sha>
-python infrastructure/deploy/tools/dependency-graph.py portfolio-impact <release.json> <claw-uses.json> <tic-uses.json>
+python infrastructure/deploy/tools/dependency-graph.py portfolio-impact <release.json> <billing-uses.json> <accounts-uses.json>
 ```
 
 ## Review evidence after a dependency update

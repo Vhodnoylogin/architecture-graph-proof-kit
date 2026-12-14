@@ -1,11 +1,15 @@
 import contextlib
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
+from importlib.util import module_from_spec, spec_from_file_location
 import json
 import io
 from pathlib import Path
 import sqlite3
 import sys
 import tempfile
+import threading
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -86,6 +90,30 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(len(maps), 3)
         self.assertEqual(maps[1]["path"], "infrastructure/admin/knowledge/architecture.md")
         self.assertIn("Не терять", maps[1]["text"])
+
+    def test_mandatory_only_skips_optional_search_but_preserves_decisions(self):
+        with patch.object(ledger, 'id_range', return_value=(0, 1000000)):
+            accepted = decision_store.create(self.con, ledger.insert_row, at='now', text='Constraint',
+                                             actor='owner-record', status='accepted')
+        with patch.object(catalog, 'search_direct', side_effect=AssertionError('unexpected scan')), \
+             patch.object(ledger, 'search_snapshot', side_effect=AssertionError('unexpected index')), \
+             patch.object(context_packet.search_engine, 'query_terms', side_effect=AssertionError('unexpected dictionary')):
+            packet = self.pack(mandatory_only=True, direct_search=True)
+        self.assertTrue(packet['complete'])
+        self.assertEqual([d['id'] for d in packet['required']['accepted_decisions']], [accepted])
+        self.assertEqual(packet['retrieval']['coverage'], 'optional_search_not_requested')
+        self.assertEqual(packet['context'], [])
+        self.assertTrue(any('not requested' in item for item in packet['warnings']))
+
+    def test_mandatory_only_does_not_hide_conflicting_decisions(self):
+        with patch.object(ledger, 'id_range', return_value=(0, 1000000)):
+            decision = decision_store.create(self.con, ledger.insert_row, at='now', text='Constraint', actor='owner-record')
+            decision_store.transition(self.con, ledger.insert_row, decision, 'accepted', at='now', actor='a', ref='owner/ref')
+            decision_store.event(self.con, ledger.insert_row, decision, 'now', 'b', 'proposed', 'rejected', 'parallel', 'owner/ref')
+        packet = self.pack(mandatory_only=True, direct_search=True)
+        self.assertFalse(packet['complete'])
+        self.assertEqual(packet['required']['accepted_decisions'], [])
+        self.assertEqual(packet['required']['disputed_decisions'][0]['issues'], ['conflicting_history'])
 
     def test_workflow_is_a_common_knowledge_dependency(self):
         self.write(".github/workflows/selftest.yml", "name: Test\n")
@@ -290,6 +318,133 @@ class ContextTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 self.rebuild()
         self.assertEqual(self.search.read_bytes(), before)
+
+    def test_volatile_optional_search_keeps_required_context_and_warns(self):
+        with patch.object(catalog, 'search_direct', side_effect=catalog.SearchSnapshotChanged('busy journal')):
+            packet = self.pack(direct_search=True)
+        self.assertTrue(packet['complete'])
+        self.assertEqual(len(packet['required']['maps']), 2)
+        self.assertEqual(packet['context'], [])
+        self.assertEqual(packet['retrieval']['coverage'], 'optional_search_unavailable')
+        self.assertTrue(any('Optional search withheld' in warning for warning in packet['warnings']))
+
+    def test_volatile_search_cannot_hide_changed_required_map(self):
+        def changed(*_args, **_kwargs):
+            self.write('AI.md', '# Changed mandatory rules\n')
+            raise catalog.SearchSnapshotChanged('another chat is writing')
+        with patch.object(catalog, 'search_direct', side_effect=changed):
+            packet = self.pack(direct_search=True)
+        self.assertFalse(packet['complete'])
+        self.assertEqual(packet['error'], 'required_sources_changed')
+        self.assertNotIn('required', packet)
+
+    def test_volatile_search_cannot_promote_conflicting_decision(self):
+        with patch.object(ledger, 'id_range', return_value=(0, 1000000)):
+            decision = decision_store.create(self.con, ledger.insert_row, at='now', text='Constraint', actor='owner-record')
+            decision_store.transition(self.con, ledger.insert_row, decision, 'accepted', at='now', actor='a', ref='owner/ref')
+            decision_store.event(self.con, ledger.insert_row, decision, 'now', 'b', 'proposed', 'rejected', 'parallel', 'owner/ref')
+        with patch.object(catalog, 'search_direct', side_effect=catalog.SearchSnapshotChanged('busy journal')):
+            packet = self.pack(direct_search=True)
+        self.assertFalse(packet['complete'])
+        self.assertEqual(packet['required']['accepted_decisions'], [])
+        self.assertEqual(packet['required']['disputed_decisions'][0]['issues'], ['conflicting_history'])
+
+    def test_unrelated_search_errors_are_not_hidden(self):
+        with patch.object(catalog, 'search_direct', side_effect=ValueError('invalid configuration')):
+            with self.assertRaisesRegex(ValueError, 'invalid configuration'):
+                self.pack(direct_search=True)
+
+    def test_direct_search_retries_are_bounded_and_never_return_stale_candidates(self):
+        with patch.object(catalog, 'search_inputs', return_value=({}, {})), \
+             patch.object(catalog, 'tag_dictionary', return_value=object()), \
+             patch.object(catalog, 'search_sections', return_value=([], [])), \
+             patch.object(catalog.search_engine, 'file_candidates', return_value=['stale']), \
+             patch.object(catalog, 'validate_sources', side_effect=catalog.SearchSnapshotChanged('busy')) as check, \
+             patch.object(catalog.time, 'sleep'):
+            with self.assertRaises(catalog.SearchSnapshotChanged):
+                catalog.search_direct([])
+        self.assertEqual(check.call_count, 3)
+
+    def test_disappearing_search_tool_is_a_retryable_snapshot_change(self):
+        with patch.object(catalog.P, 'repo', self.repo), patch.object(catalog.P, 'project_id', self.pid), \
+             patch.object(catalog, 'scan_dirs', side_effect=FileNotFoundError('renamed by another chat')):
+            with self.assertRaisesRegex(catalog.SearchSnapshotChanged, 'search tool disappeared'):
+                catalog.search_inputs()
+
+    def test_disappearing_optional_dictionary_is_retried_but_invalid_dictionary_is_not_hidden(self):
+        with patch.object(catalog, 'search_inputs', return_value=({}, {})), \
+             patch.object(catalog, 'tag_dictionary', side_effect=[FileNotFoundError('renamed'), object()]) as dictionary, \
+             patch.object(catalog, 'search_sections', return_value=([], [])), \
+             patch.object(catalog.search_engine, 'file_candidates', return_value=[]), \
+             patch.object(catalog, 'validate_sources'), patch.object(catalog.time, 'sleep'):
+            self.assertEqual(catalog.search_direct([]), ({}, []))
+        self.assertEqual(dictionary.call_count, 2)
+        with patch.object(catalog, 'search_inputs', return_value=({}, {})), \
+             patch.object(catalog, 'tag_dictionary', side_effect=ValueError('bad dictionary')):
+            with self.assertRaisesRegex(ValueError, 'bad dictionary'):
+                catalog.search_direct([])
+
+    def test_parallel_search_retries_after_another_chat_changes_a_report(self):
+        report = self.write('projects/example/chats/other/report.md', '# Original\n')
+        barrier = threading.Barrier(2)
+        counters = {'sections': 0}
+        mutex = threading.Lock()
+        def inputs(*_):
+            data = report.read_bytes()
+            return {report: data}, {'report': hashlib.sha256(data).hexdigest()}
+        def sections(_contents, _dictionary):
+            with mutex:
+                counters['sections'] += 1
+                initial = counters['sections'] <= 2
+            if initial:
+                index = barrier.wait(timeout=5)
+                if index == 0:
+                    report.write_text('# Updated\n', encoding='utf8')
+                barrier.wait(timeout=5)
+            return [], []
+        with patch.object(catalog, 'search_inputs', side_effect=inputs), \
+             patch.object(catalog, 'tag_dictionary', return_value=object()), \
+             patch.object(catalog, 'search_sections', side_effect=sections), \
+             patch.object(catalog.search_engine, 'file_candidates', return_value=[]), \
+             patch.object(catalog.time, 'sleep'):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(lambda _: catalog.search_direct([], hydrate=False), range(2)))
+        expected = hashlib.sha256(report.read_bytes()).hexdigest()
+        self.assertEqual([item[0]['report'] for item in results], [expected, expected])
+        self.assertEqual(counters['sections'], 4)
+
+    def test_two_parallel_starts_keep_required_context_when_optional_search_is_busy(self):
+        tool = Path(__file__).resolve().parents[3] / 'deploy/tools/product-development.py'
+        spec = spec_from_file_location('product_development_context_fixture', tool)
+        command = module_from_spec(spec)
+        spec.loader.exec_module(command)
+        barrier = threading.Barrier(2)
+        def busy(*_args, **_kwargs):
+            barrier.wait(timeout=5)
+            raise catalog.SearchSnapshotChanged('another chat is writing its report')
+        def context(_args):
+            with contextlib.closing(sqlite3.connect(':memory:')) as connection:
+                connection.row_factory = sqlite3.Row
+                schema.ensure(connection)
+                packet = context_packet.build(self.repo, self.pid, connection, self.search, 'query',
+                                              goal='storage', direct_search=True)
+                return packet, 0 if packet['complete'] else 3
+        gate = SimpleNamespace(policy_at=lambda *_: {})
+        args = [SimpleNamespace(product='product-a', product_checkout=None),
+                SimpleNamespace(product='product-b', product_checkout=None)]
+        with patch.object(command.development, 'inspect', side_effect=lambda *_: {'product': {}}), \
+             patch.object(command.graph_cli, 'commit_sha', return_value='a' * 40), \
+             patch.object(command, 'import_module', return_value=gate), \
+             patch.object(command, 'context', side_effect=context), \
+             patch.object(catalog, 'search_direct', side_effect=busy):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(lambda arg: command.start(self.repo, self.pid, {}, [], arg), args))
+        self.assertEqual([code for _, code in results], [0, 0])
+        for result, _ in results:
+            packet = result['context']
+            self.assertEqual(len(packet['required']['maps']), 2)
+            self.assertEqual(packet['retrieval']['coverage'], 'optional_search_unavailable')
+            self.assertEqual(packet['context'], [])
 
     def test_failed_index_transaction_rolls_back_pages_and_snapshots(self):
         with contextlib.closing(sqlite3.connect(self.search)) as con:

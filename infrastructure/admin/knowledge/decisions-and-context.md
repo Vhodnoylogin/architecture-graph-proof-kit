@@ -64,6 +64,10 @@ supported maximum, review the maps and goal scope before proceeding.
 Optional material consists of intact blocks or requested full sections within budget, or references explaining omissions.
 `complete=true` means mandatory context fits in full and no decision contradictions were detected;
 missing optional sources or indexes are reported separately.
+For direct search, a changing optional snapshot is retried up to three times. If it remains
+unstable, optional search results are withheld and `optional_search_unavailable` is reported;
+mandatory maps, selected goals and decisions still undergo their independent checks. A complete
+mandatory packet does not claim exhaustive optional search coverage.
 
 An optional `--max-tokens` adds an independent cap on the final serialized JSON. The caller must
 choose a public `tiktoken` encoding with `--tokenizer`; it is not inferred from a model or provider.
@@ -151,3 +155,6 @@ of a pinned optional source. Item and document limits, or insufficient transport
 smallest item metadata, bypass body parsing while retaining scope, hash, freshness and extension
 activation checks. Selected bodies and their supporting sources are rechecked before return.
 Details, CPU cost, evaluation and limitations: `knowledge-search.md`.
+
+Product start can request `--mandatory-only`: it still checks required maps and decisions and
+explicitly reports `optional_search_not_requested`. It does not claim that optional search ran.

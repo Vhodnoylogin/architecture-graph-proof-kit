@@ -19,7 +19,8 @@ def read_scope(path, repo):
         raise ValueError('Keep the scoped save manifest outside the journal checkout')
     data = json.loads(path.read_text(encoding='utf-8-sig'))
     if (not isinstance(data, dict) or set(data) not in ({'version', 'gitHead', 'paths'},
-                                                       {'version', 'gitHead', 'paths', 'dolt'})
+                                                       {'version', 'gitHead', 'paths', 'dolt'},
+                                                       {'version', 'gitHead', 'paths', 'preserveDolt'})
             or type(data['version']) is not int or data['version'] != 1
             or not is_hash(data['gitHead'], GIT_HASH) or not isinstance(data['paths'], list)
             or not all(isinstance(item, str) for item in data['paths'])
@@ -30,6 +31,11 @@ def read_scope(path, repo):
         if (not isinstance(dolt, dict) or dolt.keys() != {'base', 'working'}
                 or not all(is_hash(value, DOLT_HASH) for value in dolt.values())):
             raise ValueError('Invalid scoped Dolt declaration: require exact base and working hashes')
+    if 'preserveDolt' in data:
+        roots = data['preserveDolt']
+        if (not isinstance(roots, dict) or set(roots) != {'base', 'staged', 'working'}
+                or not all(is_hash(value, DOLT_HASH) for value in roots.values())):
+            raise ValueError('Preserving database drafts requires their exact base, staged and working roots')
     if not data['paths'] and 'dolt' not in data:
         raise ValueError('Select at least one journal file or an explicit reviewed Dolt root')
     return data
@@ -75,6 +81,50 @@ def reviewed_dolt(store, git_base, declared):
     return head, working
 
 
+def check_retained(store, base, roots):
+    if store is None or not store.direct:
+        raise ValueError('Preserving database drafts requires direct Dolt')
+    if store.point_at(base) != roots['base'] or store.native.retained_position() != roots:
+        raise ValueError('The retained Dolt base, staged or working roots changed')
+
+
+# Per-invocation Git config is inherited by the native pre-commit child; no
+# worktree or repository configuration is changed and a crash leaves no marker.
+RETAINED_CONFIG = 'agpk.retainGraphDolt'
+
+
+def check_retained_commit(repo, project, store, staged, declaration, run):
+    """Independently verify what the temporary Git commit index will publish."""
+    name = f'{project_relative(project)}/index/graph-sources.json'
+    if staged != [name]:
+        raise ValueError('A retained Dolt declaration is restricted to the graph manifest')
+    git_base, native_base, staged_root, working = declaration.split(':')
+    roots = {'base':native_base,'staged':staged_root,'working':working}
+    if (not is_hash(git_base, GIT_HASH) or not all(is_hash(v,DOLT_HASH) for v in roots.values())
+            or run(repo,'rev-parse','HEAD').stdout.decode('ascii').strip() != git_base):
+        raise ValueError('The retained Git or Dolt declaration changed')
+    pointer = f'{project_relative(project)}/{POINTER}'
+    previous = run(repo,'show',git_base+':'+pointer)
+    current = run(repo,'show',':'+pointer)
+    if (previous.returncode or current.returncode or current.stdout != previous.stdout
+            or (repo/pointer).read_bytes() != current.stdout or checkpoint(current.stdout.decode()) != native_base):
+        raise ValueError('Preserving database drafts requires the unchanged historical Dolt pointer')
+    store.require_bound()
+    if store.native_pending.exists():
+        raise ValueError('Dolt synchronization is pending')
+    check_retained(store,git_base,roots)
+    store.native.graph_snapshot(native_base)
+    store.native.validate_subject_checks(native_base)
+    from dependency_graph import parse
+    from federated_graph_sources import validate_manifest
+    selected = run(repo,'ls-files','--stage','--',name)
+    blob = run(repo,'show',':'+name)
+    if (selected.returncode or not selected.stdout.startswith(b'100644 ') or blob.returncode):
+        raise ValueError('A retained graph manifest must be an ordinary staged file')
+    validate_manifest(parse(blob.stdout), project)
+    check_retained(store,git_base,roots)
+
+
 def commit(repo, pid, store, scope, message, git, check_files):
     base = scope['gitHead']
     if git('rev-parse', 'HEAD').stdout.strip() != base:
@@ -91,7 +141,16 @@ def commit(repo, pid, store, scope, message, git, check_files):
     staged = git('diff', '--cached', '--name-only', '-z', '--', *map(literal, all_paths)).stdout
     if staged:
         raise ValueError('A selected path already contains staged changes; review its index state before saving')
-    native_head, reviewed_root = reviewed_dolt(store, base, scope.get('dolt'))
+    retained = scope.get('preserveDolt')
+    if retained is not None:
+        if paths != [f'{project_relative(pid)}/index/graph-sources.json'] or 'dolt' in scope:
+            raise ValueError('A graph manifest save can preserve database drafts only for its versioned manifest')
+        check_retained(store, base, retained)
+        if git('diff', 'HEAD', '--name-only', '--', literal(pointer)).stdout:
+            raise ValueError('A Git-only save must preserve the existing Dolt pointer exactly')
+        native_head = retained['base']
+    else:
+        native_head, reviewed_root = reviewed_dolt(store, base, scope.get('dolt'))
     pointer_file = repo / pointer
     if (pointer_file.resolve() != pointer_file or not pointer_file.is_file()
             or checkpoint(pointer_file.read_text(encoding='utf-8')) not in {store.point_at(base), native_head}):
@@ -102,10 +161,14 @@ def commit(repo, pid, store, scope, message, git, check_files):
         if untracked:
             git('add', '--intent-to-add', '--', *map(literal, untracked))
         head = store.stage(message) if 'dolt' in scope else native_head
-        saved_head, saved_root, parents = store.native.scope_position()
-        if (saved_head, saved_root) != (head, reviewed_root) or (head != native_head and parents != (native_head,)):
-            raise ValueError('Dolt changed during scoped save; the Git pointer was kept unchanged')
-        store.write_pointer(head)
+        if retained is not None:
+            check_retained(store, base, retained)
+            all_paths = paths
+        else:
+            saved_head, saved_root, parents = store.native.scope_position()
+            if (saved_head, saved_root) != (head, reviewed_root) or (head != native_head and parents != (native_head,)):
+                raise ValueError('Dolt changed during scoped save; the Git pointer was kept unchanged')
+            store.write_pointer(head)
         if git('rev-parse', 'HEAD').stdout.strip() != base:
             raise ValueError('Git changed during scoped save; retry after reviewing the new checkpoint')
         names = git('diff', 'HEAD', '--name-only', '-z', '--', *map(literal, all_paths)).stdout.split('\0')
@@ -114,7 +177,11 @@ def commit(repo, pid, store, scope, message, git, check_files):
             raise ValueError('Git expanded the scope beyond the selected files')
         if changed:
             # Git builds a separate checkout index for --only and preserves unrelated staged entries.
-            git('commit', '--only', '-qm', message, '--', *map(literal, changed))
+            options = []
+            if retained is not None:
+                reviewed = ':'.join((base,retained['base'],retained['staged'],retained['working']))
+                options = ['-c', RETAINED_CONFIG + '=' + reviewed]
+            git(*options, 'commit', '--only', '-qm', message, '--', *map(literal, changed))
     finally:
         if untracked and git('rev-parse', 'HEAD').stdout.strip() == base:
             git('reset', '-q', base, '--', *map(literal, untracked))

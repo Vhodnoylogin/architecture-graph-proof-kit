@@ -43,7 +43,8 @@ class ModeAndSyntaxTests(unittest.TestCase):
 
     def test_unavailable_and_timeout_do_not_create_coverage(self):
         args = (REPO, DOMAIN, APPROVED, APPROVED, WITNESS)
-        with patch.object(correspondence.formal_runtime, "installed", return_value=None):
+        with (patch.object(correspondence.formal_runtime, "configured", return_value=None),
+              patch.object(correspondence.formal_runtime, "installed", return_value=None)):
             self.assertEqual(correspondence.compare(*args)["status"], "unavailable")
         with (patch.object(correspondence.formal_runtime, "installed", return_value=sys.executable),
               patch.object(correspondence, "run_worker", side_effect=subprocess.TimeoutExpired("worker", 1))):
@@ -56,6 +57,41 @@ class ModeAndSyntaxTests(unittest.TestCase):
             result = correspondence.compare(REPO, DOMAIN, APPROVED, APPROVED, WITNESS)
         self.assertEqual(result["status"], "invalid")
         self.assertEqual(result["inputs"]["approved"], sha256(APPROVED.encode()).hexdigest())
+
+    def test_only_a_process_timeout_is_retried_with_identical_inputs(self):
+        version = correspondence.formal_runtime.package_version().rsplit('.', 1)[0]
+        worker = Mock(returncode=0, stdout=f'{{"status":"covers","solverVersion":"{version}","checks":{{}}}}')
+        timed_out = subprocess.TimeoutExpired('worker', 7)
+        with (patch.object(correspondence.formal_runtime, 'configured', return_value=None),
+              patch.object(correspondence.formal_runtime, 'installed', return_value=sys.executable),
+              patch.object(correspondence, 'run_worker', side_effect=[timed_out, worker]) as run):
+            result = correspondence.compare(REPO, DOMAIN, APPROVED, APPROVED, WITNESS)
+        self.assertEqual(result['status'], 'covers')
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args_list[0], run.call_args_list[1])
+
+        with (patch.object(correspondence.formal_runtime, 'configured', return_value=None),
+              patch.object(correspondence.formal_runtime, 'installed', return_value=sys.executable),
+              patch.object(correspondence, 'run_worker', side_effect=timed_out) as run):
+            result = correspondence.compare(REPO, DOMAIN, APPROVED, APPROVED, WITNESS)
+        self.assertEqual(result['status'], 'unknown')
+        self.assertEqual(run.call_count, 2)
+
+        unknown = Mock(returncode=0, stdout=f'{{"status":"unknown","solverVersion":"{version}","checks":{{}}}}')
+        with (patch.object(correspondence.formal_runtime, 'configured', return_value=None),
+              patch.object(correspondence.formal_runtime, 'installed', return_value=sys.executable),
+              patch.object(correspondence, 'run_worker', return_value=unknown) as run):
+            result = correspondence.compare(REPO, DOMAIN, APPROVED, APPROVED, WITNESS)
+        self.assertEqual(result['status'], 'unknown')
+        self.assertEqual(run.call_count, 1)
+
+        failed = Mock(returncode=1)
+        with (patch.object(correspondence.formal_runtime, 'configured', return_value=None),
+              patch.object(correspondence.formal_runtime, 'installed', return_value=sys.executable),
+              patch.object(correspondence, 'run_worker', return_value=failed) as run):
+            result = correspondence.compare(REPO, DOMAIN, APPROVED, APPROVED, WITNESS)
+        self.assertEqual(result['status'], 'invalid')
+        self.assertEqual(run.call_count, 1)
 
 
 @unittest.skipUnless(SOLVER_PYTHON, "install pinned Z3 to compare semantic properties")

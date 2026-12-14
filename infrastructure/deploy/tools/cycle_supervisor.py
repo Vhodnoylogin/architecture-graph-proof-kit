@@ -1,5 +1,6 @@
 """Host-local evidence and independent supervision for enrolled development cycles."""
 from contextlib import contextmanager
+from functools import wraps
 from hashlib import sha256
 from importlib import import_module
 import json
@@ -15,13 +16,13 @@ import time
 
 STEPS = {'start', 'plan', 'source-graph', 'commit-gate', 'test', 'acceptance',
          'graph', 'saved', 'delivery-gate', 'researcher', 'lean', 'developer', 'critic', 'review',
-         'test-efficacy', 'primary-critic'}
+         'test-efficacy', 'primary-critic', 'w2-acceptance-review'}
 OUTCOMES = {'running', 'passed', 'failed', 'pending', 'not-applicable', 'blocked'}
 COMMIT = re.compile(r'[0-9a-f]{40}|[0-9a-f]{64}')
 ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}')
 INTERVAL = 5
 MAX_COMMITS = 100
-WATCHER_PROTOCOL = '4'
+WATCHER_PROTOCOL = '5'
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS journals (
     repo TEXT, project TEXT, PRIMARY KEY (repo, project)
@@ -38,6 +39,22 @@ CREATE INDEX IF NOT EXISTS event_target ON events(target, seq);
 CREATE TABLE IF NOT EXISTS sessions (
     repo TEXT, project TEXT, client TEXT, session TEXT, turn TEXT, event TEXT, observed REAL,
     PRIMARY KEY (repo, project, client, session, turn, event)
+);
+CREATE TABLE IF NOT EXISTS chat_graph_turns (
+    id INTEGER PRIMARY KEY, repo TEXT NOT NULL, project TEXT NOT NULL, client TEXT NOT NULL,
+    session TEXT NOT NULL, turn TEXT NOT NULL, native INTEGER NOT NULL, opened REAL NOT NULL,
+    ended REAL, work INTEGER NOT NULL DEFAULT 0, queries INTEGER NOT NULL DEFAULT 0,
+    context_product TEXT, generation TEXT, context_work INTEGER,
+    result_product TEXT, observation TEXT, persistence TEXT, result_work INTEGER,
+    UNIQUE (repo, project, client, session, turn)
+);
+CREATE TABLE IF NOT EXISTS chat_graph_writes (
+    turn_id INTEGER NOT NULL, product TEXT NOT NULL, observation TEXT NOT NULL,
+    PRIMARY KEY (turn_id, product, observation)
+);
+CREATE TABLE IF NOT EXISTS chat_graph_prompt_context (
+    turn_id INTEGER PRIMARY KEY, product TEXT NOT NULL, generation TEXT NOT NULL,
+    after_work INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS incidents (
     target TEXT, code TEXT, subject TEXT, remedy TEXT, first_seen REAL, last_seen REAL, resolved REAL,
@@ -59,15 +76,25 @@ def _path(path):
     return os.path.normcase(str(Path(path).resolve()))
 
 
+def draft_directory(repo, project):
+    """Return the real per-project scratch root, never a redirected path."""
+    if not isinstance(project, str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,95}', project):
+        raise ValueError('A valid journal project ID is required')
+    draft = Path(repo).resolve().parent / 'local' / 'agpk-requests' / project
+    if draft.resolve() != draft:
+        raise ValueError('The AGPK draft directory must remain at its assigned path')
+    return draft
+
+
 def _target(repo, project, product, checkout):
     return sha256(json.dumps([_path(repo), project, product, _path(checkout)]).encode()).hexdigest()
 
 
 @contextmanager
-def database(root=None):
+def database(root=None, *, timeout=10):
     folder = Path(root) if root is not None else host_state()
     folder.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(folder / 'cycle-supervision.sqlite', timeout=10)
+    connection = sqlite3.connect(folder / 'cycle-supervision.sqlite', timeout=timeout)
     try:
         connection.row_factory = sqlite3.Row
         connection.executescript(SCHEMA)
@@ -89,10 +116,10 @@ def enable(repo, project, *, root=None):
         db.execute('INSERT OR IGNORE INTO journals VALUES (?, ?)', (_path(repo), project))
 
 
-def enabled(repo, project, *, root=None):
+def enabled(repo, project, *, root=None, timeout=10):
     if not _database_exists(root):
         return False
-    with database(root) as db:
+    with database(root, timeout=timeout) as db:
         return db.execute('SELECT 1 FROM journals WHERE repo=? AND project=?',
                           (_path(repo), project)).fetchone() is not None
 
@@ -114,37 +141,70 @@ def register(repo, project, product, checkout, initial, required_test, *, verifi
     return True
 
 
+def restore_verified_target(repo, project, product, checkout, initial, required_test, *, verified_tests=False, root=None):
+    """Atomically restore a target whose binding and saved graph were already verified."""
+    if (not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,95}', project)
+            or not COMMIT.fullmatch(initial) or not ID.fullmatch(product)):
+        raise ValueError('Registration requires an enrolled product and an exact revision')
+    target = _target(repo, project, product, checkout)
+    with database(root) as db:
+        db.execute('BEGIN IMMEDIATE')
+        other = db.execute('SELECT id FROM targets WHERE checkout=?', (_path(checkout),)).fetchone()
+        if other and other['id'] != target:
+            raise ValueError('This checkout is already monitored under another product journal')
+        db.execute('INSERT OR IGNORE INTO journals VALUES (?, ?)', (_path(repo), project))
+        db.execute('''INSERT INTO targets VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL)
+            ON CONFLICT(id) DO UPDATE SET required_test=excluded.required_test''',
+            (target, _path(repo), project, product, _path(checkout), initial,
+             2 if verified_tests else int(required_test)))
+    return target
+
+
 def _session(value):
     return sha256(value.encode()).hexdigest() if isinstance(value, str) and value else None
 
 
-def _record(db, target, actor, step, outcome, revision, evidence, run, artifact=None, dolt_pin=None):
+def _record(db, target, actor, step, outcome, revision, evidence, run, artifact=None, dolt_pin=None, *, session_id=None):
     if (step not in STEPS or outcome not in OUTCOMES
             or (revision and not COMMIT.fullmatch(revision))
             or (evidence and not COMMIT.fullmatch(evidence))
             or (run and not ID.fullmatch(run)) or (dolt_pin and not re.fullmatch(r'[0-9a-v]{32}', dolt_pin))
             or (artifact and not re.fullmatch(r'knowledge/product-changes/[a-zA-Z0-9_.-]+\.json', artifact))):
         raise ValueError('Supervisor telemetry requires fixed step names and exact artifact identifiers')
-    session = _session(os.environ.get('AGPK_CHAT_ID') or os.environ.get('CODEX_THREAD_ID')
+    session = _session(session_id or os.environ.get('AGPK_CHAT_ID') or os.environ.get('CODEX_THREAD_ID')
                        or os.environ.get('CLAUDE_CODE_SESSION_ID'))
     db.execute('INSERT INTO events VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                (target, actor, step, outcome, revision, evidence, run, session, artifact, dolt_pin, time.time()))
 
 
+def _passive(callback):
+    """A failed telemetry sink must never abort a worker or its error handler."""
+    @wraps(callback)
+    def observe(*args, **kwargs):
+        try:
+            return callback(*args, **kwargs)
+        except (OSError, sqlite3.Error, subprocess.SubprocessError):
+            # The observer never grants execution or acceptance on missing evidence.
+            return None
+    return observe
+
+
+@_passive
 def record(repo, project, product, checkout, step, outcome, *, revision=None, evidence=None, artifact=None,
            ticket=None, dolt_pin=None, root=None):
     if not _database_exists(root):
         return
     target = _target(repo, project, product, checkout)
-    with database(root) as db:
+    with database(root, timeout=0.12) as db:
         if db.execute('SELECT 1 FROM targets WHERE id=?', (target,)).fetchone():
             _record(db, target, 'coordinator', step, outcome, revision, evidence, ticket, artifact, dolt_pin)
 
 
+@_passive
 def record_agent(product, checkout, run, step, outcome, revision, *, root=None):
     if not _database_exists(root):
         return
-    with database(root) as db:
+    with database(root, timeout=0.12) as db:
         target = db.execute('SELECT id FROM targets WHERE checkout=? AND product=?',
                             (_path(checkout), product)).fetchone()
         if target:
@@ -152,11 +212,12 @@ def record_agent(product, checkout, run, step, outcome, revision, *, root=None):
             _record(db, target['id'], actor, step, outcome, revision, None, run)
 
 
+@_passive
 def confirmed_save(repo, project, revision, *, root=None):
     """Correlate validated save callback with exact registered product record bytes."""
-    if not enabled(repo, project, root=root):
+    if not enabled(repo, project, root=root, timeout=0.12):
         return
-    with database(root) as db:
+    with database(root, timeout=0.12) as db:
         pending = db.execute("""
             SELECT DISTINCT e.target, e.revision, e.evidence, e.artifact
             FROM events e JOIN targets t ON t.id=e.target
@@ -183,7 +244,7 @@ def confirmed_save(repo, project, revision, *, root=None):
         except ValueError:
             continue
         if digest == row['evidence']:
-            with database(root) as db:
+            with database(root, timeout=0.12) as db:
                 _record(db, row['target'], 'coordinator', 'saved', 'passed', row['revision'], revision, None,
                         dolt_pin=dolt_pin)
 
@@ -235,48 +296,63 @@ def evaluate(target, snapshot, events):
     def finding(code, remedy, revision=None):
         findings.append({'code': code, 'revision': revision, 'remedy': remedy})
 
-    passed = {(event['step'], event['revision'], event['evidence']) for event in events
-              if event['outcome'] == 'passed'}
-    starts = {revision for step, revision, _ in passed if step == 'start'}
-    plans = {revision for step, revision, _ in passed if step == 'plan'}
-    graph = {revision for step, revision, _ in passed if step == 'graph'}
-    saved = {revision for step, revision, _ in passed if step == 'saved'}
-    tested = {revision for step, revision, _ in passed if step == 'test'}
-    efficacious = {revision for step, revision, _ in passed if step == 'test-efficacy'}
-    primary = {revision for step, revision, _ in passed if step == 'primary-critic'}
-    acceptance = {event['revision']: event['outcome'] for event in events if event['step'] == 'acceptance'}
+    # An earlier success cannot hide a failed rerun. Keep ordered witnesses
+    # separately so a later repeat of an earlier step does not invalidate a
+    # previously observed sequence for the same implementation.
+    latest = {}
+    starts, plans, gates, graphs, saved = set(), set(), set(), set(), set()
+    tested_before_graph = set()
+    for event in events:
+        step, revision, outcome = event['step'], event['revision'], event['outcome']
+        latest[step, revision] = outcome
+        if outcome != 'passed':
+            continue
+        if step == 'start':
+            starts.add(revision)
+        elif step == 'plan' and revision in starts:
+            plans.add(revision)
+        elif step == 'commit-gate' and revision in plans:
+            gates.add((revision, event['evidence']))
+        elif step == 'graph':
+            graphs.add(revision)
+            if latest.get(('test', revision)) == 'passed':
+                tested_before_graph.add(revision)
+        elif step == 'saved' and revision in graphs:
+            saved.add(revision)
     head = snapshot['head']
     if not snapshot['hooksPresent']:
         finding('missing-product-hooks', 'Run product-gate.py audit and reinstall the managed hooks.', head)
-    if snapshot['dirty'] and head not in plans:
+    if snapshot['dirty'] and (head not in plans or latest.get(('plan', head)) != 'passed'):
         finding('edit-without-observed-plan',
-                'Preserve the edits separately. Run start and verify a plan on its clean baseline before continuing.', head)
+                'Local draft edits can be saved in Git. For AGPK acceptance, prove the requirements on the implementation baseline.', head)
     if len(snapshot['commits']) > MAX_COMMITS:
         finding('history-window-exceeded', 'Review the older revisions explicitly against the exact saved journal.')
     pending = snapshot['commits'][:MAX_COMMITS]
     if pending and len(snapshot['commits']) <= MAX_COMMITS and target['initial'] not in pending[-1][2:]:
         finding('baseline-disconnected', 'Confirm the checkout branch and its monitored starting revision.', head)
     for revision, tree, *parents in reversed(pending):
-        if (len(parents) != 1 or parents[0] not in starts or parents[0] not in plans
-                or ('commit-gate', parents[0], tree) not in passed):
+        if len(parents) != 1 or (parents[0], tree) not in gates:
             finding('commit-without-observed-gate',
-                    'Run product-gate.py audit and verify the exact commit against its plan and source graph.', revision)
-        if target['required_test'] and revision not in tested:
+                    'Local Git checkpoint observed. For AGPK acceptance, validate the implementation tree against its plan.', revision)
+        tested = latest.get(('test', revision)) == 'passed'
+        if target['required_test'] and not tested:
             finding('implementation-test-pending', 'Run product-development.py test on the exact clean checkout.', revision)
-        if target['required_test'] == 2 and revision in tested:
-            if revision not in efficacious:
+        if target['required_test'] == 2 and tested:
+            if latest.get(('test-efficacy', revision)) != 'passed':
                 finding('test-efficacy-pending', 'Run the graph-bound assertion and its failing control.', revision)
-            if revision not in primary:
+            if latest.get(('primary-critic', revision)) != 'passed':
                 finding('primary-review-pending', 'Have a separate primary-model agent review the tested revision.',
                         revision)
-        if revision in graph:
-            if acceptance.get(revision) in {'pending', 'failed'}:
-                finding('product-acceptance-incomplete',
-                        'Resolve the unsuccessful product scenario check before delivery.', revision)
+        if latest.get(('acceptance', revision)) in {'pending', 'running', 'blocked', 'failed'}:
+            finding('product-acceptance-incomplete',
+                    'Check the latest product scenario result before delivery.', revision)
+        if revision in graphs:
+            if target['required_test'] and tested and revision not in tested_before_graph:
+                finding('graph-before-test', 'Confirm the product record against the exact test results.', revision)
             if revision not in saved:
                 finding('graph-not-confirmed-saved',
                         'Save the journal locally and run product-gate.py verify for the exact product commit.', revision)
-        elif not target['required_test'] or revision in tested:
+        elif not target['required_test'] or tested:
             finding('graph-registration-pending',
                     'Complete the applicable product check, then run product-development.py finish and save.', revision)
 
@@ -285,8 +361,11 @@ def evaluate(target, snapshot, events):
     prerequisites = {'lean': 'researcher', 'developer': 'lean', 'critic': 'developer',
                      'review': 'critic', 'primary-critic': 'critic'}
     for event in events:
-        if event['step'] == 'test-efficacy' and event['outcome'] == 'passed':
-            observed_efficacy.add(event['revision'])
+        if event['step'] == 'test-efficacy':
+            if event['outcome'] == 'passed':
+                observed_efficacy.add(event['revision'])
+            else:
+                observed_efficacy.discard(event['revision'])
         if event['actor'] not in {'local-agent', 'primary-agent'} or event['outcome'] != 'passed':
             continue
         run = event['run']
@@ -303,6 +382,8 @@ def evaluate(target, snapshot, events):
 
 
 def service_tick(root=None, *, heartbeat=True):
+    import context_delivery
+    context_delivery.schedule_sweep(root)
     with database(root) as db:
         targets = list(db.execute('SELECT * FROM targets ORDER BY id'))
         if heartbeat:
@@ -363,7 +444,7 @@ def _running_watcher(entries, now):
     return pid, protocol
 
 
-def status(repo, project, *, root=None):
+def status(repo, project, *, root=None, target=None, include_products=True):
     if not _database_exists(root):
         return {'supervisor': 'not-enabled', 'products': [], 'clientEvents': 0}
     with database(root) as db:
@@ -372,7 +453,14 @@ def status(repo, project, *, root=None):
         state = dict(db.execute('SELECT name, value FROM state'))
         pid, protocol = _running_watcher(state, time.time())
         products = []
-        for row in db.execute('SELECT * FROM targets WHERE repo=? AND project=? ORDER BY product, checkout', key):
+        rows = ()
+        if include_products:
+            query = 'SELECT * FROM targets WHERE repo=? AND project=?'
+            if target is None:
+                rows = db.execute(query + ' ORDER BY product, checkout', key)
+            else:
+                rows = db.execute(query + ' AND id=?', (*key, target))
+        for row in rows:
             last = list(db.execute("""
                 SELECT actor, step, outcome, revision, evidence, run, session, dolt_pin AS doltPin, observed FROM events
                 WHERE target=? ORDER BY seq DESC LIMIT 20
@@ -449,18 +537,38 @@ def add_client_hooks(hooks, repo, project, client, python):
     quote = subprocess.list2cmdline if os.name == 'nt' else shlex.join
     command = quote(argv)
     handler = {'type': 'command', 'command': command, 'timeout': 12}
-    entries = {name: {'hooks': [handler]} for name in ('SessionStart', 'UserPromptSubmit', 'Stop')}
-    matcher = 'apply_patch' if client == 'codex' else 'Edit|Write|MultiEdit'
-    edit_handler = {'type': 'command', 'command': quote([*argv, '--pre-edit']), 'timeout': 60}
-    entries['PreToolUse'] = {'matcher': matcher, 'hooks': [edit_handler]}
+    entries = {name: {'hooks': [handler]} for name in ('SessionStart', 'UserPromptSubmit')}
+    # Codex Stop is passive telemetry and cannot request another turn.
+    entries['Stop'] = {'hooks': [handler]} if client == 'codex' else None
+    request_handler = {'type': 'command', 'command': quote([*argv, '--pre-edit']), 'timeout': 670}
+    matcher = '^(Bash|apply_patch)$' if client == 'codex' else '^Bash$'
+    entries['PreToolUse'] = {'matcher': matcher, 'hooks': [request_handler]}
+
+    def managed(item):
+        try:
+            parts = shlex.split(item.get('command', ''))
+        except ValueError:
+            return False
+        if (len(parts) not in {8, 9} or parts[2:3] != ['--journal']
+                or parts[4:8] != ['--project', project, '--client', client]
+                or parts[8:] not in ([], ['--pre-edit'])):
+            return False
+        prior = Path(parts[3]).resolve()
+        prior_script = prior / 'infrastructure/deploy/tools/hooks/cycle-client-hook.py'
+        return prior.parent == repo.parent and _path(parts[1]) == _path(prior_script)
+
     for name, entry in entries.items():
-        current = hooks.setdefault(name, [])
-        if name == 'PreToolUse':
-            legacy = {'matcher': matcher, 'hooks': [handler]}
-            if legacy in current:
-                current.remove(legacy)
-        if entry not in current:
+        current = []
+        for group in hooks.get(name, []):
+            others = [item for item in group.get('hooks', []) if not managed(item)]
+            if others:
+                current.append({**group, 'hooks': others})
+        if entry:
             current.append(entry)
+        if current:
+            hooks[name] = current
+        elif name in hooks:
+            del hooks[name]
 
 
 def configure_client(repo, project, client, python=sys.executable):
@@ -481,9 +589,10 @@ def configure_client(repo, project, client, python=sys.executable):
     return True
 
 
-def _live_plan(repo, project, target, revision, evidence):
+def _live_plan(repo, project, target, revision, evidence, *, session_hash=None):
     """Recheck the selected task against its current journal scope, without running a solver."""
-    gate = import_module('product-gate')
+    import product_bootstrap
+    gate = product_bootstrap._gate_for(repo, project)
     product_plan = import_module('product_plan')
     checkout = gate.Checkout(target['checkout'])
     binding = gate.require_binding(checkout, repo, project, target['product'])
@@ -495,98 +604,179 @@ def _live_plan(repo, project, target, revision, evidence):
     if active != project:
         raise ValueError('The enrolled product journal is not on its active branch')
     store = gate.ProjectStore(repo, project)
+    primary = isinstance(receipt.get('inputs'), dict) and 'primaryModel' in receipt['inputs']
+    def check_primary():
+        # Primary collection acquires its own lock; do not recursively lock it.
+        product_plan.check_scope(repo, project, store, plan, receipt, [], [], revision, session_hash=session_hash)
+    if primary:
+        check_primary()
     lock = gate.SaveLock(store.local / 'save.lock', report=False)
     lock.WAIT_SEC = 8
     with lock:
         store.require_readable()
         rows, edges = store.native.graph_snapshot()
-        product_plan.check_scope(repo, project, store, plan, receipt, rows, edges, revision)
+        if not primary:
+            product_plan.check_scope(repo, project, store, plan, receipt, rows, edges, revision, session_hash=session_hash)
         if gate.read_selector(checkout, binding) != selector:
             raise ValueError('The chosen plan changed during edit admission')
+    if primary:
+        check_primary()
 
 
-def pre_edit(repo, project, client, data, *, root=None):
-    """Guard explicit native editor calls on a known product production path."""
-    if not enabled(repo, project, root=root):
-        raise ValueError('The supervisor journal is not enrolled in the current host state')
-    payload = data.get('tool_input')
-    cwd = data.get('cwd')
-    if not isinstance(payload, dict) or not isinstance(cwd, str):
-        raise ValueError('Cannot determine the paths of the managed editor request')
-    if client == 'codex' and data.get('tool_name') == 'apply_patch':
-        patch = payload.get('command', payload.get('patch'))
-        if not isinstance(patch, str):
-            raise ValueError('Cannot read the managed patch')
-        names = re.findall(r'^\*\*\* (?:Update File|Add File|Delete File|Move to): (.+)$', patch, re.M)
-    elif client == 'claude' and data.get('tool_name') in {'Edit', 'Write', 'MultiEdit'}:
-        names = [payload.get('file_path')]
-    else:
-        return ''
-    if not names or any(not isinstance(name, str) or not name for name in names):
-        raise ValueError('Cannot determine the paths of the managed editor request')
-    session = _session(data.get('session_id'))
-    paths = set()
-    for name in names:
-        path = Path(cwd) / name.rstrip('\r')
-        paths.update((Path(os.path.normcase(os.path.abspath(path))), Path(_path(path))))
-    journal = (_path(repo), project)
-    authorized = []
+def protected_targets(root=None):
     with database(root) as db:
-        targets = list(db.execute('SELECT id, repo, project, product, checkout FROM targets'))
-        for target in targets:
-            production = Path(target['checkout']) / 'src' / 'main'
-            physical = Path(_path(production))
-            if not any(path.is_relative_to(production) or path.is_relative_to(physical) for path in paths):
-                continue
-            if (target['repo'], target['project']) != journal:
-                return (f'AGPK supervisor ({target["product"]}): use a chat from the journal '
-                        'bound to this product checkout.')
-            revision = _git(target['checkout'], 'rev-parse', '--verify', 'HEAD').decode('ascii').strip()
-            events = {step: db.execute("""
-                SELECT seq, outcome, evidence FROM events
-                WHERE target=? AND actor='coordinator' AND step=? AND session=? AND revision=?
-                ORDER BY seq DESC LIMIT 1
-                """, (target['id'], step, session, revision)).fetchone() for step in ('start', 'plan')}
-            start, plan = events['start'], events['plan']
-            if (not session or not start or not plan or plan['seq'] <= start['seq']
-                    or start['outcome'] != 'passed' or plan['outcome'] != 'passed' or not plan['evidence']):
-                return (f'AGPK supervisor ({target["product"]}): use product-development.py start and plan '
-                        'from this chat on the clean exact baseline before editing production source.')
-            authorized.append((target, revision, plan['evidence']))
-    for target, revision, evidence in authorized:
+        return [dict(row) for row in db.execute('SELECT id, repo, project, product, checkout FROM targets')]
+
+
+def git_checkout(path):
+    """Resolve a canonical or linked checkout, including additions and renames."""
+    folder = path if path.is_dir() else path.parent
+    while not folder.exists() and folder.parent != folder:
+        folder = folder.parent
+    try:
+        checkout, common = _git(str(folder), 'rev-parse', '--show-toplevel', '--path-format=absolute',
+                                '--git-common-dir').decode('utf-8').splitlines()
+        return _path(checkout), _path(common)
+    except ValueError:
+        return None, None
+
+
+def matching_checkout(path, targets, discovered=None):
+    checkout, common = discovered or git_checkout(path)
+    enclosing = [target for target in targets if path.is_relative_to(Path(target['checkout']))]
+    if enclosing:
+        nearest = max(enclosing, key=lambda target: len(Path(target['checkout']).parts))
+        if not checkout or nearest['checkout'] == checkout:
+            return nearest
+    if not checkout or not path.is_relative_to(Path(checkout)):
+        return None
+    for target in targets:
         try:
-            _live_plan(repo, project, target, revision, evidence)
-        except ValueError as error:
-            return f'AGPK supervisor ({target["product"]}): {error}'
+            own_common = _path(_git(target['checkout'], 'rev-parse', '--path-format=absolute',
+                                    '--git-common-dir').decode('utf-8').strip())
+        except ValueError:
+            continue
+        if common == own_common:
+            return {**target, 'checkout': checkout,
+                    'id': _target(target['repo'], target['project'], target['product'], checkout)}
+    return None
+
+
+def command_tool(name):
+    return name in {'Bash', 'exec_command', 'shell_command', 'shell'}
+
+
+def plan_admission(repo, project, target, session, *, root=None, session_id=None):
+    if (target['repo'], target['project']) != (_path(repo), project):
+        return (f'AGPK supervisor ({target["product"]}): select this product through AGPK '
+                '["enrolled-products"] and use the checkout returned by isolate in this chat.')
+    revision = _git(target['checkout'], 'rev-parse', '--verify', 'HEAD').decode('ascii').strip()
+    prepare = (f'AGPK supervisor ({target["product"]}): prepare the start and plan from this chat. '
+               'In Codex use the bounded AGPK requests in the cycle-supervisor guide. '
+               'Select the enrolled checkout with isolate, start on its returned checkout, confirm '
+               'the context pages, register the task, then draft and check the plan.')
+    if not session:
+        return prepare
+    with database(root) as db:
+        observed = db.execute("SELECT 1 FROM events WHERE target=? AND session=? AND step='start' LIMIT 1",
+                              (target['id'], session)).fetchone()
+    if not observed:
+        return prepare
+    try:
+        import context_delivery
+        receipt = context_delivery.require_confirmed(target['id'], session, revision, root=root,
+                                                      require_plan=True, return_evidence=True)
+    except ValueError as error:
+        return f'AGPK supervisor ({target["product"]}): {error}'
+    def events():
+        with database(root) as db:
+            start = db.execute("""SELECT seq, outcome, evidence, revision FROM events
+                WHERE target=? AND actor='coordinator' AND step='start' AND session=?
+                ORDER BY seq DESC LIMIT 1""", (target['id'], session)).fetchone()
+            plan = db.execute("""SELECT seq, outcome, evidence, revision FROM events
+                WHERE target=? AND actor='coordinator' AND step='plan' AND session=?
+                AND outcome='passed' AND evidence=? ORDER BY seq DESC LIMIT 1""",
+                (target['id'], session, receipt)).fetchone()
+            return start, plan
+
+    start, plan = events()
+    if (not session or not start or not plan or start['revision'] != revision or plan['revision'] != revision
+            or plan['seq'] <= start['seq']
+            or start['outcome'] != 'passed' or plan['outcome'] != 'passed' or not plan['evidence']):
+        return prepare
+    try:
+        context_delivery.require_confirmed(target['id'], session, revision, root=root, require_plan=True,
+                                           expected_evidence=plan['evidence'])
+        _live_plan(repo, project, target, revision, plan['evidence'], session_hash=session)
+        import experimental_w2_standard as w2
+        if w2.applies_to(repo, target['checkout']) or w2.session_workspace(repo):
+            try:
+                import product_bootstrap
+                gate = product_bootstrap._gate_for(repo, project)
+                policy = gate.policy_at(repo, project, gate.graph_cli.commit_sha(repo, 'HEAD'))
+                gate.required_checks(policy, target['product'])
+                if policy[target['product']].get('workflow', 1) == 2:
+                    if not session_id or _session(session_id) != session:
+                        raise ValueError('This W2 plan needs the trusted current session identity')
+                    checkout = gate.Checkout(target['checkout'])
+                    binding = gate.require_binding(checkout, repo, project, target['product'])
+                    selector = gate.read_selector(checkout, binding)
+                    selected, _ = gate.selected_documents(repo, project, selector['plan'])
+                    import experimental_w2_task
+                    experimental_w2_task.require(repo, project, target, session_id, target['product'],
+                        target['checkout'], selected['id'], receipt=plan['evidence'])
+            except ValueError as error:
+                return 'AGPK W2 task: ' + str(error)
+    except ValueError as error:
+        return f'AGPK supervisor ({target["product"]}): {error}'
+    try:
+        current = context_delivery.require_confirmed(target['id'], session, revision, root=root,
+                                                      require_plan=True, return_evidence=True)
+    except ValueError as error:
+        return f'AGPK supervisor ({target["product"]}): {error}'
+    if current != receipt or events() != (start, plan):
+        return 'AGPK supervisor: the current chat plan changed during edit admission.'
     return ''
 
 
 def client_event(repo, project, client, data, *, root=None):
-    if not enabled(repo, project, root=root):
-        return ''
     event = data.get('hook_event_name')
     session, turn = data.get('session_id'), data.get('turn_id', '')
     if (event not in {'SessionStart', 'UserPromptSubmit', 'Stop'} or not isinstance(session, str)
             or not session or not isinstance(turn, str) or not isinstance(client, str)):
         return ''
+    prompt = client == 'codex' and event == 'UserPromptSubmit'
+    timeout = 0.12 if prompt else 10
+    enrolled = enabled(repo, project, root=root, timeout=timeout)
+    if not enrolled:
+        # An installed client can deliver the owner's prompt before its first
+        # isolate request restores the supervisor database. Keep the real event
+        # so that recovery in this same turn can verify it.
+        if not prompt:
+            return ''
+        from package_runtime import LOCK, read_pin
+        # The local hook observes the event. Record it even if an unrelated
+        # projected member is missing. Exact projection, product binding and
+        # Codex source provenance are checked again at enrollment and isolate.
+        if not (Path(repo) / LOCK).is_file() or read_pin(repo, 'HEAD', timeout=1) is None:
+            return ''
     if not turn:
         # Some clients give no turn ID. Keep distinct turns without reading prompt content.
         turn = str(time.time_ns())
-    with database(root) as db:
+    with database(root, timeout=timeout) as db:
         db.execute('INSERT OR IGNORE INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?)',
                    (_path(repo), project, client, sha256(session.encode()).hexdigest(),
                     sha256(turn.encode()).hexdigest(), event, time.time()))
-    report = status(repo, project, root=root)
+    # Prompt delivery records provenance without waiting for watcher health or restart.
+    if prompt:
+        return ''
+    report = status(repo, project, root=root, include_products=False)
     if report['supervisor'] == 'stale':
         ensure_watcher(root)
-        return 'AGPK supervisor is restarting. Read architecture-supervisor.py status before editing.'
+        return 'AGPK supervisor is restarting. Read architecture-supervisor.py status for AGPK diagnostics.'
     if report['supervisor'] == 'incompatible':
         return ('AGPK supervisor is incompatible. Run architecture-supervisor.py stop on the shared host '
                 'state, wait for its process to exit, then enable it again.')
     if report['supervisor'] == 'stopping':
         return 'AGPK supervisor is stopping. Wait for its process to exit before enabling it again.'
-    for product in report['products']:
-        observation = product['observation'] or {}
-        if findings := observation.get('findings'):
-            return f'AGPK supervisor ({product["product"]}): {findings[0]["remedy"]}'
     return ''

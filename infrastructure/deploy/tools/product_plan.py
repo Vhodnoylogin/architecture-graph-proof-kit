@@ -1,7 +1,7 @@
 """Replay a product plan against immutable requirements and a pre-change graph."""
 from functools import lru_cache
 from importlib import import_module
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import sys
 
@@ -11,7 +11,9 @@ import product_architecture
 from dolt_project import HASH
 from layout import project_path, project_relative
 from package_runtime import snapshot_members
+from product_authority import REQUIREMENTS, configured, verify_signed
 from product_development import USES, ids, impact as affected_features, nonempty
+import product_identity
 
 
 DIRECTORY = 'knowledge/product-plans'
@@ -29,6 +31,13 @@ VERIFIER_FILES = ('product_plan.py', 'contract_correspondence.py', 'formal_solve
                   'formal_runtime.py', 'formal-requirements.txt', 'optional_runtime.py',
                   'dependency_graph.py', 'dependency-graph.py', 'product_development.py',
                   'package_runtime.py')
+ADMIN_VERIFIERS = ('requirements_graph.py', 'knowledge_freshness.py', 'decision_store.py')
+TEST_VERIFIERS = ('product_test_efficacy.py', 'product_source_graph.py', 'product_test_run.py',
+                  'agent_review.py', 'agent_workflow.py', 'agent_capture.py')
+VERIFIER_PATHS = {'infrastructure/deploy/tools/' + name for name in
+                  (*VERIFIER_FILES, *ARCHITECTURE_VERIFIERS, *TEST_VERIFIERS, 'product_identity.py',
+                   'product_authority.py', 'product_cpp_oracle.py', 'product_structured_oracle.py', 'agent_composition.py')}
+VERIFIER_PATHS.update('infrastructure/admin/tools/' + name for name in ADMIN_VERIFIERS)
 
 
 @lru_cache(maxsize=1)
@@ -141,7 +150,20 @@ def read_plan(repo, pid, path):
 
 
 def read_receipt(repo, pid, path):
-    raw, identifier = _document(repo, pid, path, '.receipt.json')
+    return _read_receipt(repo, pid, path, '.receipt.json')
+
+
+def read_experimental_receipt(repo, pid, path):
+    """Parse a split receipt without granting the ordinary saved-product gate."""
+    receipt = _read_receipt(repo, pid, path, '.experimental-receipt.json')
+    split = receipt['inputs'].get('experimentalSplit')
+    if not isinstance(split, dict) or split.get('admission') is not False:
+        raise ValueError('Invalid non-admitting experimental receipt')
+    return receipt
+
+
+def _read_receipt(repo, pid, path, suffix):
+    raw, identifier = _document(repo, pid, path, suffix)
     receipt = graph.parse(raw)
     fields = (RECEIPT_KEYS, RECEIPT_KEYS | {'architecture'}, RECEIPT_KEYS | {'architecture', 'testProofs'})
     if (not isinstance(receipt, dict) or receipt.keys() not in fields
@@ -174,13 +196,33 @@ def receipt_inputs(repo, pid, receipt):
 
 def input_files(repo, pid, receipt):
     """Validate the working inputs, then list the files that must be saved in Git."""
-    cli, _, _ = tools()
-    with snapshot_members(repo, 'HEAD', pid) as read_package:
+    cli, requirements, _ = tools()
+    original = receipt.get('journalCommit')
+    current = cli.commit_sha(repo, 'HEAD')
+    if (not isinstance(original, str) or not graph.COMMIT.fullmatch(original)
+            or cli.git(repo, 'merge-base', '--is-ancestor', original, current, check=False).returncode):
+        raise ValueError('The product plan inputs are outside current journal history')
+    manifest = project_relative(pid) + '/' + REQUIREMENTS
+    with (snapshot_members(repo, original, pid) as read_original,
+          snapshot_members(repo, current, pid) as read_package):
         for path, closure, expected in receipt_inputs(repo, pid, receipt):
             name = path.relative_to(repo).as_posix()
+            if name in VERIFIER_PATHS or name == manifest and not closure:
+                original_raw = cli.snapshot_input(repo, original, name, read_original)
+                if graph.digest(original_raw) != expected:
+                    raise ValueError(f'The original checked product plan input differs: {name}')
+                if name in VERIFIER_PATHS:
+                    continue
             if not path.is_file():
                 raise ValueError(f'Missing product plan input: {name}')
-            if not closure and graph.digest(cli.bounded_file(path)) != expected:
+            current_raw = cli.bounded_file(path)
+            if closure:
+                actual = sha(requirement_closure(requirements.load_entries(repo, pid, current_raw), closure))
+            elif name == manifest:
+                actual = expected  # Its historical bytes and current selected closures are checked independently.
+            else:
+                actual = graph.digest(current_raw)
+            if actual != expected:
                 raise ValueError(f'The checked product plan input changed: {name}')
             packaged = read_package(name, cli.MAX_FILE)
             if packaged is None:
@@ -202,8 +244,63 @@ def requirement_closure(entries, obligation):
     return closure
 
 
+def _approval_paths(prefix, plan, entries):
+    names = {REQUIREMENTS, plan['architecture']['model'], *(item['contract'] for item in plan['models'])}
+    paths = {prefix + name for name in names}
+    for item in plan['models']:
+        for entry in requirement_closure(entries, item['obligation']).values():
+            paths.update([entry['document'], *entry['sources']])
+    return paths
+
+
+def _verify_pinned_inputs(repo, pid, revision, pin, plan, hashes, *, current=None, scoped_manifest=False,
+                          ancestor_of=None, primary=False):
+    cli, requirements, _ = tools()
+    if (not isinstance(pin, str) or not graph.COMMIT.fullmatch(pin)
+            or cli.git(repo, 'cat-file', '-t', pin, check=False).stdout.strip() != b'commit'
+            or cli.git(repo, 'merge-base', '--is-ancestor', pin, ancestor_of or revision, check=False).returncode):
+        raise ValueError('The owner requirements pin must be an exact Git commit in the selected journal history')
+    prefix = project_relative(pid) + '/'
+    manifest = prefix + REQUIREMENTS
+    entries = requirements.load_entries(repo, pid, cli.blob(repo, revision, manifest))
+    paths = sorted(_approval_paths(prefix, plan, entries))
+
+    def matches(name, raw):
+        if name != manifest or not scoped_manifest:
+            return hashes.get(name) == graph.digest(raw)
+        approved_entries = requirements.load_entries(repo, pid, raw)
+        obligations = [model['obligation'] for model in plan['models']]
+        return all(item in approved_entries and requirement_closure(entries, item) == requirement_closure(approved_entries, item)
+                   for item in obligations)
+
+    label = 'Primary-model prepared' if primary else 'Owner-approved'
+    with snapshot_members(repo, pin, pid) as pinned:
+        for name in paths:
+            if not matches(name, cli.snapshot_input(repo, pin, name, pinned)):
+                raise ValueError(f'{label} Git baseline input changed: {name}')
+    if current is not None:
+        if current != revision:
+            with snapshot_members(repo, current, pid) as saved:
+                for name in paths:
+                    if not matches(name, cli.snapshot_input(repo, current, name, saved)):
+                        raise ValueError(f'{label} Git baseline input changed in journal HEAD: {name}')
+        staged = cli.git(repo, 'diff', '--cached', '--no-ext-diff', '--name-only', '-z', current, '--', *paths)
+        if staged.stdout:
+            name = staged.stdout.split(b'\0', 1)[0].decode('utf-8')
+            raise ValueError(f'{label} Git baseline input changed in the index: {name}')
+
+
 def verify_saved_inputs(repo, pid, revision, receipt):
     """Read the original verifier and the saved project inputs from immutable Git blobs."""
+    if isinstance(receipt.get('inputs'), dict) and 'primaryModel' in receipt['inputs']:
+        import primary_model_plan
+        session_hash = primary_model_plan.receipt_session_hash(receipt)
+        plan_path = project_path(repo, pid) / DIRECTORY / (receipt['id'] + '.json')
+        primary_model_plan.verify_saved(repo, pid, revision, read_plan(repo, pid, plan_path), receipt,
+                                        session_hash=session_hash)
+        return
+    if isinstance(receipt.get('inputs'), dict) and 'experimentalSplit' in receipt['inputs']:
+        raise ValueError('Experimental split authority cannot admit a saved product')
     cli, requirements, _ = tools()
     original = receipt.get('journalCommit')
     if (not isinstance(original, str) or not graph.COMMIT.fullmatch(original)
@@ -214,7 +311,7 @@ def verify_saved_inputs(repo, pid, revision, receipt):
           snapshot_members(repo, revision, pid) as read_saved):
         for path, obligation, expected in receipt_inputs(repo, pid, receipt):
             name = path.relative_to(repo).as_posix()
-            if name.startswith(journal):
+            if name.startswith(journal) and (name != journal + REQUIREMENTS or obligation):
                 raw = cli.snapshot_input(repo, revision, name, read_saved)
             else:
                 raw = cli.snapshot_input(repo, original, name, read_original)
@@ -224,6 +321,14 @@ def verify_saved_inputs(repo, pid, revision, receipt):
                 actual = graph.digest(raw)
             if actual != expected:
                 raise ValueError(f'Saved product plan input differs: {name}')
+
+
+def _architecture_pairs(topology):
+    try:
+        entries = {node['id']: node['entry'] for node in topology['nodes'] if node['kind'] == 'requirement'}
+        return {item['obligation']: entries[item['node']] for item in topology['judgments'] if 'obligation' in item}
+    except (KeyError, TypeError) as error:
+        raise ValueError('Expected architecture obligations linked to requirement entries') from error
 
 
 def _architecture_inputs(plan, load, require_pairs=None, *, minimum_version=1):
@@ -236,20 +341,32 @@ def _architecture_inputs(plan, load, require_pairs=None, *, minimum_version=1):
                                              minimum_version=minimum_version)
     if topology != reference['topology']:
         raise ValueError('The shareable product topology differs from the approved architecture model')
-    if require_pairs is not None:
-        entries = {node['id']: node['entry'] for node in topology['nodes'] if node['kind'] == 'requirement'}
-        if {item['obligation']: entries[item['node']] for item in topology['judgments'] if 'obligation' in item} != require_pairs:
-            raise ValueError('The Lean architecture maps an obligation to a different approved requirement')
+    if require_pairs is not None and _architecture_pairs(topology) != require_pairs:
+        raise ValueError('The Lean architecture maps an obligation to a different approved requirement')
     return model, proofs
 
 
 def verify_saved_architecture(repo, pid, revision, plan, receipt):
+    if isinstance(receipt.get('inputs'), dict) and 'primaryModel' in receipt['inputs']:
+        import primary_model_plan
+        session_hash = primary_model_plan.receipt_session_hash(receipt)
+        primary_model_plan.verify_saved(repo, pid, revision, plan, receipt, session_hash=session_hash)
+        return
+    if isinstance(receipt.get('inputs'), dict) and 'experimentalSplit' in receipt['inputs']:
+        raise ValueError('Experimental split authority cannot admit a saved architecture')
     if 'architecture' not in plan:
         if 'architecture' in receipt:
             raise ValueError('An unexpected Lean architecture receipt was supplied')
         return
     cli, _, _ = tools()
     prefix = project_relative(pid) + '/'
+    provenance = receipt['inputs'].get('authority')
+    if provenance is not None:
+        raise ValueError('Unverified primary-model authority cannot establish a saved plan')
+    if 'requirementsCommit' in receipt['inputs']:
+        _verify_pinned_inputs(repo, pid, receipt['journalCommit'], receipt['inputs']['requirementsCommit'],
+                              plan, receipt['inputs']['files'],
+                              primary=provenance is not None and provenance.get('mode') == 'primary-model')
     with snapshot_members(repo, revision, pid) as read_package:
         def read(name, *, approved):
             path = prefix + name
@@ -276,11 +393,12 @@ def verify_test_proofs(tests, topology, model, receipt):
             validate_proof(test, topology, model, entries[test['id']])
 
 
-def _file_inputs(repo, pid, plan, revision, read_package, *, minimum_architecture_version):
+def _file_inputs(repo, pid, plan, revision, read_package, *, minimum_architecture_version, pin_requirements=False,
+                 local_product=False, historical_verifiers=False):
     cli, requirements, _ = tools()
     journal = project_path(repo, pid)
     prefix = project_relative(pid) + '/'
-    manifest = prefix + 'knowledge/requirements.json'
+    manifest = prefix + REQUIREMENTS
     saved = requirements.load_entries(repo, pid, cli.blob(repo, revision, manifest))
     current = requirements.load_entries(repo, pid, cli.bounded_file(scoped_file(journal, 'knowledge/requirements.json')))
     hashes = {}
@@ -299,6 +417,17 @@ def _file_inputs(repo, pid, plan, revision, read_package, *, minimum_architectur
         hashes[name] = graph.digest(raw)
         return raw
 
+    def bind_verifier(name):
+        if historical_verifiers:
+            hashes[name] = graph.digest(cli.snapshot_input(repo, revision, name, read_package))
+        else:
+            bind(name, approved=True)
+
+    if pin_requirements:
+        if historical_verifiers:
+            hashes[manifest] = graph.digest(cli.snapshot_input(repo, revision, manifest, read_package))
+        else:
+            bind(manifest, approved=True)
     for model in plan['models']:
         obligation = model['obligation']
         closure = requirement_closure(saved, obligation)
@@ -329,18 +458,31 @@ def _file_inputs(repo, pid, plan, revision, read_package, *, minimum_architectur
         plan, lambda name, *, approved: bind(prefix + name, approved=approved), authority,
         minimum_version=minimum_architecture_version)
     verifiers = VERIFIER_FILES
+    if local_product:
+        verifiers += ('product_identity.py',)
     if architecture:
         verifiers += ARCHITECTURE_VERIFIERS
         if architecture[0]['version'] == 2:
             verifiers += ('product_authority.py',)
+        from product_cpp_oracle import SUFFIXES
+        if any(PurePosixPath(node['locator']['path']).suffix.lower() in SUFFIXES
+               for node in architecture[0]['nodes'] if node['kind'] == 'function'):
+            verifiers += ('product_cpp_oracle.py',)
     if 'tests' in plan:
-        verifiers += ('product_test_efficacy.py', 'product_source_graph.py', 'product_test_run.py',
-                      'agent_review.py', 'agent_workflow.py', 'agent_capture.py')
+        from product_structured_oracle import PROFILE as STRUCTURED
+        verifiers += TEST_VERIFIERS
+        composition = 'infrastructure/deploy/tools/agent_composition.py'
+        # The historical package or tracked Git snapshot selects its verifier set.
+        if (not historical_verifiers or read_package(composition, cli.MAX_FILE) is not None
+                or not cli.git(repo, 'cat-file', '-e', revision + ':' + composition, check=False).returncode):
+            verifiers += ('agent_composition.py',)
+        if any(test['efficacy'].get('profile') == STRUCTURED for test in plan['tests']):
+            verifiers += ('product_structured_oracle.py',)
     for filename in verifiers:
         path = 'infrastructure/deploy/tools/' + filename
-        bind(path, approved=True)
-    for filename in ('requirements_graph.py', 'knowledge_freshness.py', 'decision_store.py'):
-        bind('infrastructure/admin/tools/' + filename, approved=True)
+        bind_verifier(path)
+    for filename in ADMIN_VERIFIERS:
+        bind_verifier('infrastructure/admin/tools/' + filename)
     return hashes, prepared, architecture
 
 
@@ -367,6 +509,11 @@ def _decision_inputs(plan, saved, working):
 
 
 def _scope(plan, rows, edges):
+    scope, _ = _inspect_scope(plan, rows, edges)
+    return scope
+
+
+def _inspect_scope(plan, rows, edges):
     nodes = graph.validate(rows, edges)
     existing = set(map(graph.edge_key, edges))
     declared = impact(plan['impact'])
@@ -385,30 +532,38 @@ def _scope(plan, rows, edges):
     if set(declared['removeEdges']) - existing:
         raise ValueError('A planned edge removal is absent in the selected snapshot')
     projected = existing - set(declared['removeEdges']) | set(declared['edges'])
+    graph.validate_dependencies(nodes, projected)
     features = set(plan['features'])
-    approved = set()
+    # Preserve the actual graph IDs along each path. Two nodes can cite the
+    # same journal entry yet only one may specify a feature in this plan.
+    approved = {}
     for feature in features:
         owners = {target for relation, source, target in projected if relation == 'belongs-to' and source == feature}
         if kinds.get(feature) != 'feature' or owners != {plan['product']}:
             raise ValueError(f'{feature}: a planned feature must belong to this product')
-        requirements = {nodes[source]['payload']['entry'] for relation, source, target in projected
-                        if relation == 'specifies' and target == feature and source in nodes}
-        if not requirements.intersection(plan['requirements']):
+        requirements = {source: nodes[source]['payload']['entry'] for relation, source, target in projected
+                        if relation == 'specifies' and target == feature and source in nodes
+                        and nodes[source]['payload']['entry'] in plan['requirements']}
+        if not requirements:
             raise ValueError(f'{feature}: link an approved planned requirement to each changed feature')
         approved.update(requirements)
-    if set(plan['requirements']) - approved:
+    if set(plan['requirements']) - set(approved.values()):
         raise ValueError('Link each planned requirement through specifies to a planned feature')
+    # A split W4 plan uses _scope directly. Its topology is also compared to
+    # the approved model and exact contract pairs by _architecture_inputs.
+    pairs = _architecture_pairs(plan['architecture']['topology']) if 'architecture' in plan else None
+    linked_entries = {}
     for model in plan['models']:
-        linked = {
-            contract for relation, requirement, contract in projected
-            if relation == 'defines' and requirement in nodes and contract in nodes
-            and nodes[requirement]['payload'].get('entry') in approved
-            and nodes[contract]['payload'].get('path') == model['contract']
-        }
-        if not any(relation == 'checked-by' and contract in linked and obligation in nodes
-                   and nodes[obligation]['payload'].get('entry') == model['obligation']
-                   for relation, contract, obligation in projected):
-            raise ValueError(f'{model["obligation"]}: link the approved observable and obligation to a planned feature')
+        key = model['obligation']
+        checked = {contract for relation, contract, obligation in projected
+                   if relation == 'checked-by' and obligation in nodes
+                   and nodes[obligation]['payload']['entry'] == key}
+        linked = {approved[requirement] for relation, requirement, contract in projected
+                  if relation == 'defines' and requirement in approved and contract in checked
+                  and contract in nodes and nodes[contract]['payload']['path'] == model['contract']}
+        if not linked or pairs is not None and pairs.get(key) not in linked:
+            raise ValueError(f'{key}: link the approved observable and obligation to a planned feature')
+        linked_entries[key] = linked
 
     # Include the changed endpoints and the affected consumers from the
     # architecture's transitive impact traversal. Product siblings are independent.
@@ -428,11 +583,13 @@ def _scope(plan, rows, edges):
                 and key[0] not in {'changed', 'introduces'}}
     traced.update(item for _, source, target in relevant for item in (source, target))
     traced.add(plan['product'])
-    return sha({'nodes': {key: nodes.get(key) for key in traced}, 'edges': sorted(relevant),
-                'routes': downstream})
+    digest = sha({'nodes': {key: nodes.get(key) for key in traced}, 'edges': sorted(relevant),
+                  'routes': downstream})
+    return (digest, nodes[plan['product']]['payload']['repository']), linked_entries
 
 
-def _fingerprint(repo, pid, store, plan, rows, edges, revision, product_commit, *, check_impact):
+def _fingerprint(repo, pid, store, plan, rows, edges, revision, product_commit, *, check_impact,
+                 historical_requirements_commit=None, historical_verifiers=False, historical_authority=None):
     cli, _, _ = tools()
     if not isinstance(product_commit, str) or not graph.COMMIT.fullmatch(product_commit):
         raise ValueError('Pin the exact pre-change product commit')
@@ -445,32 +602,65 @@ def _fingerprint(repo, pid, store, plan, rows, edges, revision, product_commit, 
     if graph.parse(raw) != plan:
         raise ValueError('The input plan changed during verification')
     validate_plan(plan, plan['id'])
-    historical_scope = _scope(plan, *store.native.graph_snapshot(pointer))
-    if check_impact and _scope(plan, rows, edges) != historical_scope:
+    (historical_scope, repository), linked = _inspect_scope(plan, *store.native.graph_snapshot(pointer))
+    if check_impact and _scope(plan, rows, edges) != (historical_scope, repository):
         raise ValueError('The scoped dependency graph changed after the plan snapshot; save and replan')
+    approval = {}
+    pin = historical_requirements_commit
+    active_pin = None
+    provenance = historical_authority
+    primary_selected = False
+    if provenance is not None:
+        raise ValueError('Unverified primary-model authority cannot establish a plan')
+    if check_impact and plan['version'] >= 3:
+        approval = configured(repo, pid)
+        active_pin = approval.get('commit')
+        assignment = approval.get('primaryAssignments', {}).get(plan['product'])
+        if assignment is not None:
+            raise ValueError('Primary-model authority is unavailable until its user message and task scope '
+                             'are verified without overriding existing owner constraints')
+        elif provenance is not None:
+            raise ValueError('The plan primary-model authority is no longer configured')
+        if active_pin is None and approval.get('mode') != 'signed':
+            raise ValueError(f'Pin the owner-approved journal commit in local/product-authority/{pid}.json')
+        if not historical_verifiers:
+            pin = revision if primary_selected else active_pin
+    if provenance is not None:
+        from product_authority import ASSIGNMENT
+        if (not isinstance(provenance, dict) or provenance.keys() != {'mode', 'assignment'}
+                or provenance['mode'] != 'primary-model' or not isinstance(provenance['assignment'], str)
+                or not ASSIGNMENT.fullmatch(provenance['assignment']) or pin is None):
+            raise ValueError('Invalid primary-model authority in product plan receipt')
     with snapshot_members(repo, revision, pid) as read_package:
         hashes, prepared, architecture = _file_inputs(
-            repo, pid, plan, revision, read_package, minimum_architecture_version=2 if check_impact else 1)
-    if check_impact and architecture is not None and architecture[0]['version'] >= 2:
-        from product_authority import REQUIREMENTS, verify
-
+            repo, pid, plan, revision, read_package, minimum_architecture_version=2 if check_impact else 1,
+            pin_requirements=pin is not None, local_product=product_identity.is_local(repository),
+            historical_verifiers=historical_verifiers)
+    for obligation, approved, _ in prepared:
+        if approved['requirement'] not in linked[obligation]:
+            raise ValueError(f'{obligation}: the graph does not link the approved contract requirement')
+    if pin is not None:
+        _verify_pinned_inputs(repo, pid, revision, pin, plan, hashes, current=current if check_impact else None,
+                              scoped_manifest=historical_verifiers, primary=provenance is not None)
+    if active_pin is not None and active_pin != pin:
+        _verify_pinned_inputs(repo, pid, revision, active_pin, plan, hashes, current=current, scoped_manifest=True,
+                              ancestor_of=current, primary=primary_selected)
+    if approval.get('mode') == 'signed':
         prefix = project_relative(pid) + '/'
-        requirements = tools()[1].load_entries(repo, pid, cli.blob(repo, revision, prefix + REQUIREMENTS))
-        keys = set(plan['requirements']) | {item['obligation'] for item in plan['models']}
-        approved = {item['contract'] for item in plan['models']} | {plan['architecture']['model']}
-        while keys:
-            key = keys.pop()
-            entry = requirements.pop(key, None)
-            if entry:
-                approved.update(name.removeprefix(prefix) for name in [entry['document'], *entry['sources']]
-                                if name.startswith(prefix + 'knowledge/'))
-                keys.update(entry['dependsOn'])
-        verify(repo, pid, revision, required=approved)
+        entries = tools()[1].load_entries(repo, pid, cli.blob(repo, revision, prefix + REQUIREMENTS))
+        approved = {name.removeprefix(prefix) for name in _approval_paths(prefix, plan, entries)
+                    if name.startswith(prefix + 'knowledge/')}
+        verify_signed(repo, pid, revision, required=approved)
     decisions = _decision_inputs(plan, store.native.snapshot(pointer), store.native.working_snapshot())
+    inputs = {'files': hashes, 'decisions': decisions}
+    if pin is not None:
+        inputs['requirementsCommit'] = pin
+    if provenance is not None:
+        inputs['authority'] = provenance
     return {
         'version': 1, 'id': plan['id'], 'product': plan['product'], 'productCommit': product_commit,
         'journalCommit': revision, 'doltRevision': pointer, 'planSha256': graph.digest(raw),
-        'impactSha256': historical_scope, 'inputs': {'files': hashes, 'decisions': decisions},
+        'impactSha256': historical_scope, 'inputs': inputs,
     }, prepared, architecture
 
 
@@ -534,9 +724,24 @@ def check_record(plan, record):
         raise ValueError('A graph-verified test plan requires a Workflow 4 change record')
 
 
-def _check(repo, pid, store, plan, receipt, rows, edges, product_commit, *, check_impact):
+def _check(repo, pid, store, plan, receipt, rows, edges, product_commit, *, check_impact, session_hash=None):
+    if isinstance(receipt.get('inputs'), dict) and 'primaryModel' in receipt['inputs']:
+        import os
+        import cycle_supervisor
+        import primary_model_plan
+        session_hash = session_hash or cycle_supervisor._session(os.environ.get('AGPK_CHAT_ID'))
+        if not session_hash:
+            raise ValueError('Use the current chat to check its primary-model W4 plan')
+        context = primary_model_plan._context(repo, pid, receipt, session_hash)
+        head = cycle_supervisor._git(context['checkout'], 'rev-parse', '--verify', 'HEAD').decode('ascii').strip()
+        if head == product_commit:
+            return primary_model_plan.check_scope(repo, pid, plan, receipt, product_commit, session_hash=session_hash)
+        return primary_model_plan.check_historical(repo, pid, store, plan, receipt, product_commit, session_hash=session_hash)
     fields, source, architecture = _fingerprint(repo, pid, store, plan, rows, edges, receipt['journalCommit'],
-                                                product_commit, check_impact=check_impact)
+                                                product_commit, check_impact=check_impact,
+                                                historical_requirements_commit=receipt['inputs'].get('requirementsCommit'),
+                                                historical_verifiers=True,
+                                                historical_authority=receipt['inputs'].get('authority'))
     if architecture is not None:
         product_architecture.validate_receipt(*architecture, receipt.get('architecture'))
         verify_test_proofs(plan.get('tests', []), plan['architecture']['topology'], architecture[0], receipt)
@@ -547,9 +752,9 @@ def _check(repo, pid, store, plan, receipt, rows, edges, product_commit, *, chec
     return source
 
 
-def check_scope(repo, pid, store, plan, receipt, rows, edges, product_commit, *, check_impact=True):
+def check_scope(repo, pid, store, plan, receipt, rows, edges, product_commit, *, check_impact=True, session_hash=None):
     """Check an already sealed receipt's scoped inputs without invoking the solver."""
-    _check(repo, pid, store, plan, receipt, rows, edges, product_commit, check_impact=check_impact)
+    _check(repo, pid, store, plan, receipt, rows, edges, product_commit, check_impact=check_impact, session_hash=session_hash)
     return receipt
 
 

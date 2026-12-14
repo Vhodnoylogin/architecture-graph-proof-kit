@@ -8,6 +8,7 @@ from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'deploy/tools'))
 import scoped_save
+import guard_commit
 
 
 PREFIX = 'projects/demo/'
@@ -106,6 +107,45 @@ class ScopedSaveTest(unittest.TestCase):
         self.store.native.scope_position.side_effect = [(NEW, WORKING, (BASE,)), (NEW, WORKING, (BASE,))]
         self.assertEqual(self.save([one], declaration={'base': BASE, 'working': WORKING})['doltCommit'], NEW)
         self.assertEqual(self.git('status', '--porcelain').stdout, '')
+
+    def test_git_only_manifest_preserves_distinct_dolt_draft_layers(self):
+        path = PREFIX + 'index/graph-sources.json'
+        self.write(path, '{}\n')
+        roots = {'base': BASE, 'staged': ROOT, 'working': WORKING}
+        scope = {'version': 1, 'gitHead': self.base, 'paths': [path], 'preserveDolt': roots}
+        self.store.native.retained_position.side_effect = [roots, dict(roots, staged=NEW)]
+        with self.assertRaisesRegex(ValueError, 'retained Dolt'):
+            scoped_save.commit(self.repo, 'demo', self.store, scope, 'Register graph sources', self.git, self.check_files)
+        self.assertEqual(self.git('rev-parse', 'HEAD').stdout.strip(), self.base)
+        self.assertEqual(self.git('status', '--porcelain').stdout.strip(), '?? ' + path)
+        self.store.native.retained_position.side_effect = [roots, roots]
+        result = scoped_save.commit(self.repo, 'demo', self.store, scope, 'Register graph sources', self.git, self.check_files)
+        self.assertEqual(result['paths'], [path])
+        self.assertEqual(result['doltCommit'], BASE)
+        self.assertEqual(self.git('diff', '--name-only', 'HEAD^', 'HEAD').stdout.strip(), path)
+        self.store.stage.assert_not_called()
+        self.store.write_pointer.assert_not_called()
+
+    def test_native_guard_checks_exact_temporary_index_and_both_dolt_layers(self):
+        name = PREFIX+'index/graph-sources.json'
+        self.write(name,'{"version":1,"project":"demo","products":[]}\n')
+        self.git('add',name)
+        roots = {'base':BASE,'staged':ROOT,'working':WORKING}
+        self.store.native.retained_position.return_value = roots
+        self.store.native_pending.exists.return_value = False
+        declaration = ':'.join([self.base,BASE,ROOT,WORKING])
+        def verify(staged, reviewed=declaration):
+            return scoped_save.check_retained_commit(self.repo,'demo',self.store,staged,reviewed,guard_commit.run)
+        verify([name])
+        self.store.native.validate_subject_checks.assert_called_once_with(BASE)
+        with self.assertRaisesRegex(ValueError,'restricted'):
+            verify([name, PREFIX+'neighbor.md'])
+        with self.assertRaisesRegex(ValueError,'retained Dolt'):
+            verify([name],':'.join([self.base,BASE,NEW,WORKING]))
+        self.write(name,'{"version":1,"project":"wrong","products":[]}\n')
+        self.git('add',name)
+        with self.assertRaisesRegex(ValueError,'manifest version or project'):
+            verify([name])
 
 
 if __name__ == '__main__':

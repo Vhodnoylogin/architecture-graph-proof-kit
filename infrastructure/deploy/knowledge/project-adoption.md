@@ -72,8 +72,9 @@ needs its own evidence for its actual repositories, data and environment.
    [product controls](product-controls.md) with workflow 2. Run start, prove a plan
    and its negative control, stage the source graph, run implementation tests on the
    exact commit and review an applicable product scenario. Run finish, save locally and
-   use product-gate.py verify on the final commit. Try a commit without a plan or source
-   graph and delivery before the journal checkpoint. A known consumer should see the
+   use product-gate.py verify on the final commit. Verify an ordinary local commit without a
+   plan, refusal of an explicit implementation check without its source graph, and refusal of
+   delivery before the journal checkpoint. A known consumer should see the
    replacement in start while remaining pinned to its previous version.
 5. Retain the release and Git/Dolt pins, evidence, applicable limitations and recovery
    procedure. Remove disposable worktrees and data copies after verification. Perform

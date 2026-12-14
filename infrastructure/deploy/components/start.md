@@ -45,6 +45,10 @@ Read the requirements and run `product-development.py start` for the resolved pr
 and checkout. Inspect graph impact before changing a provider. Follow the
 [product controls](../knowledge/product-controls.md) for design proof, graph updates, tests
 and applicable authorized product acceptance, then register and save the result locally.
+Use the [AGPK preparation requests](../knowledge/cycle-supervisor.md#before-the-first-source-edit)
+for explicit workflow operations. Codex uses its normal permissions for shell and source editing.
+For Codex development, follow the [graph activity workflow](../knowledge/cycle-supervisor.md#graph-activity-in-codex)
+to read product context before work and record its outcome for the local journal graph.
 Keep proof, source revision, test and observation evidence attributable to their exact inputs.
 Use Git and Dolt for versioned persistence. All computation runs locally. Publish completed
 facts only with the owner's authorization.

@@ -318,6 +318,8 @@ def run(tool, argv, *, resources=None, project_id=None, prelaunch=None, input=No
         kwargs.update(stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if os.name != 'nt':
         kwargs['start_new_session'] = True
+    else:
+        kwargs.setdefault('creationflags', subprocess.CREATE_NO_WINDOW)
     with acquire(tool, resources, project_id=project_id) as lease:
         if prelaunch is not None:
             prelaunch()

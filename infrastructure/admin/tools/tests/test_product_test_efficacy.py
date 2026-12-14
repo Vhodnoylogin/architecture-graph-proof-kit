@@ -113,6 +113,201 @@ class TestEfficacy(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'pinned test and approved architecture model'):
             efficacy.validate_proof(modified, self.topology, self.model, proof)
 
+    def test_structured_test_rejects_bool_instead_of_exact_integer_and_stale_projection(self):
+        registry = [{'observed': number} for number in range(7)]
+        registry[0] = {'observed': True}
+        self.spec['efficacy'] = {
+            'profile': 'python-structured-oracle-v1',
+            'cases': [{'args': [{'index': 0}], 'expected': registry[1], 'violating': registry[0]},
+                      {'args': [{'index': 5}], 'expected': registry[6], 'violating': registry[5]}],
+            'projection': {'inputs': [{'path': [0, 'index'], 'op': 'value'}], 'outputs': registry},
+        }
+        self.model['testProjections'] = {self.spec['id']: deepcopy(self.spec['efficacy']['projection'])}
+        source = self.product / 'counter.py'
+        source.write_text("def increment(value):\n    return {'observed': value['index'] + 1}\n", encoding='utf-8')
+        identity = {'path': 'counter.py', 'symbol': 'increment'}
+        self.test.write_text(efficacy._template(self.spec, identity), encoding='utf-8')
+        self.git('add', '.')
+        self.git('commit', '-qm', 'Record the typed structured test fixture')
+        self.commit = self.checkout.head()
+        proof = self.proof_fixture()
+        execution, result = efficacy.run(self.checkout, self.commit, self.spec, self.topology, proof,
+                                         self.root / 'typed-runs', execute_snapshot=execute_snapshot)
+        self.assertEqual(execution['exitCode'], 0)
+        self.assertEqual([row['exitCode'] for row in result['controls']], [86, 86])
+        binding = efficacy.bind(self.checkout, self.commit, self.spec, self.topology)
+        self.assertEqual(efficacy.validate_run(self.spec, binding, proof, self.commit, result), result)
+        modified = deepcopy(self.spec)
+        modified['efficacy']['projection']['inputs'][0]['path'] = [0, 'missing']
+        with self.assertRaisesRegex(ValueError, 'projection does not match'):
+            efficacy.validate_proof(modified, self.topology, self.model, proof)
+        misclassified = deepcopy(self.spec)
+        misclassified['efficacy']['projection']['outputs'].reverse()
+        with self.assertRaisesRegex(ValueError, 'differs from the owner-pinned architecture model'):
+            efficacy.validate_proof(misclassified, self.topology, self.model, proof)
+        self.test.write_text(self.test.read_text(encoding='utf-8').replace('return observed == expected', 'return True'),
+                             encoding='utf-8')
+        self.git('add', '.')
+        with self.assertRaisesRegex(ValueError, 'exact test AST'):
+            efficacy.bind(self.checkout, self.checkout.text('write-tree'), self.spec, self.topology)
+
+    def test_cpp_oracle_binds_transitive_headers_and_only_mutates_the_exact_target(self):
+        identity = {'path': 'counter.cpp', 'symbol': 'increment'}
+        for document in (self.topology, self.model):
+            next(node for node in document['nodes'] if node['id'] == 'increment-function')['locator'] = identity
+        test = self.product / 'tests/test_counter.cpp'
+        self.spec['locator'] = {'path': 'tests/test_counter.cpp', 'symbol': 'main'}
+        self.spec['efficacy'].update(profile='cpp-integer-oracle-v1',
+                                     native={'header': 'counter.h', 'sources': ['counter.cpp'], 'parameters': ['int']})
+        (self.product / 'counter.cpp').write_text('#include "counter.h"\n'
+                                                  'extern "C" int increment(int value) { return value + Delta; }\n'
+                                                  'extern "C" int other(int value) { return value; }\n',
+                                                  encoding='utf-8')
+        (self.product / 'counter.h').write_text('#include "delta.h"\nextern "C" int increment(int);\n',
+                                                encoding='utf-8')
+        (self.product / 'delta.h').write_text('const int Delta = 1;\n', encoding='utf-8')
+        test.write_text(efficacy._template(self.spec, identity), encoding='utf-8')
+        self.git('add', '.')
+        self.git('commit', '-qm', 'Record the native harness and transitive headers')
+        self.commit = self.checkout.head()
+        binding, _, mutations = efficacy._material(self.checkout, self.commit, self.spec, self.topology)
+        self.assertEqual(set(binding['nativeSources']), {'counter.cpp', 'counter.h', 'delta.h', 'tests/test_counter.cpp'})
+        baseline = efficacy.cpp.symbols((self.product / 'counter.cpp').read_bytes())
+        for variant in mutations:
+            mutant = efficacy.cpp.symbols(variant)
+            self.assertEqual({name for name in baseline if baseline[name] != mutant[name]}, {'increment'})
+        (self.product / 'counter.h').write_text('#include "../delta.h"\n', encoding='utf-8')
+        self.git('add', '.')
+        with self.assertRaisesRegex(ValueError, 'inside the exact snapshot'):
+            efficacy.bind(self.checkout, self.checkout.text('write-tree'), self.spec, self.topology)
+
+    def test_source_graph_admits_just_the_oracle_declaration_and_its_exact_include(self):
+        identity = {'path': 'native/counter.cpp', 'symbol': 'increment'}
+        next(node for node in self.topology['nodes'] if node['id'] == 'increment-function')['locator'] = identity
+        (self.product / 'counter.py').write_bytes(b'if __name__ == "__main__":\n    pass\n')
+        self.git('add', '--', 'counter.py')
+        self.git('commit', '-qm', 'Provide the unchanged CLI entry point in the fixture baseline')
+        self.commit = self.checkout.head()
+        self.spec['locator'] = {'path': 'tests/test_counter.cpp', 'symbol': 'main'}
+        self.spec['efficacy'].update(profile=efficacy.cpp.PROFILE, native={
+            'header': 'native/counter.h', 'sources': [identity['path']], 'parameters': ['int']})
+        plan = {'version': 4, 'tests': [self.spec], 'models': [{'obligation': 'increment-obligation'}],
+                'architecture': {'topology': self.topology}, 'id': 'change', 'product': 'counter',
+                'features': [], 'requirements': [], 'impact': {'nodes': [], 'edges': [], 'removeEdges': []}}
+        (self.product / 'native').mkdir()
+        source = self.product / identity['path']
+        header = self.product / 'native/counter.h'
+        test = self.product / self.spec['locator']['path']
+        declaration = '#pragma once\n// An interface declaration.\nextern "C" int increment(int input);\n'
+        implementation = '#include "counter.h"\nextern "C" int increment(int value) { return value + 1; }\n'
+        header.write_bytes(declaration.encode())
+        source.write_bytes(implementation.encode())
+        test.write_bytes(efficacy._template(self.spec, identity).encode())
+        self.git('add', '--', 'native', str(self.spec['locator']['path']))
+        tree = self.checkout.text('write-tree')
+        ref = {'sha256': 'a' * 64, 'receiptSha256': 'b' * 64}
+        name = efficacy.source_graph.write(self.checkout, self.commit, tree, plan, ref)
+        self.git('add', '--', name)
+        self.assertEqual(efficacy.source_graph.check(self.checkout, self.commit, self.checkout.text('write-tree'),
+                                                     plan, ref), name)
+        obj = json.loads((self.product / name).read_bytes())
+        self.assertEqual(set(obj['implementationPaths']), {'native/counter.h', 'native/counter.cpp', 'tests/test_counter.cpp'})
+        self.assertEqual(set(obj['tests']['nodes'][0]['binding']['nativeSources']), set(obj['implementationPaths']))
+        # Git staging is authoritative. A correct working copy cannot hide an unapproved declaration in the index.
+        for extra in (declaration.replace('int input', 'double input'), declaration + 'extern "C" int unrelated();\n',
+                      declaration + '#define hidden 1\n', declaration.replace('int input', 'int input = 1'),
+                      declaration.replace('int increment', 'float increment'), declaration + 'static int state;\n',
+                      declaration.replace('int increment', 'int other'), declaration.replace(';', ' { return 1; }')):
+            with self.subTest(extra=extra):
+                header.write_bytes(extra.encode())
+                self.git('add', '--', 'native/counter.h')
+                header.write_bytes(declaration.encode())
+                with self.assertRaisesRegex(ValueError, 'declaration|approved signature|planned function'):
+                    efficacy.source_graph.write(self.checkout, self.commit, self.checkout.text('write-tree'), plan, ref)
+        self.git('add', '--', 'native/counter.h')
+        (self.product / 'native/other.h').write_bytes(b'extern "C" int other(int);\n')
+        self.git('add', '--', 'native/other.h')
+        with self.assertRaisesRegex(ValueError, 'without architecture source locators: native/other.h'):
+            efficacy.source_graph.write(self.checkout, self.commit, self.checkout.text('write-tree'), plan, ref)
+        self.git('restore', '--staged', '--', 'native/other.h')
+        for bad in ('#include "other.h"\n', '#define FOREIGN 1\n', '#include "counter.h"\n', 'int unmodeled;\n',
+                    '#if 1\n#endif\n', 'namespace other { extern "C" int increment(int v) { return v; } }\n'):
+            with self.subTest(bad=bad):
+                source.write_bytes((bad + implementation).encode())
+                self.git('add', '--', 'native/counter.cpp')
+                with self.assertRaisesRegex(ValueError, 'declarations without architecture coverage'):
+                    efficacy.source_graph.write(self.checkout, self.commit, self.checkout.text('write-tree'), plan, ref)
+        for alias in ('./counter.h', 'COUNTER.h', 'native//counter.h', '../native/counter.h'):
+            with self.subTest(alias=alias):
+                source.write_bytes(implementation.replace('"counter.h"', '"' + alias + '"').encode())
+                self.git('add', '--', 'native/counter.cpp')
+                with self.assertRaisesRegex(ValueError, 'Ambiguous|declarations without architecture coverage'):
+                    efficacy.source_graph.write(self.checkout, self.commit, self.checkout.text('write-tree'), plan, ref)
+
+    def test_staged_header_can_grow_from_a_subset_of_the_two_approved_signatures(self):
+        specs = []
+        for node in self.topology['nodes']:
+            if node['kind'] != 'function':
+                continue
+            symbol = {'increment-function': 'increment', 'cli-function': 'report'}[node['id']]
+            locator = {'path': 'counter.cpp', 'symbol': symbol}
+            node['locator'] = locator
+            spec = deepcopy(self.spec)
+            spec.update(id='test-' + symbol, functions=[node['id']],
+                        locator={'path': f'tests/{symbol}.cpp', 'symbol': 'main'})
+            spec['efficacy'].update(profile=efficacy.cpp.PROFILE,
+                                    native={'header': 'counter.h', 'sources': ['counter.cpp'], 'parameters': ['int']})
+            (self.product / spec['locator']['path']).write_bytes(efficacy._template(spec, locator).encode())
+            specs.append(spec)
+        source = (b'#include "counter.h"\nextern "C" int increment(int x) { return x + 1; }\n'
+                  b'extern "C" int report(int x) { return x + 1; }\n')
+        (self.product / 'counter.cpp').write_bytes(source)
+        plan = {'version': 4, 'tests': specs, 'models': [{'obligation': 'increment-obligation'}],
+                'architecture': {'topology': self.topology}, 'id': 'growth', 'product': 'counter',
+                'features': [], 'requirements': [], 'impact': {'nodes': [], 'edges': [], 'removeEdges': []}}
+        ref = {'sha256': 'a' * 64, 'receiptSha256': 'b' * 64}
+        header = self.product / 'counter.h'
+        once = b'#pragma once\n'
+        first = b'extern "C" int increment(int);\n'
+        second = b'extern "C" int report(int);\n'
+        header.write_bytes(once)
+        self.git('add', '.')
+        self.git('commit', '-qm', 'Seed oracle implementations and existing empty header')
+        for prior, admitted in ((b'', True), (first, True), (first + b'extern "C" int unrelated();\n', False),
+                                (first.replace(b'(int)', b'(float)'), False)):
+            with self.subTest(prior=prior):
+                header.write_bytes(once + prior)
+                self.git('add', '--', 'counter.h')
+                baseline = self.checkout.text('write-tree')
+                header.write_bytes(once + first + second)
+                self.git('add', '--', 'counter.h')
+                tree = self.checkout.text('write-tree')
+                if admitted:
+                    name = efficacy.source_graph.write(self.checkout, baseline, tree, plan, ref)
+                    self.git('add', '--', name)
+                    self.assertEqual(efficacy.source_graph.check(
+                        self.checkout, baseline, self.checkout.text('write-tree'), plan, ref), name)
+                    self.git('restore', '--staged', '--', name)
+                    (self.product / name).unlink()
+                else:
+                    with self.assertRaisesRegex(ValueError, 'declaration|approved signature'):
+                        efficacy.source_graph.write(self.checkout, baseline, tree, plan, ref)
+
+    def test_parameterized_cpp_header_contract_accepts_unnamed_parameters_and_rejects_hidden_code(self):
+        allowed = {'one': ('int', 'float', 'double'), 'zero': ()}
+        valid = b'/* header */\n#pragma once\nextern "C" int one(int, float f, double);\nextern "C" int zero(void);\n'
+        efficacy.cpp.check_declaration_header(valid, allowed)
+        spaced = (b' \t# pragma\tonce // comment\r\n extern/*A*/"C" int\n one ( int /*n*/,'
+                  b' float\t f , double\n ) ;\nextern "C" int zero( ); // last')
+        efficacy.cpp.check_declaration_header(spaced, allowed)
+        for bad in (valid.replace(b'float f', b'float f, int f'), valid.replace(b'double', b'int'),
+                    valid + b'extern "C" int zero();', valid + b'#include "additional.h"\n',
+                    valid + b'// hidden\\\nextern int extra;\n', valid.replace(b'zero(void);', b'zero(void) {return 0;}'),
+                    b'#if false\n' + valid + b'#endif\n', b'namespace other { ' + valid + b'}',
+                    valid + b'#define hidden 1\n', valid + b'/* unterminated'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                efficacy.cpp.check_declaration_header(bad, allowed)
+
     def test_other_failure_does_not_satisfy_a_negative_control(self):
         def wrong_exit(*args, **kwargs):
             result = execute_snapshot(*args, **kwargs)

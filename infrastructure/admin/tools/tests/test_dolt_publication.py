@@ -6,6 +6,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
+from temp_support import LongPathTemporaryDirectory
 from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[4]
@@ -25,7 +26,7 @@ TAG = 'refs/tags/project-genesis/demo'
 @unittest.skipUnless(DOLT, 'install the pinned Dolt runtime to exercise first publication')
 class FirstPublicationTests(unittest.TestCase):
     def setUp(self):
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory(prefix='project publication '))).resolve()
+        self.root = Path(self.enterContext(LongPathTemporaryDirectory(prefix='project publication '))).resolve()
         self.origin = self.root / 'origin.git'
         self.source = self.root / 'source'
         self.origin.mkdir()

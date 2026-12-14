@@ -153,3 +153,115 @@ def completed : Cycle 9 1 true 7 :=
 #print axioms alwaysGreenRejected
 
 end EvidenceBoundCycle
+
+namespace ChatPreparation
+
+-- One enrolled product and stable task with usable storage and valid inputs.
+-- Concrete hooks establish those assumptions. A failed attempt leaves its phase unchanged.
+inductive Phase where
+  | assigned | isolated | started | context | decision | technicalPlan | proof | receipt | delegated
+  deriving DecidableEq
+
+inductive Step : Phase → Phase → Prop where
+  | isolate : Step .assigned .isolated
+  | start : Step .isolated .started
+  | confirm : Step .started .context
+  | register : Step .context .decision
+  | prepare : Step .decision .technicalPlan
+  | prove : Step .technicalPlan .proof
+  | deliver : Step .proof .receipt
+  | delegate : Step .receipt .delegated
+
+def rank : Phase → Nat
+  | .assigned => 0 | .isolated => 1 | .started => 2 | .context => 3 | .decision => 4
+  | .technicalPlan => 5 | .proof => 6 | .receipt => 7 | .delegated => 8
+
+theorem strictProgress {p q : Phase} (step : Step p q) : rank p < rank q := by
+  cases step <;> decide
+
+theorem unfinishedCanAdvance (p : Phase) (unfinished : p ≠ .delegated) : ∃ q, Step p q := by
+  cases p with
+  | assigned => exact ⟨_, .isolate⟩
+  | isolated => exact ⟨_, .start⟩
+  | started => exact ⟨_, .confirm⟩
+  | context => exact ⟨_, .register⟩
+  | decision => exact ⟨_, .prepare⟩
+  | technicalPlan => exact ⟨_, .prove⟩
+  | proof => exact ⟨_, .deliver⟩
+  | receipt => exact ⟨_, .delegate⟩
+  | delegated => exact False.elim (unfinished rfl)
+
+theorem delegationRequiresDeliveredProof {p : Phase} (step : Step p .delegated) : p = .receipt := by
+  cases step
+  rfl
+
+-- Negative control: the operation that registers the task incorrectly demands a later receipt.
+def circular (p q : Phase) : Prop := Step p q ∧ (q = .decision → rank .receipt ≤ rank p)
+
+theorem circularRegistrationStalls : ¬ ∃ q, circular .context q := by
+  intro ⟨q, step, requiresLater⟩
+  cases step
+  exact (by decide : ¬ (rank .receipt ≤ rank .context)) (requiresLater rfl)
+
+#print axioms strictProgress
+#print axioms unfinishedCanAdvance
+#print axioms delegationRequiresDeliveredProof
+#print axioms circularRegistrationStalls
+
+end ChatPreparation
+
+namespace WorkerJournalLock
+
+inductive Owner where
+  | free | worker | save
+  deriving DecidableEq
+
+inductive Action where
+  | acquire | readSnapshot | release | startModel | startSave | finishSave
+
+-- Failure to take the non-reentrant journal lock is a wait/timeout. A read
+-- requires actual ownership. Local inference does not touch the journal.
+def step : Owner → Action → Option Owner
+  | .free, .acquire => some .worker
+  | .worker, .readSnapshot => some .worker
+  | .worker, .release => some .free
+  | .free, .startModel => some .free
+  | .save, .startModel => some .save
+  | .free, .startSave => some .save
+  | .save, .finishSave => some .free
+  | _, _ => none
+
+def trace (owner : Owner) : List Action → Option Owner
+  | [] => some owner
+  | a :: tail => (step owner a).bind (fun next => trace next tail)
+
+-- The primary collector owns its lock. The ordinary collector is called
+-- under its caller's lock. Both routes have exactly one acquisition.
+def collector (primary : Bool) : List Action :=
+  if primary then [.acquire, .readSnapshot, .release] else [.readSnapshot]
+
+def preflight (primary : Bool) : List Action :=
+  if primary then collector true else [.acquire] ++ collector false ++ [.release]
+
+theorem admittedWorkerCanStart (primary : Bool) :
+    trace .free (preflight primary ++ [.startModel]) = some .free := by
+  cases primary <;> rfl
+
+theorem saveExcludedDuringSnapshot :
+    trace .worker [.startSave] = none ∧ trace .save [.readSnapshot] = none := by
+  exact ⟨rfl, rfl⟩
+
+theorem saveCanFollowPreflight (primary : Bool) :
+    trace .free (preflight primary ++ [.startSave, .startModel, .finishSave]) = some .free := by
+  cases primary <;> rfl
+
+-- Mutant matches the old call graph with an outer lock around primary collection.
+theorem nestedPrimaryWaits : trace .free ([.acquire] ++ collector true ++ [.release]) = none := by
+  rfl
+
+#print axioms admittedWorkerCanStart
+#print axioms saveExcludedDuringSnapshot
+#print axioms saveCanFollowPreflight
+#print axioms nestedPrimaryWaits
+
+end WorkerJournalLock

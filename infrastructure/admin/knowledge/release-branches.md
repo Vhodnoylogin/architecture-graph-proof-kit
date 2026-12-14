@@ -4,29 +4,14 @@ Tags: репозитории, сохранение, архитектура
 
 ## Owner's default across chats and developments
 
-On 31 October 2026 the owner made the following repository arrangement a default
-for all chats and developments, not only Skyrim mods: released work in `main`
-and one active branch for subsequent development. The direct instruction was
-"это должен быть стандарт для всего. Включая другие чаты и другие разработки."
-It referred to the proposed arrangement "Приведу репозиторий к схеме main для
-выпущенного содержимого и одна ветка для дальнейшей разработки."
-Source: CLAW chat `01a10329-e504-75a0-8b3a-84809ee1844d`; selected assistant
-message `msg_042563fdc48d2147016ae5e2e92e1881918342eeee2d931a0e`.
-
-The owner subsequently clarified the source/output layout by analogy with a
-Java/Maven module: "Таргет не идет в гит. Только сорсы." This supersedes the
-earlier `main/test/` folder convention. The analogy defines source and build
-boundaries; it does not require Java or Java-specific directory names.
-The final explicit request was to formulate repository/release rules, make them
-shared knowledge and give the canonical rule to the existing Morphbench chat
-so that it can align its own repository. That handoff is authorized; editing
-another product's repository or foreign journal is not implied.
+Keep released source on `main` and one active development branch by default.
+Keep build outputs in release artifacts. Record applicable project exceptions.
 
 ## Repository and source ownership
 
 - Give an independently maintained product its own repository. A host tool and
   an independently released plugin are separate products: plugin source does
-  not become a permanent subtree of an unrelated mod repository or the host.
+  not become a permanent subtree of an unrelated product repository or the host.
 - Share implementation through an explicit dependency pinned to a known version
   or commit, using an appropriate package manifest, fetched source or submodule.
   Do not maintain silent copied forks of the same calculation code in several
@@ -38,7 +23,7 @@ another product's repository or foreign journal is not implied.
 Apply the following layout to the product repositories being worked on:
 
 - Use `src/main/` for production source and authored resources and `src/test/`
-  for unit/integration test code, reusable test actors/scenes, presets, fixtures
+  for unit/integration test code, reusable test fixtures, presets, fixtures
   and their instructions. Both kinds of tests share that hierarchy; do not keep
   a second `test` or `tests` root. Use appropriate language/module subdivisions
   and `resources/` within the common hierarchy.
@@ -84,17 +69,9 @@ Apply the following layout to the product repositories being worked on:
 
 ## Release artifacts and metadata
 
-The owner explicitly made the end-user package boundary a standing rule for all
-chats and developments on 31 October 2026: "это правило для всех и всегда. Сохрани
-его, как общее знание." The selected rule was: "в игровом архиве будут готовые
-игровые файлы, установщик и необходимые уведомления об авторстве и лицензиях.
-Код и инструкции сборки останутся в GitHub". The owner separately requested
-delivery of this clarification to the existing Morphbench chat.
-
 - End-user archives contain only the files needed to install/run/use that
   product: runtime assets/code, installer/configuration, required copyright and
-  licence notices and brief necessary user instructions. For a game mod these
-  are the ready game files, not another build environment.
+  licence notices and brief necessary user instructions.
 - Do not nest additional C++ or other developer-source bundles, compilers/build
   toolchains, developer rebuild directions or test fixtures inside a runtime
   archive. Keep the matching maintained source and rebuild directions on GitHub,
@@ -104,12 +81,12 @@ delivery of this clarification to the existing Morphbench chat.
   Readable public source is not, by itself, an open-source or redistribution grant.
 - Classify by runtime purpose, not extension: Python/JavaScript files needed by
   an installed interpreted application or plugin are runtime code. A required
-  interpreter/library is a runtime dependency. Do not remove Morphbench's Python,
+  interpreter/library is a runtime dependency. Do not remove runtime Python,
   browser scripts or other necessary runtime components by labelling all code
   as development material.
 - An explicitly identified developer/source/SDK product may have a different
   declared purpose and contents. Keep such delivery separate from the ordinary
-  working-mod/runtime archive; do not use the label to bypass its minimality
+  runtime archive; do not use the label to bypass its minimality
   rule. An optional `test_` archive also remains separate, never nested in the
   working archive.
 - Build a release from a known source commit with pinned dependencies and
@@ -117,25 +94,16 @@ delivery of this clarification to the existing Morphbench chat.
   the matching source commit; do not relabel a changed archive as already tested.
   Publish the matching source on `main` and the downloadable archive as a release
   asset or on the product's distribution site, not inside the Git source tree.
-- A mod release normally supplies one complete working-mod archive. Do not split
-  the same product into base/distribution/trial archives without an actual
-  installation requirement. If separately downloadable fixtures are useful,
-  supply one optional `test_` archive; reusable test source still belongs in
-  `src/test/`. Independently released tools/plugins have their own repository
-  and package rather than becoming extra pieces of the game's installer.
 - Check completeness and minimality against the actual archive and serialized
   installer, including every supported choice. Include required runtime files,
   selected resources, notices and the required source-availability references;
   corresponding source/build instructions follow the separate delivery boundary
-  above. Exclude test actors/scenes, development tools, backups, duplicate
+  above. Exclude test fixtures, development tools, backups, duplicate
   payloads and unrelated third-party material from the working installation.
   Check all transitive dependencies and selected installer variants; prove an
   actual manager installation/accounting when installation is in scope.
-- On Nexus, keep the public file display name descriptive and version-free;
-  enter the version in its separate metadata field. Keep source commit, version,
-  archive hash, dependency/installer choices and factual publication state in
-  the release record. An upload, quarantine review and downloadable release are
-  separate states. Preserve truthful runtime coverage and unresolved limitations.
+- Record the source commit, version, archive digest, dependency choices and
+  confirmed publication status. Record unresolved test limitations separately.
 
 ## Bounded cleanup
 
@@ -170,7 +138,7 @@ rule. Likewise, do not rename a third-party upstream's canonical branch, rewrite
 its required layout or lose fork provenance to imitate the product default.
 
 Publication, delivery and runtime acceptance remain separate facts. A merge does
-not prove that an uploaded archive is downloadable or that a game test passed.
+not prove that an uploaded archive is downloadable or that an application test passed.
 Preserve repository-specific review, qualification and restoration requirements.
 
 For this journal's COMMON releases, continue to use

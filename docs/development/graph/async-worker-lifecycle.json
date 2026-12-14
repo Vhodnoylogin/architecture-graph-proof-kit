@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "id": "async-worker-lifecycle",
+  "product": "architecture-toolkit",
+  "base": "ee4e04086c60ee3443c9aae456c74fae9fa08afb",
+  "features": [
+    "async-worker-lifecycle",
+    "private-verifier-dispatch"
+  ],
+  "requirements": [
+    "REQ-RECOVERABLE-AGENT-PROVENANCE",
+    "REQ-TESTED-DELIVERY"
+  ],
+  "obligations": [
+    "allow-submission-without-its-future-result",
+    "allow-intent-before-edit-admission",
+    "verify-admission-before-starting-inference",
+    "require-identical-restored-ticket-scope-before-requeuing-stale",
+    "claim-one-worker-per-bound-attempt",
+    "read-owned-status-after-edit-admission-changes",
+    "preserve-interrupted-evidence-before-explicit-retry",
+    "publish-existing-verified-receipt-after-transient-route-failure",
+    "reject-stale-work-and-unverified-completion"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "async-worker-lifecycle",
+        "kind": "feature"
+      },
+      {
+        "id": "private-verifier-dispatch",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "async-worker-lifecycle",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "async-worker-lifecycle",
+        "target_id": "private-verifier-dispatch"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/formal/unified-architecture/AsyncWorker.tla",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-tlc.py",
+    "infrastructure/admin/tools/tests/test_agent_jobs.py",
+    "infrastructure/deploy/tools/agent_jobs.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py"
+  ]
+}

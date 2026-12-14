@@ -33,7 +33,7 @@ class ProductDevelopmentTests(unittest.TestCase):
         self.path.parent.mkdir(parents=True)
         (knowledge / 'provider-test.md').write_text('Independent checks at pinned source.', encoding='utf-8')
         nodes = [
-            node('claw', 'product', title='CLAW', repository='https://github.com/example/claw'),
+            node('billing', 'product', title='Billing', repository='https://github.com/example/billing'),
             node('tool', 'product', title='Tool', repository='https://github.com/example/tool'),
             node('foreign', 'product', title='Foreign', repository='https://github.com/example/foreign'),
             node('consumer', 'feature', title='Play a scenario', state='implemented'),
@@ -50,7 +50,7 @@ class ProductDevelopmentTests(unittest.TestCase):
                  artifact='a' * 64, locator='knowledge/run.json'),
         ]
         edges = [
-            edge('belongs-to', 'consumer', 'claw'), edge('belongs-to', 'other-consumer', 'claw'),
+            edge('belongs-to', 'consumer', 'billing'), edge('belongs-to', 'other-consumer', 'billing'),
             edge('belongs-to', 'provider', 'tool'), edge('belongs-to', 'tool-v1', 'tool'),
             edge('belongs-to', 'foreign-v1', 'foreign'), edge('provides', 'provider', 'tool-v1'),
             edge('uses-test', 'consumer', 'tool-v1'), edge('uses-runtime', 'other-consumer', 'foreign-v1'),
@@ -81,7 +81,7 @@ class ProductDevelopmentTests(unittest.TestCase):
 
     def adoption(self):
         self.path = self.path.with_name('consumer-adoption.json')
-        return {**self.record, 'id': self.path.stem, 'product': 'claw', 'features': ['consumer'],
+        return {**self.record, 'id': self.path.stem, 'product': 'billing', 'features': ['consumer'],
                 'commit': '3' * 40, 'graph': {'version': 1,
             'edges': [edge('uses-test', 'consumer', 'tool-v2')],
             'removeEdges': [edge('uses-test', 'consumer', 'tool-v1')],
@@ -107,9 +107,9 @@ class ProductDevelopmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'run product-development.py finish'):
             development.check_records(self.repo, self.pid, self.rows, self.edges, [name])
         development.check_records(self.repo, self.pid, rows, edges, [name])
-        self.assertEqual(development.consumers(edges, edit), [{'product': 'claw', 'feature': 'consumer',
+        self.assertEqual(development.consumers(edges, edit), [{'product': 'billing', 'feature': 'consumer',
             'role': 'uses-test', 'previous': 'tool-v1', 'candidate': 'tool-v2'}])
-        result = development.inspect(graph.validate(rows, edges), edges, 'claw')
+        result = development.inspect(graph.validate(rows, edges), edges, 'billing')
         incoming, = result['incomingChanges']
         self.assertEqual((incoming['previous']['id'], incoming['candidate']['id']), ('tool-v1', 'tool-v2'))
         self.assertEqual(incoming['changes'][0]['payload']['path'], 'knowledge/product-changes/provider-release.json')
@@ -128,11 +128,11 @@ class ProductDevelopmentTests(unittest.TestCase):
         rows, edges = graph.patch(rows, edges, {'version': 1, 'nodes': [capability('tool-v3', '3', '3')], 'edges': [
             edge('belongs-to', 'tool-v3', 'tool'), edge('supersedes', 'tool-v3', 'tool-v2'),
         ]})
-        incoming = development.inspect(graph.validate(rows, edges), edges, 'claw')['incomingChanges']
+        incoming = development.inspect(graph.validate(rows, edges), edges, 'billing')['incomingChanges']
         self.assertEqual({entry['candidate']['id']: entry['lineage'] for entry in incoming},
                          {'tool-v2': ['tool-v1', 'tool-v2'], 'tool-v3': ['tool-v1', 'tool-v2', 'tool-v3']})
         self.assertEqual(development.consumers(edges, {'edges': [edge('supersedes', 'tool-v3', 'tool-v2')]}), [
-            {'product': 'claw', 'feature': 'consumer', 'role': 'uses-test', 'previous': 'tool-v1',
+            {'product': 'billing', 'feature': 'consumer', 'role': 'uses-test', 'previous': 'tool-v1',
              'candidate': 'tool-v3'},
         ])
         with self.assertRaisesRegex(ValueError, 'requires a passed receipt'):
@@ -171,7 +171,7 @@ class ProductDevelopmentTests(unittest.TestCase):
         self.assertTrue(development.already_registered(original, updated_rows))
         self.assertTrue(development.already_registered(receipt, updated_rows))
         self.assertEqual(development.inspect(graph.validate(updated_rows, updated_edges), updated_edges,
-                                             'claw')['incomingChanges'], [])
+                                             'billing')['incomingChanges'], [])
         path = self.path.relative_to(self.repo).as_posix()
         development.check_pin_checkpoint(self.repo, self.pid, (rows, edges), (updated_rows, updated_edges), [path])
         with self.assertRaisesRegex(ValueError, 'with its checked Git development record'):

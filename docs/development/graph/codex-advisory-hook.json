@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "id": "codex-advisory-hook",
+  "product": "architecture-toolkit",
+  "base": "680e73dd1bd2abfe4aebea3c0d09031a6eceaaaf",
+  "features": [
+    "codex-advisory-hook"
+  ],
+  "requirements": [
+    "REQ-AGPK-ORDINARY-CODEX-INDEPENDENT-OF-PLAN"
+  ],
+  "obligations": [
+    "ordinary-client-does-not-query-plan",
+    "explicit-workflow-verifies-scoped-evidence"
+  ],
+  "planSha256": "4f3e49dd93eeb4aeace70678e898d92769aaa9abdb9d486b41ecce2aa876bad3",
+  "proofSha256": "3208acdae46fddf4d3db7e2741e3406d236b436fbcacd734ea425cf0162e0a7f",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "codex-advisory-hook",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "codex-advisory-hook",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/codex-advisory-hook.md",
+    "infrastructure/deploy/tools/cycle_supervisor.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/deploy/components/start.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/codex-advisory-hook.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/admin/tools/tests/test_cycle_supervisor.py"
+  ]
+}

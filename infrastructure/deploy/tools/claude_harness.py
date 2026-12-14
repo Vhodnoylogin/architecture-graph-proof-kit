@@ -31,6 +31,10 @@ import shutil
 import sys
 from pathlib import Path
 
+import cycle_supervisor
+from product_controls import read_policy
+from storage_io import atomic_write
+
 BUDGET = (("общая карта AI", "AI.md", 4500), ("адаптер карты", "CLAUDE.md", 4500), ("карта проекта", "projects/{pid}/CLAUDE.md", 3500))
 GOAL_BUDGET = 3500      # goal.md: его целиком читает каждая session-open; хроника - в log.md рядом (30.09.2026)
 CHARS_PER_TOKEN = 2.3
@@ -85,7 +89,7 @@ def sync_copies(repo: Path, pid: str, target: Path, kind: str) -> list:
 
 # Хуки корня ПК: (событие, отбор, скрипт в infrastructure\\admin\\tools\\hooks, ключ, timeout). Облако берёт свои из
 # .claude/settings.json клона.
-# Сохраняет конец каждого ответа, актуализирует - начало каждого запроса (30.09.2026); прежние PreCompact и
+# Сохраняет ответ локально; начало запроса сообщает состояние без синхронизации. Прежние PreCompact и
 # SessionEnd убираются из settings.json при следующей сверке.
 HOOKS = (("PreToolUse", "Read", "claude_guard.py", "", None),
          ("SessionStart", "startup|resume", "claude_autosave.py", "start", 60),
@@ -98,10 +102,15 @@ def set_hooks(repo: Path, target: Path, python: str, *, project=None) -> list:
     Переменные env общего .claude/settings.json (подагенты на Sonnet) - туда же, не перетирая своих: облако
     берёт их из клона, а ПК до 30.09.2026 их не получал."""
     path = target / "settings.json"
+    supervise = project and (cycle_supervisor.enabled(repo, project) or bool(read_policy(repo, project)))
     try:
         data = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {}
-    except ValueError:
+    except ValueError as error:
+        if supervise:
+            raise ValueError('Invalid Claude settings; AGPK command hooks were not installed') from error
         return ["%s не разобрать - хуки не поставлены" % path]
+    if not isinstance(data, dict) or not isinstance(data.get('hooks', {}), dict):
+        raise ValueError('Invalid Claude hooks configuration')
     before = json.dumps(data, sort_keys=True)
     try:
         common_env = json.loads((repo / ".claude" / "settings.json").read_text(encoding="utf-8-sig")).get("env") or {}
@@ -123,18 +132,19 @@ def set_hooks(repo: Path, target: Path, python: str, *, project=None) -> list:
             hook["timeout"] = timeout
         entry = dict({"matcher": matcher} if matcher else {}, hooks=[hook])
         hooks[event] = hooks.get(event, []) + [entry]
-    if project:
-        import cycle_supervisor
-
-        if cycle_supervisor.enabled(repo, project):
-            cycle_supervisor.add_client_hooks(hooks, repo, project, 'claude', python)
+    if supervise:
+        cycle_supervisor.add_client_hooks(hooks, repo, project, 'claude', python)
     for event in [e for e, lst in hooks.items() if not lst]:
         del hooks[event]
+    if supervise:
+        cycle_supervisor.enable(repo, project)
     if json.dumps(data, sort_keys=True) == before:
         return []
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    return ["хуки и переменные общего набора: %s" % path]
+    atomic_write(path, json.dumps(data, ensure_ascii=False, indent=2))
+    messages = ["хуки и переменные общего набора: %s" % path]
+    if supervise:
+        messages.append('AGPK command hooks prepared. Confirm client trust and verify an explicit AGPK request in a new chat.')
+    return messages
 
 
 def goal_lines(repo, pid: str) -> list:

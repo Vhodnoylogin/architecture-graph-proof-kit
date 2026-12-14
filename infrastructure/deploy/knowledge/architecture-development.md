@@ -12,9 +12,12 @@ the common ZIP. A journal pins the ZIP and versions its own data and coordinatin
    for the checkout, artifact identity and recovery contracts. A model result describes its
    assumptions. The implementation is checked separately.
 3. Record the architecture's decisions, requirements, obligations and affected capabilities in
-   its source development graph at `docs/development/graph/`. For each affected journal, note the
-   versioned interface and the acceptance check needed before adopting the release. Keep local
-   run logs and machine paths outside Git.
+   its source development graph at `docs/development/graph/`. Update
+   `docs/development/graph-snapshot.json` when the current shared topology changes. Rebuild the
+   toolkit's graph as an enrolled product on a disposable journal from exact Git and Dolt pins.
+   Check the changed typed paths and the origin of shared and project-only facts. For each
+   affected journal, note the versioned interface and the acceptance check needed before
+   adopting the release. Keep local run logs and machine paths outside Git.
 4. Commit the candidate. From its clean checkout, run all seven local stages and optionally
    retain the accepted ZIP in a release directory. Provide the pinned local Z3 interpreter,
    TLC JAR, Lean executable binding and cached Dolt runtime. Use the Python 3.12 workstation environment.
@@ -38,7 +41,8 @@ Package acceptance runs the extracted archive against disposable local repositor
 It checks the AGPK package metadata, creation from an empty store, version upgrade and rollback,
 exact Git/Dolt recovery, local save and proof modes. An enrolled product runs the model, source graph,
 commit hook, implementation test, acceptance scenario and saved delivery verification.
-The Workflow 3 release fixture also checks its compositional architecture with native Lean.
+Native Lean checks the Workflow 3 compositional architecture, the graph view, and the advisory
+workflow contract.
 A consumer sees the new provider version while retaining its current pin.
 The release command copies the accepted bytes only after all required stages pass.
 Inspect `local/release-verification/<run>/result.json` and the package-specific receipt.
@@ -47,3 +51,30 @@ journal follows [the pinned upgrade procedure](local-package.md).
 
 Local acceptance covers the command-line workflow. A change to how a desktop client discovers
 or executes hooks also needs an isolated live-client run and evidence of the actual events.
+
+### Use the kit to develop the kit
+
+Keep the development journal outside this repository. Install a checked core in that
+journal and register the source checkout as `architecture-toolkit`. Pin its
+`docs/development/graph-snapshot.json` with the product commit. Use the installed
+tools to read context, trace affected requirements, replay the model with a failing
+control and record the result. Give two independent critics the same base, commit
+and diff digest. Record findings, the lead decision and test receipts against that
+revision. Refresh the published graph after a local save. The installed checker
+keeps its old pin until the replacement passes an independent rehearsal.
+
+## Upgrade one installed local journal
+
+For an owner-assigned local upgrade that excludes publication, use
+`release-verify.py --commit <candidate> --local-upgrade-from <installed-source-sha>`
+with the same pinned SMT, TLC, Lean and scratch arguments. The fixed profile exercises
+the affected bootstrap and session tests, strict shared proof, the standalone SMT/TLC
+models, and upgrade and rollback between these exact archive versions. Its package
+check includes native Dolt, Lean and the enrolled product cycle. It requires every
+selected test to pass, preserves both archives and records their digests.
+The report field `localUpgradeVerified` applies to this version pair. The common
+release and its transport tests retain their separate qualification.
+
+Before local activation, verify the intended project's real Git/Dolt pair on a copy,
+its extension pin and pending edits, and the client operations affected by the upgrade.
+Use the verified archive bytes for that project. Keep the prior package for rollback.

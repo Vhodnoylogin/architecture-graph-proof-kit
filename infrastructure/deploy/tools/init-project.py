@@ -89,6 +89,8 @@ from checkout_setup import install_hook, sparse_checkout
 from contextlib import contextmanager
 import package_runtime
 import publication_protocol
+import project_module
+from project_module import SHIMS, TEMPLATE_CLAUDE, lay_journal
 from save_lock import SaveLock
 from storage_io import atomic_write
 from dolt_project import (STORAGE as STORAGE_DESCRIPTOR, ProjectStore, descriptor as dolt_enabled,
@@ -126,120 +128,6 @@ __pycache__/
 *.pyc
 """
 GITATTRIBUTES = '* -text\nadmin/tools/hooks/* text eol=lf\ndeploy/tools/hooks/* text eol=lf\n# PC and cloud sessions export the database; merge their rows line by line without\n# conflicts. Machine ID prefixes differ; save.py fixes duplicates and ordering,\n# restores merged rows into the database and exports again.\nprojects/*/index/db-text/*.jsonl merge=union\n'   # Match the store's .gitattributes: union is required to merge two machines' exports.
-
-TEMPLATE_CLAUDE = """@{repo_rel}/CLAUDE.md
-
-# Чат-проект: {name}
-
-A чат-проект is a group of sessions united by one project. The first line imports
-the shared architecture map. Fill in the subject purpose, business data, code,
-external programs and project-specific rules here.
-
-## Project journal: {repo}/projects/{pid}/
-
-tools/ holds subject tools; index/ holds subject indexes and db-text/ exports;
-knowledge/ holds curated knowledge; goals/<goal>/goal.md holds the current goal;
-sessions/ holds source session records; chats/<chat>/report.md holds work reports;
-history/ holds historical reports. Preserve original evidence and exact quotations.
-
-List the product IDs, checkouts and tools in this map. For product work follow the
-development workflow linked from the shared map so later chats can find the change and its impact.
-
-Write new curated knowledge and work summaries in English by default. Owner-facing
-replies follow the owner's language. Do not translate historical records silently.
-
-## Subject rules
-
-Fill in the project-specific constraints. Do not read other project journals.
-"""
-
-TEMPLATE_AI = """# Чат-проект: {name}
-
-A чат-проект is a group of sessions united by one project.
-Subject: fill in the purpose, business data, code and external programs.
-Journal: {repo}/projects/{pid}/; goal: goals/<goal>/goal.md;
-work report: chats/<chat>/report.md. Shared entrypoint: {repo}/AI.md.
-List the product IDs, checkouts and applicable tools here. Follow the shared product
-development workflow so later chats can find the change and its impact.
-Write new curated knowledge and work summaries in English by default; preserve
-source-language evidence and exact quotations. Owner-facing replies follow the
-owner's language. Fill in subject rules. Do not read other project journals.
-"""
-
-# Deploy empty extension scaffolds so the project does not need to remember
-# where subject-specific configuration belongs. Empty scaffolds change nothing.
-SCAFFOLD = {
-    "tools/paths_ext.py": (
-        '"""Subject-specific paths for this project. Tags: пути, инструменты\n'
-        "\n"
-        'admin has no subject-specific knowledge: infrastructure\\\\deploy\\\\tools\\\\paths.py contains only\n'
-        'architecture and finally calls extend(P, cfg) here. Add fields to the same P,\n'
-        'so project scripts access them directly as P.<custom-field>.\n'
-        "\n"
-        'cfg is the parsed local\\\\paths.json: it also stores paths to external programs.\n'
-        'While this is empty, the project has no custom paths.\n"""\n'
-        "\n"
-        "\n"
-        "def extend(P, cfg: dict) -> None:\n"
-        '    # P.data = P.root.parent / "<data-folder>"\n'
-        "    # P.tool = Path(cfg.get(\"myTool\") or r\"C:\\\\Program Files\\\\...\")\n"
-        "    return\n"),
-    "tools/paths_ext.ps1": (
-        '# Subject-specific project paths for PowerShell. Tags: пути, инструменты\n'
-        "#\n"
-        '# infrastructure\\deploy\\tools\\paths.ps1 loads this file last; add keys to the same\n'
-        '# $Global:Paths through its indexer. Available values: $rootDir and $cfg (parsed local\\paths.json).\n'
-        '# While this is empty, the project has no custom paths.\n'
-        "\n"
-        "# $Global:Paths['Data'] = Join-Path (Split-Path -Parent $rootDir) '<data-folder>'\n"),
-    "tools/paths_ext.sh": (
-        '# Subject-specific project variables for sh. Tags: пути, инструменты\n'
-        "#\n"
-        '# infrastructure/deploy/tools/paths.sh loads this file last. Available values: P_ROOT and P_LOCAL.\n'
-        '# While this is empty, the project has no custom variables.\n'
-        "\n"
-        '# P_DATA="$(dirname "$P_ROOT")/<data-folder>"\n'),
-    "index/db-sets.json": (
-        "{\n"
-        '  "_комментарий": [\n'
-        '    "Project-specific database export data sets. Use the same keys as administrative data sets:",\n'
-        '    "sql, key, restore, mode. mode=if-empty restores only into an empty table;",\n'
-        '    "mode=update with update{set,match,where} restores authored columns in an existing row",\n'
-        '    "rebuilt by a generator. Keys starting with an underscore are skipped."\n'
-        "  ]\n"
-        "}\n"),
-    "index/catalog-hints.json": (
-        "{\n"
-        '  "_комментарий": "These words tell the catalog that a tool queries the project index.",\n'
-        '  "indexMarkers": []\n'
-        "}\n"),
-    "knowledge/tags.md": (
-        '# Project tag vocabulary: subject domain\n'
-        "\n"
-        'Tags: инструменты, правила\n'
-        "\n"
-        'Define subject-specific tags here. Architecture tags live in the shared vocabulary\n'
-        '`infrastructure\\admin\\knowledge\\tags.md`; combine both vocabularies and merge word stems for tags\n'
-        'with the same name. A tag gives a tool selection weight\n'
-        'for a task; synonyms dilute that weight, so do not create them.\n'
-        'Before creating a new tag, search: `ledger.py tags <word>`.\n'
-        "\n"
-        '| tag | meaning | word stems |\n'
-        "|---|---|---|\n"),
-}
-SHIMS = {
-    "paths.py": '"""Shim: the real paths module lives in infrastructure\\\\admin\\\\tools of the repository."""\n'
-                'import importlib.util\nimport sys\nfrom pathlib import Path\n'
-                '_real = Path(__file__).resolve().parents[3] / "infrastructure" / "deploy" / "tools" / "paths.py"\n'
-                'sys.path.insert(0, str(_real.parent))\n'
-                '_spec = importlib.util.spec_from_file_location("project_meta_paths", _real)\n'
-                '_mod = importlib.util.module_from_spec(_spec)\n_spec.loader.exec_module(_mod)\nP = _mod.P\n',
-    "paths.ps1": "# Shim: the real paths module lives in infrastructure\\admin\\tools of the repository.\r\n"
-                 ". (Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))) 'infrastructure\\deploy\\tools\\paths.ps1')\r\n",
-    "paths.sh": '#!/bin/bash\n# Shim: the real paths module lives in infrastructure/admin/tools of the repository.\n'
-                'source "$(dirname "${BASH_SOURCE[0]}")/../../../infrastructure/deploy/tools/paths.sh"\n',
-}
-
 
 def step(n, text):
     print("%d. %s" % (n, text))
@@ -439,29 +327,6 @@ def own_journals(tree: Path) -> list:
     common = {p.split("/", 1)[1] for p in git("ls-tree", "-d", "--name-only", ref, "projects/", cwd=tree, check=False).stdout.split() if p.startswith("projects/")}
     common.update(git("ls-tree", "-d", "--name-only", ref, cwd=tree, check=False).stdout.split())
     return [j for j in journal_dirs(tree) if j not in common]
-
-
-def lay_journal(repo_project: Path, *, detached=False) -> None:
-    """Empty journal: folders, paths.* shims and extension scaffolds; preserve existing files."""
-    for d in ("index", "knowledge", "history", "chats"):
-        (repo_project / d).mkdir(parents=True, exist_ok=True)
-    if not detached:
-        (repo_project / "tools").mkdir(exist_ok=True)
-        for fn, body in SHIMS.items():
-            p = repo_project / "tools" / fn
-            if not p.exists():
-                p.write_text(body, encoding="utf-8", newline="")
-    # Create extension scaffolds so the project knows where to declare subject-specific settings
-    # while admin stays shared. Empty scaffolds change nothing.
-    for rel, body in SCAFFOLD.items():
-        if detached and rel.startswith("tools/"):
-            continue
-        p = repo_project / rel
-        if p.exists():
-            continue
-        p.parent.mkdir(parents=True, exist_ok=True)
-        # PowerShell requires a BOM to read Cyrillic .ps1 content.
-        p.write_text(body, encoding=("utf-8-sig" if p.suffix == ".ps1" else "utf-8"), newline="\n")
 
 
 def database_has_schema(db: Path) -> bool:
@@ -877,6 +742,21 @@ def cloud(a) -> int:
     return 0
 
 
+def pinned_generator(archive, members):
+    """Use exactly the generator selected by the journal, including pre-module releases."""
+    import types
+
+    prefix = 'infrastructure/deploy/tools/'
+    filename = prefix + 'project_module.py'
+    if filename not in members:
+        # Historical installers kept templates and lay_journal in the launcher.
+        filename = prefix + 'init-project.py'
+    module = types.ModuleType('pinned_project_generator')
+    module.__file__ = str(HERE / Path(filename).name)
+    exec(compile(archive.read(filename), filename, 'exec'), module.__dict__)
+    return module
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--id", default="", help='project name: projects/<id> branch and journal folder; '
@@ -1009,10 +889,14 @@ def main() -> int:
         require_current_layout(store, source, bra, pid)
         if new_project and has_ref(source + ":" + bra, cwd=store):
             raise SystemExit('project ID %s already has a journal in %s; restore its project branch' % (pid, source))
+    generator = project_module
     snapshot_repo, snapshot_revision = (wt, 'HEAD') if args is None else (store, source)
     if detached:
         try:
-            package_runtime.preflight(snapshot_repo, snapshot_revision, pid, a.release_dir)
+            pins = package_runtime.preflight(snapshot_repo, snapshot_revision, pid, a.release_dir)
+            if new_project:
+                with package_runtime.package(pins[0], a.release_dir) as package:
+                    generator = pinned_generator(*package)
         except ValueError as error:
             raise SystemExit(str(error)) from error
     elif package_runtime.read_pin(snapshot_repo, snapshot_revision):
@@ -1061,7 +945,7 @@ def main() -> int:
     repo_project.mkdir(parents=True, exist_ok=True)
     repo_map, app_map = repo_project / map_name, root / map_name
     if not repo_map.exists() and (adapter == "codex" or not app_map.exists()):
-        template = TEMPLATE_AI if adapter == "codex" else TEMPLATE_CLAUDE
+        template = generator.TEMPLATE_AI if adapter == "codex" else generator.TEMPLATE_CLAUDE
         repo_map.write_text(template.format(name=name, pid=pid, repo=wt.name, repo_rel=wt.name),
                             encoding="utf-8")
     if adapter == "codex":
@@ -1097,7 +981,7 @@ def main() -> int:
 
     step(4, 'project journal -> %s' % repo_project)
     if new_project:
-        lay_journal(repo_project, detached=detached)
+        generator.lay_journal(repo_project, detached=detached)
 
     step(5, 'temporary files -> %s' % local)
     for d in ("index", "scratch", "chats", "history"):

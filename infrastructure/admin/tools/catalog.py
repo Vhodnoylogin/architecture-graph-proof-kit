@@ -38,6 +38,7 @@ import os
 import re
 import sqlite3
 import sys
+import time
 from pathlib import Path, PureWindowsPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -53,6 +54,10 @@ TOOLS = P.tools
 DB = P.db
 VOCAB = P.admin_knowledge / "tags.md"
 DERIVED_TABLES = ('tools', 'docs', 'tags', 'tag_vocab')
+
+
+class SearchSnapshotChanged(RuntimeError):
+    """An optional search snapshot changed while it was being captured."""
 
 ACTION = {
     "apply", "place", "install", "fix", "rebuild", "regroup", "swap", "move", "rename",
@@ -347,7 +352,10 @@ def search_inputs(found=None, knowledge=None):
     if P.project_id:
         safe_path(P.repo, P.project_id, 'projects/' + P.project_id + '/AI.md')
     if found is None:
-        found = list(scan_dirs())
+        try:
+            found = list(scan_dirs())
+        except FileNotFoundError as error:
+            raise SearchSnapshotChanged('search tool disappeared during index build') from error
     if knowledge is None:
         knowledge = enabled(P.repo / "projects" / P.project_id, P.local, "knowledge-source")
     active = {Path(v["path"]).resolve(): v["content"] for v in knowledge.values()}
@@ -410,7 +418,10 @@ def search_inputs(found=None, knowledge=None):
     for path, pinned in files.items():
         from knowledge_freshness import safe_path
         safe_path(P.repo, P.project_id, path.relative_to(P.repo).as_posix())
-        raw = path.read_bytes() if pinned is None else pinned
+        try:
+            raw = path.read_bytes() if pinned is None else pinned
+        except FileNotFoundError as error:
+            raise SearchSnapshotChanged('search input disappeared during index build: ' + str(path)) from error
         contents[path] = raw
         inventory[path.relative_to(P.repo).as_posix()] = hashlib.sha256(raw).hexdigest()
     return contents, inventory
@@ -537,21 +548,34 @@ def search_sections(contents, dictionary):
 def validate_sources(contents, inventory, found=None, knowledge=None):
     # Check pinned bytes, all inputs and activation again before replacing any tables.
     for path, raw in contents.items():
-        if not path.is_file() or path.read_bytes() != raw:
-            raise RuntimeError('source changed during index build: ' + str(path))
+        try:
+            unchanged = path.is_file() and path.read_bytes() == raw
+        except FileNotFoundError:
+            unchanged = False
+        if not unchanged:
+            raise SearchSnapshotChanged('source changed during index build: ' + str(path))
     if search_inputs(found, knowledge)[1] != inventory:
-        raise RuntimeError('search input inventory changed during index build')
+        raise SearchSnapshotChanged('search input inventory changed during index build')
 
 
 def search_direct(stems, *, hydrate=True, body_limit=None, body_filter=None):
     """Search a fresh file snapshot without persisting or opening a database."""
-    contents, inventory = search_inputs()
-    dictionary = tag_dictionary()
-    rows, metadata = search_sections(contents, dictionary)
-    candidates = search_engine.file_candidates(rows, metadata, stems, dictionary, hydrate=hydrate,
-                                               body_limit=body_limit, body_filter=body_filter)
-    validate_sources(contents, inventory)
-    return inventory, candidates
+    for attempt in range(3):
+        try:
+            contents, inventory = search_inputs()
+            try:
+                dictionary = tag_dictionary()
+            except FileNotFoundError as error:
+                raise SearchSnapshotChanged('optional search dictionary disappeared during capture') from error
+            rows, metadata = search_sections(contents, dictionary)
+            candidates = search_engine.file_candidates(rows, metadata, stems, dictionary, hydrate=hydrate,
+                                                       body_limit=body_limit, body_filter=body_filter)
+            validate_sources(contents, inventory)
+            return inventory, candidates
+        except SearchSnapshotChanged:
+            if attempt == 2:
+                raise
+            time.sleep(.05 * (attempt + 1))
 
 
 def build_search(found, knowledge=None) -> int:

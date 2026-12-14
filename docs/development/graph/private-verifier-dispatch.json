@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "private-verifier-dispatch",
+  "product": "architecture-toolkit",
+  "base": "72931fcfe6657d21eb0931ed7d4aa4b6ccea44f8",
+  "features": ["private-verifier-dispatch", "primary-w4-package-replay"],
+  "requirements": ["REQ-RECOVERABLE-AGENT-PROVENANCE"],
+  "obligations": [
+    "keep-an-active-product-verifier-at-its-own-revision",
+    "resolve-only-the-observed-chat-route-and-selected-product",
+    "check-the-original-private-admission-and-preserve-stop",
+    "bound-worker-lifetime-and-preserve-partial-receipts"
+  ],
+  "graph": {
+    "nodes": [
+      {"id": "architecture-toolkit", "kind": "product"},
+      {"id": "private-verifier-dispatch", "kind": "feature"},
+      {"id": "primary-w4-package-replay", "kind": "feature"}
+    ],
+    "edges": [
+      {"relation": "belongs-to", "source_id": "private-verifier-dispatch", "target_id": "architecture-toolkit"},
+      {"relation": "requires", "source_id": "private-verifier-dispatch", "target_id": "primary-w4-package-replay"}
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/formal/unified-architecture/private-verifier-dispatch.smt2",
+    "infrastructure/admin/tools/release-verify.py",
+    "infrastructure/admin/tools/tests/test_private_verifier_dispatch.py",
+    "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/deploy/tools/cycle_supervisor.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/tools/private_verifier_dispatch.py"
+  ]
+}

@@ -1,4 +1,4 @@
-"""Verify a bounded Python test oracle, then exercise its exact committed assertions."""
+"""Verify bounded test oracles and exercise their exact committed assertions."""
 import ast
 from importlib import import_module
 from io import BytesIO
@@ -14,7 +14,9 @@ from tokenize import detect_encoding
 import agent_lean
 import dependency_graph as graph
 import product_architecture as architecture
+import product_cpp_oracle as cpp
 import product_source_graph as source_graph
+import product_structured_oracle as structured
 from resource_manager import Resources, run as managed_run
 
 
@@ -40,11 +42,11 @@ def _integer(value):
     return type(value) is int and abs(value) <= MAX_INTEGER
 
 
-def _locator(value):
+def _locator(value, suffixes=frozenset({'.py'})):
     return (isinstance(value, dict) and value.keys() == {'path', 'symbol'} and _name(value['symbol'])
             and isinstance(value['path'], str) and architecture.PATH.fullmatch(value['path']) is not None
             and PurePosixPath(value['path']).parts[0] != 'local'
-            and PurePosixPath(value['path']).suffix == '.py')
+            and PurePosixPath(value['path']).suffix in suffixes)
 
 
 def _module_for(path):
@@ -56,41 +58,86 @@ def _module_for(path):
     return '.'.join(parts)
 
 
+def profile(spec):
+    return spec['efficacy'].get('profile', PROFILE)
+
+
+def _validate_native(policy, source, location, arity):
+    native = policy['native']
+    if not isinstance(native, dict) or native.keys() != {'sources', 'header', 'parameters'}:
+        raise ValueError('C++ oracle needs tracked translation units, a header and parameter types')
+    files, header, params = native['sources'], native['header'], native['parameters']
+    if (not isinstance(files, list) or not 1 <= len(files) <= 16 or not isinstance(params, list)
+            or len(params) != arity or any(not isinstance(kind, str) or kind not in cpp.TYPES for kind in params)
+            or not _locator({'path': header, 'symbol': source['symbol']}, cpp.SUFFIXES - cpp.TRANSLATION_UNITS)
+            or any(not _locator({'path': name, 'symbol': source['symbol']}, cpp.TRANSLATION_UNITS) for name in files)
+            or len(files) != len(set(files)) or source['path'] not in files or location['path'] in files
+            or location['symbol'] != 'main'):
+        raise ValueError('Use a distinct C++ main, canonical sources, and one parameter type per case argument')
+    for case in policy['cases']:
+        if any(kind == 'float' and abs(value) > 2**24 for kind, value in zip(params, case['args'], strict=True)):
+            raise ValueError('C++ float arguments must encode the exact mathematical integer')
+
+
 def validate(spec, topology):
     if not isinstance(spec, dict) or spec.keys() != TEST_FIELDS:
         raise ValueError('A managed test needs id, locator, functions, target, obligation and efficacy')
     identifier = spec['id']
-    if (not all(_id(spec[key]) for key in ('id', 'target', 'obligation')) or not _locator(spec['locator'])
+    policy = spec['efficacy']
+    if not isinstance(policy, dict):
+        raise ValueError(f'{identifier}: specify an efficacy profile and cases')
+    mode = profile(spec)
+    if mode == cpp.PROFILE and policy.keys() == {'profile', 'cases', 'native'}:
+        suffixes = cpp.TRANSLATION_UNITS
+    elif mode == structured.PROFILE and policy.keys() == {'profile', 'cases', 'projection'}:
+        suffixes = {'.py'}
+    elif mode == PROFILE and policy.keys() in ({'cases'}, {'profile', 'cases'}):
+        suffixes = {'.py'}
+    else:
+        raise ValueError(f'{identifier}: unsupported or malformed efficacy profile')
+    if (not all(_id(spec[key]) for key in ('id', 'target', 'obligation')) or not _locator(spec['locator'], suffixes)
             or not isinstance(spec['functions'], list) or len(spec['functions']) != 1
             or not _id(spec['functions'][0])):
-        raise ValueError(f'{identifier}: the Python integer profile needs one test and one function locator')
+        raise ValueError(f'{identifier}: the efficacy profile needs one test and one function locator')
     nodes = {node['id']: node for node in topology['nodes']}
     function = nodes.get(spec['functions'][0], {})
     target = nodes.get(spec['target'], {})
     source = function.get('locator')
     location = spec['locator']
-    if (function.get('kind') != 'function' or not _locator(source)
+    if (function.get('kind') != 'function' or not _locator(source, suffixes)
             or target.get('kind') not in {'requirement', 'module-contract'}
-            or source['path'] == location['path'] or source['symbol'] in {'observed', 'type', 'int', location['symbol']}):
+            or source['path'] == location['path'] or source['symbol'] in {'observed', 'type', 'int', '_agpk_same', location['symbol']}):
         raise ValueError(f'{identifier}: use a distinct, importable tested function and a requirement or contract target')
-    _module_for(source['path'])
-    policy = spec['efficacy']
-    cases = policy.get('cases') if isinstance(policy, dict) and policy.keys() == {'cases'} else None
+    if mode != cpp.PROFILE:
+        _module_for(source['path'])
+        if mode == structured.PROFILE and location['symbol'] == '_agpk_same':
+            raise ValueError('Choose a test name distinct from the structured equality helper')
+    cases = policy['cases']
     if not isinstance(cases, list) or not 1 <= len(cases) <= MAX_CASES:
         raise ValueError(f'{identifier}: provide between 1 and {MAX_CASES} efficacy cases')
     inputs = set()
     arity = None
     for case in cases:
         if (not isinstance(case, dict) or case.keys() != {'args', 'expected', 'violating'}
-                or not isinstance(case['args'], list) or len(case['args']) > MAX_PARAMETERS
-                or not all(map(_integer, [*case['args'], case['expected'], case['violating']]))
-                or case['expected'] == case['violating']):
+                or not isinstance(case['args'], list) or len(case['args']) > MAX_PARAMETERS):
+            raise ValueError(f'{identifier}: cases need bounded argument lists and compliant and faulty outputs')
+        if mode == structured.PROFILE:
+            args = structured.canonical(case['args'])
+            if structured.canonical(case['expected']) == structured.canonical(case['violating']):
+                raise ValueError(f'{identifier}: structured cases need distinct compliant and faulty outputs')
+        elif (not all(map(_integer, [*case['args'], case['expected'], case['violating']]))
+              or case['expected'] == case['violating']):
             raise ValueError(f'{identifier}: cases need bounded integer inputs and distinct compliant and faulty outputs')
-        args = tuple(case['args'])
-        if args in inputs or arity is not None and len(args) != arity:
+        else:
+            args = tuple(case['args'])
+        if args in inputs or arity is not None and len(case['args']) != arity:
             raise ValueError(f'{identifier}: cases need distinct input tuples and a consistent arity')
         inputs.add(args)
-        arity = len(args)
+        arity = len(case['args'])
+    if mode == cpp.PROFILE:
+        _validate_native(policy, source, location, arity)
+    if mode == structured.PROFILE:
+        structured.cases(policy, max_parameters=MAX_PARAMETERS, integer=_integer)
     return source
 
 
@@ -106,7 +153,11 @@ def _lean_source(spec, topology, model):
     params = model['parameters']
     inputs = model['inputParameters']
     outputs = sorted(params.keys() - set(inputs))
-    cases = spec['efficacy']['cases']
+    policy = spec['efficacy']
+    is_structured = profile(spec) == structured.PROFILE
+    if is_structured and graph.compact(policy['projection']) != graph.compact(model.get('testProjections', {}).get(identifier)):
+        raise ValueError(f'{identifier}: the structured projection differs from the owner-pinned architecture model')
+    cases = structured.cases(policy, max_parameters=MAX_PARAMETERS, integer=_integer) if is_structured else policy['cases']
     if (len(outputs) != 1 or any(sort not in {'Int', 'Nat'} for sort in params.values())
             or len(inputs) != len(cases[0]['args'])):
         raise ValueError(f'{identifier}: specify ordered Int/Nat inputs and exactly one Int/Nat observation in the model')
@@ -126,6 +177,10 @@ def _lean_source(spec, topology, model):
         'set_option linter.unusedVariables false',
         f"def agpkOracle (observation expected : {params[output]}) : Prop := observation = expected",
     ]
+    unfold = 'agpkAdmissible agpkEnvironment agpkClassOutcome agpkRequirement agpkTarget agpkOracle'
+    if is_structured:
+        terms.append('def agpkTypedOracle (observation expected : List Nat) : Prop := observation = expected')
+        unfold += ' agpkTypedOracle'
 
     def predicate(name, variables, body):
         binders = ''.join(f' ({parameter} : {params[parameter]})' for parameter in variables)
@@ -156,7 +211,7 @@ def _lean_source(spec, topology, model):
             raise ValueError(f'{identifier}: a Nat model parameter cannot take a negative test value')
         name = f'agpkTestCase{index}'
         names.append(name)
-        claim = approved_cases([
+        claims = [
             application('agpkAdmissible', inputs, values),
             application('agpkEnvironment', parameters, normal),
             application('agpkEnvironment', parameters, faulty),
@@ -167,10 +222,16 @@ def _lean_source(spec, topology, model):
             f"¬ ({application('agpkTarget', parameters, faulty)})",
             f"agpkOracle ({case['expected']}) ({case['expected']})",
             f"¬ (agpkOracle ({case['violating']}) ({case['expected']}))",
-        ])
+        ]
+        if is_structured:
+            raw = policy['cases'][index]
+            compliant, defect = (str(list(structured.canonical(raw[key]).encode('ascii')))
+                                 for key in ('expected', 'violating'))
+            claims.extend([f'agpkTypedOracle {compliant} {compliant}',
+                           f'¬ (agpkTypedOracle {defect} {compliant})'])
         # Unfold all closed definitions to synthesize decidability without classical choice.
-        terms.append(f'theorem {name} :\n  {claim} := by\n'
-                     '  unfold agpkAdmissible agpkEnvironment agpkClassOutcome agpkRequirement agpkTarget agpkOracle\n'
+        terms.append(f'theorem {name} :\n  {approved_cases(claims)} := by\n'
+                     f'  unfold {unfold}\n'
                      f'  decide\n#print axioms {name}')
     return ('\n\n'.join(terms) + '\n').encode(), names
 
@@ -178,7 +239,7 @@ def _lean_source(spec, topology, model):
 def _proof_basis(spec, topology, model):
     source, names = _lean_source(spec, topology, model)
     return source, names, {
-        'version': 1, 'method': 'lean-kernel', 'profile': PROFILE, 'status': 'proved-model',
+        'version': 1, 'method': 'lean-kernel', 'profile': profile(spec), 'status': 'proved-model',
         'test': spec['id'], 'definitionSha256': _fingerprint(spec), 'modelSha256': _fingerprint(model),
         'leanVersion': model['lean']['version'], 'sourceSha256': graph.digest(source),
         'theorems': names, 'axioms': [],
@@ -232,12 +293,21 @@ def verify(spec, topology, model, binding, *, project_id=None):
 
 
 def _template(spec, source):
+    mode = profile(spec)
+    if mode == cpp.PROFILE:
+        return cpp.template(spec, source)[0]
     function = source['symbol']
-    lines = [f"from {_module_for(source['path'])} import {function}", '', f"def {spec['locator']['symbol']}():"]
+    lines = [f"from {_module_for(source['path'])} import {function}", '']
+    if mode == structured.PROFILE:
+        lines.extend([structured.TYPED_EQUALITY, ''])
+    lines.append(f"def {spec['locator']['symbol']}():")
     for case in spec['efficacy']['cases']:
-        arguments = ', '.join(map(str, case['args']))
-        lines.extend([f'    observed = {function}({arguments})',
-                      f"    assert type(observed) is int and observed == {case['expected']}"])
+        arguments = ', '.join(map(repr, case['args']))
+        lines.append(f'    observed = {function}({arguments})')
+        if mode == structured.PROFILE:
+            lines.append(f"    assert _agpk_same(observed, {case['expected']!r})")
+        else:
+            lines.append(f"    assert type(observed) is int and observed == {case['expected']}")
     return '\n'.join(lines) + '\n'
 
 
@@ -245,15 +315,17 @@ def _body(node):
     return node.body[1:] if ast.get_docstring(node) is not None else node.body
 
 
-def _blob(checkout, tree, path):
+def _blob(checkout, tree, path, *, optional=False):
     entry = source_graph._entry(checkout, tree, PurePosixPath(path))
     if entry is None:
+        if optional:
+            raise FileNotFoundError(path)
         raise ValueError(f'Expected one exact tracked test or source file: {path}')
     mode, kind, oid = entry
     if kind != 'blob' or mode not in {'100644', '100755'}:
-        raise ValueError(f'Use a regular, tracked Python file: {path}')
+        raise ValueError(f'Use a regular, tracked source file: {path}')
     if int(checkout.run('cat-file', '-s', oid).stdout) > MAX_SOURCE:
-        raise ValueError(f'Test efficacy requires a bounded Python file: {path}')
+        raise ValueError(f'Test efficacy requires a bounded source file: {path}')
     return checkout.run('cat-file', 'blob', oid).stdout
 
 
@@ -268,7 +340,7 @@ def _assertions(spec, source, raw):
     expected = ast.parse(_template(spec, source))
     actual = _parse(raw, spec['locator']['path'])
     actual.body = _body(actual)
-    if len(actual.body) == 2 and isinstance(actual.body[1], ast.FunctionDef):
+    if profile(spec) == PROFILE and len(actual.body) == 2 and isinstance(actual.body[1], ast.FunctionDef):
         statements = iter(_body(actual.body[1]))
         type_assertion = ast.dump(ast.parse('assert type(observed) is int').body[0])
         body = []
@@ -283,7 +355,7 @@ def _assertions(spec, source, raw):
         actual.body[1].body = body
     if ast.dump(actual) != ast.dump(expected):
         raise ValueError(f"{spec['id']}: exact test AST does not implement the declared observation and assertion cases")
-    return [statement.lineno for statement in actual.body[1].body if isinstance(statement, ast.Assert)]
+    return [statement.lineno for statement in actual.body[-1].body if isinstance(statement, ast.Assert)]
 
 
 def _controlled_function(source, raw, arity):
@@ -303,7 +375,7 @@ def _controlled_function(source, raw, arity):
     return raw.decode(encoding).splitlines(keepends=True), encoding, function.lineno, body[0].lineno, parameters
 
 
-def _control_text(function, case):
+def _control_text(function, case, mode):
     lines, encoding, _, row, parameters = function
     first = lines[row - 1]
     indent = re.match(r'[ \t]+', first)
@@ -312,8 +384,14 @@ def _control_text(function, case):
     indent = indent[0]
     newline = '\r\n' if first.endswith('\r\n') else '\n'
     actual = '(' + ''.join(f'{name},' for name in parameters) + ')'
-    insertion = [f"{indent}if {actual} == {tuple(case['args'])!r}:{newline}",
-                 f"{indent}    return {case['violating']}{newline}"]
+    if mode == structured.PROFILE:
+        args = structured.canonical(case['args'])
+        insertion = [f'{indent}from json import dumps as _agpk_encode{newline}',
+                     f"{indent}if _agpk_encode({actual}, ensure_ascii=True, sort_keys=True, "
+                     f"separators=(',', ':')) == {args!r}:{newline}"]
+    else:
+        insertion = [f"{indent}if {actual} == {tuple(case['args'])!r}:{newline}"]
+    insertion.append(f"{indent}    return {case['violating']!r}{newline}")
     return ''.join([*lines[:row - 1], *insertion, *lines[row - 1:]]).encode(encoding)
 
 
@@ -322,17 +400,31 @@ def _material(checkout, tree, spec, topology):
     location = spec['locator']
     test_raw = _blob(checkout, tree, location['path'])
     function_raw = _blob(checkout, tree, source['path'])
-    assertion_lines = _assertions(spec, source, test_raw)
     cases = spec['efficacy']['cases']
-    function = _controlled_function(source, function_raw, len(cases[0]['args']))
-    mutants = [_control_text(function, case) for case in cases]
-    for mutant in mutants:
-        _parse(mutant, source['path'])
+    mode = profile(spec)
+    extra = {}
+    if mode == cpp.PROFILE:
+        native = spec['efficacy']['native']
+        template, assertion_lines = cpp.template(spec, source)
+        if cpp.text(test_raw).replace('\r\n', '\n') != template:
+            raise ValueError(f"{spec['id']}: exact C++ test differs from the declared observation and assertions")
+        blobs = cpp.dependencies([location['path'], native['header'], *native['sources']],
+                                 lambda path: _blob(checkout, tree, path, optional=True))
+        extra['nativeSources'] = {name: graph.digest(raw) for name, raw in sorted(blobs.items())}
+        function_line = None
+        mutants = cpp.control(function_raw, source['symbol'], native['parameters'], cases)
+    else:
+        assertion_lines = _assertions(spec, source, test_raw)
+        function = _controlled_function(source, function_raw, len(cases[0]['args']))
+        function_line = function[2]
+        mutants = [_control_text(function, case, mode) for case in cases]
+        for mutant in mutants:
+            _parse(mutant, source['path'])
     binding = {'testSource': {**location, 'sha256': graph.digest(test_raw)},
                'functionSource': {**source, 'sha256': graph.digest(function_raw)},
                'assertionLines': assertion_lines, 'definitionSha256': _fingerprint(spec),
-               'controlSourceSha256': list(map(graph.digest, mutants))}
-    return binding, function[2], mutants
+               'controlSourceSha256': list(map(graph.digest, mutants)), **extra}
+    return binding, function_line, mutants
 
 
 def bind(checkout, tree, spec, topology):
@@ -389,6 +481,59 @@ def _command(binding, function_line, assertion_line=0):
             function['symbol'], str(function_line), str(assertion_line)]
 
 
+def compiler_binding(local, spec):
+    if profile(spec) != cpp.PROFILE:
+        return None
+    path = Path(local) / 'product-oracle-tools.json'
+    try:
+        record = graph.parse(path.read_bytes())
+    except OSError as error:
+        raise ValueError(f'Configure a local C++ oracle tool at {path}') from error
+    if (not isinstance(record, dict) or record.keys() != {'version', 'clangCpp'} or record['version'] != 1
+            or not isinstance(record['clangCpp'], dict) or record['clangCpp'].keys() != {'path', 'sha256'}):
+        raise ValueError('C++ tool bindings need version 1 and an exact clangCpp path and SHA-256')
+    binding = record['clangCpp']
+    if not isinstance(binding['path'], str):
+        raise ValueError('C++ tool bindings need an absolute executable path')
+    import_module('local-agents').checked_file(binding['path'], binding['sha256'])
+    return binding
+
+
+_CPP_RUNNER = '''\
+from hashlib import file_digest
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+compiler, digest, *sources = sys.argv[1:]
+with Path(compiler).open('rb') as stream:
+    if file_digest(stream, 'sha256').hexdigest() != digest:
+        raise RuntimeError('The pinned C++ compiler changed before execution')
+blocked = {'INCLUDE', 'LIB', 'LIBPATH', 'CPATH', 'CPLUS_INCLUDE_PATH', 'C_INCLUDE_PATH', 'CL', '_CL_',
+           'CCC_OVERRIDE_OPTIONS', 'GCC_EXEC_PREFIX', 'COMPILER_PATH', 'LIBRARY_PATH'}
+environment = {name: value for name, value in os.environ.items() if name.upper() not in blocked}
+with TemporaryDirectory(prefix='agpk-cpp-', dir=Path.cwd()) as output:
+    binary = str(Path(output) / 'oracle.exe')
+    options = {'env': environment, 'stdin': subprocess.DEVNULL,
+               'creationflags': getattr(subprocess, 'CREATE_NO_WINDOW', 0)}
+    build = subprocess.run([compiler, '--no-default-config', '-std=c++17', '-iquote', '.', *sources, '-o', binary],
+                           stdout=sys.stderr, **options)
+    if build.returncode:
+        raise SystemExit(2)
+    raise SystemExit(subprocess.run([binary], **options).returncode)
+'''
+
+
+def _native_command(spec, compiler):
+    if not compiler:
+        raise ValueError('Use the pinned local clang++ binding for a C++ oracle test')
+    executable = import_module('local-agents').checked_file(compiler['path'], compiler['sha256'])
+    return [sys.executable, '-I', '-B', '-c', _CPP_RUNNER, str(executable), compiler['sha256'],
+            spec['locator']['path'], *spec['efficacy']['native']['sources']]
+
+
 def _observed_marker(result, exit_code, marker):
     if result['exitCode'] != exit_code:
         return False
@@ -404,14 +549,17 @@ def _process(result):
 
 
 def run(checkout, commit, spec, topology, proof, folder, *, execute_snapshot, timeout=600,
-        project_id=None, resources=None):
+        project_id=None, resources=None, compiler=None):
     """Exercise the exact test against the original source and each one-function faulty variant."""
     binding, function_line, mutants = _material(checkout, commit, spec, topology)
-    if proof.get('definitionSha256') != binding['definitionSha256'] or proof.get('status') != 'proved-model':
+    mode = profile(spec)
+    if (proof.get('definitionSha256') != binding['definitionSha256'] or proof.get('status') != 'proved-model'
+            or proof.get('profile') != mode):
         raise ValueError('Run only tests with a matching Lean efficacy proof')
     folder = Path(folder)
     options = {'timeout': timeout, 'project_id': project_id, 'resources': resources}
-    command = _command(binding, function_line)
+    is_native = mode == cpp.PROFILE
+    command = _native_command(spec, compiler) if is_native else _command(binding, function_line)
     normal = execute_snapshot(checkout, commit, folder / 'original', command, **options)
     completed = _observed_marker(normal, 0, b'AGPK_EFFICACY_TEST_COMPLETED')
     controls = []
@@ -425,16 +573,19 @@ def run(checkout, commit, spec, topology, proof, folder, *, execute_snapshot, ti
             path.write_bytes(mutant)
             return source['path']
 
+        failed_command = command if is_native else _command(binding, function_line, line)
         control = execute_snapshot(checkout, commit, folder / f'control-{number + 1}',
-                                   _command(binding, function_line, line), transform=transform, **options)
-        marker = f'AGPK_EFFICACY_ASSERTION:{line}'.encode()
+                                   failed_command, transform=transform, **options)
+        marker = f'AGPK_EFFICACY_ASSERTION:{number if is_native else line}'.encode()
         controls.append({**_process(control), 'assertionLine': line,
                          'assertionObserved': _observed_marker(control, CONTROL_EXIT, marker),
                          'sourceSha256': binding['controlSourceSha256'][number]})
     passed = completed and all(item['assertionObserved'] for item in controls)
-    result = {'version': 1, 'profile': PROFILE, 'test': spec['id'], 'commit': commit,
+    result = {'version': 1, 'profile': mode, 'test': spec['id'], 'commit': commit,
               'status': 'passed' if passed else 'failed', 'proofSha256': _fingerprint(proof),
               'binding': binding, 'original': {**_process(normal), 'completed': completed}, 'controls': controls}
+    if is_native:
+        result['clangCppSha256'] = compiler['sha256']
     return {**normal, 'command': command, 'exitCode': normal['exitCode'] or (0 if passed else 1)}, result
 
 
@@ -449,26 +600,44 @@ def _valid_process(record, status, fields):
 
 def validate_run(spec, binding, proof, commit, result):
     """Verify efficacy evidence; exact source binding is recomputed at the product delivery gate."""
-    expected = {'version': 1, 'profile': PROFILE, 'test': spec['id'], 'commit': commit, 'status': 'passed',
+    mode = profile(spec)
+    expected = {'version': 1, 'profile': mode, 'test': spec['id'], 'commit': commit, 'status': 'passed',
                 'proofSha256': _fingerprint(proof)}
-    if (not isinstance(result, dict) or result.keys() != expected.keys() | {'binding', 'original', 'controls'}
+    is_native = mode == cpp.PROFILE
+    fields = expected.keys() | {'binding', 'original', 'controls'}
+    binding_fields = {'testSource', 'functionSource', 'assertionLines', 'definitionSha256', 'controlSourceSha256'}
+    if is_native:
+        fields.add('clangCppSha256')
+        binding_fields.add('nativeSources')
+    if (not isinstance(result, dict) or result.keys() != fields
             or type(result['version']) is not int or any(result[key] != value for key, value in expected.items())
             or not _valid_process(result['original'], 0, PROCESS_FIELDS | {'completed'})
             or result['original']['completed'] is not True):
         raise ValueError('The original committed test did not pass with the pinned Lean efficacy proof')
     recorded = result['binding']
-    if (not isinstance(recorded, dict) or recorded.keys() != {'testSource', 'functionSource', 'assertionLines',
-                                                           'definitionSha256', 'controlSourceSha256'}
+    if (not isinstance(recorded, dict) or recorded.keys() != binding_fields
             or recorded['definitionSha256'] != _fingerprint(spec) or binding is not None and binding != recorded):
         raise ValueError('Test efficacy evidence differs from its exact source binding')
+    suffixes = cpp.TRANSLATION_UNITS if is_native else {'.py'}
     for name in ('testSource', 'functionSource'):
         locator = recorded[name]
         if (not isinstance(locator, dict) or locator.keys() != {'path', 'symbol', 'sha256'}
-                or not _locator({key: locator[key] for key in ('path', 'symbol')})
+                or not _locator({key: locator[key] for key in ('path', 'symbol')}, suffixes)
                 or not isinstance(locator['sha256'], str) or not graph.DIGEST.fullmatch(locator['sha256'])):
             raise ValueError('Test efficacy evidence lacks a source identity')
     if any(recorded['testSource'][key] != spec['locator'][key] for key in ('path', 'symbol')):
         raise ValueError('Test efficacy evidence refers to a different test location')
+    if is_native:
+        sources = recorded['nativeSources']
+        required = {spec['locator']['path'], spec['efficacy']['native']['header'], *spec['efficacy']['native']['sources']}
+        if (not isinstance(result['clangCppSha256'], str) or not graph.DIGEST.fullmatch(result['clangCppSha256'])
+                or not isinstance(sources, dict) or not required <= sources.keys() or len(sources) > 128
+                or any(not _locator({'path': path, 'symbol': 'source'}, cpp.SUFFIXES)
+                       or not isinstance(digest, str) or not graph.DIGEST.fullmatch(digest)
+                       for path, digest in sources.items())
+                or any(sources.get(recorded[name]['path']) != recorded[name]['sha256']
+                       for name in ('testSource', 'functionSource'))):
+            raise ValueError('C++ test evidence lacks a pinned compiler and local source identities')
     count = len(spec['efficacy']['cases'])
     lines, controls, digests = recorded['assertionLines'], result['controls'], recorded['controlSourceSha256']
     if (not all(isinstance(items, list) and len(items) == count for items in (lines, controls, digests))

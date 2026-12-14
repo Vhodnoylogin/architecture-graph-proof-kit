@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "id": "short-managed-test-snapshots",
+  "product": "architecture-toolkit",
+  "base": "2d1a00dab8f8f61a2a3ac0498c558ea6ca8632f7",
+  "features": ["short-managed-test-snapshots", "exact-failing-control", "tested-product-delivery"],
+  "requirements": ["REQ-TEST-CONTROL", "REQ-TESTED-DELIVERY"],
+  "obligations": [
+    "materialize-exact-test-snapshots-independently-of-journal-path-length",
+    "remove-managed-test-trees-after-success-timeout-and-failure",
+    "preserve-durable-test-logs-and-local-receipts"
+  ],
+  "graph": {
+    "nodes": [
+      {"id": "architecture-toolkit", "kind": "product"},
+      {"id": "short-managed-test-snapshots", "kind": "feature"},
+      {"id": "exact-failing-control", "kind": "feature"},
+      {"id": "tested-product-delivery", "kind": "feature"}
+    ],
+    "edges": [
+      {"relation": "belongs-to", "source_id": "short-managed-test-snapshots", "target_id": "architecture-toolkit"},
+      {"relation": "requires", "source_id": "exact-failing-control", "target_id": "short-managed-test-snapshots"},
+      {"relation": "requires", "source_id": "tested-product-delivery", "target_id": "short-managed-test-snapshots"}
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/tools/tests/test_product_test_run.py",
+    "infrastructure/deploy/knowledge/product-controls.md",
+    "infrastructure/deploy/tools/product_test_run.py"
+  ]
+}

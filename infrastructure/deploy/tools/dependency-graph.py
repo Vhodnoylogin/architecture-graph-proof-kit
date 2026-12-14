@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 import dependency_graph as graph
+import product_identity
 from dolt_project import POINTER, ProjectStore, checkpoint, direct
 from dolt_session import DoltSession
 from layout import project_path, project_relative
@@ -33,7 +34,8 @@ VERIFIER_FILES = (
 
 def git(repo, *args, check=True):
     return subprocess.run(['git', '--no-replace-objects', '--literal-pathspecs', '-C', str(repo), *args],
-                          capture_output=True, check=check, timeout=15)
+                          capture_output=True, check=check, timeout=15,
+                          creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
 
 
 def active_project(repo):
@@ -247,9 +249,14 @@ def verify_implementation(repo, product_checkout, mapped, approved, candidate, m
         raise ValueError('Python refinement needs a src/main/<file>.py:function locator and its exact source symbol')
     root = product_checkout.resolve()
     top = Path(git(root, 'rev-parse', '--show-toplevel').stdout.decode('utf-8').strip()).resolve()
-    origin = git(root, 'remote', 'get-url', 'origin').stdout.decode('utf-8').strip()
-    if root != top or origin.removesuffix('.git') != interface['repository'].removesuffix('.git'):
+    if root != top:
         raise ValueError('The selected product checkout or origin differs from the approved entrypoint')
+    if product_identity.is_local(interface['repository']):
+        product_identity.verify_local_origin(interface['repository'], repo, root, partial(git, root))
+    else:
+        origin = git(root, 'remote', 'get-url', 'origin').stdout.decode('utf-8').strip()
+        if origin.removesuffix('.git') != interface['repository'].removesuffix('.git'):
+            raise ValueError('The selected product checkout or origin differs from the approved entrypoint')
     source = blob(root, commit_sha(root, interface['commit']), match[1])
     implemented = python_contract.output_relation(source, match[2], approved['assumptions'])
     result = compare(repo, approved['assumptions'], candidate, implemented, approved['witness'], mode=mode)
@@ -263,13 +270,6 @@ def verify(repo, store, settings, identifier, revision, approval, product_checko
     from contract_correspondence import compare
 
     current = commit_sha(repo, revision)
-    tool_hashes = {}
-    with snapshot_members(repo, current, store.pid) as read_package:
-        for path in VERIFIER_FILES:
-            path = f'infrastructure/{path}'
-            approved_tool = snapshot_input(repo, current, path, read_package)
-            check_working_input(repo, path, approved_tool)
-            tool_hashes[path] = graph.digest(approved_tool)
     if local_dolt is None:
         pin = git_pin(repo, store.pid, current)
     else:
@@ -278,6 +278,16 @@ def verify(repo, store, settings, identifier, revision, approval, product_checko
             raise ValueError('The local verification revision must belong to the active project history')
     rows, edges = store.native.graph_snapshot(pin)
     mapped = trace(graph.validate(rows, edges), edges, identifier)
+    verifiers = VERIFIER_FILES
+    if any(product_identity.is_local(interface['repository']) for interface in mapped['interfaces']):
+        verifiers += ('deploy/tools/product_identity.py',)
+    tool_hashes = {}
+    with snapshot_members(repo, current, store.pid) as read_package:
+        for path in verifiers:
+            path = f'infrastructure/{path}'
+            approved_tool = snapshot_input(repo, current, path, read_package)
+            check_working_input(repo, path, approved_tool)
+            tool_hashes[path] = graph.digest(approved_tool)
     candidate_name = mapped['obligation']['payload'].get('candidate')
     if candidate_name is None:
         raise ValueError('This obligation has no formal candidate; use its recorded test or observation evidence')

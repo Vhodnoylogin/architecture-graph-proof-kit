@@ -8,6 +8,8 @@
       "tools": [
         "infrastructure/deploy/tools/package_runtime.py",
         "infrastructure/deploy/tools/init-project.py",
+        "infrastructure/deploy/tools/project_module.py",
+        "infrastructure/deploy/tools/project_adapter.py",
         "infrastructure/deploy/tools/save.py",
         "infrastructure/admin/tools/context.py",
         "infrastructure/admin/tools/ledger.py"
@@ -20,6 +22,7 @@
           "requires": ["dolt"],
           "tools": [
             "infrastructure/deploy/tools/dependency-graph.py",
+            "infrastructure/deploy/tools/federated-graph.py",
             "infrastructure/deploy/tools/product-development.py"
           ]
         },

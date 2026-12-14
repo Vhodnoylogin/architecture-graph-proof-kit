@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "id": "advisory-workflow-release",
+  "product": "architecture-toolkit",
+  "base": "db90e6a2e5b5f4c82e222ee49493f819664d5c99",
+  "features": [
+    "advisory-client-workflow",
+    "project-integration-interface"
+  ],
+  "requirements": [
+    "REQ-AGPK-ADVISORY-CLIENT-POLICY",
+    "REQ-AGPK-PROJECT-SCOPE",
+    "REQ-AGPK-SNAPSHOT-PROVENANCE"
+  ],
+  "obligations": [
+    "keep-ordinary-actions-plan-independent",
+    "keep-qualification-evidence-exact",
+    "keep-project-policy-out-of-common",
+    "rebuild-agpk-from-exact-product-and-journal-pins"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "advisory-client-workflow",
+        "kind": "feature"
+      },
+      {
+        "id": "project-integration-interface",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "advisory-client-workflow",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "project-integration-interface",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "AI.md",
+    "docs/development/advisory-workflow-release.md",
+    "docs/development/graph-snapshot.json",
+    "infrastructure/admin/knowledge/architecture.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/advisory-workflow.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/AdvisoryWorkflow.lean",
+    "infrastructure/admin/tools/package_selftest.py",
+    "infrastructure/admin/tools/tests/test_adapters.py",
+    "infrastructure/admin/tools/tests/test_cycle_supervisor.py",
+    "infrastructure/admin/tools/tests/test_federated_graph_sources.py",
+    "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/deploy/tools/claude_harness.py",
+    "infrastructure/deploy/tools/codex_harness.py",
+    "infrastructure/deploy/tools/cycle_supervisor.py",
+    "infrastructure/deploy/tools/experimental_session_router.py",
+    "infrastructure/deploy/tools/hooks/claude_autosave.py",
+    "infrastructure/deploy/tools/hooks/claude_guard.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/tools/product_bootstrap.py"
+  ]
+}

@@ -1,4 +1,4 @@
-"""Gate normal product Git commits and pushes with the active journal's reviewed plans."""
+"""Verify explicit implementation checkpoints and product publication against reviewed plans."""
 import argparse
 from contextlib import contextmanager
 from importlib import import_module
@@ -9,14 +9,17 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 
 import cycle_supervisor as supervisor
 import dependency_graph as graph
 from dolt_project import ProjectStore
 from layout import project_path, project_relative
 import product_development as development
+import product_identity
 import product_source_graph
 from product_controls import minimum_record_version, require_plan
+from product_local_git import HEADER, LOCAL_HOOKS, PRIOR_COMMIT_HOOK, is_legacy_hook, local_hook_source, migrate
 from save_lock import SaveLock
 from storage_io import atomic_write
 
@@ -24,11 +27,12 @@ from storage_io import atomic_write
 graph_cli = import_module('dependency-graph')
 REPO = Path(__file__).resolve().parents[3]
 STATE = 'ai-product-gate'
-HEADER = '# Managed by ai-project-meta product-gate.py\n'
-HOOKS = ('pre-commit', 'pre-merge-commit', 'pre-applypatch', 'pre-push')
+HOOKS = (*LOCAL_HOOKS, 'pre-push')
 REFERENCE = {'path', 'sha256', 'receipt', 'receiptSha256'}
 LFS_HOOK = 'pre-push.ai-product-gate-git-lfs'
 LFS_HOOK_SHA256 = 'a52d0510d0f8c75e27852156ec6f7791f0d8ed65fc58fcc368dd1de0a60a1d74'
+CHAINED_HOOKS = ('pre-commit', 'pre-push')
+PRESERVABLE_HOOKS = (*CHAINED_HOOKS, 'reference-transaction')
 
 
 class Checkout:
@@ -69,7 +73,10 @@ class Checkout:
             raise ValueError('Existing core.hooksPath or hooks symlink requires a reviewed hook installation')
         return default
 
-    def verify_origin(self, repository):
+    def verify_origin(self, repository, journal=None):
+        if product_identity.is_local(repository):
+            product_identity.verify_local_origin(repository, journal, self.path, self.run)
+            return
         expected = development.repository_identity(repository)
         fetch = self.text('remote', 'get-url', '--all', 'origin').splitlines()
         push = self.text('remote', 'get-url', '--push', '--all', 'origin').splitlines()
@@ -99,6 +106,8 @@ def write_metadata(path, value):
 
 
 def hook_source(hook):
+    if hook in LOCAL_HOOKS:
+        return local_hook_source(hook)
     command = ' '.join(shlex.quote(value) for value in (Path(sys.executable).as_posix(),
                          Path(__file__).resolve().as_posix(), hook))
     return '#!/bin/sh\n' + HEADER + 'exec ' + command + ' "$@"\n'
@@ -109,7 +118,7 @@ def is_lfs_hook(path):
             and graph.digest(path.read_bytes().replace(b'\r\n', b'\n')) == LFS_HOOK_SHA256)
 
 
-def hook_states(checkout):
+def hook_states(checkout, journal=None):
     path = checkout.hooks_path()
     states = {}
     for hook in HOOKS:
@@ -122,26 +131,118 @@ def hook_states(checkout):
             states[hook] = 'git-lfs'
         else:
             data = current.read_bytes()
-            states[hook] = ('active' if data == hook_source(hook).encode('utf-8')
-                             and os.access(current, os.X_OK) else
-                             'owned' if HEADER.encode('utf-8') in data[:120] else 'foreign')
+            if data == hook_source(hook).encode('utf-8') and os.access(current, os.X_OK):
+                states[hook] = 'active'
+            elif (hook in LOCAL_HOOKS and journal is not None and os.access(current, os.X_OK)
+                  and is_legacy_hook(data, hook, journal)):
+                states[hook] = 'legacy'
+            else:
+                owned_push = hook == 'pre-push' and HEADER.encode('utf-8') in data[:120]
+                states[hook] = 'owned' if owned_push else 'foreign'
     return states
+
+
+def preservation_pins(value):
+    if (not isinstance(value, dict) or not value or set(value) - set(PRESERVABLE_HOOKS)
+            or any(not isinstance(digest, str) or not re.fullmatch(r'[0-9a-f]{64}', digest)
+                   for digest in value.values())):
+        raise ValueError('Preserve only named existing Git hooks with their exact SHA-256 hashes')
+    return value
+
+
+def preservation_manifest(path):
+    manifest = read_metadata(path)
+    if (not isinstance(manifest, dict) or set(manifest) != {'version', 'hooks'}
+            or type(manifest['version']) is not int or manifest['version'] != 1):
+        raise ValueError('Invalid existing Git hook preservation manifest')
+    return preservation_pins(manifest['hooks'])
+
+
+def preserved_hook_name(hook):
+    return hook + '.ai-product-gate-prior' if hook in CHAINED_HOOKS else hook
+
+
+def verified_hook_bytes(path, digest):
+    if path.is_symlink() or not path.is_file() or not os.access(path, os.X_OK):
+        raise ValueError(f'Pinned existing Git hook is missing or not executable: {path.name}')
+    content = path.read_bytes()
+    if graph.digest(content) != digest:
+        raise ValueError(f'Pinned existing Git hook bytes changed: {path.name}')
+    return content
+
+
+def verify_preserved_hooks(checkout, pins, pending=()):
+    hooks = checkout.hooks_path()
+    for name in PRESERVABLE_HOOKS:
+        path = hooks / preserved_hook_name(name)
+        if name not in pins:
+            if name in CHAINED_HOOKS and (path.exists() or path.is_symlink()):
+                raise ValueError(f'Unexpected unpinned Git hook companion: {path.name}')
+            continue
+        if name not in pending or path.exists() or path.is_symlink():
+            verified_hook_bytes(path, pins[name])
+
+
+def save_preserved_hook(path, content):
+    if path.exists() or path.is_symlink():
+        verified_hook_bytes(path, graph.digest(content))
+        return
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        temporary.chmod(temporary.stat().st_mode | 0o111)
+        # Create the companion only if the name is still free.
+        os.link(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def run_preserved_hook(checkout, data, hook, args=(), input_bytes=None):
+    digest = data.get('preservedHooks', {}).get(hook)
+    if digest is None:
+        return
+    name = preserved_hook_name(hook)
+    path = checkout.hooks_path() / name
+    verified_hook_bytes(path, digest)
+    command = ['git', 'hook', 'run']
+    if input_bytes is None:
+        result = subprocess.run([*command, name, '--', *args], cwd=checkout.path)
+    else:
+        # Both hook implementations must see the same complete pre-push ref stream.
+        state = checkout.common / STATE
+        if state.resolve() != state:
+            raise ValueError('Refusing redirected product hook state')
+        with tempfile.TemporaryDirectory(dir=state) as directory:
+            stdin = Path(directory) / 'refs'
+            stdin.write_bytes(input_bytes)
+            result = subprocess.run([*command, '--to-stdin=' + str(stdin), name, '--', *args],
+                                    cwd=checkout.path)
+    verified_hook_bytes(path, digest)
+    if result.returncode:
+        raise ValueError(f'Preserved Git hook {hook} rejected the operation (exit {result.returncode})')
 
 
 def binding(checkout):
     if not checkout.binding_path.is_file():
         raise ValueError('Install the product gate for this product checkout')
     data = read_metadata(checkout.binding_path)
-    if (not isinstance(data, dict)
-            or data.keys() != {'version', 'journal', 'project', 'product', 'repository', 'gitLfs'}
+    fields = {'version', 'journal', 'project', 'product', 'repository', 'gitLfs'}
+    if (not isinstance(data, dict) or set(data) not in (fields, fields | {'preservedHooks'})
             or type(data['version']) is not int or data['version'] != 1 or not isinstance(data['journal'], str)
             or not isinstance(data['repository'], str) or type(data['gitLfs']) is not bool
             or not all(development.ids([data[key]]) for key in ('product', 'project'))):
         raise ValueError('Invalid product gate binding')
-    checkout.verify_origin(data['repository'])
+    checkout.verify_origin(data['repository'], Path(data['journal']))
     preserved = checkout.hooks_path() / LFS_HOOK
     if data['gitLfs'] and not is_lfs_hook(preserved):
         raise ValueError('The preserved Git LFS pre-push hook is missing or changed')
+    pins = preservation_pins(data['preservedHooks']) if 'preservedHooks' in data else {}
+    verify_preserved_hooks(checkout, pins)
     return data
 
 
@@ -156,7 +257,8 @@ def require_binding(checkout, repo, project, product=None):
             f'selected {selected} ({project}/{product}). Use the bound journal or install the gate '
             'on an independent product clone for the selected journal.'
         )
-    inactive = [f'{hook}={state}' for hook, state in hook_states(checkout).items() if state != 'active']
+    inactive = [f'{hook}={state}' for hook, state in hook_states(checkout, bound).items()
+                if state not in {'active', 'legacy'}]
     if inactive:
         raise ValueError('Product Git hooks are inactive for the bound journal: ' + ', '.join(inactive)
                          + '. Run product-gate.py audit and reinstall from the bound journal.')
@@ -189,11 +291,20 @@ def required_checks(policy, product):
     return policy[product]['requiredChecks']
 
 
-def install(checkout, repo, product, read_only=False):
-    states = hook_states(checkout)
-    occupied = [name for name, state in states.items() if state == 'foreign']
+def install(checkout, repo, product, read_only=False, preserve=None):
+    previous = binding(checkout) if checkout.binding_path.exists() else None
+    states = hook_states(checkout, Path(previous['journal']) if previous else None)
+    current_pins = previous.get('preservedHooks', {}) if previous else {}
+    pins = preservation_manifest(preserve) if preserve is not None else current_pins
+    if previous and pins != current_pins:
+        raise ValueError('The existing product binding has a different Git hook preservation manifest')
+    path = checkout.hooks_path()
+    pending = {name: verified_hook_bytes(path / name, pins[name]) for name in CHAINED_HOOKS
+               if name in pins and states[name] == 'foreign'}
+    occupied = [name for name, state in states.items() if state == 'foreign' and name not in pending]
     if occupied:
         raise ValueError('Existing Git hooks were preserved: ' + ', '.join(occupied))
+    verify_preserved_hooks(checkout, pins, pending)
     with journal_environment(checkout):
         project, settings = graph_cli.active_project(repo)
         revision, _, nodes, _ = saved_graph(repo, project)
@@ -201,9 +312,7 @@ def install(checkout, repo, product, read_only=False):
         checks = required_checks(policies, product)
         development.product_id(nodes, product)
         repository = nodes[product]['payload']['repository']
-    checkout.verify_origin(repository)
-    previous = binding(checkout) if checkout.binding_path.exists() else None
-    path = checkout.hooks_path()
+    checkout.verify_origin(repository, repo)
     preserved = path / LFS_HOOK
     lfs = states['pre-push'] == 'git-lfs' or bool(previous and previous['gitLfs'])
     if preserved.exists() or preserved.is_symlink():
@@ -213,27 +322,42 @@ def install(checkout, repo, product, read_only=False):
             raise ValueError('Existing Git LFS hook differs from the preserved companion')
     proposed = {'version': 1, 'journal': str(repo), 'project': project, 'product': product,
                 'repository': repository, 'gitLfs': lfs}
+    if pins:
+        proposed['preservedHooks'] = pins
     if previous and previous != proposed:
         raise ValueError('This repository is already bound to a different product journal')
+    client_hooks = 'unchecked'
     if not read_only:
+        supervisor.enable(repo, project)
+        if supervisor.configure_client(repo, project, settings.get('aiAdapter')):
+            client_hooks = 'requires-client-trust'
+        else:
+            client_hooks = 'no-supported-adapter'
         if lfs and not preserved.is_file():
             atomic_write(preserved, (path / 'pre-push').read_bytes().decode('utf-8'))
+        for name, contents in pending.items():
+            save_preserved_hook(path / preserved_hook_name(name), contents)
+        verify_preserved_hooks(checkout, pins)
         write_metadata(checkout.binding_path, proposed)
         for hook, state in states.items():
             if state != 'active':
                 target = path / hook
+                if hook in pending:
+                    verified_hook_bytes(target, pins[hook])
                 atomic_write(target, hook_source(hook))
                 target.chmod(target.stat().st_mode | 0o111)
         states = hook_states(checkout)
         if set(states.values()) != {'active'}:
             raise ValueError('Could not confirm every installed product Git hook')
-        if policies[product].get('workflow', 1) >= 3:
-            supervisor.enable(repo, project)
-            supervisor.configure_client(repo, project, settings.get('aiAdapter'))
-        if supervisor.register(repo, project, product, checkout.path, checkout.head(), 'test' in checks,
-                               verified_tests=policies[product].get('workflow', 1) >= 4):
-            supervisor.ensure_watcher()
-    return {'status': 'ready' if read_only else 'installed', 'product': product, 'hooks': states, 'gitLfs': lfs}
+        if not supervisor.register(repo, project, product, checkout.path, checkout.head(), 'test' in checks,
+                                   verified_tests=policies[product].get('workflow', 1) >= 4):
+            raise ValueError('Could not register the checkout for AGPK product edit checks')
+        supervisor.ensure_watcher()
+    result = {'status': 'ready' if read_only else 'installed', 'product': product, 'hooks': states, 'gitLfs': lfs,
+              'clientHooks': client_hooks}
+    if pins:
+        result['preservedHooks'] = pins
+    return result
 
 
 def plan_reference(repo, project, plan_path, receipt_path):
@@ -262,14 +386,46 @@ def prepare_plan(project_repo, pid, product_checkout, plan_path, receipt_path):
     return reference
 
 
+def prepare_experimental_plan(project_repo, pid, product_checkout, plan_path, receipt_path, session):
+    """Select an experimental receipt only for its trusted isolated checkout."""
+    import experimental_session_admission as session_admission
+    import product_bootstrap
+    import product_plan
+    repo = Path(supervisor._path(project_repo))
+    checkout = Checkout(product_checkout)
+    data = require_binding(checkout, repo, pid)
+    target = product_bootstrap._product(repo, pid, supervisor.protected_targets(), data['product'], Path(supervisor._path(checkout.path)))
+    session_admission.require_admission(repo, pid, target, session, require_plan=False)
+    receipt = product_plan.read_experimental_receipt(repo, pid, receipt_path)
+    plan = product_plan.read_plan(repo, pid, plan_path)
+    head = checkout.head()
+    if (receipt['product'] != data['product'] or plan['id'] != receipt['id']
+            or head != receipt['productCommit'] or not checkout.clean()):
+        raise ValueError('Select the experimental plan at its clean product baseline')
+    reference = plan_reference(repo, pid, plan_path, receipt_path)
+    write_metadata(checkout.plan_path, {'version': 1, 'baseline': head, 'branch': checkout.branch(),
+                                       'binding': data, 'plan': reference})
+    return reference
+
+
 def seal_path(checkout, parent, tree, reference):
     key = graph.digest(graph.compact({'parent': parent, 'tree': tree, 'plan': reference}).encode('utf-8'))
-    return checkout.common / STATE / 'staged' / (key + '.json')
+    path = checkout.common / STATE / 'staged' / (key + '.json')
+    # Git supplies the absolute common directory; all remaining components are generated here.
+    # Creation, existence checks and later verification need the same Win32 path spelling.
+    if os.name == 'nt':
+        native = str(path)
+        if native.startswith('\\\\?\\'):
+            return path
+        if native.startswith('\\\\'):
+            return Path('\\\\?\\UNC\\' + native[2:])
+        return Path('\\\\?\\' + native)
+    return path
 
 
 def read_selector(checkout, data):
     if not checkout.plan_path.is_file():
-        raise ValueError('Run product-development.py start and prove a plan before changing the checkout')
+        raise ValueError('Run product-development.py start and prove a plan before checking an implementation')
     selector = read_metadata(checkout.plan_path)
     if (not isinstance(selector, dict) or selector.keys() != {'version', 'baseline', 'branch', 'binding', 'plan'}
             or type(selector['version']) is not int or selector['version'] != 1 or selector['binding'] != data
@@ -286,8 +442,11 @@ def selected_documents(repo, pid, reference):
     if plan_reference(repo, pid, plan_path, receipt_path) != reference:
         raise ValueError('The saved plan or proof bytes changed after preparation')
     product_plan = import_module('product_plan')
-    return (product_plan.read_plan(repo, pid, plan_path),
-            product_plan.read_receipt(repo, pid, receipt_path))
+    if reference['receipt'].endswith('.experimental-receipt.json'):
+        receipt = product_plan.read_experimental_receipt(repo, pid, receipt_path)
+    else:
+        receipt = product_plan.read_receipt(repo, pid, receipt_path)
+    return product_plan.read_plan(repo, pid, plan_path), receipt
 
 
 def write_source_graph(checkout, repo, project):
@@ -312,16 +471,34 @@ def require_passive_tree(checkout, tree):
         raise ValueError('Run all product computations locally. The product tree contains hosted workflows')
 
 
-def pre_commit(checkout):
+def check_staged(checkout, *, session=None):
+    """Check and record the exact staged implementation for an explicit AGPK operation."""
     data = binding(checkout)
     selector = read_selector(checkout, data)
     if (checkout.private / 'MERGE_HEAD').exists():
         raise ValueError('Product plans apply to one baseline parent. Prepare a linear product change')
     reference = selector['plan']
     repo, pid = Path(data['journal']), data['project']
+    experimental = reference['receipt'].endswith('.experimental-receipt.json')
+    def check_experiment():
+        import experimental_session_admission as session_admission
+        import product_bootstrap
+        if not session:
+            raise ValueError('Use this chat’s typed AGPK implementation commit operation')
+        target = product_bootstrap._product(repo, pid, supervisor.protected_targets(), data['product'], Path(supervisor._path(checkout.path)))
+        session_admission.require_admission(repo, pid, target, session)
+    session_key = supervisor._session(session)
+    baseline = selector['baseline']
+    tree = checkout.text('write-tree')
     with journal_environment(checkout):
+        if experimental:
+            check_experiment()
         plan, receipt = selected_documents(repo, pid, reference)
         product_plan = import_module('product_plan')
+        primary = isinstance(receipt.get('inputs'), dict) and 'primaryModel' in receipt['inputs']
+        if primary:
+            product_plan.check_scope(repo, pid, ProjectStore(repo, pid), plan, receipt, [], [], baseline,
+                                     session_hash=session_key)
         active, _ = graph_cli.active_project(repo)
         if active != pid:
             raise ValueError('The enrolled product journal is not on its active branch')
@@ -331,19 +508,24 @@ def pre_commit(checkout):
             policy = policy_at(repo, pid, graph_cli.commit_sha(repo, 'HEAD'))
             required_checks(policy, data['product'])
             rows, edges = store.native.graph_snapshot()
-            product_plan.check_scope(repo, pid, store, plan, receipt, rows, edges, selector['baseline'])
-    if read_selector(checkout, data) != selector:
+            if not experimental and not primary:
+                product_plan.check_scope(repo, pid, store, plan, receipt, rows, edges, baseline)
+        if experimental:
+            check_experiment()
+        if primary:
+            product_plan.check_scope(repo, pid, store, plan, receipt, [], [], baseline, session_hash=session_key)
+    if read_selector(checkout, data) != selector or checkout.text('write-tree') != tree:
         raise ValueError('The checkout plan changed while validating the staged commit')
-    tree = checkout.text('write-tree')
     require_passive_tree(checkout, tree)
     product_policy = policy[data['product']]
     if minimum_record_version(product_policy) >= 3:
         require_plan(product_policy, plan)
-        product_source_graph.check(checkout, selector['baseline'], tree, plan, reference)
-    write_metadata(seal_path(checkout, selector['baseline'], tree, reference),
-                   {'binding': data, 'parent': selector['baseline'], 'tree': tree, 'plan': reference})
+        product_source_graph.check(checkout, baseline, tree, plan, reference)
+    write_metadata(seal_path(checkout, baseline, tree, reference),
+                   {'binding': data, 'parent': baseline, 'tree': tree, 'plan': reference})
     supervisor.record(repo, pid, data['product'], checkout.path, 'commit-gate', 'passed',
-                      revision=selector['baseline'], evidence=tree)
+                      revision=baseline, evidence=tree)
+    return baseline, tree
 
 
 def commit_parent_and_tree(checkout, commit):
@@ -364,7 +546,7 @@ def check_commit_plan(project_repo, pid, product_checkout, commit, reference, *,
     expected = {'binding': data, 'parent': parent, 'tree': tree, 'plan': reference}
     seal = seal_path(checkout, parent, tree, reference)
     if not seal.is_file() or read_metadata(seal) != expected:
-        raise ValueError('The exact commit tree lacks a product pre-commit plan seal')
+        raise ValueError('The exact commit tree lacks an explicit AGPK implementation check')
     if source_graph_plan is not None:
         product_source_graph.check(checkout, parent, tree, source_graph_plan, reference)
 
@@ -495,7 +677,7 @@ def verify_saved(checkout, repo, project, product, commits):
     with journal_environment(checkout):
         revision, _, nodes, edges = saved_graph(repo, project)
         development.product_id(nodes, product)
-        checkout.verify_origin(nodes[product]['payload']['repository'])
+        checkout.verify_origin(nodes[product]['payload']['repository'], repo)
         required = required_checks(policy_at(repo, project, revision), product)
         saved = development.inspect(nodes, edges, product)['changes']
         for commit in sorted(commits):
@@ -514,8 +696,11 @@ def verify_saved(checkout, repo, project, product, commits):
 
 def pre_push(checkout, remote, remote_url, raw_refs):
     data = binding(checkout)
+    if product_identity.is_local(data['repository']):
+        raise ValueError('Publication is disabled for a local-only product')
     if development.repository_identity(remote_url) != development.repository_identity(data['repository']):
         raise ValueError('Product publication target differs from its enrolled origin')
+    run_preserved_hook(checkout, data, 'pre-push', (remote, remote_url), raw_refs)
     commits = push_commits(checkout, raw_refs.decode('utf-8').splitlines())
     if commits:
         repo = Path(data['journal'])
@@ -554,12 +739,17 @@ def verify(checkout, repo, product, commit, base=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    setup = commands.add_parser('install', help='install product Git hooks without changing existing hooks')
+    setup = commands.add_parser('install', help='install product Git hooks and prepare client edit checks')
     setup.add_argument('product')
     setup.add_argument('--product-checkout', type=Path, required=True)
     setup.add_argument('--check', action='store_true', help='inspect the install without writing files')
+    setup.add_argument('--preserve-hooks', type=Path, help='reviewed manifest of existing hook file SHA-256 pins')
     audit = commands.add_parser('audit', help='report the hook and selector state without changes')
     audit.add_argument('--product-checkout', type=Path, required=True)
+    upgrade = commands.add_parser('migrate-local-hooks', help='remove plan checks from legacy local Git hooks')
+    upgrade.add_argument('--product-checkout', type=Path, required=True)
+    staged = commands.add_parser('check-staged', help='explicitly validate the staged implementation tree')
+    staged.add_argument('--product-checkout', type=Path, required=True)
     verification = commands.add_parser('verify', help='check an exact product commit against saved Git and Dolt')
     verification.add_argument('commit')
     verification.add_argument('--base')
@@ -574,19 +764,28 @@ def main(argv=None):
     try:
         checkout = Checkout(getattr(args, 'product_checkout', Path.cwd()))
         if args.command == 'install':
-            print(graph.compact(install(checkout, REPO, args.product, read_only=args.check)))
+            print(graph.compact(install(checkout, REPO, args.product, read_only=args.check,
+                                        preserve=args.preserve_hooks)))
         elif args.command == 'audit':
             data = binding(checkout) if checkout.binding_path.is_file() else None
-            print(graph.compact({'hooks': hook_states(checkout), 'bound': data is not None,
-                                 'gitLfs': bool(data and data['gitLfs']), 'hasPlan': checkout.plan_path.is_file()}))
+            result = {'hooks': hook_states(checkout, Path(data['journal']) if data else None), 'bound': data is not None,
+                      'gitLfs': bool(data and data['gitLfs']), 'hasPlan': checkout.plan_path.is_file()}
+            if data and 'preservedHooks' in data:
+                result['preservedHooks'] = data['preservedHooks']
+            print(graph.compact(result))
+        elif args.command == 'migrate-local-hooks':
+            print(graph.compact(migrate(checkout)))
+        elif args.command == 'check-staged':
+            baseline, tree = check_staged(checkout, session=os.environ.get('AGPK_CHAT_ID'))
+            print(graph.compact({'status': 'checked', 'baseline': baseline, 'tree': tree}))
         elif args.command == 'verify':
             print(graph.compact(verify(checkout, REPO, args.product, args.commit, args.base)))
         elif args.command == 'pre-push':
             pre_push(checkout, args.remote, args.url, sys.stdin.buffer.read())
-        elif args.command == 'pre-merge-commit':
-            raise ValueError('Product plans apply to one baseline parent. Prepare a linear product change')
         else:
-            pre_commit(checkout)
+            # A legacy wrapper may still point here after the common package is upgraded.
+            return subprocess.run(['git', 'hook', 'run', '--ignore-missing', PRIOR_COMMIT_HOOK, '--'],
+                                  cwd=checkout.path).returncode
         return 0
     except (ValueError, RuntimeError, KeyError, OSError, subprocess.SubprocessError) as error:
         reason = 'A required Git operation failed' if isinstance(error, subprocess.CalledProcessError) else str(error)

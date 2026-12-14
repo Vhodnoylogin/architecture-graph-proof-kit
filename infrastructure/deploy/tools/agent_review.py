@@ -5,7 +5,7 @@ from pathlib import Path, PurePosixPath
 import re
 from uuid import uuid4
 
-from agent_capture import _time, portable_receipt
+from agent_capture import _time
 import agent_workflow as workflow
 from cycle_supervisor import record_agent
 import dependency_graph as graph
@@ -16,6 +16,7 @@ from product_development import CHANGE_DIRECTORY, check_verified_tests, evidence
 from product_source_graph import DIRECTORY, _entry
 from product_test_run import _write_new, verify_local_receipt
 from save_lock import SaveLock
+from storage_io import filesystem_path
 
 
 ACTOR = re.compile(r"[A-Za-z0-9/][A-Za-z0-9_.:/-]{0,119}")
@@ -58,10 +59,18 @@ def verify_plan_before_run(checkout_path, task_path):
             or task['journal'] != {'gitCommit': proof['journalCommit'], 'doltRevision': proof['doltRevision']}):
         raise ValueError('The local agent task must match the selected Workflow 4 plan and its Git/Dolt pair')
     store = ProjectStore(repo, project)
-    with SaveLock(store.local / 'save.lock', report=False):
-        store.require_readable()
-        rows, edges = store.native.graph_snapshot()
-        product_plan.check_scope(repo, project, store, plan, proof, rows, edges, task['baseline'])
+    if 'primaryModel' in proof['inputs']:
+        # Live primary verification acquires the journal lock to collect its own
+        # saved and working snapshots. Holding it here would block that collection.
+        product_plan.check_scope(repo, project, store, plan, proof, [], [], task['baseline'])
+    else:
+        with SaveLock(store.local / 'save.lock', report=False):
+            store.require_readable()
+            rows, edges = store.native.graph_snapshot()
+            product_plan.check_scope(repo, project, store, plan, proof, rows, edges, task['baseline'])
+    binding = gate.require_binding(checkout, repo, project, task['product'])
+    if gate.read_selector(checkout, binding) != selector:
+        raise ValueError('The selected product plan changed during local worker admission')
 
 
 def _hash_file(checkout, revision, name):
@@ -151,14 +160,7 @@ def _local_path(local, request, name):
     return path
 
 
-def validate_delivery(record, raw, *, checkout=None, local=None, project=None):
-    """Recheck the receipt against the change and, at delivery, the complete Git tree."""
-    receipt = graph.parse(raw)
-    workflow._shape(receipt, ('version', 'request', 'requestSha256', 'project', 'subject', 'reviewer', 'localAttempt',
-                              'response', 'issuedAt', 'completedAt'))
-    if type(receipt['version']) is not int or receipt['version'] != 1:
-        raise ValueError('Invalid primary review receipt version')
-    attempt = receipt['localAttempt']
+def _reviewed_member(attempt, reviewer, issued, completed):
     workflow._shape(attempt, ('id', 'recipe', 'receiptSha256', 'taskSha256', 'developer', 'critic', 'orderedStages'))
     if (not isinstance(attempt['id'], str) or not RUN_ID.fullmatch(attempt['id'])
             or any(not isinstance(attempt[key], str) or not graph.DIGEST.fullmatch(attempt[key])
@@ -170,13 +172,37 @@ def validate_delivery(record, raw, *, checkout=None, local=None, project=None):
         if (not all(workflow._text(attempt[role][key], 120) for key in ('model', 'runtime', 'effort'))
                 or not isinstance(attempt[role]['revision'], str) or not graph.COMMIT.fullmatch(attempt[role]['revision'])):
             raise ValueError('Review is missing the exact local role bindings')
-    reviewer = _reviewer(receipt['reviewer'])
     if (attempt['developer']['model'] == attempt['critic']['model'] or
             reviewer['model'].casefold() in {attempt[role]['model'].casefold() for role in ('developer', 'critic')}):
         raise ValueError('Local developer, local critic and primary-model review require distinct roles')
     if not (_time(attempt['developer']['endedAt']) <= _time(attempt['critic']['endedAt']) <=
-            _time(receipt['issuedAt']) <= _time(receipt['completedAt'])):
+            issued <= completed):
         raise ValueError('Primary critique stages are out of order')
+
+
+def validate_delivery(record, raw, *, checkout=None, local=None, project=None):
+    """Recheck the receipt against the change and, at delivery, the complete Git tree."""
+    receipt = graph.parse(raw)
+    workflow._shape(receipt, ('version', 'request', 'requestSha256', 'project', 'subject', 'reviewer', 'localAttempt',
+                              'response', 'issuedAt', 'completedAt'))
+    if type(receipt['version']) is not int or receipt['version'] != 1:
+        raise ValueError('Invalid primary review receipt version')
+    from agent_composition import MAX_MEMBERS
+    reviewer = _reviewer(receipt['reviewer'])
+    attempt = receipt['localAttempt']
+    if isinstance(attempt, dict) and 'members' in attempt:
+        workflow._shape(attempt, ('id', 'compositionSha256', 'members'))
+        sha = attempt['compositionSha256']
+        members = attempt['members']
+        if (not isinstance(sha, str) or not graph.DIGEST.fullmatch(sha) or attempt['id'] != sha[:32]
+                or not isinstance(members, list) or not 2 <= len(members) <= MAX_MEMBERS):
+            raise ValueError('Bind the primary review to one complete composition')
+    else:
+        members = [attempt]
+    for member in members:
+        _reviewed_member(member, reviewer, _time(receipt['issuedAt']), _time(receipt['completedAt']))
+    if len({member['id'] for member in members}) != len(members):
+        raise ValueError('A composed review contains a duplicate local worker run')
     if (not isinstance(receipt['request'], str) or not RUN_ID.fullmatch(receipt['request'])
             or not isinstance(receipt['requestSha256'], str) or not graph.DIGEST.fullmatch(receipt['requestSha256'])
             or not isinstance(receipt['project'], str) or not graph.ID.fullmatch(receipt['project'])
@@ -211,35 +237,23 @@ def validate_delivery(record, raw, *, checkout=None, local=None, project=None):
 
 
 def _attempt(receipt_path, record, proof, changed):
-    cli = import_module('local-agents')
-    receipt_path = receipt_path.resolve(strict=True)
-    execution = cli.read_object(receipt_path.with_name('execution.json'))
-    cli.shape(execution, ('version', 'recipe', 'receiptSha256', 'toolSha256'))
-    if (receipt_path.name != 'receipt.json' or type(execution['version']) is not int or execution['version'] != 1
-            or execution['receiptSha256'] != cli.sha256(receipt_path)):
-        raise ValueError('Use the original local model execution receipt')
-    recipe = cli.portable_recipe(execution['recipe'])
-    run = portable_receipt(receipt_path, recipe=recipe)
+    import agent_composition
+    receipt_path = filesystem_path(receipt_path)
+    if receipt_path.name == 'receipt.json' and (receipt_path.parent / 'composition.json').exists():
+        if receipt_path.exists():
+            raise ValueError('An attempt cannot be both a worker receipt and a composition')
+        return agent_composition.review_composition(receipt_path.parent, record, proof, changed)
+    run, identity, proposal, local_critic = agent_composition.validated_run(receipt_path)
     if (run['status'] != 'pending-review' or run['task'] != record['id'] or run['product'] != record['product']
             or run['baseline'] != changed['base'] or run.get('approvedPlan') != record['plan']
             or run['declaredJournal'] != {'gitCommit': proof['journalCommit'], 'doltRevision': proof['doltRevision']}
             or proof['productCommit'] != run['baseline']):
         raise ValueError('The ordered local developer and critic must approve a proposal for this exact plan and base')
-    proposal = cli.read_object(receipt_path.with_name('development-proposal.json'))
     proposed = {item['path']: {key: item[key] for key in ('beforeSha256', 'afterSha256')}
                 for item in proposal['files']}
     if proposed != changed['files']:
         raise ValueError('The candidate differs from the exact source bytes proposed by the local developer and critic')
-    local_critic = cli.read_object(receipt_path.with_name('critic-response.json'))
-    stage_details = {}
-    for role in ('developer', 'critic'):
-        stage = run['stages'][role]
-        role_model = recipe['roles'][role]['model']
-        stage_details[role] = {'model': role_model['id'], 'revision': role_model['revision'],
-                               'runtime': recipe['runtime']['build'], 'effort': recipe['roles'][role]['effort'],
-                               'endedAt': stage['endedAt']}
-    return {'id': run['id'], 'recipe': recipe['id'], 'receiptSha256': execution['receiptSha256'],
-            'taskSha256': run['taskSha256'], 'orderedStages': list(workflow.STAGES), **stage_details}, local_critic
+    return identity, local_critic
 
 
 def _load_context(args):

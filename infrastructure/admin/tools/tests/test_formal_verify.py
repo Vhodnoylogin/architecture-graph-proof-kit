@@ -165,11 +165,11 @@ class FormalVerifyTests(unittest.TestCase):
                 return json.loads(formal.git(root, 'show', f'{commit}:architecture-lock.json').stdout)
 
             @contextmanager
-            def snapshot_files(repo, commit, *, pid):
+            def snapshot_members(repo, commit, *, pid):
                 self.assertEqual((repo, commit, pid), (root, expected, 'demo'))
-                yield package
+                yield lambda name, limit: release.get(name)
 
-            package_runtime = SimpleNamespace(read_pin=read_pin, snapshot_files=snapshot_files)
+            package_runtime = SimpleNamespace(read_pin=read_pin, snapshot_members=snapshot_members)
             with (patch.dict(sys.modules, {'package_runtime': package_runtime}),
                   patch.object(formal, 'TOOLS', package / formal.TOOL_DIR),
                   patch.object(formal, 'solver', return_value=None)):
@@ -182,7 +182,7 @@ class FormalVerifyTests(unittest.TestCase):
                 self.assertEqual(report['results'][0]['inputs'][relative], formal.digest(release[relative]))
 
             with (patch.dict(sys.modules, {'package_runtime': package_runtime}),
-                  patch.object(package_runtime, 'snapshot_files',
+                  patch.object(package_runtime, 'snapshot_members',
                                side_effect=ValueError('The locked architecture package is unavailable')),
                   patch.object(formal, 'solver', side_effect=AssertionError('Solver must not start'))):
                 error, exit_code = formal.verify(root, revision='HEAD', mode='auto')

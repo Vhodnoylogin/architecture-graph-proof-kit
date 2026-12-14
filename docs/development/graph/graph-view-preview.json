@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "graph-view-preview",
+  "product": "architecture-toolkit",
+  "base": "37fa6966085b1ab3160ecb4a7b436d8ccdf77c03",
+  "features": [
+    "reviewed-graph-view"
+  ],
+  "requirements": [
+    "REQ-REVIEWED-GRAPH-PROJECTION"
+  ],
+  "obligations": [
+    "preserve-typed-boundary-edges",
+    "retain-protected-node-identities",
+    "expand-reviewed-checkpoint"
+  ],
+  "planSha256": "e87e676ffcbb6dde029bc14c4152ff7b5615a6b3df5c08a80eabe84358e7e9d1",
+  "proofSha256": "9e7216b8f14ec025fcfb7fab949a119b9cb9daf9908153e08939bacccd75bae0",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "reviewed-graph-view",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "reviewed-graph-view",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/tools/graph_view_preview.py",
+    "infrastructure/admin/tools/tests/test_graph_view_preview.py",
+    "docs/development/graph-view-preview.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/graph-view-preview.smt2"
+  ]
+}

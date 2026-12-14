@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "deploy" / "tools"))
 
@@ -87,6 +88,16 @@ class WorkflowTests(unittest.TestCase):
         return workflow.run_task(self.task_path, self.checkout, runs or self.runs, self.profiles,
                                  infer or self.infer, verify or self.verify)
 
+    def test_windows_worker_git_does_not_allocate_a_console(self):
+        no_window = 0x08000000
+        source = workflow.Source(self.checkout, self.baseline)
+        with (
+            patch.object(subprocess, "CREATE_NO_WINDOW", no_window, create=True),
+            patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as run,
+        ):
+            source.run("rev-parse", "HEAD")
+        self.assertEqual(run.call_args.kwargs["creationflags"], no_window)
+
     def test_verified_replacements_remain_proposals(self):
         result = self.evaluate()
         self.assertEqual(result["status"], "pending-review")
@@ -99,6 +110,102 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(json.loads(receipt_path.read_bytes()), result)
         for name, digest in result["artifacts"].items():
             self.assertEqual(hashlib.sha256((receipt_path.parent / name).read_bytes()).hexdigest(), digest)
+
+    def store_source(self, raw):
+        self.git("config", "core.autocrlf", "false")
+        self.source.write_bytes(raw)
+        self.git("add", "--", "feature.py")
+        self.git("-c", "user.name=Fixture", "-c", "user.email=f@example.invalid", "commit", "-qm", "source")
+        self.task["baseline"] = self.baseline = self.git("rev-parse", "HEAD").decode().strip()
+
+    def test_slices_reconstruct_exact_full_files_without_sending_private_bytes(self):
+        hidden = b"unselected-sentinel0123456789\r\n" * 1000
+        tail = "final line ø".encode()
+        original = b"start\r\nold\r\n" + hidden + tail
+        self.store_source(original)
+        self.assertGreater(len(original), workflow.MAX_CONTEXT_BYTES)
+        self.assertEqual(self.evaluate()["status"], "blocked")
+        self.assertEqual(self.calls, [])
+        self.task["sourceSlices"] = {"feature.py": [[2, 2], [1003, 1003]]}
+        self.task["allowedChanges"].append("new.py")
+        edits = [{"path": "feature.py", "part": 2, "content": "new tail ø"},
+                 {"path": "feature.py", "part": 1, "content": "new\r\nextra\r\n"},
+                 {"path": "new.py", "part": 0, "content": "created\n"}]
+        expected = b"start\r\nnew\r\nextra\r\n" + hidden + "new tail ø".encode()
+        digest = lambda raw: hashlib.sha256(raw).hexdigest()
+
+        def infer(role, system, prompt, schema):
+            self.calls.append(role)
+            self.assertLess(len(prompt.encode()), workflow.MAX_CONTEXT_BYTES)
+            self.assertNotIn("unselected-sentinel", prompt)
+            data = json.loads(prompt)
+            self.assertEqual(data["source"]["feature.py"], {"parts": [
+                {"part": 1, "startLine": 2, "endLine": 2, "content": "old\r\n"},
+                {"part": 2, "startLine": 1003, "endLine": 1003, "content": tail.decode()}],
+                "blobSha256": digest(original)})
+            if role == "developer":
+                self.assertEqual(schema, workflow.PATCH_SCHEMA)
+                return {"edits": edits, "rationale": "Update selected parts."}, {"fixture": role}
+            if role == "critic":
+                self.assertEqual(data["proposedEdits"], edits)
+                self.assertEqual(data["fileHashes"][0], {"path": "feature.py", "beforeSha256": digest(original),
+                                                         "afterSha256": digest(expected)})
+            return self.outputs[role], {"fixture": role}
+
+        result = self.evaluate(infer=infer)
+        self.assertEqual(result["status"], "pending-review")
+        self.assertEqual(self.calls, list(workflow.STAGES))
+        folder = Path(result["receiptPath"]).parent
+        self.assertEqual(json.loads((folder / "source-blobs.json").read_bytes()), {"feature.py": original.decode()})
+        files = json.loads((folder / "development-proposal.json").read_bytes())["files"]
+        self.assertEqual(files[0]["content"].encode(), expected)
+        self.assertEqual(files[1]["beforeSha256"], None)
+        self.assertEqual(files[1]["content"], "created\n")
+        self.assertEqual(self.source.read_bytes(), original)
+        self.assertFalse(self.git("status", "--porcelain"))
+
+    def test_reject_invalid_slice_scopes_bounds_and_response_parts(self):
+        for invalid in ({"absent.py": [[1, 1]]}, {"feature.py": [[1, 3], [3, 4]]},
+                        {"feature.py": [[True, 1]]}, {"feature.py": []}):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                self.task["sourceSlices"] = invalid
+                self.evaluate()
+        self.task["sourceSlices"] = {"feature.py": [[2, 2]]}
+        self.assertEqual(self.evaluate()["status"], "blocked")
+        self.assertEqual(self.calls, [])
+        self.task["sourceSlices"] = {"feature.py": [[1, 1]]}
+        bases = {}
+        _, refs = workflow.Source(self.checkout, self.baseline).inputs(self.task, bases=bases)
+        edit = {"path": "feature.py", "part": 1, "content": "limit = 2\n"}
+        for changes in ([{**edit, "part": 0}], [{**edit, "part": 2}], [edit, edit],
+                        [{**edit, "content": "limit = 1\n"}], [{**edit, "path": "outside.py"}]):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                workflow._development({"edits": changes, "rationale": "Change the limit."}, ["feature.py"], refs,
+                                      slices=self.task["sourceSlices"], bases=bases)
+        with self.assertRaisesRegex(ValueError, "Unapproved"):
+            workflow._development({"edits": [edit], "rationale": "Do it."}, ["new.py"], refs,
+                                  slices=self.task["sourceSlices"], bases=bases)
+
+    def test_actual_serialized_prompt_budget_includes_escaped_source(self):
+        self.store_source(b'\\' * 12500 + b'\n')
+        self.task["sourceSlices"] = {"feature.py": [[1, 1]]}
+        result = self.evaluate()
+        self.assertEqual(self.calls, [])
+        self.assertEqual(result["stages"]["researcher"]["status"], "blocked")
+        diagnostic = Path(result["receiptPath"]).with_name("diagnostic.json")
+        self.assertIn("serialized researcher", json.loads(diagnostic.read_bytes())["detail"])
+
+    def test_committed_lfs_pointer_never_reaches_inference_even_if_worktree_materialized(self):
+        self.source.write_text('version https://git-lfs.github.com/spec/v1\noid sha256:'+'a'*64+'\nsize 3\n')
+        self.git('add','--','feature.py')
+        self.git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','pointer')
+        self.baseline=self.git('rev-parse','HEAD').decode('ascii').strip();self.task['baseline']=self.baseline
+        result=self.evaluate()
+        self.assertEqual(result['status'],'blocked');self.assertEqual(self.calls,[])
+        self.source.write_bytes(b'actual materialized bytes')
+        with self.assertRaisesRegex(ValueError,'Committed Git LFS pointer cannot be used as agent source'):
+            workflow.Source(self.checkout,self.baseline).inputs(self.task)
+        self.assertEqual(self.calls,[])
         self.assertEqual(result["taskSha256"], result["artifacts"]["task.json"])
 
     def test_proof_must_cover_exact_term_and_negative_control(self):

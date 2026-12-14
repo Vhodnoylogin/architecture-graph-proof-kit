@@ -9,7 +9,7 @@ chooses the runtime, resource requirements and effort mapping for one PC.
 | Role | Task | Result |
 | --- | --- | --- |
 | Researcher | Propose a Lean proof term and typed graph nodes and edges | Proof candidate, graph proposal and assumptions |
-| Developer | Propose complete replacements for the permitted paths after the Lean gate | Text, original hashes and proposed hashes |
+| Developer | Propose replacements for the permitted files or assigned line ranges after the Lean gate | Complete files, original hashes and proposed hashes |
 | Critic | Review the exact proposed text against the source, task and proof scope | A review verdict and concrete findings |
 | Coordinator | Review the artifacts, test the implementation and resolve graph impact | Project disposition and evidence through normal AGPK save |
 
@@ -48,6 +48,11 @@ the inputs, toolchain, approved theorem and the authorized changes.
    when hardware, operating system, placement, weights or runtime changes. If the original recipe
    cannot run on this host, keep that historical recipe and approve a replacement separately.
 
+Doctor reports each role independently. If a binding, artifact or current resource check fails,
+the affected role reports its reason, the overall result is `incomplete` and the command exits 1.
+This diagnostic does not run inference or complete any workflow stage. Do not lower a resource
+requirement merely to pass the check; qualify the exact alternative placement before selecting it.
+
 The host file has version 1, a lean object with path and sha256, and bindings with researcher,
 developer and critic keys pointing to the three absolute binding JSON paths. Each binding has
 version 1, a profile ID, and these sections:
@@ -70,6 +75,29 @@ version 1, a profile ID, and these sections:
 Use Python 3.12 on the workstation. Call the following from the kit or installed package checkout:
 
     python infrastructure/deploy/tools/local-agents.py run --task task.json --checkout <product> --runs <outside-git> --host <host.json>
+
+For larger inputs, the coordinator can select source windows at the task's Git baseline.
+Put each file in `inputs` or `allowedChanges` and add an optional field to the same version 1 task:
+
+    "sourceSlices": {"src/handler.py": [[19, 21], [114, 135]]}
+
+Each pair contains the first and last line, inclusive, starting at one. Select up to 16
+sorted, disjoint ranges per file. Include enough neighboring source to interpret the change.
+The windows are numbered starting at one. An edited part replaces its exact original text,
+including its line endings. In sliced tasks, the developer returns
+`{"edits":[{"path":"src/handler.py","part":1,"content":"..."}],"rationale":"..."}`.
+Part zero replaces an unsliced allowed file or creates a new one. The allowed paths must
+cover all code and tests that will appear in the final reviewed product change.
+
+AGPK reads original bytes from Git, pins the full blob identity and SHA-256, and copies the
+selected lines into each model request. Select windows small enough for both the original
+text and the developer's answer to reach the critic. Each serialized user message has a
+24,000-byte limit for this task format. The model binding's token and time limits also apply.
+The run retains up to 192,000 original bytes across sliced files and checks the 256 KiB
+encoded limit for each captured artifact. The critic sees every proposed replacement with
+the corresponding original parts and full-file hashes. Capture independently reconstructs
+the complete proposal. Final product review checks both file hashes against the actual Git
+change. The original whole-file task and response formats remain supported.
 
 The task is a JSON object with version 1, id, product, objective, baseline (a full Git SHA),
 inputs (tracked UTF-8 file paths), allowedChanges (explicit text paths), graphScope (allowed
@@ -147,3 +175,33 @@ the journal save. An accepted review binds the two role identities, source bytes
 and tested evidence. A changed proposal or test receipt requires a new request. A blocking critique
 is retained locally for the next iteration. Keep source-bearing review requests and raw model
 responses in the local workspace.
+
+## Compose large changes
+
+When the intended response or the critic's input exceeds the selected model's token budget,
+divide the change into independently understandable tasks. Each worker task has its own draft
+filename and scoped objective. Keep the same task ID, product, original Git baseline, approved
+plan reference and journal pair in all tasks. Use `sourceSlices` to assign disjoint original
+line ranges when several workers change one file. Additional read-only context can overlap.
+Run research, Lean, development and critique for each task. Reuse an existing complete run
+when all its bound identities still match. Retry a failed or incomplete part on its own.
+
+In the project's local request directory, write a composition manifest with `version: 1`,
+`task` (the plan ID), `product`, `baseline`, `plan` and `journal` copied from the worker
+task, and `runs` containing 2–48 approved worker run IDs. Declare every intended change in
+`coverage`, for example `{"src/a.py":[[5,8],[30,31]],"tests/test_a.py":"whole"}`.
+List ranges as used by the developer's responses, in ascending order. Use `"whole"` for
+unsliced replacements and new files. Extra, missing, duplicate and overlapping changes
+require a corrected run selection or scope.
+
+Run `agent-compose` with the manifest's filename stem, or invoke
+`local-agents.py compose --manifest <file> --runs <run-root>`. The command reconstructs the
+complete files and compiles the final bytes of each changed `.py` and `.pyw` file in memory
+with the AGPK Python interpreter. Individual source ranges may span an incomplete statement.
+A syntax error identifies the file and line so the coordinator can replace the contributing
+worker run and compose again. Successful composition records the full before/after hashes
+and returns the composition ID and proposal path. The same inputs reproduce the same ID.
+Select the composition ID in the
+usual managed review request after applying the exact proposal and passing the product's
+tests. Its independent primary critic gets the full Git diff and all component critiques.
+A successor plan requires worker evidence bound to that successor.

@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "id": "structured-test-oracles",
+  "product": "architecture-toolkit",
+  "base": "1b7d8c9b1b6e856eec25eea5d7460636304b1b0d",
+  "features": ["cpp-integer-oracle-v1", "python-structured-oracle-v1", "historical-product-plan-replay"],
+  "requirements": ["REQ-TEST-TRACE", "REQ-TEST-EFFICACY", "REQ-TEST-CONTROL", "REQ-TESTED-DELIVERY"],
+  "obligations": [
+    "bind-native-assertions-and-translation-units-to-exact-checkout",
+    "bind-structured-runtime-equality-and-lean-projection-to-the-same-cases",
+    "reject-nonassertion-failures-and-distinguish-json-booleans-from-integers",
+    "verify-historical-plan-source-and-current-approval-independently"
+  ],
+  "graph": {
+    "nodes": [
+      {"id": "architecture-toolkit", "kind": "product"},
+      {"id": "cpp-integer-oracle-v1", "kind": "feature"},
+      {"id": "python-structured-oracle-v1", "kind": "feature"},
+      {"id": "historical-product-plan-replay", "kind": "feature"},
+      {"id": "test-graph", "kind": "feature"},
+      {"id": "exact-failing-control", "kind": "feature"},
+      {"id": "lean-test-efficacy", "kind": "feature"}
+    ],
+    "edges": [
+      {"relation": "belongs-to", "source_id": "cpp-integer-oracle-v1", "target_id": "architecture-toolkit"},
+      {"relation": "belongs-to", "source_id": "python-structured-oracle-v1", "target_id": "architecture-toolkit"},
+      {"relation": "belongs-to", "source_id": "historical-product-plan-replay", "target_id": "architecture-toolkit"},
+      {"relation": "requires", "source_id": "cpp-integer-oracle-v1", "target_id": "test-graph"},
+      {"relation": "requires", "source_id": "cpp-integer-oracle-v1", "target_id": "exact-failing-control"},
+      {"relation": "requires", "source_id": "python-structured-oracle-v1", "target_id": "lean-test-efficacy"},
+      {"relation": "requires", "source_id": "python-structured-oracle-v1", "target_id": "exact-failing-control"},
+      {"relation": "requires", "source_id": "historical-product-plan-replay", "target_id": "test-graph"}
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/tools/tests/test_product_plan.py",
+    "infrastructure/admin/tools/tests/test_product_test_efficacy.py",
+    "infrastructure/deploy/knowledge/product-controls.md",
+    "infrastructure/deploy/tools/product-development.py",
+    "infrastructure/deploy/tools/product_architecture.py",
+    "infrastructure/deploy/tools/product_cpp_oracle.py",
+    "infrastructure/deploy/tools/product_plan.py",
+    "infrastructure/deploy/tools/product_source_graph.py",
+    "infrastructure/deploy/tools/product_structured_oracle.py",
+    "infrastructure/deploy/tools/product_test_efficacy.py"
+  ]
+}

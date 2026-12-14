@@ -9,12 +9,12 @@ import re
 from shutil import copy2
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from temporary_directory import TemporaryDirectory
 from time import monotonic
 
 from dolt_selftest import Box, PC, binary, expect, seed_tool
 from dolt_runtime import _release as dolt_release
-from product_workflow_selftest import run as run_product_workflow
+from product_workflow_selftest import refused, run as run_product_workflow
 
 REPO = Path(__file__).resolve().parents[3]
 TOOLS = Path('infrastructure/deploy/tools')
@@ -45,7 +45,7 @@ GRAPH = {
 
 sys.path.insert(0, str(REPO / TOOLS))
 from local_execution import require_local_execution
-from package_runtime import build_release, project_files
+from package_runtime import build_release, project_files, verify_projection, read_pin
 
 
 def write_json(path, value):
@@ -141,6 +141,14 @@ class Fixture:
         self.python(self.box.store, TOOLS / 'init-project.py', '--root', self.box.pc,
                     '--id', PID, '--adapter', 'codex', '--formal-tools', 'off')
         writer = self.box.wt
+        note = self.seed_data(writer)
+        self.python(writer, TOOLS / 'save.py', '--push', 'Publish fixture data and graph')
+        before = self.pinned_dolt(writer)
+        expect(self.dolt_head(self.box.pc) == before, 'Embedded fixture has a mismatched Dolt checkpoint')
+        self.pass_step('embedded-save', dolt=before)
+        return note, before
+
+    def seed_data(self, writer):
         knowledge = writer / PROJECT / NOTE
         knowledge.write_text('# Fixture checkpoint\n\nThe model bounds the revision above zero.\n',
                              encoding='utf-8')
@@ -155,11 +163,7 @@ class Fixture:
         write_json(edit, {'version': 1, **GRAPH})
         self.python(writer, TOOLS / 'dependency-graph.py', 'apply', edit)
         self.python(writer, LEDGER, 'journal-add', 'selftest', 'TEST', ORIGINAL_ROW)
-        self.python(writer, TOOLS / 'save.py', '--push', 'Publish fixture data and graph')
-        before = self.pinned_dolt(writer)
-        expect(self.dolt_head(self.box.pc) == before, 'Embedded fixture has a mismatched Dolt checkpoint')
-        self.pass_step('embedded-save', dolt=before)
-        return knowledge.read_bytes(), before
+        return knowledge.read_bytes()
 
     def convert(self, launcher, releases, pin, previous):
         shared_lock = self.box.root / 'architecture.json'
@@ -195,6 +199,11 @@ class Fixture:
     def upgrade(self, launcher, releases, old_git, dolt_pin):
         checkout = self.box.root / 'update'
         self.clone(checkout, branch=BRANCH)
+        new_git = self.update_copy(launcher, releases, checkout, old_git, dolt_pin)
+        self.git(checkout, 'push', '-q', 'origin', BRANCH)
+        return new_git
+
+    def update_copy(self, launcher, releases, checkout, old_git, dolt_pin):
         expect(self.git(checkout, 'rev-parse', 'HEAD') == old_git, 'Upgrade selected a different input snapshot')
         self.python(launcher, TOOLS / 'package_runtime.py', 'update', '--repo', checkout,
                     '--release-dir', releases, '--architecture', self.box.root / 'architecture.json',
@@ -204,53 +213,68 @@ class Fixture:
         self.git(checkout, 'commit', '-qm', 'Select the candidate package')
         new_git = self.git(checkout, 'rev-parse', 'HEAD')
         expect(self.pinned_dolt(checkout) == dolt_pin, 'Package update moved the Dolt checkpoint')
-        self.git(checkout, 'push', '-q', 'origin', BRANCH)
         self.pass_step('package-update', previousGit=old_git, git=new_git, dolt=dolt_pin)
         return new_git
 
-    def create_packaged(self, launcher, releases, architecture):
-        root = self.box.root / 'new'
+    def create_packaged(self, launcher, releases, architecture, *, project=NEW_PID, label='new'):
+        root = self.box.root / label
         root.mkdir()
-        store = self.box.root / 'store-new'
+        store = self.box.root / ('store-' + label)
         store.mkdir()
         self.git(store, 'init', '-q', '-b', 'main')
         self.git(store, 'commit', '--allow-empty', '-qm', 'Start a new journal repository')
         self.python(launcher, TOOLS / 'package_runtime.py', 'convert', '--repo', store,
                     '--release-dir', releases, '--architecture', self.box.root / 'architecture.json')
-        expect((store / '.gitattributes').read_bytes() == (REPO / '.gitattributes').read_bytes(),
-               'New data-only storage did not seed the common Git attributes')
+        expected_attributes = self.git(REPO, 'rev-parse', architecture['sourceCommit'] + ':.gitattributes')
+        expect(self.git(store, 'hash-object', '--no-filters', '.gitattributes') == expected_attributes,
+               'New data-only storage did not seed the pinned release Git attributes')
         self.git(store, 'commit', '-qm', 'Select the candidate package for new journals')
         (root / 'local').mkdir()
         binding = root / 'local/z3.json'
         write_json(binding, {'version': 1, 'z3': {'python': str(self.z3_python)}})
         env = dict(self.env, AI_TOOL_RUNTIME_CONFIG=str(binding))
-        self.python(launcher, TOOLS / 'init-project.py', '--root', root, '--id', NEW_PID,
+        self.python(launcher, TOOLS / 'init-project.py', '--root', root, '--id', project,
                     '--journal-store', store, '--release-dir', releases, '--adapter', 'codex',
                     '--formal-tools', 'install', env=env)
         checkout = root / ('wt-' + store.name)
-        expect(self.git(checkout, 'branch', '--show-current') == f'projects/{NEW_PID}'
+        expect(self.git(checkout, 'branch', '--show-current') == f'projects/{project}'
                and not self.git(checkout, 'status', '--porcelain'), 'New journal was not committed locally')
         expect(json.loads(self.git(checkout, 'show', 'HEAD:architecture-lock.json')) == architecture
                and not self.git(checkout, 'ls-tree', 'HEAD', '--', 'infrastructure'),
                'New project did not inherit the data-only main package pin')
-        storage = json.loads(self.git(checkout, 'show', f'HEAD:projects/{NEW_PID}/index/db-storage.json'))
+        storage = json.loads(self.git(checkout, 'show', f'HEAD:projects/{project}/index/db-storage.json'))
         expect(storage == {'version': 1, 'backend': 'dolt', 'workingStore': 'dolt'},
                'New packaged journal did not initialize direct Dolt')
-        dolt_pin = self.pinned_dolt(checkout, NEW_PID)
-        expect(self.dolt_head(root, NEW_PID) == dolt_pin and (root / 'AGENTS.md').is_file(),
+        roster = f'projects/{project}/index/graph-sources.json'
+        if not (checkout / TOOLS / 'project_module.py').is_file():
+            expect(not (checkout / roster).exists(), 'Launcher generated data outside the legacy release')
+        else:
+            expect(json.loads(self.git(checkout, 'show', 'HEAD:' + roster)) ==
+                   {'version': 1, 'project': project, 'products': []}, 'Unexpected new product roster')
+        dolt_pin = self.pinned_dolt(checkout, project)
+        expect(self.dolt_head(root, project) == dolt_pin and (root / 'AGENTS.md').is_file(),
                'New journal did not activate its exact Dolt checkpoint and Codex entrypoint')
         expect(not (root / 'local/dolt/runtime').exists(), 'Genesis provisioned a duplicate Dolt executable')
-        self.pass_step('packaged-genesis', project=NEW_PID, git=self.git(checkout, 'rev-parse', 'HEAD'),
+        self.pass_step('packaged-genesis', project=project, git=self.git(checkout, 'rev-parse', 'HEAD'),
                        dolt=dolt_pin, architecture=architecture)
         return checkout
 
-    def restore(self, launcher, releases, mode, git_pin, dolt_pin, note, architecture, *, label=None, origin=None, legacy_runtime=False):
+    def restore(self, launcher, releases, mode, git_pin, dolt_pin, note, architecture, *,
+                label=None, origin=None, legacy_runtime=False, local_snapshot=None):
         label = label or mode
         root = self.box.root / label
         root.mkdir()
         store = self.box.root / ('store-' + label)
-        self.clone(store, origin=origin)
         (root / 'local').mkdir()
+        if local_snapshot is None:
+            self.clone(store, origin=origin)
+        else:
+            journal, backup = local_snapshot
+            self.local_journal(store, journal, git_pin)
+            db = root / 'local/dolt/projects' / PID / 'repository'
+            db.parent.mkdir(parents=True)
+            self.checked(root, self.dolt, 'clone', '--branch', 'working', '--single-branch',
+                         backup.as_uri(), db)
         if legacy_runtime:
             seed_tool(self.dolt, root / 'local')
         env = self.env
@@ -264,7 +288,7 @@ class Fixture:
                              '--formal-tools', choice, env=env)
         if mode == 'auto':
             expect('is available through' in output, 'The provisioned Z3 runtime did not pass the installer check')
-        checkout = root / self.box.wt.name
+        checkout = root / (self.box.wt.name if local_snapshot is None else 'wt-' + store.name)
         expect(self.git(checkout, 'rev-parse', 'HEAD') == git_pin
                and not self.git(checkout, 'status', '--porcelain'), 'Restore changed the exact Git snapshot')
         expect(json.loads(self.git(checkout, 'show', 'HEAD:architecture-lock.json')) == architecture,
@@ -306,10 +330,57 @@ class Fixture:
                              '--cpu-slots', '1', '--ram-mib', '512', '--timeout', '30',
                              '--', executable, launcher / model)
         expected = ('EvidenceBoundCycle.completed : Cycle 9 1 true 7', 'EvidenceBoundCycle.readiness',
-                    'EvidenceBoundCycle.assertionSeparates', 'EvidenceBoundCycle.alwaysGreenRejected')
+                    'EvidenceBoundCycle.assertionSeparates', 'EvidenceBoundCycle.alwaysGreenRejected',
+                    'ChatPreparation.unfinishedCanAdvance', 'ChatPreparation.strictProgress',
+                    'ChatPreparation.delegationRequiresDeliveredProof', 'ChatPreparation.circularRegistrationStalls',
+                    'WorkerJournalLock.admittedWorkerCanStart', 'WorkerJournalLock.saveExcludedDuringSnapshot',
+                    'WorkerJournalLock.saveCanFollowPreflight', 'WorkerJournalLock.nestedPrimaryWaits')
         expect(all(item in output for item in expected) and 'sorryAx' not in output,
                'Lean did not establish the modeled completed cycle and its exclusions')
         self.pass_step('evidence-bound-cycle-native-lean', result=output)
+        view_model = launcher / model.with_name('GraphView.lean')
+        output = self.python(launcher, TOOLS / 'resource-manager.py', 'run', '--tool', 'lean',
+                             '--cpu-slots', '1', '--ram-mib', '512', '--timeout', '30',
+                             '--', executable, view_model)
+        for theorem in ('summaryPathsHaveWitnesses', 'sameReachabilityAtPorts', 'naiveFoldInventsPath',
+                        'typedPathIffOriginalWitness', 'everyVertexReachesProject',
+                        'projectStructurallyConnected', 'membershipCannotServeAsSubjectStep',
+                        'uncoveredFactCannotReachProject'):
+            expect(f"'GraphView.{theorem}' does not depend on any axioms" in output,
+                   'Missing axiom-free graph proof: ' + theorem)
+        self.pass_step('graph-view-native-lean', result=output)
+
+        advisory_model = launcher / model.with_name('AdvisoryWorkflow.lean')
+        output = self.python(launcher, TOOLS / 'resource-manager.py', 'run', '--tool', 'lean',
+                             '--cpu-slots', '1', '--ram-mib', '512', '--timeout', '30',
+                             '--', executable, advisory_model)
+        for theorem in ('ordinaryWorkWithMissingProof', 'nativePermissionPreserved',
+                        'delegationRequiresPrimary', 'verificationRequiresSameRevision',
+                        'authorizedRequestsQueueWhileBusy'):
+            expect(f"'AdvisoryWorkflow.{theorem}' does not depend on any axioms" in output,
+                   'Missing axiom-free advisory workflow proof: ' + theorem)
+        self.pass_step('advisory-workflow-native-lean', result=output)
+
+        output = self.python(launcher, TOOLS / 'resource-manager.py', 'run', '--tool', 'lean',
+                             '--cpu-slots', '1', '--ram-mib', '512', '--timeout', '30',
+                             '--', executable, launcher / model.with_name('ChatGraphObservation.lean'))
+        for theorem in ('scopedGraphCyclePossibleWithoutFormalPlan', 'foreignContextDoesNotCount',
+                        'laterWorkNeedsAnotherResult', 'outagePreservesOrdinaryWorkAndStop',
+                        'automaticContextRequiresBinding', 'automaticContextAndOrdinaryWorkWithoutMonitor',
+                        'missingPublicationPreservesWorkAndStop', 'cannotBorrowWrite', 'writeThenConfirm'):
+            expect(f"'ChatGraphObservation.{theorem}' does not depend on any axioms" in output,
+                   'Missing axiom-free chat graph observation proof: ' + theorem)
+        self.pass_step('chat-graph-observation-native-lean', result=output)
+
+        output = self.python(launcher, TOOLS / 'resource-manager.py', 'run', '--tool', 'lean',
+                             '--cpu-slots', '1', '--ram-mib', '512', '--timeout', '30',
+                             '--', executable, launcher / model.with_name('ProjectAdapter.lean'))
+        for theorem in ('availableWithoutExtension', 'coreRouteIndependent', 'dispatchRequiresExactProject',
+                        'dispatchRequiresExactRelease', 'dispatchRequiresDeclaredOperation',
+                        'verifiedRequestReachable', 'unknownStopsWithoutRetry'):
+            expect(f"'ProjectAdapter.{theorem}' does not depend on any axioms" in output,
+                   'Missing axiom-free project adapter proof: ' + theorem)
+        self.pass_step('project-adapter-native-lean', result=output)
 
     def verify_components(self, launcher, checkouts):
         catalog = json.loads((launcher / COMPONENT_CATALOG).read_bytes())
@@ -340,6 +411,104 @@ class Fixture:
             expect('AI.md' in (checkout.parent / 'AGENTS.md').read_text(encoding='utf-8'),
                    'The generated client entrypoint does not discover the common map')
         self.pass_step('installed-component-modules', modules=list(modules), checkedFiles=len(files))
+
+    def verify_shared_bytes(self, pin, checkouts):
+        from hashlib import sha256
+
+        projects = set()
+        identities = set()
+        for checkout in checkouts:
+            branch = self.git(checkout, 'branch', '--show-current')
+            project = branch.removeprefix('projects/')
+            projects.add(project)
+            expect(read_pin(checkout) == pin, 'Project selected a different core')
+            hashes = verify_projection(checkout, project, core_only=True)
+            identities.add(sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest())
+            expect(not self.git(checkout, 'ls-files', '--', 'infrastructure'),
+                   'A project adopted shared files as its own')
+        expect(len(projects) >= 2 and len(identities) == 1, 'Core projections differ across projects')
+        self.pass_step('identical-core-across-projects', projects=sorted(projects), copies=len(checkouts),
+                       files=len(hashes), contentSha256=identities.pop(), archiveSha256=pin['sha256'])
+
+    def local_journal(self, destination, journal, revision):
+        # Import the exact commit into this fixture's own refs, without configuring an origin.
+        self.git(self.box.root, 'init', '-q', '-b', 'main', destination)
+        self.git(destination, 'fetch', '-q', '--no-tags', journal.as_uri(), revision)
+        self.git(destination, 'branch', BRANCH, 'FETCH_HEAD')
+
+    def run_local(self, commit, previous_commit, result):
+        releases = result.parent / 'candidate'
+        candidate = build_release(REPO, commit, releases)
+        previous = build_release(REPO, previous_commit, releases)
+        expect(previous != candidate, 'Use distinct previous and candidate package pins')
+        launcher = self.box.root / 'launcher'
+        prior_launcher = self.box.root / 'previous-launcher'
+        for path, pin in ((launcher, candidate), (prior_launcher, previous)):
+            path.mkdir()
+            project_files(path, [pin], releases, install=True)
+        expect(json.loads((launcher / PACKAGE_METADATA).read_bytes()) == EXPECTED_PACKAGE_METADATA,
+               'Candidate package metadata differs from the AGPK identity')
+        lock = self.box.root / 'architecture.json'
+        write_json(lock, previous)
+        source = self.create_packaged(launcher, releases, previous, project=PID, label='prior')
+        note = self.seed_data(source)
+        self.python(source, TOOLS / 'save.py', '--local-only', 'Save synthetic journal, graph and claim')
+        old_git = self.git(source, 'rev-parse', 'HEAD')
+        dolt_pin = self.pinned_dolt(source)
+        expect(self.dolt_head(source.parent) == dolt_pin, 'Original Git and Dolt checkpoints disagree')
+        original_refs = self.refs(source)
+        # Keep an unsaved draft in the originating worktree throughout the rehearsal.
+        draft = source / PROJECT / 'knowledge/pending.md'
+        pending = b'# Unpublished draft\n'
+        draft.write_bytes(pending)
+        original_status = self.git(source, 'status', '--porcelain')
+        backup = self.box.root / 'database-backup'
+        backup.mkdir()
+        repo = source.parent / 'local/dolt/projects' / PID / 'repository'
+        self.checked(repo, self.dolt, 'backup', 'sync-url', backup.as_uri())
+        write_json(lock, candidate)
+        updated = self.box.root / 'upgrade'
+        self.local_journal(updated, source, old_git)
+        self.git(updated, 'switch', '-q', BRANCH)
+        invalid = self.box.root / 'rejected-architecture.json'
+        # The archive exists and has the correct digest, but the supplied source ID is wrong.
+        write_json(invalid, {**candidate, 'sourceCommit': previous_commit})
+        refused(self, launcher, 'Package provenance differs from pin', sys.executable,
+                launcher / TOOLS / 'package_runtime.py', 'update', '--repo', updated,
+                '--release-dir', releases, '--architecture', invalid, '--project', PID)
+        expect(self.git(updated, 'rev-parse', 'HEAD') == old_git and not self.git(updated, 'status', '--porcelain'),
+               'Rejected package update modified the journal')
+        self.pass_step('rejected-package-provenance', git=old_git)
+        updated_git = self.update_copy(launcher, releases, updated, old_git, dolt_pin)
+
+        fresh = self.create_packaged(launcher, releases, candidate)
+        off, off_graph = self.restore(launcher, releases, 'off', updated_git, dolt_pin, note, candidate,
+                                      local_snapshot=(updated, backup))
+        auto, auto_graph = self.restore(launcher, releases, 'auto', updated_git, dolt_pin, note, candidate,
+                                        local_snapshot=(updated, backup))
+        _, rollback_graph = self.restore(prior_launcher, releases, 'off', old_git, dolt_pin, note, previous,
+                                         label='rollback', local_snapshot=(source, backup))
+        expect(off_graph == auto_graph == rollback_graph, 'Recovery changed the fixture graph')
+        self.verify_components(launcher, (fresh, off, auto))
+        self.python(off, LEDGER, 'journal-add', 'selftest', 'TEST', LOCAL_ROW)
+        self.python(off, TOOLS / 'save.py', '--local-only', 'Save an independent restored journal')
+        saved = self.pinned_dolt(off)
+        expect(saved != dolt_pin and saved == self.dolt_head(off.parent)
+               and LOCAL_ROW in self.python(off, LEDGER, 'journal'), 'Restored local save failed')
+        expect(self.refs(source) == original_refs and self.dolt_head(source.parent) == dolt_pin
+               and self.git(source, 'status', '--porcelain') == original_status and draft.read_bytes() == pending
+               and LOCAL_ROW not in self.python(source, LEDGER, 'journal'), 'Rehearsal changed the source journal')
+        self.pass_step('local-save-and-original-draft', git=self.git(off, 'rev-parse', 'HEAD'), dolt=saved)
+        if self.lean_binding:
+            self.verify_development_cycle(launcher)
+        run_product_workflow(self, fresh, NEW_PID)
+        self.verify_shared_bytes(candidate, (fresh, off, auto))
+        write_json(result, {'version': 1, 'status': 'rehearsed', 'profile': 'local-package-rehearsal',
+                            'qualified': False, 'architecture': candidate, 'previousArchitecture': previous,
+                            'excluded': ['Git and Dolt publication and transport-ref recovery',
+                                         'Embedded journal conversion and project extension migration',
+                                         'Other stages of the full release verification profile'],
+                            'steps': self.steps, 'commands': self.commands})
 
     def run(self, commit, result):
         releases = result.parent / 'candidate'
@@ -391,6 +560,7 @@ class Fixture:
         self.check_source(self.box.bare, before)
         self.check_source(rollback, rollback_before)
         self.pass_step('local-save', git=self.git(off, 'rev-parse', 'HEAD'), dolt=saved)
+        self.verify_shared_bytes(pin, (new, off, auto))
         self.pass_step('read-only-source')
         write_json(result, {'version': 1, 'status': 'passed', 'architecture': pin,
                             'steps': self.steps, 'commands': self.commands})
@@ -401,11 +571,18 @@ def main():
     parser.add_argument('--commit', required=True, help='Exact architecture source commit')
     parser.add_argument('--z3-python', required=True, type=Path, help='Local interpreter with the pinned Z3')
     parser.add_argument('--lean-binding', type=Path, help='Exercise Workflow 3 with native Lean')
+    parser.add_argument('--local-only', action='store_true',
+                        help='Rehearse a package upgrade and rollback on independent local journal copies')
+    parser.add_argument('--previous-commit', help='Full prior package source SHA for --local-only')
     parser.add_argument('--result', required=True, type=Path, help='Output receipt outside the checkout')
     args = parser.parse_args()
     require_local_execution()
     if not re.fullmatch('[0-9a-f]{40}', args.commit):
         parser.error('--commit requires a full source SHA')
+    if args.local_only != bool(args.previous_commit) or (
+            args.local_only and (not re.fullmatch('[0-9a-f]{40}', args.previous_commit)
+                                 or args.previous_commit == args.commit)):
+        parser.error('--local-only requires a distinct full --previous-commit')
     result = args.result.resolve()
     if result.is_relative_to(REPO) or result.exists() or not result.parent.is_dir():
         parser.error('--result requires a fresh path in an existing directory outside the checkout')
@@ -418,7 +595,15 @@ def main():
         expect(fixture.git(REPO, 'rev-parse', 'HEAD') == args.commit,
                'Run the package acceptance tool from the exact architecture candidate')
         try:
-            fixture.run(args.commit, result)
+            if args.local_only:
+                # Never inherit an operator's global Git config or writable Dolt home in the fixture.
+                config = Path(scratch) / 'git.config'
+                config.write_text('[core]\n\tlongpaths = true\n', encoding='ascii')
+                fixture.env.update(GIT_CONFIG_GLOBAL=str(config), DOLT_ROOT_PATH=str(Path(scratch) / 'dolt-home'))
+                (Path(scratch) / 'dolt-home').mkdir()
+                fixture.run_local(args.commit, args.previous_commit, result)
+            else:
+                fixture.run(args.commit, result)
         finally:
             if (Path(scratch) / 'host' / 'cycle-supervision.sqlite').is_file():
                 sys.path.insert(0, str(REPO / 'infrastructure/deploy/tools'))

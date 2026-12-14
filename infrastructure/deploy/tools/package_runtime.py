@@ -30,12 +30,14 @@ SOURCE_SUFFIXES = {".bat", ".cmd", ".cpp", ".cs", ".h", ".js", ".ps1", ".psm1", 
 HEX = re.compile(r"[0-9a-f]+")
 
 
-def git(repo, *args, data=None, check=True):
+def git(repo, *args, data=None, check=True, timeout=None, index=None):
     options = ["--no-replace-objects"]
     if args[0] != "check-ignore":
         options.append("--literal-pathspecs")
     result = subprocess.run(["git", *options, "-C", str(repo), *args],
-                            input=data, capture_output=True)
+                            input=data, capture_output=True, timeout=timeout,
+                            env=dict(os.environ, GIT_INDEX_FILE=str(index)) if index else None,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if check and result.returncode:
         raise ValueError(f"git {args[0]}: {result.stderr.decode('utf-8', 'replace').strip()}")
     return result
@@ -82,18 +84,18 @@ def validate_pin(pin, kind, pid=None):
     return pin
 
 
-def read_pin(repo, revision="HEAD"):
-    return read_git_pin(repo, revision, LOCK, "architecture")
+def read_pin(repo, revision="HEAD", *, timeout=None):
+    return read_git_pin(repo, revision, LOCK, "architecture", timeout=timeout)
 
 
-def read_git_pin(repo, revision, path, kind, pid=None):
-    entry = git(repo, "ls-tree", "-z", revision, "--", path, check=False).stdout
+def read_git_pin(repo, revision, path, kind, pid=None, *, timeout=None):
+    entry = git(repo, "ls-tree", "-z", revision, "--", path, timeout=timeout).stdout
     if not entry:
         return None
     match = re.fullmatch(rb"100(?:644|755) blob ([0-9a-f]+)\t" + re.escape(path.encode()) + b"\0", entry)
     if not match:
         raise ValueError(f"Package pin must be a regular Git file: {path}")
-    return validate_pin(json.loads(git(repo, "cat-file", "blob", match[1].decode()).stdout), kind, pid)
+    return validate_pin(json.loads(git(repo, "cat-file", "blob", match[1].decode(), timeout=timeout).stdout), kind, pid)
 
 
 def local_state(repo):
@@ -289,14 +291,18 @@ def install_projection(repo, pid, release_dir):
                                             "pins": pins, "files": files}))
 
 
-def verify_projection(repo, pid):
+def verify_projection(repo, pid, *, core_only=False):
     root = Path(repo).resolve()
     release_dir, state = state_release_dir(root)
-    pins = package_pins(root, "HEAD", pid)
-    if not pins or pins != state["pins"]:
+    pins = package_pins(root, "HEAD", None if core_only else pid)
+    installed = state["pins"][:1] if core_only else state["pins"]
+    if not pins or pins != installed:
         raise ValueError("Journal pins changed. Install the exact packages before writing to this journal")
     files = project_files(root, pins, release_dir, install=False)
-    if files != state["files"]:
+    expected = state["files"]
+    if core_only:
+        expected = {name: digest for name, digest in expected.items() if belongs(name, None)}
+    if files != expected:
         raise ValueError("Installed package file list differs from the verified packages")
     tracked = set(git(root, "ls-files", "-z").stdout.decode("utf-8").split("\0"))
     if files.keys() & tracked:
@@ -321,19 +327,28 @@ def snapshot_files(repo, revision, pid=None):
 @contextmanager
 def snapshot_members(repo, revision, pid=None):
     """Read verified package members at a Git snapshot without projecting files."""
-    pins = package_pins(repo, revision, pid)
-    bundles = {}
+    shared = read_pin(repo, revision)
+    loaded = {}
     with ExitStack() as stack:
-        if pins:
-            release_dir, _ = state_release_dir(repo)
-            for pin in pins:
-                archive, files = stack.enter_context(package(pin, release_dir))
-                bundles.update(dict.fromkeys(files, archive))
-
         def read(name, limit):
-            if name not in bundles:
+            if shared is None:
                 return None
-            archive = bundles[name]
+            owner = None
+            if not belongs(name, None):
+                if not pid or not belongs(name, pid):
+                    return None
+                owner = pid
+            if owner not in loaded:
+                pin = (read_git_pin(repo, revision, extension_pin_path(pid), "extension", pid)
+                       if owner else shared)
+                if pin:
+                    release_dir, _ = state_release_dir(repo)
+                    loaded[owner] = stack.enter_context(package(pin, release_dir))
+                else:
+                    loaded[owner] = (None, {})
+            archive, files = loaded[owner]
+            if name not in files:
+                return None
             if archive.getinfo(name).file_size > limit:
                 raise ValueError(f"Package input exceeds {limit} bytes: {name}")
             return archive.read(name)
@@ -391,22 +406,78 @@ def convert_checkout(repo, architecture, release_dir, pid=None, extension=None):
     git(root, "add", "--", ".gitignore", *pins)
 
 
-def update_checkout(repo, architecture, release_dir, pid=None):
+def update_checkout(repo, architecture, release_dir, pid=None, extension=None):
     """Stage an explicit upgrade on a fresh checkout; retain the previous package for replay."""
     root = Path(repo).resolve()
+    # An ignored path can make Git stage the other paths despite returning an error.
+    # Keep the real index locked and direct the entire add to its private successor.
+    index = Path(git(root, "rev-parse", "--path-format=absolute", "--git-path", "index").stdout.decode().rstrip("\n"))
+    pending = index.with_name(index.name + ".lock")
+    pending.touch(exist_ok=False)
+    try:
+        shutil.copyfile(index, pending)
+        _stage_upgrade(root, architecture, release_dir, pid, extension, index, pending)
+    except BaseException:
+        pending.unlink(missing_ok=True)
+        raise
+
+
+def _stage_upgrade(root, architecture, release_dir, pid, extension, index, pending):
     current = git(root, "branch", "--show-current").stdout.decode().strip()
     if current != (project_relative(pid) if pid else "main"):
         raise ValueError("Update the selected project branch or data-store main")
-    if git(root, "status", "--porcelain", "-z").stdout or local_state(root).exists():
-        raise ValueError("Update the pin in a clean, unprovisioned checkout")
     previous = preflight(root, "HEAD", pid, release_dir)
     validate_pin(architecture, "architecture")
-    if architecture == previous[0]:
-        return
     with package(architecture, release_dir):
         pass
-    atomic_write(root / LOCK, encode(architecture))
-    git(root, "add", "--", LOCK)
+    updates = {}
+    if extension is not None:
+        if not pid:
+            raise ValueError("An extension requires a project branch")
+        validate_pin(extension, "extension", pid)
+        with package(extension, release_dir) as (_, files):
+            tracked = set(git(root, "ls-files", "-z").stdout.decode().split("\0"))
+            if tracked.intersection(files):
+                raise ValueError("A project extension would hide tracked journal data")
+            for name in files:
+                if destination(root, name).exists():
+                    raise ValueError("Use an unprovisioned checkout without local extension files")
+            ignore = (root / ".gitignore").read_text(encoding="utf-8")
+            additions = sorted({"/" + name for name in files} - set(ignore.splitlines()))
+            if additions:
+                updates[".gitignore"] = ignore.rstrip() + "\n" + "\n".join(additions) + "\n"
+            updates[extension_pin_path(pid)] = encode(extension)
+    if architecture != previous[0]:
+        updates[LOCK] = encode(architecture)
+    paths = {name: destination(root, name) for name in updates}
+    originals = {name: path.read_bytes() if path.exists() else None for name, path in paths.items()}
+    if git(root, "--no-optional-locks", "status", "--porcelain", "-z").stdout or local_state(root).exists():
+        raise ValueError("Update the pin in a clean, unprovisioned checkout")
+    if updates:
+        if extension is not None and len(previous) == 1 and originals[extension_pin_path(pid)] is not None:
+            raise ValueError("Preserve the untracked project pin before updating")
+        written = []
+        try:
+            for name, path in paths.items():
+                if (path.read_bytes() if path.exists() else None) != originals[name]:
+                    raise ValueError("Package inputs changed during staging")
+                atomic_write(path, updates[name])
+                written.append(name)
+            git(root, "add", "--", *updates, index=pending)
+            if any(path.read_bytes() != updates[name].encode() for name, path in paths.items()):
+                raise ValueError("Package inputs changed during staging")
+            os.replace(pending, index)
+        except BaseException:
+            for name in reversed(written):
+                path = paths[name]
+                if path.is_file() and path.read_bytes() == updates[name].encode():
+                    if originals[name] is None:
+                        path.unlink()
+                    else:
+                        atomic_write(path, originals[name].decode("utf-8"))
+            raise
+    else:
+        pending.unlink()
 
 
 def main():
@@ -428,6 +499,7 @@ def main():
     update.add_argument("--release-dir", required=True, type=Path)
     update.add_argument("--architecture", required=True, type=Path)
     update.add_argument("--project")
+    update.add_argument("--extension", type=Path, help="Pair an independently built project extension with this core")
     args = parser.parse_args()
     try:
         if args.command == "build":
@@ -437,7 +509,8 @@ def main():
                              args.project, json.loads(args.extension.read_bytes()) if args.extension else None)
             print("Storage migration staged. Review the complete diff before committing.")
         else:
-            update_checkout(args.repo, json.loads(args.architecture.read_bytes()), args.release_dir, args.project)
+            update_checkout(args.repo, json.loads(args.architecture.read_bytes()), args.release_dir, args.project,
+                            json.loads(args.extension.read_bytes()) if args.extension else None)
             print("Review the staged package pin and validate cold recovery before switching.")
     except (ValueError, OSError, zipfile.BadZipFile) as error:
         parser.exit(1, str(error) + "\n")

@@ -95,6 +95,7 @@ class DoltSession:
                 [str(native.executable), 'sql', '-r', 'jsonl', '--disable-auto-gc'],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                 cwd=native.repo, env=native._environment(), text=True, encoding='utf-8',
+                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
             )
             self.reader = threading.Thread(target=self._read_stdout, daemon=True)
             self.reader.start()

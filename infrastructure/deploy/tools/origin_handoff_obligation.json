@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "origin-handoff-scope-v1",
+  "assumptions": "(declare-const task_scope_reviewed Bool)\n(declare-const owner_baseline_verified Bool)\n(declare-const target_session_exact Bool)\n(declare-const plan_receipt_replayed Bool)\n(declare-const semantic_obligation_replayed Bool)\n(declare-const descriptor_pinned Bool)\n(declare-const technical_mode_matches Bool)\n(declare-const technical_paths_match Bool)\n(declare-const no_owner_constraint_conflict Bool)\n(declare-const reversible Bool)\n(declare-const reservation_exact Bool)\n(declare-const ack_valid Bool)",
+  "approved": "(and task_scope_reviewed owner_baseline_verified target_session_exact plan_receipt_replayed semantic_obligation_replayed descriptor_pinned technical_mode_matches technical_paths_match no_owner_constraint_conflict reversible reservation_exact ack_valid)",
+  "candidate": "(and task_scope_reviewed owner_baseline_verified target_session_exact plan_receipt_replayed semantic_obligation_replayed descriptor_pinned technical_mode_matches technical_paths_match no_owner_constraint_conflict reversible reservation_exact ack_valid)",
+  "negativeCandidate": "(and task_scope_reviewed owner_baseline_verified target_session_exact plan_receipt_replayed semantic_obligation_replayed descriptor_pinned technical_mode_matches no_owner_constraint_conflict reversible reservation_exact ack_valid)",
+  "witness": "(and task_scope_reviewed owner_baseline_verified target_session_exact plan_receipt_replayed semantic_obligation_replayed descriptor_pinned technical_mode_matches technical_paths_match no_owner_constraint_conflict reversible reservation_exact ack_valid)",
+  "interpretation": "Each Boolean is a checked adapter fact; this model does not interpret owner language or authenticate evidence. Primary-model technical scope remains distinct from owner decisions."
+}

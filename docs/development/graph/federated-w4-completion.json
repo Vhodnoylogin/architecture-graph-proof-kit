@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "federated-w4-completion",
+  "product": "architecture-toolkit",
+  "base": "3cfa67991dfa2e04d06ee60fc502af71bbef8f1c",
+  "features": ["distributed-graph-publication", "federated-w4-completion"],
+  "requirements": ["REQ-VERIFIED-COMPLETION-GROUP", "REQ-W4-SAVED-COMPLETION-PROVENANCE"],
+  "obligations": ["recognize-consistent-normalized-w4-provenance",
+                  "reject-mismatched-w4-completion-provenance",
+                  "keep-completion-reads-independent-of-live-admission"],
+  "graph": {
+    "nodes": [
+      {"id": "architecture-toolkit", "kind": "product"},
+      {"id": "distributed-graph-publication", "kind": "feature"},
+      {"id": "federated-w4-completion", "kind": "feature"}
+    ],
+    "edges": [
+      {"relation": "belongs-to", "source_id": "federated-w4-completion", "target_id": "architecture-toolkit"},
+      {"relation": "requires", "source_id": "federated-w4-completion", "target_id": "distributed-graph-publication"}
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/formal/unified-architecture/graph-view-preview.smt2",
+    "infrastructure/admin/tools/tests/test_federated_graph_view.py",
+    "infrastructure/deploy/knowledge/distributed-graph.md",
+    "infrastructure/deploy/tools/federated_graph_view.py"
+  ]
+}

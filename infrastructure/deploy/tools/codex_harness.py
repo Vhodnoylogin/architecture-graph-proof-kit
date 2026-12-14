@@ -1,4 +1,4 @@
-"""Codex adapter: maps, skills and optional hooks in the чат-проект root.
+"""Codex adapter: maps, skills, AGPK request hooks and optional autosave.
 Tags: инструменты, хранилище
 
 python codex_harness.py --root <root> --project-id <id> [--hooks [--push]]
@@ -13,6 +13,7 @@ import re
 import sys
 
 import cycle_supervisor
+from product_controls import read_policy
 from storage_io import atomic_write
 
 BEGIN = '<!-- codex-project-meta:begin -->'
@@ -82,10 +83,10 @@ def sync_root(root, repo, pid: str, *, hooks=False, push=False, python=None):
         text = text.rstrip() + ('\n\n' if text.strip() else '') + block + '\n'
     targets.append((map_path, text))
     targets.append((cfg_path, json.dumps(cfg, ensure_ascii=False, indent=2) + '\n'))
-    supervise = cycle_supervisor.enabled(repo, pid)
+    supervise = cycle_supervisor.enabled(repo, pid) or bool(read_policy(repo, pid))
     if hooks or supervise:
         hook_path = root / '.codex/hooks.json'
-        data = json.loads(hook_path.read_text(encoding='utf-8')) if hook_path.exists() else {'hooks': {}}
+        data = json.loads(hook_path.read_text(encoding='utf-8-sig')) if hook_path.exists() else {'hooks': {}}
         if not isinstance(data, dict) or not isinstance(data.get('hooks', {}), dict):
             raise ValueError('Invalid Codex hooks.json')
         current = data.setdefault('hooks', {})
@@ -106,11 +107,18 @@ def sync_root(root, repo, pid: str, *, hooks=False, push=False, python=None):
     # Preflight above detects conflicts before modifying any target.
     if any(not dest.resolve().is_relative_to(root) for dest, _ in targets + [(state_path, '')]):
         raise ValueError('Adapter target escapes the чат-проект root')
+    if supervise:
+        cycle_supervisor.enable(repo, pid)
     for dest, body in targets:
         if not dest.exists() or dest.read_bytes() != (body.encode('utf-8') if isinstance(body, str) else body):
             atomic_write(dest, body.decode('utf-8') if isinstance(body, bytes) else body)
     atomic_write(state_path, json.dumps({'skills': new_hashes, 'mapHash': hashlib.sha256(block.encode()).hexdigest()}, indent=2) + '\n')
-    return ['Codex map and skills: ' + str(root)] + (['Hooks prepared; verify client trust'] if hooks or supervise else [])
+    messages = ['Codex map and skills: ' + str(root)]
+    if supervise:
+        messages.append('AGPK command hooks prepared. Confirm client trust and verify an explicit AGPK request in a new chat.')
+    if hooks:
+        messages.append('Autosave hooks prepared. Verify client trust.')
+    return messages
 
 
 def main():

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "id": "distributed-graph-session-recovery",
+  "product": "architecture-toolkit",
+  "base": "cce314b97f5f75b90d1553d6983fc17cb8a0b71c",
+  "features": ["distributed-graph-publication", "private-session-drafts"],
+  "requirements": ["REQ-PINNED-PRODUCT-GRAPH", "REQ-SESSION-DRAFT-RECOVERY"],
+  "obligations": ["prove-original-typed-path-witness", "preserve-held-pins-through-fold",
+                  "recover-interrupted-publication", "preserve-index-and-working-bytes",
+                  "allow-stop-before-plan", "isolate-paused-session", "capture-on-direct-stop-prompt",
+                  "show-routine-drafts-on-request", "surface-actionable-recovery-at-startup"],
+  "graph": {
+    "nodes": [
+      {"id": "architecture-toolkit", "kind": "product"},
+      {"id": "distributed-graph-publication", "kind": "feature"},
+      {"id": "private-session-drafts", "kind": "feature"}
+    ],
+    "edges": [
+      {"relation": "belongs-to", "source_id": "distributed-graph-publication", "target_id": "architecture-toolkit"},
+      {"relation": "belongs-to", "source_id": "private-session-drafts", "target_id": "architecture-toolkit"}
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/formal/unified-architecture/GraphView.lean",
+    "infrastructure/admin/knowledge/formal/unified-architecture/codex-advisory-hook.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/graph-view-preview.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/session-copy-isolation.smt2",
+    "infrastructure/deploy/knowledge/distributed-graph.md",
+    "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/deploy/tools/federated_graph.py",
+    "infrastructure/deploy/tools/federated_graph_sources.py",
+    "infrastructure/deploy/tools/federated_graph_store.py",
+    "infrastructure/deploy/tools/federated_graph_view.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/tools/session_control.py",
+    "infrastructure/deploy/tools/session_drafts.py"
+  ]
+}

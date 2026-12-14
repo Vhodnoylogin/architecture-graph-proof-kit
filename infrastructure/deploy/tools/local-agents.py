@@ -15,7 +15,7 @@ import sys
 from urllib.parse import urlsplit
 
 from local_execution import require_local_execution
-from storage_io import atomic_write
+from storage_io import atomic_write, filesystem_path
 
 
 ROLES = ("researcher", "developer", "critic")
@@ -133,39 +133,71 @@ def checked_file(path, expected):
     return path
 
 
-def bindings(recipe_path, host_path):
+def role_binding(recipe, host, role):
     from agent_runtime import parse_binding
 
+    configured = recipe["roles"][role]
+    binding_path = Path(host["bindings"][role])
+    if not binding_path.is_absolute():
+        raise ValueError("Machine binding must use absolute paths")
+    facts = read_object(binding_path)
+    for key in ("id", "artifactRepository", "revision", "quantization"):
+        if facts["model"][key] != configured["model"][key]:
+            raise ValueError(f"{role}: model {key} differs from the portable recipe")
+    local_weights = [(Path(weight["path"]).name, weight["sha256"]) for weight in facts["model"]["weights"]]
+    recipe_weights = [(weight["file"].rsplit("/", 1)[-1], weight["sha256"])
+                      for weight in configured["model"]["weights"]]
+    if local_weights != recipe_weights:
+        raise ValueError(f"{role}: installed weight set differs from the portable recipe")
+    if facts["runtime"]["version"] != recipe["runtime"]["build"]:
+        raise ValueError(f"{role}: installed runtime build differs from the portable recipe")
+    binding = parse_binding(facts)
+    if configured["effort"] not in facts["efforts"]:
+        raise ValueError(f"{role}: the requested effort has no machine mapping")
+    return {"binding": binding, "effort": configured["effort"], "model": configured["model"],
+            "maxTokens": configured["maxTokens"], "timeoutSeconds": configured["timeoutSeconds"]}
+
+
+def bindings(recipe_path, host_path):
     recipe = portable_recipe(read_object(recipe_path))
     host = read_object(host_path)
     if recipe.get("version") != 1 or host.get("version") != 1:
         raise ValueError("Unsupported recipe or machine-binding version")
     if set(recipe["roles"]) != set(ROLES) or set(host["bindings"]) != set(ROLES):
         raise ValueError("Configure exactly the researcher, developer and critic roles")
-    profiles = {}
-    for role in ROLES:
-        configured = recipe["roles"][role]
-        binding_path = Path(host["bindings"][role])
-        if not binding_path.is_absolute():
-            raise ValueError("Machine binding must use absolute paths")
-        facts = read_object(binding_path)
-        for key in ("id", "artifactRepository", "revision", "quantization"):
-            if facts["model"][key] != configured["model"][key]:
-                raise ValueError(f"{role}: model {key} differs from the portable recipe")
-        local_weights = [(Path(weight["path"]).name, weight["sha256"]) for weight in facts["model"]["weights"]]
-        recipe_weights = [(weight["file"].rsplit("/", 1)[-1], weight["sha256"])
-                          for weight in configured["model"]["weights"]]
-        if local_weights != recipe_weights:
-            raise ValueError(f"{role}: installed weight set differs from the portable recipe")
-        if facts["runtime"]["version"] != recipe["runtime"]["build"]:
-            raise ValueError(f"{role}: installed runtime build differs from the portable recipe")
-        binding = parse_binding(facts)
-        if configured["effort"] not in facts["efforts"]:
-            raise ValueError(f"{role}: the requested effort has no machine mapping")
-        profiles[role] = {"binding": binding, "effort": configured["effort"],
-                          "model": configured["model"], "maxTokens": configured["maxTokens"],
-                          "timeoutSeconds": configured["timeoutSeconds"]}
+    profiles = {role: role_binding(recipe, host, role) for role in ROLES}
     return recipe, host, profiles
+
+
+def doctor_report(recipe_path, host_path):
+    """Report each role independently without running inference or changing bindings."""
+    from agent_runtime import doctor
+
+    recipe = portable_recipe(read_object(recipe_path))
+    host = read_object(host_path)
+    if host.get("version") != 1 or not isinstance(host.get("bindings"), dict):
+        raise ValueError("Unsupported recipe or machine-binding version")
+    roles = {}
+    errors = (KeyError, TypeError, ValueError, RuntimeError, OSError, subprocess.SubprocessError)
+    for role in ROLES:
+        try:
+            roles[role] = doctor(role_binding(recipe, host, role)["binding"])
+        except errors as exc:
+            roles[role] = {"status": "unavailable", "code": getattr(exc, "code", "invalid-binding"),
+                           "detail": str(exc)}
+    try:
+        lean = checked_file(host["lean"]["path"], host["lean"]["sha256"])
+        lean_version = managed_run('lean-version', [str(lean), '--version'], capture_output=True,
+                                   check=True, text=True, timeout=20).stdout
+        if f"Lean (version {recipe['lean']['version']}," not in lean_version:
+            raise ValueError("Installed Lean build differs from the portable recipe")
+        lean_result = lean_version.strip()
+    except errors as exc:
+        lean_result = {"status": "unavailable", "detail": str(exc)}
+    result = {"lean": lean_result, "roles": roles}
+    if isinstance(lean_result, dict) or any(role.get("status") == "unavailable" for role in roles.values()):
+        result["status"] = "incomplete"
+    return result
 
 
 def run(args):
@@ -197,7 +229,7 @@ def run(args):
 
     result = run_task(args.task, args.checkout, args.runs, profiles, complete,
                       check_lean)
-    receipt = Path(result["receiptPath"])
+    receipt = filesystem_path(Path(result["receiptPath"]))
     atomic_write(receipt.parent / "execution.json", json.dumps({
         "version": 1,
         "recipe": recipe,
@@ -212,7 +244,8 @@ def git(checkout, *args):
     env.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1")
     return subprocess.check_output(["git", "--no-replace-objects", "-C", str(checkout), "-c",
                                     "core.fsmonitor=false", *args], text=True,
-                                   encoding="utf-8", env=env, timeout=20).strip()
+                                   encoding="utf-8", env=env, timeout=20,
+                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).strip()
 
 
 def plan_install(args):
@@ -248,7 +281,7 @@ def capture(args):
     project = args.project
     if not IDENTIFIER.fullmatch(project):
         raise ValueError("Invalid project ID")
-    receipt = args.receipt.resolve(strict=True)
+    receipt = filesystem_path(args.receipt).resolve(strict=True)
     if receipt.name != "receipt.json":
         raise ValueError("Select the terminal receipt.json")
     execution_path = receipt.with_name("execution.json")
@@ -275,17 +308,18 @@ def capture(args):
     if run_data.get("declaredJournal") != {"gitCommit": journal_sha, "doltRevision": pin["commit"]}:
         raise ValueError("The task's declared Git/Dolt journal pair differs from this journal")
     destination = checkout / relative / "knowledge" / "local-agent-runs" / f"{run_id}.json"
-    if destination.parent.resolve() != destination.parent:
+    target = filesystem_path(destination)
+    if target.parent.resolve() != target.parent:
         raise ValueError("Journal run records must use regular project directories")
-    destination.parent.mkdir(parents=True, exist_ok=True)
+    target.parent.mkdir(parents=True, exist_ok=True)
     if git(checkout, "rev-parse", "HEAD") != journal_sha:
         raise ValueError("Journal advanced during capture")
     record = {"version": 1, "disposition": "recorded-for-review",
               "receipt": run_data, "execution": execution}
-    with destination.open("x", encoding="utf-8", newline="\n") as stream:
+    with target.open("x", encoding="utf-8", newline="\n") as stream:
         json.dump(record, stream, ensure_ascii=True, indent=2)
         stream.write("\n")
-    return {"status": "recorded-for-review", "path": str(destination), "sha256": sha256(destination)}
+    return {"status": "recorded-for-review", "path": str(destination), "sha256": sha256(target)}
 
 
 def add_commands(parser):
@@ -307,6 +341,9 @@ def add_commands(parser):
     record.add_argument("--receipt", type=Path, required=True)
     record.add_argument("--journal-checkout", type=Path, required=True)
     record.add_argument("--project", required=True)
+    compose = commands.add_parser("compose", help="Combine disjoint model-reviewed edits against one exact plan")
+    compose.add_argument("--manifest", type=Path, required=True)
+    compose.add_argument("--runs", type=Path, required=True)
     request = commands.add_parser("request-review", help="Prepare an exact candidate for an independent primary agent")
     complete = commands.add_parser("complete-review", help="Record the independent primary agent's critique")
     for command in (request, complete):
@@ -337,27 +374,21 @@ def main(argv=None):
             result = plan_install(args)
         elif args.command == "capture":
             result = capture(args)
+        elif args.command == "compose":
+            from agent_composition import compose
+
+            result = compose(args)
         elif args.command in {"request-review", "complete-review"}:
             import agent_review
 
             command = agent_review.request_review if args.command == "request-review" else agent_review.complete_review
             result = command(args)
         elif args.command == "doctor":
-            from agent_runtime import doctor
-
-            recipe, host, profiles = bindings(args.recipe, args.host)
-            lean = checked_file(host["lean"]["path"], host["lean"]["sha256"])
-            lean_version = managed_run('lean-version', [str(lean), '--version'], capture_output=True,
-                                       check=True, text=True, timeout=20).stdout
-            if f"Lean (version {recipe['lean']['version']}," not in lean_version:
-                raise ValueError("Installed Lean build differs from the portable recipe")
-            result = {"lean": lean_version.strip(), "roles": {
-                role: doctor(profile["binding"]) for role, profile in profiles.items()
-            }}
+            result = doctor_report(args.recipe, args.host)
         else:
             result = run(args)
         print(json.dumps(result, ensure_ascii=True, indent=2))
-        return 1 if result.get("status") in {"insufficient-disk", "revision-requested"} or (
+        return 1 if result.get("status") in {"insufficient-disk", "revision-requested", "incomplete"} or (
             args.command == "run" and result["status"] != "pending-review") else 0
     except (KeyError, TypeError, ValueError, RuntimeError, OSError, subprocess.SubprocessError) as exc:
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)

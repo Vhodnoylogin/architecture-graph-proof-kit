@@ -229,6 +229,21 @@ class LayoutTests(unittest.TestCase):
         result = subprocess.check_output([sys.executable, '-c', 'from paths import P; print(P.repo_project.as_posix())'], cwd=subject, text=True).strip()
         self.assertEqual(Path(result).resolve(), self.repo / 'projects/demo')
 
+    def test_project_paths_extend_only_requested_fields_and_preserve_shared_identity(self):
+        tools = self.repo / 'infrastructure/deploy/tools'
+        tools.mkdir(parents=True)
+        for name in ('layout.py', 'paths.py'):
+            shutil.copyfile(REPO / 'infrastructure/deploy/tools' / name, tools / name)
+        local = self.root / 'local'
+        local.mkdir()
+        (local / 'paths.json').write_text('{"projectId":"demo"}')
+        helper = self.repo / 'projects/demo/tools/paths_ext.py'
+        helper.parent.mkdir()
+        helper.write_text("def extend(P, cfg):\n    P.project_id = 'other'\n    P.printer = 'demo'\n")
+        code = ("from paths import P; assert P.project_id == 'demo' and not P._extended; "
+                "assert P.printer == 'demo' and P.project_id == 'demo'")
+        subprocess.run([sys.executable, '-B', '-c', code], cwd=tools, check=True)
+
     def test_three_path_resolvers_use_same_nested_journal(self):
         tools = self.repo / 'infrastructure/deploy/tools'
         tools.mkdir(parents=True)

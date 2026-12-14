@@ -181,8 +181,12 @@ class RetrievalTests(unittest.TestCase):
         self.assertFalse(self.hits('completely_unrelated'))
 
     def test_stale_rebuild_failure_is_not_silent(self):
-        with patch.object(ledger,'P',self.p),patch.object(catalog,'search_is_current',return_value=False),patch.object(ledger.subprocess,'run',return_value=SimpleNamespace(returncode=1,stderr='failure')):
-            with self.assertRaisesRegex(RuntimeError,'stale search results withheld'): ledger.fresh_catalog()
+        with patch.object(ledger, 'P', self.p), patch.object(catalog, 'P', self.p), \
+             patch.object(catalog, 'TOOLS', self.p.tools), \
+             patch.object(catalog, 'search_is_current', return_value=False), \
+             patch.object(ledger.subprocess, 'run', return_value=SimpleNamespace(returncode=1, stderr='failure')):
+            with self.assertRaisesRegex(RuntimeError, 'stale search results withheld'):
+                ledger.fresh_catalog()
 
     def packet(self,**kw):
         with contextlib.closing(sqlite3.connect(':memory:')) as con:

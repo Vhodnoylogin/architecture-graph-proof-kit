@@ -215,6 +215,49 @@ class ProductPlanTests(unittest.TestCase):
             product_plan.verify_saved_inputs(self.repo, 'demo', registration, receipt)
 
     @patch.object(product_plan, 'compare', side_effect=solver)
+    def test_sealed_plan_uses_original_verifier_after_installed_upgrade(self, spy):
+        self.install_fixture_package()
+        receipt = self.verify()
+        filename = 'infrastructure/deploy/tools/product_plan.py'
+        self.file(filename, (self.repo / filename).read_bytes() + b'\n# Installed version changed\n')
+        with self.assertRaisesRegex(ValueError, 'approved requirement or contract changed: ' + filename):
+            self.verify()
+        product_plan.check_plan(self.repo, 'demo', self.store, self.plan, receipt,
+                                self.rows, self.edges, BASE)
+        self.assertNotIn(self.repo / filename, set(product_plan.input_files(self.repo, 'demo', receipt)))
+        receipt['inputs']['files'][filename] = '2' * 64
+        with self.assertRaisesRegex(ValueError, 'does not match its checked inputs'):
+            product_plan.check_scope(self.repo, 'demo', self.store, self.plan, receipt,
+                                     self.rows, self.edges, BASE)
+
+    def test_later_owner_pin_preserves_scoped_approval_and_detects_changed_selected_entries(self):
+        plan = {**self.plan, 'architecture': {'model': 'knowledge/counter.json'}}
+        historical = self.git('rev-parse', 'HEAD')
+        paths = product_plan._approval_paths('projects/demo/', plan, {
+            entry['id']: {**entry, 'document': 'projects/demo/' + entry['document'],
+                          'dependsOn': entry.get('dependsOn', []), 'sources': entry.get('sources', [])}
+            for entry in self.requirements['entries']})
+        hashes = {name: graph.digest((self.repo / name).read_bytes()) for name in paths}
+        entries = [*self.requirements['entries'],
+                   {'id': 'unrelated', 'kind': 'requirement', 'document': 'knowledge/requirement.md'}]
+        self.journal('knowledge/requirements.json', json.dumps({**self.requirements, 'entries': entries}))
+        self.git('add', 'projects/demo/knowledge/requirements.json')
+        self.git('commit', '-m', 'Approve an unrelated requirement')
+        active = self.git('rev-parse', 'HEAD')
+        product_plan._verify_pinned_inputs(self.repo, 'demo', historical, active, plan, hashes,
+                                           current=active, scoped_manifest=True, ancestor_of=active)
+        with self.assertRaisesRegex(ValueError, 'exact Git commit in the selected journal history'):
+            product_plan._verify_pinned_inputs(self.repo, 'demo', historical, active, plan, hashes)
+        entries[0] = {**entries[0], 'sources': ['AI.md']}
+        self.journal('knowledge/requirements.json', json.dumps({**self.requirements, 'entries': entries}))
+        self.git('add', 'projects/demo/knowledge/requirements.json')
+        self.git('commit', '-m', 'Change a selected requirement')
+        changed = self.git('rev-parse', 'HEAD')
+        with self.assertRaisesRegex(ValueError, 'Owner-approved Git baseline input changed'):
+            product_plan._verify_pinned_inputs(self.repo, 'demo', historical, changed, plan, hashes,
+                                               current=changed, scoped_manifest=True, ancestor_of=changed)
+
+    @patch.object(product_plan, 'compare', side_effect=solver)
     def test_pins_scope_and_replays_without_invalidating_unrelated_work(self, spy):
         self.assertEqual(self.plan, product_plan.read_plan(self.repo, 'demo', self.plan_path))
         proof = self.verify()

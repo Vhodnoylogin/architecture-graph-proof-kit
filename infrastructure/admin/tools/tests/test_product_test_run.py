@@ -1,4 +1,5 @@
 """Product test receipts identify the exact clean source and raw outputs."""
+from contextlib import ExitStack
 from hashlib import sha256
 from importlib import import_module
 import json
@@ -68,6 +69,47 @@ class ProductTestRunTests(unittest.TestCase):
         self.assertEqual(self.receipt.read_bytes(), b'earlier evidence')
         self.assertFalse(self.logs.exists())
 
+    def test_deep_log_directory_does_not_lengthen_the_transient_test_tree(self):
+        relative = Path('src/test/resources') / ('product-data-' + 'a' * 124 + '.yaml')
+        source = self.product / relative
+        source.parent.mkdir(parents=True)
+        source.write_bytes(b'content from the long committed path\n')
+        self.git('add', relative.as_posix())
+        self.git('commit', '-qm', 'Record the long test input path')
+        logs = self.logs / ('project-journal-' + 'x' * 65) / 'product-test-logs'
+        old_source = logs / ('0' * 32) / 'source' / relative
+        self.assertGreater(len(str(old_source)), 259)
+        command = [sys.executable, '-c',
+                   'from pathlib import Path; import os, sys; '
+                   'sys.stdout.buffer.write(os.fsencode(Path.cwd()) + b"\\n" + Path(sys.argv[1]).read_bytes())',
+                   relative.as_posix()]
+
+        deep_temp = self.root / ('configured-temp-' + 't' * 100)
+        deep_temp.mkdir()
+        with ExitStack() as mocks:
+            if os.name == 'nt':
+                short_profile = self.root / 'short-profile'
+                (short_profile / 'Temp').mkdir(parents=True)
+                get_environment = os.environ.get
+
+                def profile_environment(key, default=None):
+                    return str(short_profile) if key == 'LOCALAPPDATA' else get_environment(key, default)
+
+                mocks.enter_context(patch.object(os.environ, 'get', side_effect=profile_environment))
+                mocks.enter_context(patch('product_test_run.tempfile.gettempdir', return_value=str(deep_temp)))
+            result = run(self.checkout, command, self.receipt, logs)
+
+        self.assertEqual(result['receipt']['exitCode'], 0)
+        lines = Path(result['stdout']).read_bytes().splitlines()
+        self.assertEqual(lines[1], b'content from the long committed path')
+        snapshot = Path(os.fsdecode(lines[0]))
+        self.assertFalse(snapshot.is_relative_to(logs))
+        self.assertFalse(snapshot.is_relative_to(deep_temp))
+        self.assertFalse(snapshot.exists())
+        self.assertTrue(Path(result['stdout']).is_relative_to(logs))
+        self.assertEqual(verify_local_receipt(logs, self.receipt.read_bytes(), stage='test', project=None, product=None),
+                         result['receipt'])
+
     def test_preserves_logs_but_refuses_receipt_if_command_changes_checkout(self):
         command = [sys.executable, '-c',
                    'from pathlib import Path; Path("src.txt").write_bytes(b"different\\n"); print("ran")']
@@ -113,11 +155,14 @@ class ProductTestRunTests(unittest.TestCase):
         self.assertFalse(self.logs.exists())
 
     def test_expired_test_preserves_logs_without_a_receipt(self):
-        command = [sys.executable, '-c', 'import time; print("started", flush=True); time.sleep(30)']
+        command = [sys.executable, '-c',
+                   'from pathlib import Path; import time; print(Path.cwd(), flush=True); time.sleep(30)']
         with self.assertRaisesRegex(ValueError, 'exceeded 1 seconds'):
             run(self.checkout, command, self.receipt, self.logs, timeout=1)
         self.assertFalse(self.receipt.exists())
-        self.assertEqual(next(self.logs.glob('*/stdout.log')).read_bytes().strip(), b'started')
+        snapshot = Path(os.fsdecode(next(self.logs.glob('*/stdout.log')).read_bytes().strip()))
+        self.assertTrue(snapshot.is_absolute())
+        self.assertFalse(snapshot.exists())
 
     def test_refuses_to_launch_tests_in_a_hosted_session(self):
         for flag in ('GITHUB_ACTIONS', 'CLAUDE_CODE_REMOTE'):

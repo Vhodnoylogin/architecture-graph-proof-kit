@@ -21,6 +21,7 @@ import formal_solver
 FIELDS = ("assumptions", "approved", "candidate", "witness")
 QUERY_MS = 1500
 TOTAL_SECONDS = 6
+PROCESS_ATTEMPTS = 2
 WORKER_STATUSES = {
     "covers", "weaker", "inconsistent_domain", "unreachable_witness", "insensitive", "unknown", "invalid",
 }
@@ -134,9 +135,18 @@ def compare(repo, assumptions, approved, candidate, witness, *, mode="auto") -> 
             worker.with_name("optional_runtime.py"), formal_runtime.REQUIREMENTS,
         )}
         report["tools"] = {name: sha256(data).hexdigest() for name, data in files.items()}
-        result = run_worker(files[worker.name], json.dumps(inputs).encode("ascii"), runtime=runtime,
-                            timeout=TOTAL_SECONDS + 1, name=worker.name,
-                            dependencies={"formal_solver.py": files["formal_solver.py"]})
+        # A slow local runtime startup can exhaust the outer wall clock without
+        # the solver answering. Retry that transport timeout once with the
+        # same runtime, inputs, solver budget, and version checks.
+        for attempt in range(PROCESS_ATTEMPTS):
+            try:
+                result = run_worker(files[worker.name], json.dumps(inputs).encode("ascii"), runtime=runtime,
+                                    timeout=TOTAL_SECONDS + 1, name=worker.name,
+                                    dependencies={"formal_solver.py": files["formal_solver.py"]})
+                break
+            except subprocess.TimeoutExpired:
+                if attempt + 1 == PROCESS_ATTEMPTS:
+                    raise
         if result.returncode == 3:
             return {**report, "status": "unavailable", "detail": "Pinned Z3 could not be loaded"}
         if result.returncode:

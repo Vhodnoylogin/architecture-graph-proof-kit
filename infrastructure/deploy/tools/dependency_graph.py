@@ -6,6 +6,8 @@ import json
 import re
 from urllib.parse import urlsplit
 
+import product_identity
+
 
 ID = re.compile(r'[a-z0-9][a-z0-9-]{0,95}')
 COMMIT = re.compile(r'[0-9a-f]{40}|[0-9a-f]{64}')
@@ -78,6 +80,8 @@ def digest(value):
 
 
 def _repository(value):
+    if product_identity.is_local(value):
+        return True
     url = urlsplit(value)
     return (url.scheme == 'https' and re.fullmatch(r'[a-z0-9.-]+', url.netloc)
             and re.fullmatch(r'/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+', url.path)
@@ -102,7 +106,7 @@ def _node(node):
                 or any(ord(char) < 32 for char in value)):
             raise ValueError(f'{identifier}: {field} must be one line of text')
         if field == 'repository' and not _repository(value):
-            raise ValueError(f'{identifier}: expected a credential-free HTTPS repository')
+            raise ValueError(f'{identifier}: expected a credential-free HTTPS repository or portable local product ID')
         pattern = {'entry': ID, 'key': ID, 'commit': COMMIT, 'contract': DIGEST, 'artifact': DIGEST, 'record': DIGEST,
                    'export': DIGEST, 'path': KNOWLEDGE, 'candidate': KNOWLEDGE}.get(field)
         if kind == 'adoption':
@@ -162,9 +166,7 @@ def validate(nodes, edges):
             raise ValueError(f'Duplicate graph node: {node["id"]}')
         by_id[node['id']] = node
     owners = defaultdict(list)
-    prerequisites = defaultdict(set)
     changes = defaultdict(set)
-    superseded = defaultdict(set)
     seen = set()
     for edge in edges:
         relation, source, target = key = edge_key(edge)
@@ -179,12 +181,8 @@ def validate(nodes, edges):
             raise ValueError(f'Invalid graph endpoint type: {key}')
         if relation == 'belongs-to':
             owners[source].append(target)
-        if relation == 'requires':
-            prerequisites[source].add(target)
         if relation == 'changed':
             changes[source].add(target)
-        if relation == 'supersedes':
-            superseded[source].add(target)
     for node in by_id.values():
         if node['kind'] in RELATIONS['belongs-to'][0].split() and len(owners[node['id']]) != 1:
             raise ValueError(f'{node["id"]}: expected exactly one owning product')
@@ -207,14 +205,7 @@ def validate(nodes, edges):
         if relation in {'delegates-to', 'calls'} and (
                 owners[source] != owners[target] or by_id[source]['payload']['commit'] != by_id[target]['payload']['commit']):
             raise ValueError(f'{source}: code links must use one product revision')
-    try:
-        TopologicalSorter(prerequisites).prepare()
-    except CycleError as error:
-        raise ValueError('Required feature cycle: ' + ' -> '.join(error.args[1])) from error
-    try:
-        TopologicalSorter(superseded).prepare()
-    except CycleError as error:
-        raise ValueError('Capability replacement cycle: ' + ' -> '.join(error.args[1])) from error
+    superseded = validate_dependencies(by_id, seen)
     for node in by_id.values():
         if node['kind'] != 'adoption':
             continue
@@ -226,26 +217,48 @@ def validate(nodes, edges):
     return by_id
 
 
-def _dependency_slots(nodes, edges):
-    rows = {row['id']: row for row in nodes}
+def _dependency_slots(keys, edges):
     owners = {source: target for relation, source, target in edges if relation == 'belongs-to'}
-    keys = {}
-
-    def provider_key(capability):
-        if capability not in keys:
-            keys[capability] = parse(rows[capability]['payload'])['key']
-        return keys[capability]
-
     slots = defaultdict(set)
     for role, feature, capability in edges:
-        if role in USES:
-            slots[role, feature, owners[feature], owners[capability], provider_key(capability)].add(capability)
+        if role in USES and capability in keys:
+            if feature not in owners or capability not in owners:
+                raise ValueError(f'{feature}: a dependency pin needs owned endpoints')
+            slots[role, feature, owners[feature], owners[capability], keys[capability]].add(capability)
     return slots
 
 
+def validate_dependencies(nodes, edges):
+    """Check typed edge keys after removals. New plan nodes have no payload until materialized."""
+    prerequisites = defaultdict(set)
+    superseded = defaultdict(set)
+    for relation, source, target in edges:
+        if relation == 'requires':
+            prerequisites[source].add(target)
+        if relation == 'supersedes':
+            superseded[source].add(target)
+    try:
+        TopologicalSorter(prerequisites).prepare()
+    except CycleError as error:
+        raise ValueError('Required feature cycle: ' + ' -> '.join(error.args[1])) from error
+    try:
+        TopologicalSorter(superseded).prepare()
+    except CycleError as error:
+        raise ValueError('Capability replacement cycle: ' + ' -> '.join(error.args[1])) from error
+    keys = {key: node['payload']['key'] for key, node in nodes.items() if node['kind'] == 'capability'}
+    for (role, feature, _, provider, key), pins in _dependency_slots(keys, edges).items():
+        if len(pins) > 1:
+            raise ValueError(f'{feature}: multiple {role} pins for {provider}/{key} ({", ".join(sorted(pins))}); '
+                             'a current pin cannot be removed or bypassed by adding another version')
+    return superseded
+
+
 def _validate_pin_history(before_nodes, before_edges, after_nodes, after_edges):
-    before = _dependency_slots(before_nodes, before_edges)
-    after = _dependency_slots(after_nodes, after_edges)
+    def keys(rows):
+        return {row['id']: parse(row['payload'])['key'] for row in rows if row['kind'] == 'capability'}
+
+    before = _dependency_slots(keys(before_nodes), before_edges)
+    after = _dependency_slots(keys(after_nodes), after_edges)
     old_ids = {row['id'] for row in before_nodes}
     transitions = defaultdict(lambda: defaultdict(set))
     for row in after_nodes:

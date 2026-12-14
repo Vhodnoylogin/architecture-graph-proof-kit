@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "id": "project-module",
+  "product": "architecture-toolkit",
+  "base": "f3f4a784aa2234c59bd0011a301072ef29f41c28",
+  "features": [
+    "agpk-project-module",
+    "project-extension-boundary",
+    "project-integration-interface"
+  ],
+  "requirements": [
+    "agpk-project-scope"
+  ],
+  "obligations": [
+    "generate-journal-and-graph-without-subject-dependencies",
+    "reserve-core-commands-before-adapter-lookup",
+    "bind-project-version-and-exact-extension-bytes",
+    "retain-work-after-unknown-execution-without-automatic-retry",
+    "prove-scope-and-test-independent-projects",
+    "keep-private-operations-bound-to-their-own-journal",
+    "preserve-index-on-package-update-failure",
+    "recheck-procedure-against-proof-revision"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "agpk-core",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-project-module",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-project-scope",
+        "kind": "requirement"
+      },
+      {
+        "id": "distributed-graph-publication",
+        "kind": "feature"
+      },
+      {
+        "id": "project-extension-boundary",
+        "kind": "feature"
+      },
+      {
+        "id": "project-integration-interface",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "agpk-project-module",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "agpk-project-module",
+        "target_id": "agpk-core"
+      },
+      {
+        "relation": "requires",
+        "source_id": "agpk-project-module",
+        "target_id": "distributed-graph-publication"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-project-scope",
+        "target_id": "agpk-project-module"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-project-scope",
+        "target_id": "project-extension-boundary"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-project-scope",
+        "target_id": "project-integration-interface"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "project-extension-boundary",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "project-integration-interface",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "project-integration-interface",
+        "target_id": "project-extension-boundary"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/project_module.py",
+    "infrastructure/deploy/tools/init-project.py",
+    "infrastructure/deploy/tools/package_runtime.py",
+    "infrastructure/deploy/tools/project_adapter.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/tools/product_bootstrap.py",
+    "infrastructure/deploy/tools/experimental_w2_standard.py",
+    "infrastructure/deploy/tools/experimental_w2_native.py",
+    "infrastructure/deploy/tools/w2_native_toolchain.py",
+    "infrastructure/deploy/tools/chat_activity.py",
+    "infrastructure/deploy/tools/save.py",
+    "infrastructure/deploy/tools/guard_commit.py",
+    "infrastructure/admin/tools/tests/test_project_adapter.py",
+    "infrastructure/admin/knowledge/formal/unified-architecture/ProjectAdapter.lean",
+    "infrastructure/admin/knowledge/formal/unified-architecture/project-adapter.smt2",
+    "infrastructure/admin/tools/tests/test_update_atomic.py",
+    "infrastructure/admin/tools/tests/test_w2_native_pin.py",
+    "infrastructure/admin/tools/tests/test_project_adapter_response.py"
+  ]
+}

@@ -17,6 +17,17 @@ spec.loader.exec_module(tool)
 
 
 class LocalReleaseVerificationTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == 'nt', 'Windows extended-length paths')
+    def test_cleans_extended_length_fixture_paths(self):
+        temporary = tool.TemporaryDirectory(prefix='agpk-long-fixture-')
+        root = Path(temporary.name)
+        deep = root.joinpath(*(['segment' * 5] * 8), 'evidence.txt')
+        extended = Path('\\\\?\\' + str(deep))
+        extended.parent.mkdir(parents=True)
+        extended.write_text('fixture', encoding='utf-8')
+        temporary.cleanup()
+        self.assertFalse(root.exists())
+
     def setUp(self):
         temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -116,6 +127,64 @@ class LocalReleaseVerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'every mandatory'):
             tool.qualify(dict(report, status='passed'), self.logs, full=True)
 
+    def build_candidate(self, text):
+        from package_runtime import build_release
+
+        (self.repo / 'AI.md').write_text(text, encoding='ascii')
+        self.git('add', '--', 'AI.md')
+        self.git('-c', 'user.name=Local Check', '-c', 'user.email=local@example.invalid',
+                 '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Candidate')
+        return build_release(self.repo, 'HEAD', self.logs / 'candidate')
+
+    def receipt(self, pin, previous=None):
+        from package_runtime import package
+
+        required = tool.UPGRADE_CHECKS if previous else tool.RELEASE_CHECKS
+        steps = {name: {'check': name, 'status': 'passed'} for name in required}
+        steps['packaged-genesis']['architecture'] = pin
+        with package(pin, self.logs / 'candidate') as (_, files):
+            hashes = {name: item['sha256'] for name, item in files.items()}
+        steps['identical-core-across-projects'].update(
+            files=len(files), archiveSha256=pin['sha256'],
+            contentSha256=sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest())
+        document = {'status': 'passed', 'architecture': pin, 'steps': list(steps.values())}
+        if previous:
+            document.update(status='rehearsed', profile='local-package-rehearsal',
+                            previousArchitecture=previous, excluded=['publication'])
+            document['steps'].insert(0, {'check': 'packaged-genesis', 'status': 'passed', 'architecture': previous})
+        else:
+            steps['candidate-build']['architecture'] = pin
+        (self.logs / 'package.json').write_text(json.dumps(document))
+        return document
+
+    def report(self, pin, *, upgrade=False):
+        stages = (('upgrade-unit', 'formal', 'architecture-smt', 'architecture-tlc', 'local-package-upgrade')
+                  if upgrade else tool.CHECK_NAMES.values())
+        return {'commit': pin['sourceCommit'], 'status': 'passed', 'results': [
+            {'check': name, 'status': 'passed', 'testCount': 2, 'skippedTests': 0} for name in stages]}
+
+    def test_local_upgrade_needs_the_exact_previous_and_candidate_bytes_and_all_local_stages(self):
+        prior = self.build_candidate('Previous')
+        pin = self.build_candidate('Current')
+        previous = prior['sourceCommit']
+        report = self.report(pin, upgrade=True)
+        document = self.receipt(pin, prior)
+        tool.verify_local_upgrade(report, self.logs, previous)
+        self.assertTrue(report['localUpgradeVerified'])
+        self.assertFalse(report['qualified'])
+        with self.assertRaisesRegex(ValueError, 'pair'):
+            tool.verify_local_upgrade(report, self.logs, self.commit)
+        (self.logs / 'candidate' / (prior['sha256'] + '.zip')).write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError, 'archive differs'):
+            tool.verify_local_upgrade(report, self.logs, previous)
+        document['steps'].pop()
+        (self.logs / 'package.json').write_text(json.dumps(document))
+        with self.assertRaisesRegex(ValueError, 'missing required|Missing required'):
+            tool.verify_local_upgrade(report, self.logs, previous)
+        report['results'].pop()
+        with self.assertRaisesRegex(ValueError, 'every listed stage'):
+            tool.verify_local_upgrade(report, self.logs, previous)
+
     def test_release_requires_current_shared_context_with_exact_changed_sources(self):
         with self.assertRaisesRegex(ValueError, 'AI.md.*missing'):
             tool.require_current_knowledge(self.repo)
@@ -137,25 +206,78 @@ class LocalReleaseVerificationTests(unittest.TestCase):
             tool.require_current_knowledge(self.repo)
 
     def test_only_the_exact_accepted_archive_is_released(self):
-        payload = b'tested bytes'
-        digest = sha256(payload).hexdigest()
-        pin = {'version': 1, 'kind': 'architecture', 'sourceCommit': self.commit, 'sha256': digest}
-        claims = self.logs / 'package.json'
-        claims.write_text(json.dumps({'status': 'passed', 'architecture': pin}), encoding='utf-8')
-        candidate = self.logs / 'candidate' / (digest + '.zip')
-        candidate.parent.mkdir()
+        pin = self.build_candidate('Release')
+        self.receipt(pin)
+        candidate = self.logs / 'candidate' / (pin['sha256'] + '.zip')
+        payload = candidate.read_bytes()
         candidate.write_bytes(b'other bytes')
         release_dir = self.logs / 'release'
-        report = {'status': 'passed', 'commit': self.commit,
-                  'results': [{'check': name, 'status': 'passed'} for name in tool.CHECK_NAMES.values()]}
+        report = self.report(pin)
         with self.assertRaisesRegex(ValueError, 'differs'):
             tool.qualify(report, self.logs, full=True, release_dir=release_dir)
         self.assertFalse(report['qualified'])
         self.assertFalse(release_dir.exists())
         candidate.write_bytes(payload)
+        # A platform-specific skip still permits qualification after real tests ran.
+        report['results'][0]['skippedTests'] = 1
         tool.qualify(report, self.logs, full=True, release_dir=release_dir)
         self.assertTrue(report['qualified'])
         self.assertEqual(Path(report['releasedTo']).read_bytes(), payload)
+
+    def test_full_release_requires_executed_tests_and_unique_stages(self):
+        pin = self.build_candidate('Release')
+        self.receipt(pin)
+        for count, skipped in ((0, 0), (2, 2), (1, -1), (True, 0), (1, None), ('1', 0)):
+            with self.subTest(count=count, skipped=skipped):
+                report = self.report(pin)
+                report['results'][0].update(testCount=count, skippedTests=skipped)
+                with self.assertRaisesRegex(ValueError, 'executed unit tests'):
+                    tool.qualify(report, self.logs, full=True)
+                self.assertFalse(report['qualified'])
+        report = self.report(pin)
+        report['results'].append({'check': 'unit', 'status': 'failed'})
+        with self.assertRaisesRegex(ValueError, 'exactly once'):
+            tool.qualify(report, self.logs, full=True)
+        report = self.report(pin)
+        report['results'].append({'check': 'hyperon', 'status': 'passed', 'testCount': 7, 'skippedTests': 1})
+        with self.assertRaisesRegex(ValueError, 'Hyperon'):
+            tool.qualify(report, self.logs, full=True)
+
+    def test_full_release_checks_step_coverage_and_binding_before_copy(self):
+        pin = self.build_candidate('Release')
+        document = self.receipt(pin)
+        steps = document['steps']
+        for name in ('package-update', 'read-only-source', 'workflow-3-native-lean',
+                     'advisory-workflow-native-lean', 'chat-graph-observation-native-lean'):
+            self.assertIn(name, [step['check'] for step in steps])
+        incomplete = [[], steps + [steps[0]], steps + [{'check': 'package-update', 'status': 'failed'}]]
+        incomplete.extend(steps[:i] + steps[i + 1:] for i in range(len(steps)))
+        for name, update in [('package-update', {'status': 'failed'}),
+                             ('packaged-genesis', {'architecture': {}}),
+                             ('candidate-build', {'architecture': {}}),
+                             ('identical-core-across-projects', {'contentSha256': '0' * 64})]:
+            incomplete.append([dict(row, **update) if row['check'] == name else row for row in steps])
+        for index, changed in enumerate(incomplete):
+            with self.subTest(index=index):
+                (self.logs / 'package.json').write_text(json.dumps(dict(document, steps=changed)))
+                report = self.report(pin)
+                with self.assertRaises(ValueError):
+                    tool.qualify(report, self.logs, full=True, release_dir=self.logs / 'release')
+                self.assertFalse(report['qualified'])
+                self.assertFalse((self.logs / 'release').exists())
+
+    def test_matching_digest_for_invalid_zip_cannot_qualify(self):
+        pin = self.build_candidate('Release')
+        document = self.receipt(pin)
+        payload = b'not a zip'
+        pin['sha256'] = sha256(payload).hexdigest()
+        (self.logs / 'candidate' / (pin['sha256'] + '.zip')).write_bytes(payload)
+        for step in document['steps']:
+            if step['check'] == 'identical-core-across-projects':
+                step['archiveSha256'] = pin['sha256']
+        (self.logs / 'package.json').write_text(json.dumps(document))
+        with self.assertRaisesRegex(ValueError, 'verified manifest'):
+            tool.qualify(self.report(pin), self.logs, full=True)
 
     def test_removes_ambient_git_override_and_unpinned_native_test_selection(self):
         with patch.dict(os.environ, {'GIT_CONFIG_COUNT': '2', 'GIT_DIR': 'other', 'DOLT_TEST_BINARY': 'other'}):

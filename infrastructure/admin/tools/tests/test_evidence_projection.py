@@ -27,9 +27,9 @@ def json_bytes(data):
 class EvidenceProjectionTests(unittest.TestCase):
     def setUp(self):
         self.nodes = [
-            node('consumer', 'product', title='Consumer', repository='https://github.com/example/claw'),
-            node('provider', 'product', title='Provider', repository='https://github.com/example/morphbench'),
-            node('feature', 'feature', title='Use Morphbench', state='implemented'),
+            node('consumer', 'product', title='Consumer', repository='https://github.com/example/billing'),
+            node('provider', 'product', title='Provider', repository='https://github.com/example/ledger'),
+            node('feature', 'feature', title='Use Ledger', state='implemented'),
             node('provider-feature', 'feature', title='Morph engine', state='implemented'),
             node('old', 'capability', title='Run', key='run', version='1', commit='1' * 40, contract='c' * 64),
             node('new', 'capability', title='Run', key='run', version='2', commit='2' * 40,

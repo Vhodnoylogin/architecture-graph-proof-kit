@@ -52,6 +52,16 @@ class DoltError(RuntimeError):
     pass
 
 
+class _RestoreTemporaryDirectory(tempfile.TemporaryDirectory):
+    @classmethod
+    def _rmtree(cls, name, ignore_errors=False, repeated=False):
+        # The rejected restore can contain Git paths longer than Windows' legacy limit.
+        if os.name == 'nt' and not name.startswith('\\\\?\\'):
+            name = os.path.abspath(name)
+            name = ('\\\\?\\UNC\\' + name[2:]) if name.startswith('\\\\') else ('\\\\?\\' + name)
+        return super()._rmtree(name, ignore_errors=ignore_errors, repeated=repeated)
+
+
 class DoltConflict(DoltError):
     pass
 
@@ -192,7 +202,8 @@ class DoltNative:
             if early_git_config is not None:
                 env['GIT_CONFIG_GLOBAL'] = str(early_git_config)
             result = subprocess.run([str(self.executable), *args], cwd=cwd or self.repo,
-                                    env=env, capture_output=True, timeout=timeout, **options)
+                                    env=env, capture_output=True, timeout=timeout,
+                                    creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), **options)
         except subprocess.TimeoutExpired as error:
             raise DoltError(f'dolt {args[0]} exceeded {timeout} seconds') from error
         except OSError as error:
@@ -240,6 +251,14 @@ class DoltNative:
         current = rows[0]
         return (revision_hash(current['revision']), revision_hash(current['working']),
                 tuple(revision_hash(row['parent_hash']) for row in parents if row.get('parent_hash') is not None))
+
+    def retained_position(self):
+        """Read both draft layers and their committed base in one native statement."""
+        rows, = self._queries(["SELECT HASHOF('HEAD') AS base, ACTIVE_BRANCH() AS branch_name, "
+                               "DOLT_HASHOF_DB('STAGED') AS staged, DOLT_HASHOF_DB('WORKING') AS working"])
+        if len(rows) != 1 or rows[0].get('branch_name') != WORK_BRANCH:
+            raise DoltError(f'Dolt is not on the local {WORK_BRANCH} branch')
+        return {key: revision_hash(rows[0][key]) for key in ('base', 'staged', 'working')}
 
     def _working_changes(self):
         changed, merged = self._queries(['SELECT * FROM dolt_status', 'SELECT * FROM dolt_merge_status'])
@@ -409,7 +428,7 @@ class DoltNative:
             if not self.repo.is_dir() or any(self.repo.iterdir()):
                 raise DoltError('an incomplete Dolt repository exists; inspect it before restoring')
             self.repo.rmdir()
-        with tempfile.TemporaryDirectory(prefix='.building-', dir=self.repo.parent) as dirname:
+        with _RestoreTemporaryDirectory(prefix='.building-', dir=self.repo.parent) as dirname:
             destination = Path(dirname) / self.repo.name
             revision = build(destination)
             if self._validate(revision, cwd=destination):

@@ -11,6 +11,7 @@ import textwrap
 import time
 
 from resource_manager import Resources, run as managed_run
+from storage_io import filesystem_path
 
 
 THEOREM = "agpkVerifiedProof"
@@ -181,12 +182,20 @@ def _invoke(
     exit_code = None
     source = directory / args[-1]
     source_present = args[-1].endswith(".lean")
+    cwd = directory
+    native_args = args
+    if os.name == "nt":
+        # CreateProcess limits its working directory even with extended-length
+        # file APIs. Lean accepts the absolute source path as an argument.
+        cwd = Path(lean_executable).anchor
+        if source_present:
+            native_args = [*args[:-1], str(filesystem_path(source))]
     status = "completed"
     ticket = None
     try:
         completed = managed_run(
-            "lean", [str(lean_executable), *args], resources=Resources(ram_mib=512),
-            cwd=directory,
+            "lean", [str(lean_executable), *native_args], resources=Resources(ram_mib=512),
+            cwd=cwd,
             env=environment,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
@@ -306,7 +315,7 @@ def verify(lean_executable: Path, policy: dict, proof_term: str, run_dir: Path) 
     try:
         executable = Path(lean_executable).resolve(strict=True)
         result["leanExecutableSha256"] = _sha256(executable.read_bytes())
-        directory = Path(run_dir).resolve(strict=True) / "lean-check"
+        directory = filesystem_path(Path(run_dir)).resolve(strict=True) / "lean-check"
         directory.mkdir()
     except (OSError, TypeError) as exc:
         return {**result, "reason": str(exc)}

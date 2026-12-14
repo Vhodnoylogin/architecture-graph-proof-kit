@@ -1,0 +1,283 @@
+from pathlib import Path
+import json, subprocess, sys, tempfile, unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'deploy/tools'))
+import dependency_graph as graph
+import federated_graph_sources as sources
+
+
+def node(identifier, kind, **payload):
+    return {'id': identifier, 'kind': kind, 'payload': payload}
+
+
+def edge(relation, source, target):
+    return {'relation': relation, 'source_id': source, 'target_id': target}
+
+
+class FederatedGraphTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.journal = self.root / 'journal'
+        self.repos = {key: self.root / key for key in ('app', 'service')}
+        for repo in (self.journal, *self.repos.values()):
+            repo.mkdir()
+            self.git(repo, 'init', '-q')
+            self.git(repo, 'config', 'user.name', 'Graph fixture')
+            self.git(repo, 'config', 'user.email', 'fixture@example.invalid')
+        for product, repo in self.repos.items():
+            self.git(repo, 'remote', 'add', 'origin', 'https://example.org/test/'+product)
+        self.shared = [node(p, 'product', title=p, repository='https://example.org/test/'+p) for p in self.repos]
+        self.feature = node('work', 'feature', title='Active', state='implemented')
+        self.cap = node('api', 'capability', title='API', key='api', version='1', commit='1'*40, contract='1'*64)
+        self.cross = edge('uses-runtime', 'work', 'api')
+        self.app = self.snapshot('app', [self.feature], [edge('belongs-to', 'work', 'app')])
+        self.service = self.snapshot('service', [self.cap], [edge('belongs-to', 'api', 'service')])
+        self.manifest = {'version': 1, 'project': 'demo', 'products': [
+            {'id': 'app', 'commit': self.app, 'mode': 'snapshot'},
+            {'id': 'service', 'commit': self.service, 'mode': 'snapshot'}], 'links': [self.cross]}
+        self.rev = self.pin(self.manifest)
+
+    def git(self, repo, *args):
+        return subprocess.check_output(['git', '-C', str(repo), '-c', 'commit.gpgsign=false',
+                                        '-c', 'core.hooksPath='+str(self.root/'empty-hooks'), *args]).decode().strip()
+
+    def put(self, repo, path, doc):
+        out = repo/path
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(doc), encoding='utf8')
+
+    def commit(self, repo):
+        self.git(repo, 'add', '--all')
+        self.git(repo, 'commit', '-qm', 'fixture')
+        return self.git(repo, 'rev-parse', 'HEAD')
+
+    def snapshot(self, product, nodes, edges):
+        self.put(self.repos[product], sources.SNAPSHOT, {'version': 1, 'product': product, 'nodes': nodes, 'edges': edges})
+        return self.commit(self.repos[product])
+
+    def pin(self, data):
+        self.put(self.journal, 'projects/demo/'+sources.MANIFEST, data)
+        return self.commit(self.journal)
+
+    def read(self, revision=None, data=None, bindings=None, journal_edges=()):
+        stored = {n['id']: n for n in self.shared}
+        # These tests exercise immutable Git objects and source reconciliation. Native Dolt is exercised separately.
+        with patch.object(sources, '_journal_snapshot', return_value=('0'*32, stored, list(journal_edges))):
+            return sources.load_sources(self.journal, 'demo', revision or self.rev, data,
+                                        self.repos if bindings is None else bindings)
+
+    def test_exact_objects_cross_links_and_changes(self):
+        first = self.read()
+        origin = first['origins']['nodes']['work'][0]
+        self.assertEqual(self.app, origin['revision'])
+        self.assertEqual('snapshot', origin['kind'])
+        from federated_graph_structure import structure, structure_path
+        topology = structure(first)
+        witness = structure_path(topology, 'work', 'api')
+        self.assertEqual([node['id'] for node in witness['nodes']],
+                         ['work', '@source/product/app', '@project/demo', '@source/product/service', 'api'])
+        self.assertEqual(witness['edges'][0]['origins'], [origin])
+        links = [e for e in first['origins']['edges'] if e['relation']=='uses-runtime']
+        self.assertEqual('manifest', links[0]['origins'][0]['kind'])
+        self.assertEqual(self.rev, links[0]['origins'][0]['revision'])
+        self.put(self.repos['app'], sources.SNAPSHOT, {'version': 999})
+        self.assertEqual(first, self.read())
+        self.assertNotIn(str(self.root), json.dumps(first))
+        self.manifest['products'][0]['commit'] = self.snapshot('app', [{**self.feature, 'payload': {'title': 'New', 'state': 'retired'}}],
+                                                               [edge('belongs-to', 'work', 'app')])
+        new = self.pin(self.manifest)
+        self.assertEqual('New', next(n['payload']['title'] for n in self.read(new)['nodes'] if n['id']=='work'))
+        self.assertEqual(first, self.read(self.rev))
+
+    def test_agpk_product_snapshot_uses_only_its_own_current_policy(self):
+        from federated_graph_view import path
+
+        product = 'architecture-toolkit'
+        repository = 'https://github.com/Vhodnoylogin/architecture-graph-proof-kit.git'
+        checkout = self.root / product
+        checkout.mkdir()
+        self.git(checkout, 'init', '-q')
+        self.git(checkout, 'config', 'user.name', 'Architecture fixture')
+        self.git(checkout, 'config', 'user.email', 'fixture@example.invalid')
+        self.git(checkout, 'remote', 'add', 'origin', repository)
+        source = Path(__file__).resolve().parents[4]
+        self.put(checkout, sources.SNAPSHOT, graph.parse((source / sources.SNAPSHOT).read_bytes()))
+        fragments = sorted((source / sources.FRAGMENTS).glob('*.json'))
+        for fragment in fragments:
+            self.put(checkout, f'{sources.FRAGMENTS}/{fragment.name}', graph.parse(fragment.read_bytes()))
+        revision = self.commit(checkout)
+
+        self.repos[product] = checkout
+        local = 'fixture-environment-policy'
+        self.shared.extend([node(product, 'product', title='AGPK', repository=repository),
+                            node(local, 'feature', title='Environment policy', state='implemented')])
+        self.manifest['products'].append({'id': product, 'commit': revision, 'mode': 'snapshot'})
+        integration = 'project-integration-interface'
+        self.manifest['links'].append(edge('requires', local, integration))
+        generation = self.read(self.pin(self.manifest), journal_edges=[edge('belongs-to', local, 'app')])
+
+        pins = {entry['id']: entry for entry in generation['sources']['products']}
+        self.assertEqual(len(fragments), pins[product]['fragments'])
+        origins = generation['origins']['nodes']
+        self.assertEqual({'snapshot', 'fragment'}, {origin['kind'] for origin in origins['worker-source-slices']})
+        self.assertEqual(['journal'], [origin['kind'] for origin in origins[local]])
+        self.assertTrue(any(origin['kind'] == 'snapshot' and origin['revision'] == revision
+                            for origin in origins[integration]))
+        self.assertTrue(all(origin['owner'] == product for origin in origins[integration]))
+        self.assertTrue(path(generation, local, integration, ['requires'])['reachable'])
+        self.assertFalse(path(generation, integration, local, ['requires'])['reachable'])
+        proof = 'agpk-requirements-approval'
+        self.assertTrue(path(generation, 'tested-product-delivery', proof, ['requires'])['reachable'])
+        self.assertFalse(path(generation, 'local-git-checkpoints', proof, ['requires'])['reachable'])
+        self.assertFalse(path(generation, 'advisory-client-workflow', proof, ['requires'])['reachable'])
+
+    def test_missing_pin_links_and_noncanonical_mode(self):
+        for field, value, msg in [('commit', 'HEAD', 'commit'), ('mode', 'fragments', 'disagree')]:
+            entry = self.manifest['products'][0]
+            old = entry[field]; entry[field] = value
+            with self.assertRaisesRegex(ValueError, msg): self.read(self.pin(self.manifest))
+            entry[field] = old
+        self.manifest['links'] = [edge('uses-runtime', 'work', 'absent')]
+        with self.assertRaisesRegex(ValueError, 'endpoint'): self.read(self.pin(self.manifest))
+        self.manifest['links'] = [edge('belongs-to', 'work', 'service')]
+        with self.assertRaisesRegex(ValueError, 'ownership'): self.read(self.pin(self.manifest))
+        with self.assertRaisesRegex(ValueError, 'roster'): self.read(bindings={'service': self.repos['service']})
+
+    def test_foreign_node_payload_or_edge_is_rejected(self):
+        for which in ('owner', 'duplicate', 'conflict', 'foreign edge'):
+            with self.subTest(which=which):
+                self.shared = self.shared[:2]
+                nodes = [self.feature]
+                edges = [edge('belongs-to', 'work', 'app')]
+                if which=='owner':
+                    edges = [edge('belongs-to', 'work', 'service')]
+                elif which=='duplicate':
+                    nodes.append(self.feature)
+                elif which=='conflict':
+                    self.shared.append(node('work', 'feature', title='Foreign', state='retired'))
+                else:
+                    edges.append(edge('uses-runtime', 'foreign', 'api'))
+                self.put(self.repos['app'], 'marker.json', which)
+                self.manifest['products'][0]['commit'] = self.snapshot('app', nodes, edges)
+                with self.assertRaisesRegex(ValueError, 'owner|source|Conflicting'):
+                    self.read(self.pin(self.manifest))
+
+    def test_legacy_claims_do_not_reintroduce_removed_or_historical_edges(self):
+        repo=self.repos['app']
+        (repo/sources.SNAPSHOT).unlink()
+        removed=edge('requires', 'work', 'past')
+        doc={'version': 1, 'id': 'past-plan', 'product': 'app', 'base': self.app, 'features': ['work'], 'requirements': [],
+             'obligations': [], 'graph': {'nodes': [{'id': 'app', 'kind': 'product'}, {'id': 'work', 'kind': 'feature'}, {'id': 'past', 'kind': 'feature'}],
+             'edges': [removed], 'removeEdges': []}, 'implementationPaths': ['main.py']}
+        self.put(repo, sources.FRAGMENTS+'/past-plan.json', doc)
+        self.manifest['products'][0].update(mode='fragments', commit=self.commit(repo))
+        self.manifest['links']=[]
+        collected=self.read(self.pin(self.manifest))
+        self.assertNotIn(removed, collected['edges'])
+        self.assertNotIn('past', collected['origins']['nodes'])
+        self.assertEqual(doc, collected['origins']['fragments'][0]['document'])
+        from federated_graph_structure import structure
+        self.assertNotIn('past', {row['id'] for row in structure(collected)['nodes']})
+        doc['version']=4
+        self.put(repo, sources.FRAGMENTS+'/past-plan.json', doc)
+        self.manifest['products'][0]['commit']=self.commit(repo)
+        with self.assertRaisesRegex(ValueError, 'fragment version'):
+            self.read(self.pin(self.manifest))
+
+    def test_manifest_identity_and_canonical_shape(self):
+        with self.assertRaisesRegex(ValueError, 'differs'): self.read(data={})
+        self.put(self.repos['service'], sources.SNAPSHOT, {'version': 8, 'product': 'service', 'nodes': [], 'edges': []})
+        self.manifest['products'][1]['commit']=self.commit(self.repos['service'])
+        with self.assertRaisesRegex(ValueError, 'version'):
+            self.read(self.pin(self.manifest))
+
+    def test_delegated_source_can_change_payload_and_retire_only_reviewed_assertions(self):
+        legacy = node('work', 'feature', title='Archived journal copy', state='declared')
+        belongs = edge('belongs-to', 'work', 'app')
+        dependency = edge('requires', 'work', 'other')
+        self.shared.extend([legacy, node('other', 'feature', title='Other', state='planned')])
+        journal_edges = [belongs, dependency, edge('belongs-to', 'other', 'app')]
+        app_pin = self.manifest['products'][0]
+        app_pin['delegation'] = {
+            'nodes': [{'id': 'work', 'sha256': sources.assertion_digest(legacy)}],
+            'edges': [dict(e, sha256=sources.assertion_digest(e)) for e in (belongs,dependency)]}
+        migrated = self.pin(self.manifest)
+        out = self.read(migrated, journal_edges=journal_edges)
+        self.assertEqual(self.feature, next(n for n in out['nodes'] if n['id']=='work'))
+        self.assertNotIn(dependency, out['edges'])
+        self.assertIn(self.cross, out['edges'])
+        self.assertEqual('snapshot', out['origins']['nodes']['work'][0]['kind'])
+        self.shared[-2]['payload']['title'] = 'Unreviewed drift'
+        with self.assertRaisesRegex(ValueError, 'baseline'):
+            self.read(migrated, journal_edges=journal_edges)
+        self.shared[-2]['payload']['title'] = 'Archived journal copy'
+        app_pin['commit'] = self.snapshot('app', [], [])
+        invalid = self.pin(self.manifest)
+        with self.assertRaisesRegex(ValueError, 'endpoint'):
+            self.read(invalid, journal_edges=journal_edges)
+        self.manifest['links'] = []
+        retired = self.pin(self.manifest)
+        after = self.read(retired, journal_edges=journal_edges)
+        self.assertNotIn('work', after['origins']['nodes'])
+        self.assertEqual('retired',after['origins']['delegatedJournalNodes']['work']['state'])
+        self.assertEqual(out, self.read(migrated, journal_edges=journal_edges))
+        self.shared.append(node('seen', 'observation', title='Evidence', artifact='7'*64, locator='demo', commit='2'*40))
+        with self.assertRaisesRegex(ValueError, 'endpoint|historical'):
+            self.read(retired, journal_edges=journal_edges+[edge('observed-on','seen','work')])
+
+    def test_delegation_cannot_rewrite_capability_identity_or_use_pin(self):
+        belongs = edge('belongs-to','api','service')
+        self.shared.extend([self.feature,self.cap])
+        journal_edges = [edge('belongs-to','work','app'), belongs, self.cross]
+        app, service = self.manifest['products']
+        app['delegation']={'nodes':[{'id':'work','sha256':sources.assertion_digest(self.feature)}],
+                           'edges':[dict(self.cross,sha256=sources.assertion_digest(self.cross))]}
+        with self.assertRaisesRegex(ValueError,'protected pin'):
+            self.read(self.pin(self.manifest),journal_edges=journal_edges)
+        del app['delegation']
+        service['delegation']={'nodes':[{'id':'api','sha256':sources.assertion_digest(self.cap)}], 'edges':[]}
+        mutated={**self.cap, 'payload':{**self.cap['payload'],'version':'2'}}
+        service['commit']=self.snapshot('service',[mutated],[belongs])
+        with self.assertRaisesRegex(ValueError,'new capability ID'):
+            self.read(self.pin(self.manifest),journal_edges=journal_edges)
+        app['delegation']={'nodes':[{'id':'api','sha256':sources.assertion_digest(self.cap)}], 'edges':[]}
+        with self.assertRaisesRegex(ValueError,'baseline or owner'):
+            self.read(self.pin(self.manifest),journal_edges=journal_edges)
+
+    def test_product_identity_cannot_be_substituted_at_a_shared_commit(self):
+        self.git(self.repos['app'],'remote','set-url','origin','https://example.org/another/app')
+        with self.assertRaisesRegex(ValueError,'origin differs'):
+            self.read()
+
+    def test_preparing_first_snapshot_is_read_only_and_distinguishes_an_implementation_pin(self):
+        repo = self.repos['app']
+        (repo/sources.SNAPSHOT).unlink()
+        self.put(repo, 'code.json', {'value': 1})
+        code_revision = self.commit(repo)
+        implementation_tree = self.git(repo,'rev-parse','HEAD^{tree}')
+        journal_nodes = [*self.shared,self.feature,self.cap]
+        rows = [edge('belongs-to','work','app'), edge('belongs-to','api','service'), self.cross]
+        values = {n['id']:n for n in journal_nodes}
+        with patch.object(sources,'_journal_snapshot',return_value=('0'*32,values,rows)):
+            packet = sources.prepare_product_snapshot(self.journal,'demo',self.rev,'app',repo,code_revision)
+        self.assertEqual([self.feature],packet['snapshot']['nodes'])
+        self.assertEqual([rows[0]],packet['snapshot']['edges'])
+        self.assertEqual(implementation_tree,packet['basis']['productTree'])
+        self.assertEqual('', self.git(repo,'status','--porcelain'))
+        self.assertEqual(code_revision,self.git(repo,'rev-parse','HEAD'))
+        self.put(repo,sources.SNAPSHOT,packet['snapshot'])
+        graph_revision = self.commit(repo)
+        entry = self.manifest['products'][0]
+        entry.update(commit=graph_revision,implementationCommit=code_revision,delegation=packet['delegation'])
+        self.manifest['links']=[]
+        self.shared=journal_nodes
+        result=self.read(self.pin(self.manifest),journal_edges=rows)
+        self.assertIn(self.cross,result['edges'])
+        self.assertEqual(code_revision,result['sources']['products'][0]['implementationCommit'])
+        self.put(repo,'code.json',{'value':2})
+        entry['commit']=self.commit(repo)
+        with self.assertRaisesRegex(ValueError,'changes implementation'):
+            self.read(self.pin(self.manifest),journal_edges=rows)

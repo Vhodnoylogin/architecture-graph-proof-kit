@@ -7,12 +7,13 @@ import re
 import agent_runtime as runtime
 import agent_workflow as workflow
 import dependency_graph as graph
+from storage_io import filesystem_path
 
 
 UUID = re.compile(r"[0-9a-f]{32}")
 NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.+-]{0,239}")
 BUILD = re.compile(r"b[0-9]{1,8}")
-LIMIT = 256 * 1024
+LIMIT = workflow.MAX_ARTIFACT_BYTES
 COMPLETED = {"pending-review", "revision-requested"}
 FAILED = {"blocked", "stale", "interrupted"}
 ROLE_OUTPUTS = {
@@ -144,7 +145,7 @@ def _read(path):
 
 
 def _artifacts(directory, reference):
-    possible = {"task.json", "diagnostic.json"} | set().union(*ROLE_OUTPUTS.values())
+    possible = {"task.json", "diagnostic.json", "source-blobs.json"} | set().union(*ROLE_OUTPUTS.values())
     workflow._shape(reference, ("task.json",), possible)
     checked = {}
     for name, digest in reference.items():
@@ -210,7 +211,8 @@ def _check_outputs(artifacts, reached, stages, task, required_edges, inputs, sta
             raise ValueError("Lean runtime differs from the portable recipe")
         _pattern(proof.get("leanExecutableSha256"), graph.DIGEST, "Lean executable hash")
     if "developer" in reached:
-        proposal = workflow._development(artifacts["developer-response.json"], task["allowedChanges"], inputs)
+        proposal = workflow._development(artifacts["developer-response.json"], task["allowedChanges"], inputs,
+                                         slices=task.get("sourceSlices"), bases=artifacts.get("source-blobs.json"))
         if proposal != artifacts["development-proposal.json"]:
             raise ValueError("Development artifact does not match the exact role output and source inputs")
     if "critic" in reached:
@@ -221,6 +223,7 @@ def _check_outputs(artifacts, reached, stages, task, required_edges, inputs, sta
 
 def portable_receipt(receipt_path, *, recipe):
     """Read recorded evidence and admit only validated, relative and bounded run metadata."""
+    receipt_path = filesystem_path(receipt_path)
     receipt = graph.parse(_read(receipt_path))
     workflow._shape(
         receipt,
@@ -263,5 +266,11 @@ def portable_receipt(receipt_path, *, recipe):
         _pattern(item["oid"], graph.COMMIT, "Git blob hash")
         _pattern(item["sha256"], graph.DIGEST, "source hash")
         _number(item["bytes"], "source byte count", integer=True)
+    if "source-blobs.json" in artifacts:
+        if "sourceSlices" not in task:
+            raise ValueError("Unexpected partial-source artifact in a whole-file task")
+        workflow._check_bases(task, inputs, artifacts["source-blobs.json"])
+    elif "sourceSlices" in task and (reached or receipt["stages"]["researcher"]["status"] != "not-run"):
+        raise ValueError("The sliced task lacks its original Git blobs")
     _check_outputs(artifacts, reached, receipt["stages"], task, required_edges, inputs, status, recipe)
     return receipt

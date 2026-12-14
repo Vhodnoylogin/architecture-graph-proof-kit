@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "id": "established-product-origin-refs",
+  "product": "architecture-toolkit",
+  "base": "f0e7a9490d95364fe1f37557225c13e5d5489473",
+  "features": [
+    "established-product-origin-refs"
+  ],
+  "requirements": [
+    "REQ-INDEPENDENT-START"
+  ],
+  "obligations": [
+    "retain-strict-single-branch-clone-creation",
+    "allow-established-origin-names-within-immutable-baseline-history",
+    "check-direct-refs-and-enrolled-remote-configuration",
+    "reject-foreign-history-symbolic-refs-and-alternates"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "isolated-product-checkout",
+        "kind": "feature"
+      },
+      {
+        "id": "established-product-origin-refs",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "established-product-origin-refs",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "established-product-origin-refs",
+        "target_id": "isolated-product-checkout"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/formal/unified-architecture/session-copy-isolation.smt2",
+    "infrastructure/admin/tools/tests/test_experimental_session_router.py",
+    "infrastructure/admin/tools/tests/test_session_copy_privacy.py",
+    "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/deploy/tools/experimental_session_isolation.py",
+    "infrastructure/deploy/tools/experimental_session_router.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py"
+  ]
+}

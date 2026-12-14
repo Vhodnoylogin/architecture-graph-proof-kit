@@ -15,6 +15,7 @@ from dolt_project import ProjectStore, mark
 from dolt_runtime import binary
 from save_lock import SaveLock
 from storage_io import atomic_write
+from temp_support import LongPathTemporaryDirectory
 
 DOLT = os.environ.get('DOLT_TEST_BINARY') or binary(REPO.parent / 'local')
 
@@ -22,7 +23,7 @@ DOLT = os.environ.get('DOLT_TEST_BINARY') or binary(REPO.parent / 'local')
 @unittest.skipUnless(DOLT, 'install the pinned Dolt executable to test graph transport')
 class DoltDependencyGraphTests(unittest.TestCase):
     def setUp(self):
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory(prefix='graph dolt '))).resolve()
+        self.root = Path(self.enterContext(LongPathTemporaryDirectory(prefix='graph dolt '))).resolve()
         self.origin = self.root / 'origin.git'
         self.writer = self.root / 'writer' / 'checkout'
         self.writer.mkdir(parents=True)

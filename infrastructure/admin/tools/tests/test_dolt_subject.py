@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from temp_support import LongPathTemporaryDirectory
 from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[4]
@@ -79,7 +80,7 @@ class NativeSubjectTests(unittest.TestCase):
         return checkout
 
     def setUp(self):
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory(prefix='native subject '))).resolve()
+        self.root = Path(self.enterContext(LongPathTemporaryDirectory(prefix='native subject '))).resolve()
         self.origin = self.root / 'origin.git'
         self.writer = self.root / 'writer' / 'checkout'
         self.writer.mkdir(parents=True)

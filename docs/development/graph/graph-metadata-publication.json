@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "graph-metadata-publication",
+  "product": "architecture-toolkit",
+  "base": "a58c5355eb539ac48bc1be78daf27e62bc2edd1b",
+  "features": [
+    "graph-metadata-publication"
+  ],
+  "requirements": [
+    "REQ-AGPK-MIGRATE-EXACT-PRODUCT-GRAPH"
+  ],
+  "obligations": [
+    "rederive-the-exact-pinned-snapshot-before-creating-its-ref",
+    "preserve-product-implementation-index-and-unrelated-branches",
+    "retain-ordinary-product-plan-gates"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "graph-metadata-publication",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "graph-metadata-publication",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/tools/publish_graph_metadata.py",
+    "infrastructure/admin/tools/tests/test_publish_graph_metadata.py",
+    "infrastructure/admin/knowledge/formal/unified-architecture/graph-metadata-publication.smt2"
+  ]
+}

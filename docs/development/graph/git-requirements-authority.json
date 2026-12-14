@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "id": "git-requirements-authority",
+  "product": "architecture-toolkit",
+  "base": "504b3683c45b77486301684836379dcf075f689e",
+  "features": [
+    "agpk-requirements-approval",
+    "agpk-plan-preparation"
+  ],
+  "requirements": [
+    "REQ-AGPK-PIN-APPROVED-REQUIREMENTS",
+    "REQ-AGPK-OPTIONAL-SIGNED-APPROVAL"
+  ],
+  "obligations": [
+    "exact-owner-pin-required-and-bound-to-proof",
+    "reject-working-index-and-journal-drift",
+    "preserve-optional-signed-mode"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "agpk-requirements-approval",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-plan-preparation",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "agpk-requirements-approval",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "agpk-plan-preparation",
+        "target_id": "agpk-requirements-approval"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/product_authority.py",
+    "infrastructure/deploy/tools/product_plan.py",
+    "infrastructure/deploy/tools/product-development.py",
+    "infrastructure/deploy/knowledge/product-controls.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/requirements-authority.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/admin/tools/product_workflow_selftest.py",
+    "infrastructure/admin/tools/tests/test_product_authority.py"
+  ]
+}

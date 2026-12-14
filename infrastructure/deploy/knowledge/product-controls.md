@@ -2,11 +2,35 @@
 
 Tags: architecture, formal verification, dependency graph
 
-An enrolled product requires a design check before the implementation commit and a graph
-registration before Git pushes the implementation. Apply this to new functionality, changes
+Ordinary local Git checkpoints remain available throughout development.
+For a verified delivery, check the design and proposed tree, then register the tested
+implementation in the graph before pushing through the enrolled product workflow. Apply this to new functionality, changes
 to observable behavior, interfaces, dependency pins and the internal decisions that can affect
 their guarantees. A research task may record a proposed decision and its evidence without
 issuing a plan. Retain failed checks and revise their inputs before continuing.
+
+## Local-only products
+
+Assign a stable `agpk-local:<32 lowercase hex digits>` repository ID to the product node.
+Create a bare copy from the existing, approved Git history on the local machine and configure
+the checkout's `origin` to its full local path or hostless `file://` URL. Keep the identity
+when restoring the same product on another machine.
+
+In the session directory, the owner sets `local/product-identities/<32 hex digits>.json`:
+
+```json
+{
+  "version": 1,
+  "origin": "/absolute/path/to/product.git",
+  "anchor": "0123456789abcdef0123456789abcdef01234567"
+}
+```
+
+Use the canonical bare repository path and an exact approved commit that exists in the bare
+origin and precedes or equals the checkout's HEAD. The mapping is machine-local. The graph
+and capability receipts carry the portable ID. The gate checks configured and effective fetch
+and push URLs, then observes Git objects without transport. Local-only product hooks refuse
+publication. Use the journal's local save workflow for records and evidence.
 
 ## Start and prove the design
 
@@ -53,16 +77,20 @@ independent rehearsal clone, install product controls against its own local proj
 separate clone when the existing product worktrees share the same Git hooks and binding.
 
 
-The installed Git commit hook checks the already verified plan and its pinned inputs in the same
-product worktree and records the exact staged tree. Use one implementation commit per
-plan. Run the implementation checks and create the normal change record in
+Use ordinary `git commit` to save local work at any point. For AGPK to check an implementation,
+run `product-gate.py check-staged --product-checkout <path>` after staging the source and its graph,
+then commit that tree, or use the typed AGPK `commit` operation to do both. The explicit check
+validates the plan and its inputs and records the exact staged tree. Use one implementation
+commit per plan. Keep intermediate checkpoints in a separate ordinary Git checkout or branch
+when the implementation must retain its original baseline. An AGPK-isolated checkout expects its
+existing single branch. Run the implementation checks and create the normal change record in
 `knowledge/product-changes/<id>.json`. Use `version: 2` and include the `plan` reference returned
 by the plan command (`path`, `sha256`, `receipt`, `receiptSha256`). In each performed check add
 `evidenceSha256` mapping every `evidence` path to the SHA-256 of its exact bytes. Required check
 methods need outcome `passed`. Preserve other results at their actual statuses.
 
 Run `product-development.py finish <record.json> --product-checkout <path>`, then save the journal
-through `save.py`. `finish` checks the actual commit and parent, the staged implementation seal,
+through `save.py`. `finish` checks the actual commit and parent, the explicitly checked tree,
 the replayed proof and the declared graph edit. The resulting change node refers to the decision,
 proof and implementation evidence through its versioned record. Preserve old consumer pins until
 their checks establish that the replacement is suitable. Resolve each affected consumer in its
@@ -94,7 +122,7 @@ The fragment is appended to `docs/development/graph/<plan-id>.json` in **the pro
 It links product features, owned graph changes, requirement and obligation IDs, the baseline,
 the proof fingerprints and the changed files. Review the staged fragment before committing a
 public product. Private plan and evidence contents stay in the owning journal. Regenerate the
-fragment if the set of staged source paths changes. The commit hook checks the exact Git tree
+fragment if the set of staged source paths changes. The explicit check validates the exact Git tree
 and preserves earlier fragments. The graph grows with new changes. Past decisions and releases
 retain their original references in the journal.
 
@@ -135,14 +163,14 @@ The version 3 change has a top-level `productAcceptance`:
   and `evidence` (a map from journal evidence paths, including that receipt, to SHA-256).
 - Copy a planned `not-applicable` disposition as written. A `blocked` check also records the
   `authority` and hashed `evidence` for the specific applicable restriction, such as a
-  prohibition on game launches or a requirement for missing launch authorization. Keep the
+  missing test environment or an explicit restriction on external access. Keep the
   product qualification open.
 - Preserve failed and pending checks in the journal's evidence and report. Resolve these before
   finalizing. A blocked or inapplicable check keeps its status if the source change is delivered.
 
 `finish`, project save and product delivery validate the declared evidence. The resulting exact
 source SHA, cross-product dependencies, provider versions, consumer impact and acceptance
-evidence stay in the shared project graph and its Git/Dolt snapshot in **ai-project-meta**.
+evidence stay in the shared project graph and its Git/Dolt snapshot.
 On another product, sync the journal and run `start` to surface changes in that product's
 dependencies. An updated provider surfaces for review and retains old consumer pins until a
 targeted consumer check passes. A graph link can require later work in a separate product.
@@ -174,18 +202,35 @@ manifest while both the Git head and reviewed Dolt root still match.
 
 ## Activate and check coverage
 
-Workflow 3 design uses an owner-approved baseline. The operator enrolls the owner's SSH public
-key through a trusted local channel as `project-owner ssh-ed25519 <public-key>` in
-`local/product-authority/<project-id>.allowed-signers` beside the journal checkout. The owner
-reviews `knowledge/owner-baseline.json` (`version: 1`, `project`, `files` mapping knowledge paths
-to SHA-256, and `replaces` with the previous manifest SHA-256 or `null` for the first approval).
-Include `knowledge/requirements.json`, selected requirement documents and sources in
-project knowledge, observable contracts, and the Lean model defining the admissible input domain.
-Sign with `ssh-keygen -Y sign -f <owner-key> -n agpk-owner-baseline-v1 <owner-baseline.json>`.
-Save the manifest and `.sig` with those files. A changed baseline needs a new owner signature.
-Keep the private key with the owner and restrict local signer enrollment separately from agent
-write permissions where independent approval is required. Review how the approved text maps to
-the model and scenarios separately. Older saved results retain their original evidence format.
+Workflow 3–4 uses an owner-approved journal Git commit by default. Save proposed requirements
+in the journal and have the owner review the exact commit. In the session root beside the
+journal checkout, put `{"version":1,"commit":"<full journal commit SHA>"}` in
+`local/product-authority/<project-id>.json`. Enrol the reviewed SHA on each workstation.
+Use a commit in the journal's history. A ref, abbreviated SHA, missing approval or implicit
+selection of HEAD cannot authorize a plan. Keep approval updates under the owner's control.
+When the requirements change, save the proposal, review its commit and replace the local pin
+explicitly. An unrelated later journal commit can use the same approved baseline.
+
+`plan` checks the complete `knowledge/requirements.json` and the selected obligations' transitive
+requirement documents and sources, observable contracts, and Lean model. Their bytes must match
+the approved Git snapshot, current journal and working files. Staged changes to these inputs
+also block planning. The proof receipt records `inputs.requirementsCommit`. An in-progress
+plan must still match the local approval. Published or archived receipts retain their
+original approval and can be checked without the current workstation pin.
+
+Projects that require proof of the approver's identity can opt into SSH verification with
+`{"version":1,"mode":"signed"}` in the same local file. An existing
+`local/product-authority/<project-id>.allowed-signers` enrollment continues to select signed
+mode when the JSON file is absent. Enroll `project-owner ssh-ed25519 <public-key>` there through a
+trusted channel. In the journal, review `knowledge/owner-baseline.json` (`version: 1`, `project`,
+`files` mapping approved knowledge paths to SHA-256, and `replaces` with the previous manifest
+SHA-256 or `null` for the first approval). Include the manifest of requirements, the selected
+requirement documents and sources in project knowledge, the observable contracts and the Lean
+model. Sign with
+`ssh-keygen -Y sign -f <owner-key> -n agpk-owner-baseline-v1 <owner-baseline.json>`
+and save it with the `.sig` and the approved inputs. The key stays with the signer. Restrict
+local approval files and signer enrollment with OS permissions if agent processes require
+independent authority. Review separately how the approved text maps to the model and tests.
 
 In `knowledge/product-controls.json`, use `{"version":1,"products":{"example":{"requiredChecks":["test"]}}}`
 with each enrolled graph product and its required implementation methods (`test`, `review` or
@@ -200,9 +245,21 @@ From the journal checkout, run `python infrastructure/deploy/tools/product-gate.
 Use `product-gate.py audit --product-checkout <path>` to validate the installed path. The installer
 requires compatible Git hook settings and leaves other hooks intact. The hooks apply to worktrees
 using that Git repository's hook directory. Repeat installation on independent clones and machines.
+Run `product-gate.py migrate-local-hooks --product-checkout <path>` to update legacy local hook
+wrappers after upgrading the bound journal. The migration preserves the native push hook and
+existing repository guards.
 
-The worktree checks govern ordinary Git commands where they are installed. File edits are still
-possible before a commit. A separately administered required control on the target Git server is
+For a checkout with reviewed existing Git guards, pass `--preserve-hooks <manifest.json>` to the
+eligibility check and the install. The manifest contains `"version": 1` and a `"hooks"` object
+mapping each selected `pre-commit`, `pre-push`, or `reference-transaction` hook to the SHA-256
+of its exact executable bytes. AGPK retains the commit and push guards as verified companions
+and leaves the reference-transaction guard in place. The existing local commit guard keeps its
+own exit status. A chained push guard receives the original remote arguments and input, and
+publication still requires both it and the AGPK delivery check to pass.
+Keep the separate built-in Git LFS preservation path for the standard LFS hook.
+
+The worktree's native hooks apply wherever its Git hook directory is used. A separately
+administered required control on the target Git server is
 needed to enforce the same policy on every pushed branch or merge. Its worker needs read access to
 the approved journal snapshot and the matching Dolt revision, and must verify the exact candidate
 SHA using a trusted checkout of the verifier. A protected branch with a rule name alone establishes
@@ -212,7 +269,7 @@ no such verification. Keep published check access and write privileges separate.
 ## Workflow 4: prove what each test checks
 
 Enroll a compatible product with `"workflow": 4` and `"requiredChecks": ["test"]` before starting.
-Version 4 adds a `tests` array to the Workflow 3 plan. Each entry names the test's Python
+Version 4 adds a `tests` array to the Workflow 3 plan. Each entry names the test's source
 file and callable, one function from the approved architecture, an associated requirement or
 module contract, the requirement obligation, and concrete compliant and violating observations.
 
@@ -233,6 +290,45 @@ and assert the exact integer type and value. The test can contain multiple cases
 binds the test's exact blob, function blob, assertions and controlled defects to the commit. It
 rejects changed test files without a declaration.
 
+Specify `efficacy.profile` to use one of the following bounded profiles. Omitting it retains
+`python-integer-oracle-v1` and the original receipt format.
+
+- `python-structured-oracle-v1` calls the exact top-level Python function and recursively
+  compares typed JSON values. A Boolean and an integer are distinct observations. Add
+  `efficacy.projection.inputs` in the model's input-parameter order. Each entry has `path`
+  (starting with a zero-based argument index, followed by object keys or array indices)
+  and `op` (`value`, `length`, or `presence`). `value` maps integers and Booleans to integers
+  (`false` to 0 and `true` to 1). `length` counts array or object entries. `presence` returns
+  0 or 1. Use `ifMissing` only with `value` or `length` to model a missing path explicitly.
+  `efficacy.projection.outputs` lists precise JSON values whose zero-based positions are the
+  modeled output codes. Save the same projection in the owner-pinned architecture model at
+  `testProjections.<test-id>` and review its interpretation against the requirement. `plan`
+  rejects changed projections before running Lean. Lean checks the projected domain, cases and
+  exact typed observation equality. The runtime independently checks all JSON fields.
+- `cpp-integer-oracle-v1` compiles the exact C++17 harness and the complete named translation
+  units with the pinned local `clang++`. Add `efficacy.native` with the tracked `header`,
+  `sources`, and ordered `parameters` (`int`, `float`, or `double`). The target is one
+  unoverloaded `extern "C" int` function. Inputs are mathematical integers represented
+  exactly by their native parameter types. The test file exposes `main`. Commit the exact
+  harness generated by `product_test_efficacy._template(spec, function_locator)`. It checks
+  the result type and every declared value. The binding includes the transitive tracked quoted
+  includes and the test records the compiler digest. The source graph identifies named
+  C++ free functions. A changed bodyless header named by the test can contain an optional
+  `#pragma once`, comments and the exact C ABI prototypes for the tested symbols, with
+  the plan's ordered scalar types. An existing header may start with a subset of those
+  prototypes. Its staged version must contain every planned prototype. Its implementation
+  may directly include that header.
+  The check reads the staged Git tree and matches the full include closure to the test
+  binding. Other changed declarations and directives retain their source coverage checks.
+  Unsupported C++ syntax may need
+  a more specific source reader before it can enter this workflow.
+
+For C++ testing, create `local/product-oracle-tools.json` beside the local Lean binding.
+Supply `{"version":1,"clangCpp":{"path":"<absolute clang++ path>","sha256":"<sha256>"}}`
+and provision the workstation's C++17 headers and linker. The runner disables user compiler
+configuration files and supplies its own fixed compile options. Compile failures and early
+termination are rejected by the same efficacy gate as unsuccessful assertions.
+
 Before code changes, `plan` checks in Lean that each declared input is admissible and that the
 compliant observation satisfies the modeled contract. The exact oracle accepts that observation
 and rejects the declared violation. Retain the checked model, which defines the domain and
@@ -247,7 +343,10 @@ test with the managed runner:
 python infrastructure/deploy/tools/product-development.py test --product <id> --product-checkout <path> --verified-plan <plan-id> --test-id <test-id> --evidence knowledge/product-evidence/<run>.json
 ```
 
-The runner executes the committed test and each controlled defect on fresh local snapshots.
+The runner executes the committed test and each controlled defect in a fresh temporary directory
+outside the product checkout. It removes the temporary tree after the run and retains the raw logs
+beside the journal. On Windows the runner uses the shorter usable host temporary path to leave
+more room for tracked names and opens the exact source files with the Windows long-path syntax.
 Success requires the original test to complete and each control to reach the exact assertion.
 A process that exits early or fails at a different point cannot qualify the assertion. The run
 retains original and control log hashes and the binding to the proved model as separate evidence.

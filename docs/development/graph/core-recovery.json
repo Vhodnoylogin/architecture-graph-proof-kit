@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "id": "core-recovery",
+  "product": "architecture-toolkit",
+  "base": "2f6497243b9f14ce4e1f312203133a77fff9e921",
+  "features": [
+    "architecture-cycle-supervision",
+    "chat-graph-observation",
+    "exact-package-release",
+    "pinned-product-proof",
+    "private-session-drafts",
+    "product-architecture-graph"
+  ],
+  "requirements": [
+    "agpk-chat-graph-observation",
+    "agpk-exact-verification-evidence",
+    "agpk-recoverable-working-state"
+  ],
+  "obligations": [
+    "prevent-monitor-outage-from-aborting-work",
+    "attribute-writes-to-matching-turn",
+    "recover-scoped-drafts-before-verifier",
+    "check-projected-dependencies-and-approved-contract",
+    "verify-package-and-required-checks"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "agpk-chat-graph-observation",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-exact-verification-evidence",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-recoverable-working-state",
+        "kind": "requirement"
+      },
+      {
+        "id": "architecture-cycle-supervision",
+        "kind": "feature"
+      },
+      {
+        "id": "chat-graph-observation",
+        "kind": "feature"
+      },
+      {
+        "id": "exact-package-release",
+        "kind": "feature"
+      },
+      {
+        "id": "pinned-product-proof",
+        "kind": "feature"
+      },
+      {
+        "id": "private-session-drafts",
+        "kind": "feature"
+      },
+      {
+        "id": "product-architecture-graph",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "specifies",
+        "source_id": "agpk-recoverable-working-state",
+        "target_id": "private-session-drafts"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "architecture-cycle-supervision",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "chat-graph-observation",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-chat-graph-observation",
+        "target_id": "chat-graph-observation"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "exact-package-release",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "pinned-product-proof",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "private-session-drafts",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "product-architecture-graph",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "exact-package-release"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "pinned-product-proof"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "product-architecture-graph"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-chat-graph-observation",
+        "target_id": "architecture-cycle-supervision"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/cycle_supervisor.py",
+    "infrastructure/deploy/tools/chat_activity.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/tools/save.py",
+    "infrastructure/deploy/tools/session_drafts.py",
+    "infrastructure/deploy/tools/dependency_graph.py",
+    "infrastructure/deploy/tools/product_plan.py",
+    "infrastructure/admin/tools/release-verify.py",
+    "infrastructure/admin/tools/package_selftest.py"
+  ]
+}

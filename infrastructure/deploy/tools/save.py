@@ -469,7 +469,7 @@ def merge_project(cur):
         from guard_commit import check_package_paths
 
         changes = git("diff", "--no-renames", "--name-only", "-z", before, target).stdout.split("\0")
-        check_package_paths(P.project_id, filter(None, changes), verify_projection(REPO, P.project_id))
+        check_package_paths(P.project_id, filter(None, changes), verify_projection(REPO, P.project_id, core_only=True))
     storage = (P.repo_project / STORAGE_DESCRIPTOR).relative_to(REPO).as_posix()
     here = git("show", before + ":" + storage, check=False)
     there = git("show", target + ":" + storage, check=False)
@@ -1273,7 +1273,7 @@ def _main() -> int:
             new = git("ls-files", "--others", "--exclude-standard", "-z", "--", project_branch()).stdout
             candidates = sorted(set(filter(None, (staged + work + new).split("\0"))))
             check_package_paths(P.project_id, candidates if scope is None else scope['paths'],
-                                verify_projection(REPO, P.project_id))
+                                verify_projection(REPO, P.project_id, core_only=True))
             if common_changes or common_untracked:
                 raise ValueError("Edit architecture files in the package source repository")
             install_hook()
@@ -1339,7 +1339,7 @@ def record(sent, *, local_only=False):
         from cycle_supervisor import confirmed_save, enabled
 
         try:
-            if enabled(REPO, P.project_id):
+            if enabled(REPO, P.project_id, timeout=0.12):
                 confirmed_save(REPO, P.project_id, git("rev-parse", "--verify", "HEAD").stdout.strip())
         except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError) as error:
             print(f"Journal saved; local supervisor could not confirm it: {error}", file=sys.stderr)

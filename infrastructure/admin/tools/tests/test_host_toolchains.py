@@ -35,6 +35,26 @@ class HostToolchainTests(unittest.TestCase):
         path.write_bytes(data)
         return path
 
+    def test_session_uses_its_registered_source_legacy_z3(self):
+        repo = self.first.parent / 'agpk-session-workspaces/session-key/journal'
+        repo.mkdir(parents=True)
+        self.first.mkdir()
+        source = formal_runtime.environment(self.first)
+        python = self.write(formal_runtime.interpreter(source), b'interpreter fixture')
+        self.write(source / 'ready', formal_runtime.lock_digest().encode('ascii'))
+        record = {'session': 'one', 'project': 'demo', 'source': str(self.first)}
+        self.write(repo.parent / 'intent.json', json.dumps(record).encode('utf8'))
+        with patch.dict(os.environ, AGPK_CHAT_ID='one'), patch('experimental_session_router.resolve') as resolve:
+            resolve.return_value = {'journal': str(repo)}
+            self.assertEqual(formal_runtime.installed(repo), python)
+            resolve.assert_called_once_with(self.first, 'demo', 'one')
+            resolve.return_value = {'journal': str(self.second)}
+            self.assertIsNone(formal_runtime.installed(repo))
+            with patch.dict(os.environ, AGPK_CHAT_ID='two'):
+                resolve.reset_mock()
+                self.assertIsNone(formal_runtime.installed(repo))
+                resolve.assert_not_called()
+
     def test_shared_z3_marker_and_legacy_installation(self):
         folder = formal_runtime.shared_environment()
         python = self.write(formal_runtime.interpreter(folder), b'interpreter fixture')

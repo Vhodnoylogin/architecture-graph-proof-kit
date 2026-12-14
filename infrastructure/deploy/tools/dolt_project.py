@@ -125,7 +125,8 @@ class ProjectStore:
 
     def git(self, *args, check=True):
         return subprocess.run(['git', '-C', str(self.repo), *args], check=check,
-                              capture_output=True, text=True, encoding='utf-8', timeout=15)
+                              capture_output=True, text=True, encoding='utf-8', timeout=15,
+                              creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
 
     def _pinned_contract(self):
         path = self.project / CONTRACT
@@ -150,7 +151,8 @@ class ProjectStore:
         pinned_storage = self.git('show', f'{revision}:{storage}', check=False)
         if not self.direct or pinned_storage.returncode or json.loads(pinned_storage.stdout) != DIRECT_DESCRIPTOR:
             raise ValueError('A Git-pinned native dataset requires a direct Dolt storage descriptor')
-        blob = subprocess.check_output(['git', '-C', str(self.repo), 'cat-file', 'blob', match[1]], timeout=15)
+        blob = subprocess.check_output(['git', '-C', str(self.repo), 'cat-file', 'blob', match[1]],
+                                       timeout=15, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         # Git may translate LF to CRLF on checkout without changing the declaration.
         if blob.replace(b'\r\n', b'\n') != path.read_bytes().replace(b'\r\n', b'\n'):
             raise ValueError('The native dataset contract differs from the Git snapshot')

@@ -20,6 +20,10 @@ def register(store, pid, args):
     read = lambda name: validation.working_reader(REPO, name)
     name = args.record.absolute().relative_to(REPO).as_posix()
     record, digest = validation.read_record(read, pid, name)
+    expected_product = getattr(args, 'expected_qualification_product', None)
+    if expected_product is not None and (
+            record['kind'] != 'qualification' or record['product'] != expected_product):
+        raise ValueError('Supply a qualification for the exact selected product')
 
     def check(before_nodes, before_edges, *_):
         if validation.read_record(read, pid, name) != (record, digest):
@@ -48,6 +52,7 @@ def main(argv=None):
     put.add_argument('record', type=Path)
     put.add_argument('--product-checkout', type=Path, required=True)
     put.add_argument('--provider-checkout', type=Path)
+    put.add_argument('--expected-qualification-product')
     for name in ('show', 'qualification'):
         read = commands.add_parser(name, help='read exact checks from a saved Git and Dolt pair')
         read.add_argument('product')

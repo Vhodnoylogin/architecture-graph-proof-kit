@@ -294,6 +294,7 @@ def _vram_mib(index: int) -> int | None:
         return int(subprocess.check_output(
             [program, f"--id={index}", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
             stderr=subprocess.DEVNULL, timeout=5, text=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         ).strip())
     except (OSError, ValueError, subprocess.SubprocessError):
         return None

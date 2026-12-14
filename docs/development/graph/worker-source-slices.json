@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "id": "worker-source-slices",
+  "product": "architecture-toolkit",
+  "base": "cce314b97f5f75b90d1553d6983fc17cb8a0b71c",
+  "features": [
+    "local-agent-journal-evidence",
+    "checked-lean-proposal"
+  ],
+  "requirements": [
+    "REQ-RECOVERABLE-AGENT-PROVENANCE"
+  ],
+  "obligations": [
+    "bind-worker-source-windows-to-complete-immutable-git-blobs",
+    "preserve-bytes-outside-each-authorized-window",
+    "reconstruct-and-compare-full-proposal-at-portable-capture",
+    "keep-each-model-message-and-response-within-qualified-budgets"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "worker-source-slices",
+        "kind": "feature"
+      },
+      {
+        "id": "local-agent-journal-evidence",
+        "kind": "feature"
+      },
+      {
+        "id": "checked-lean-proposal",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "requires",
+        "source_id": "worker-source-slices",
+        "target_id": "local-agent-journal-evidence"
+      },
+      {
+        "relation": "requires",
+        "source_id": "worker-source-slices",
+        "target_id": "checked-lean-proposal"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/formal/unified-architecture/local-agent-roles.smt2",
+    "infrastructure/admin/tools/tests/test_agent_workflow.py",
+    "infrastructure/admin/tools/tests/test_local_agents.py",
+    "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/deploy/knowledge/local-agents.md",
+    "infrastructure/deploy/tools/agent_capture.py",
+    "infrastructure/deploy/tools/agent_workflow.py"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "existing-git-hook-preservation",
+  "product": "architecture-toolkit",
+  "base": "ab5d7fc02bcc1c5efd6967cbb77e807a7f8fa422",
+  "features": ["agpk-existing-git-hook-preservation", "agpk-product-git-gate"],
+  "requirements": [
+    "REQ-AGPK-PRESERVE-APPROVED-EXISTING-GIT-GUARDS",
+    "REQ-AGPK-ENFORCE-EXISTING-AND-PRODUCT-GIT-GUARDS"
+  ],
+  "obligations": [
+    "require-explicit-pins-before-wrapping-existing-hooks",
+    "preserve-existing-hook-bytes-runtime-arguments-and-ref-stream",
+    "retain-local-publication-refusal-and-agpk-plan-admission"
+  ],
+  "graph": {
+    "nodes": [
+      {"id": "architecture-toolkit", "kind": "product"},
+      {"id": "agpk-existing-git-hook-preservation", "kind": "feature"},
+      {"id": "agpk-product-git-gate", "kind": "feature"}
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "agpk-existing-git-hook-preservation",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "agpk-existing-git-hook-preservation",
+        "target_id": "agpk-product-git-gate"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/product-gate.py",
+    "infrastructure/admin/tools/tests/test_product_gate.py",
+    "infrastructure/deploy/knowledge/product-controls.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/existing-git-hook-preservation.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py"
+  ]
+}

@@ -1,0 +1,202 @@
+from contextlib import closing
+from hashlib import sha256
+import importlib.util
+import json
+from pathlib import Path
+import sqlite3
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+REPO = Path(__file__).resolve().parents[4]
+TOOLS = REPO / 'infrastructure/deploy/tools'
+sys.path.insert(0, str(TOOLS))
+import chat_activity
+import cycle_supervisor
+from federated_graph_store import Store
+
+
+class ChatGraphActivityTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.repo = self.folder / 'journal'
+        self.repo.mkdir()
+        self.host = self.folder / 'host'
+        self.context = {'product': 'sample', 'generation': '1' * 64}
+        self.result = {'product': 'sample', 'observation': 'chat-result-' + '2' * 64, 'persistence': 'working', 'status': 'working'}
+
+    def observe(self, kind, session='chat-a', turn='turn-1', result=None, project='demo'):
+        chat_activity.observe(self.repo, project, 'codex', {'session_id': session, 'turn_id': turn,
+                              'prompt': 'private prompt', 'tool_input': {'command': 'private command'}},
+                              kind, result=result, root=self.host)
+
+    def report(self, session='chat-a', project='demo'):
+        return chat_activity.report(self.repo, project, client='codex', data={'session_id': session},
+                                    root=self.host)['turns']
+
+    def test_only_current_chat_and_turn_count_and_stop_is_idempotent(self):
+        self.observe('prompt')
+        self.observe('context', session='chat-b', result=self.context)
+        self.observe('context', project='other', result=self.context)
+        self.observe('work')
+        self.observe('result', turn='turn-2', result=self.result)
+        self.observe('stop')
+        first = self.report()[1]
+        self.observe('stop')
+        self.observe('context', result=self.context)
+        self.assertEqual(first, self.report()[1])
+        self.assertEqual(first['state'], 'ended')
+        self.assertEqual(first['session'], sha256(b'chat-a').hexdigest())
+        self.assertEqual(first['turn'], sha256(b'turn-1').hexdigest())
+        self.assertEqual(first['findings'], ['graph-context-not-observed-before-work', 'graph-result-not-observed'])
+        self.assertNotIn(b'private prompt', (self.host / 'cycle-supervision.sqlite').read_bytes())
+        self.assertNotIn(b'private command', (self.host / 'cycle-supervision.sqlite').read_bytes())
+
+    def test_context_and_result_must_be_in_order_and_same_product(self):
+        self.observe('prompt')
+        self.observe('context', result=self.context)
+        self.observe('work')
+        self.observe('result', result=dict(self.result, product='other'))
+        self.assertEqual(self.report()[0]['findings'], ['graph-result-not-observed'])
+        self.observe('result', result=self.result)
+        self.assertEqual(self.report()[0]['findings'], ['graph-result-not-confirmed-saved'])
+        self.observe('work')
+        self.assertEqual(self.report()[0]['findings'], ['graph-result-not-observed'])
+        self.observe('result', result=dict(self.result, status='unchanged', persistence='saved'))
+        self.observe('stop')
+        self.assertEqual(self.report()[0]['findings'], [])
+
+    def test_readback_is_not_a_write_by_a_new_turn(self):
+        self.observe('prompt', result=self.context)
+        self.observe('work')
+        for _ in range(3):
+            self.observe('context', result=self.context)
+        self.observe('result', result=self.result)
+        replay = dict(self.result, status='unchanged', persistence='saved')
+        self.observe('result', result=replay)
+        self.observe('stop')
+        original = self.report()[0]
+        self.assertEqual(original['graphQueries'], 3)
+        self.assertEqual(original['explicitContext']['afterWorkEvents'], 1)
+        self.assertEqual(original['findings'], [])
+        for session, turn in [('chat-b', 'turn-1'), ('chat-a', 'turn-2')]:
+            self.observe('prompt', session, turn, self.context)
+            self.observe('work', session, turn)
+            self.observe('result', session, turn, replay)
+            row = self.report(session)[0]
+            self.assertEqual(row['findings'], ['graph-write-not-observed-in-turn'])
+            self.assertFalse(row['result']['writtenInTurn'])
+            self.assertEqual(row['result']['persistenceAtObservation'], 'saved')
+
+    def test_readback_of_another_result_cannot_inherit_a_write(self):
+        self.observe('prompt', result=self.context)
+        self.observe('work')
+        self.observe('result', result=self.result)
+        self.observe('result', result=dict(self.result, observation='other', status='unchanged', persistence='saved'))
+        self.assertEqual(self.report()[0]['findings'], ['graph-write-not-observed-in-turn'])
+
+    def test_late_context_and_mixed_client_ids_are_handled(self):
+        self.observe('prompt', turn=None)
+        self.observe('work')
+        self.observe('context', result=self.context)
+        self.observe('result', turn=None, result=self.result)
+        self.observe('stop', turn=None)
+        self.assertEqual(len(self.report()), 1)
+        row = self.report()[0]
+        self.assertEqual(row['state'], 'ended')
+        self.assertEqual(row['context']['afterWorkEvents'], 1)
+        self.assertIn('graph-context-not-observed-before-work', row['findings'])
+
+    def test_pointer_is_not_context_and_question_without_work_has_no_finding(self):
+        self.observe('prompt')
+        self.observe('query')
+        self.observe('stop')
+        row = self.report()[0]
+        self.assertEqual(row['findings'], [])
+        self.assertIsNone(row['context'])
+        self.assertEqual(row['graphQueries'], 1)
+
+    def test_context_is_bound_to_immutable_product_graph(self):
+        store = Store(self.folder / 'local/federated-graphs/demo', 'demo')
+        commit = 'a' * 40
+        nodes = [{'id': 'sample', 'kind': 'product'}, {'id': 'feature', 'kind': 'feature'},
+                 {'id': 'requirement', 'kind': 'requirement'}]
+        edges = [{'relation': 'belongs-to', 'source_id': 'feature', 'target_id': 'sample'},
+                 {'relation': 'specifies', 'source_id': 'requirement', 'target_id': 'feature'}]
+        generation = store.put({'version': 1, 'project': 'demo', 'journalCommit': commit,
+                                'graph': {'nodes': nodes, 'edges': edges, 'sources': {
+                                    'products': [{'id': 'sample', 'commit': commit}]}}})
+        with patch('federated_graph_store.journal_head', return_value=commit):
+            store.switch(generation, None, self.repo)
+        result = chat_activity.graph_context(self.repo, 'demo', ['graph-context', 'sample'], product='sample')
+        self.assertEqual(result['generation'], generation)
+        self.assertEqual(result['features'], ['feature'])
+        self.assertEqual(result['requirements'], ['requirement'])
+        with self.assertRaisesRegex(ValueError, 'selected product'):
+            chat_activity.graph_context(self.repo, 'demo', ['graph-context', 'sample'], product='other')
+        with patch.object(chat_activity, 'observe'):
+            context = chat_activity.prompt_context(self.repo, 'demo', {}, 'sample')
+            self.assertEqual(json.loads(context.splitlines()[0].removeprefix(chat_activity.CONTEXT_PREFIX)),
+                             dict(result, labels={}))
+            self.assertEqual(chat_activity.prompt_context(self.repo, 'demo', {}, None), context)
+            self.assertEqual(chat_activity.prompt_context(self.repo, 'demo', {}, None, binding_valid=False),
+                             chat_activity.CONTEXT_NOTE)
+            nodes.append({'id': 'other', 'kind': 'product'})
+            other = store.put({'version': 1, 'project': 'demo', 'journalCommit': commit,
+                               'graph': {'nodes': nodes, 'edges': edges, 'sources': {'products': []}}})
+            with patch('federated_graph_store.journal_head', return_value=commit):
+                store.switch(other, generation, self.repo)
+            self.assertEqual(chat_activity.prompt_context(self.repo, 'demo', {}, None), chat_activity.CONTEXT_NOTE)
+            store._file(other).write_bytes(b'corrupt')
+            self.assertEqual(chat_activity.prompt_context(self.repo, 'demo', {}, 'sample'), chat_activity.CONTEXT_NOTE)
+
+    def test_legacy_database_retains_observations_and_separates_automatic_from_explicit(self):
+        self.observe('prompt')
+        self.observe('context', result=self.context)
+        with closing(sqlite3.connect(self.host / 'cycle-supervision.sqlite')) as db, db:
+            db.execute('DROP TABLE chat_graph_prompt_context')
+        self.observe('prompt', turn='turn-2', result=self.context)
+        self.observe('work', turn='turn-2')
+        later = dict(self.context, generation='2' * 64)
+        self.observe('context', turn='turn-2', result=later)
+        current, old = self.report()
+        self.assertEqual(old['context']['delivery'], 'explicit-query')
+        self.assertEqual(current['context']['generation'], self.context['generation'])
+        self.assertEqual(current['context']['afterWorkEvents'], 0)
+        self.assertEqual(current['context']['delivery'], 'prompt-hook')
+        self.assertEqual(current['explicitContext']['afterWorkEvents'], 1)
+        self.assertEqual(current['explicitContext']['generation'], later['generation'])
+        self.assertEqual(current['graphQueries'], 1)
+        self.assertNotIn('graph-context-not-observed-before-work', current['findings'])
+
+    def test_context_in_prompt_survives_unavailable_telemetry(self):
+        source = TOOLS / 'hooks/cycle-client-hook.py'
+        spec = importlib.util.spec_from_file_location('chat_activity_prompt_hook_test', source)
+        hook = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(hook)
+        with patch.object(cycle_supervisor, 'database', side_effect=sqlite3.DatabaseError), \
+                patch.object(cycle_supervisor, 'host_state', return_value=self.host), \
+                patch.object(cycle_supervisor, 'client_event', side_effect=sqlite3.DatabaseError), \
+                patch.object(chat_activity, 'graph_context', return_value=self.context):
+            result = hook.handle(self.repo, 'demo', 'codex',
+                {'session_id': 'chat-a', 'turn_id': 'turn-1', 'hook_event_name': 'UserPromptSubmit'},
+                prompt_product='sample')
+        self.assertEqual(set(result), {'hookSpecificOutput'})
+        text = result['hookSpecificOutput']['additionalContext']
+        self.assertTrue(text.startswith(chat_activity.CONTEXT_PREFIX))
+        self.assertEqual(json.loads(text.splitlines()[0].removeprefix(chat_activity.CONTEXT_PREFIX)), self.context)
+
+    def test_passive_hook_does_not_deny_shell_editor_or_stop_when_storage_fails(self):
+        source = TOOLS / 'hooks/cycle-client-hook.py'
+        spec = importlib.util.spec_from_file_location('chat_activity_hook_test', source)
+        hook = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(hook)
+        with patch.object(cycle_supervisor, 'database', side_effect=sqlite3.DatabaseError):
+            for event, tool in [('PreToolUse', 'Bash'), ('PreToolUse', 'apply_patch'), ('Stop', None)]:
+                result = hook.handle(self.repo, 'demo', 'codex',
+                    {'session_id': 'chat-a', 'turn_id': 'turn-1', 'hook_event_name': event,
+                     'tool_name': tool, 'tool_input': {'command': 'git status'}})
+                self.assertEqual(result, {})

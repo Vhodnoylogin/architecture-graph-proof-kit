@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "id": "isolated-session-copy",
+  "product": "architecture-toolkit",
+  "base": "d04ae631bf9651c8b8dc103fd2cd3ec6ab2401cb",
+  "features": [
+    "isolated-product-checkout"
+  ],
+  "requirements": [
+    "REQ-INDEPENDENT-START"
+  ],
+  "obligations": [
+    "copy-exact-product-history",
+    "exclude-saved-and-working-id-collisions",
+    "verify-materialized-lfs-content",
+    "restore-project-and-workstation-bindings"
+  ],
+  "planSha256": "1a353328862400773c43043ca245320e5f33d9e36d121e0f895e365b79a556cd",
+  "proofSha256": "e2f59e50d6793cdbe2e22d8b64a66605462ab64a63a80415dd1a2a9f8abe4681",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "isolated-product-checkout",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "isolated-product-checkout",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/session-isolation-prototype.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/session-copy-isolation.smt2",
+    "infrastructure/admin/tools/tests/test_agent_workflow.py",
+    "infrastructure/admin/tools/tests/test_experimental_session_isolation_lfs.py",
+    "infrastructure/admin/tools/tests/test_experimental_session_router.py",
+    "infrastructure/admin/tools/tests/test_experimental_source_view.py",
+    "infrastructure/admin/tools/tests/test_product_bootstrap.py",
+    "infrastructure/admin/tools/tests/test_session_copy_privacy.py",
+    "infrastructure/deploy/tools/agent_workflow.py",
+    "infrastructure/deploy/tools/experimental_checkpoint_lfs.py",
+    "infrastructure/deploy/tools/experimental_partial_lfs.py",
+    "infrastructure/deploy/tools/experimental_session_checkpoint.py",
+    "infrastructure/deploy/tools/experimental_session_isolation.py",
+    "infrastructure/deploy/tools/experimental_session_router.py",
+    "infrastructure/deploy/tools/experimental_source_view.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/tools/product_bootstrap.py"
+  ]
+}

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import shutil
 import sqlite3
-import tempfile
+from temporary_directory import TemporaryDirectory
 
 from selftest import Box, CL, P, PC, PY, cloud_link, expect, future_main, git, legacy_deployment, run
 from dolt_runtime import _release as runtime_release, binary
@@ -235,7 +235,7 @@ def test_direct_cutover(box, executable):
 
 
 def test(executable):
-    with tempfile.TemporaryDirectory(prefix='dolt tests-') as temporary:
+    with TemporaryDirectory(prefix='dolt tests-') as temporary:
         box = Box(Path(temporary))
         future_main(box)
         first = deploy(box, executable, box.pc, box.store, '--adapter', 'codex', '--formal-tools', 'off',

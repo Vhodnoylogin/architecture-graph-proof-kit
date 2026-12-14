@@ -1,6 +1,11 @@
 # AGPK core
 
-The core supplies the local project lifecycle. It selects and verifies one pinned release,
+The core defines shared graph and verification rules. The installable project module
+(`project_module.py`, applied by `init-project.py`) creates the project's own journal,
+initial graph roster and configuration templates. Project-specific commands and test
+procedures are supplied by the optional extension through `project_adapter.py`.
+
+The installer supplies the local project lifecycle. It selects and verifies one pinned release,
 resolves scope, installs the client adapter, loads requirements and project context, and
 coordinates the checks and save for the current task. Use it with the
 [required storage and graph components](required.md).

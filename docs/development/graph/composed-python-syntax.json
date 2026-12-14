@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "composed-python-syntax",
+  "product": "architecture-toolkit",
+  "base": "72931fcfe6657d21eb0931ed7d4aa4b6ccea44f8",
+  "features": ["worker-proposal-composition"],
+  "requirements": ["REQ-RECOVERABLE-AGENT-PROVENANCE", "REQ-TESTED-DELIVERY"],
+  "obligations": [
+    "compile-the-complete-reconstructed-python-blob-before-releasing-the-proposal",
+    "permit-individually-incomplete-ranges-and-preserve-other-file-types"
+  ],
+  "graph": {
+    "nodes": [
+      {"id": "architecture-toolkit", "kind": "product"},
+      {"id": "composed-python-syntax", "kind": "feature"},
+      {"id": "worker-proposal-composition", "kind": "feature"}
+    ],
+    "edges": [
+      {"relation": "requires", "source_id": "composed-python-syntax", "target_id": "worker-proposal-composition"}
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/formal/unified-architecture/local-agent-roles.smt2",
+    "infrastructure/admin/tools/tests/test_agent_composition.py",
+    "infrastructure/deploy/knowledge/local-agents.md",
+    "infrastructure/deploy/tools/agent_composition.py"
+  ]
+}

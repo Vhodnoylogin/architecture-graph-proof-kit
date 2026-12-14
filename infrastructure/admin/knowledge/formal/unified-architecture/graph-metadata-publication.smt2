@@ -1,0 +1,23 @@
+(set-logic QF_AUFLIA)
+; Model a Git tree as path -> blob, its canonical graph path as an index, and
+; an existing implementation tree as an immutable baseline. Inputs distinguish
+; exact observed packet bytes and the independently re-derived packet bytes.
+(declare-const base (Array Int Int))
+(declare-const snapshot-path Int)
+(declare-const derived Int)
+(declare-const staged Int)
+(declare-const name-empty Bool)
+(declare-const same-parent Bool)
+(declare-const matches-identity Bool)
+(declare-const competing-path Int)
+(define-fun candidate () (Array Int Int) (store base snapshot-path staged))
+(define-fun create () Bool (and name-empty same-parent matches-identity (= staged derived)))
+(echo "M1 SAT - an empty destination and matching provenance permit metadata publication")
+(push) (assert create) (assert (distinct (select base snapshot-path) derived)) (check-sat) (pop)
+(echo "M2 UNSAT - successful publication changes a different path")
+(push) (assert create) (assert (distinct competing-path snapshot-path))
+(assert (distinct (select base competing-path) (select candidate competing-path))) (check-sat) (pop)
+(echo "M3 UNSAT - a competing ref or an unverified snapshot can be published")
+(push) (assert create) (assert (or (not name-empty) (distinct staged derived))) (check-sat) (pop)
+(echo "M4 UNSAT - an unrelated parent or product identity can be accepted")
+(push) (assert create) (assert (or (not same-parent) (not matches-identity))) (check-sat) (pop)

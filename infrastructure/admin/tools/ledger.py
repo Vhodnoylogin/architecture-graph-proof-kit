@@ -85,19 +85,19 @@ def now() -> str:
     return utc_now()
 
 
-def id_range() -> tuple:
+def id_range(local=None) -> tuple:
     try:
-        cfg = json.loads((P.local / "paths.json").read_text(encoding="utf-8-sig"))
+        cfg = json.loads(((P.local if local is None else Path(local)) / "paths.json").read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         cfg = {}
     p = int(cfg.get("idPrefix") or 0)
     return (p * ID_SPAN, (p + 1) * ID_SPAN) if p > 0 else (0, PC_TOP)
 
 
-def insert_row(c, table: str, cols: tuple, values: tuple, tail: str = ""):
+def insert_row(c, table: str, cols: tuple, values: tuple, tail: str = "", *, local=None):
     """INSERT with a machine-specific ID: one above the largest in its range.
     One statement selects the ID and inserts under one write lock, preventing duplicate IDs."""
-    lo, hi = id_range()
+    lo, hi = id_range(local)
     if isinstance(c, DoltSession):
         if tail:
             raise ValueError('use native Dolt syntax for an upsert')

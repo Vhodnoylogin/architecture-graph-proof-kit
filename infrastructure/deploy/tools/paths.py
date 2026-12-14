@@ -27,8 +27,7 @@
 
 Предметной области здесь нет: admin одинаков для всех чат-проектов и знает только архитектуру.
 Свои пути проект добавляет файлом projects\\<id>\\tools\\paths_ext.py с функцией extend(P, cfg): он
-подключается последним и кладёт поля на тот же P, поэтому предметные вызовы в скриптах
-проекта не меняются. Расширение не подключилось - строка в stderr, архитектурные пути работают.
+подключается при первом обращении к предметному полю. Поля ядра имеют приоритет. Расширение не подключилось - строка в stderr, архитектурные пути работают.
 """
 from __future__ import annotations
 
@@ -164,6 +163,15 @@ class _Paths:
     dev = _ROOT / "dev"
 
     python = _cfg["python"]
+    _extended = False
+
+    def __getattr__(self, name):
+        # Resolve legacy project fields only when a project tool asks for one.
+        if name.startswith('_') or self._extended:
+            raise AttributeError(name)
+        self._extended = True
+        _load_ext()
+        return object.__getattribute__(self, name)
 
 
 P = _Paths()
@@ -186,11 +194,13 @@ def _load_ext() -> None:
         spec = importlib.util.spec_from_file_location("paths_ext", ext)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
-        mod.extend(P, dict(_cfg))
-    except Exception as e:                    # расширение проекта - не повод падать архитектуре
+        project = _Paths()
+        project._extended = True
+        mod.extend(project, dict(_cfg))
+        for name, value in vars(project).items():
+            if not name.startswith('_') and not hasattr(_Paths, name):
+                setattr(P, name, value)
+    except (Exception, SystemExit) as e:
         print("paths_ext не подключён (%s): %s" % (ext, e), file=sys.stderr)
     finally:
         sys.dont_write_bytecode = was
-
-
-_load_ext()

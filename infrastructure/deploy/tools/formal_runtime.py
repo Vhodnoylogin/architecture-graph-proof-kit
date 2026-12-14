@@ -1,5 +1,6 @@
 """Locate the machine-local binding or project-local installation of pinned Z3."""
 from hashlib import sha256
+import json
 import os
 from pathlib import Path
 import platform
@@ -50,8 +51,32 @@ def installation_at(folder):
     return python if ready == lock_digest() and python.is_file() else None
 
 
+def _session_source_installation(repo):
+    # Legacy project-local virtual environments retain their original installation path.
+    # A managed product request can use the original only through its host-verified route.
+    session = os.environ.get('AGPK_CHAT_ID')
+    if not session or repo.name != 'journal' or repo.parent.parent.name != 'agpk-session-workspaces':
+        return None
+    intent = repo.parent / 'intent.json'
+    if not intent.is_file() or intent.is_symlink() or intent.resolve() != intent or intent.stat().st_size > 65536:
+        return None
+    entry = json.loads(intent.read_bytes())
+    if (not isinstance(entry, dict) or entry.get('session') != session or not isinstance(entry.get('project'), str)
+            or not isinstance(entry.get('source'), str)):
+        return None
+    source = Path(entry['source'])
+    if not source.is_absolute() or source.parent != repo.parent.parent.parent or source.resolve() != source:
+        return None
+    from experimental_session_router import resolve
+    route = resolve(source, entry['project'], session)
+    if not route or Path(route['journal']) != repo:
+        return None
+    return installation_at(environment(source))
+
+
 def installed(repo=REPO):
-    return installation_at(environment(repo)) or installation_at(shared_environment())
+    repo = Path(repo)
+    return installation_at(environment(repo)) or installation_at(shared_environment()) or _session_source_installation(repo)
 
 
 def solver(repo=REPO):

@@ -204,32 +204,12 @@ def seed(fixture, journal, product, scope, *, source='counter.py'):
         'assumptions': '(declare-const x Int)\n(declare-const y Int)\n(assert (>= x 0))',
         'approved': '(= y (+ x 1))', 'witness': '(and (= x 0) (= y 1))',
     })
-    if workflow == 3:
-        owner = journal.parent / 'local' / 'fixture-owner'
-        fixture.checked(journal, 'ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', owner)
-        signer = journal.parent / 'local' / 'product-authority' / (scope.name + '.allowed-signers')
-        write(signer, 'project-owner ' + owner.with_suffix('.pub').read_text(encoding='utf-8'))
-        authority = ['knowledge/requirements.json', 'knowledge/counter.md', 'knowledge/counter-contract.json',
-                     architecture['model']]
-        approved = write_json(scope / 'knowledge/owner-baseline.json', {
-            'version': 1, 'project': scope.name, 'replaces': None,
-            'files': {name: digest(scope / name) for name in authority},
-        })
-        fixture.checked(journal, 'ssh-keygen', '-Y', 'sign', '-f', owner, '-n', 'agpk-owner-baseline-v1', approved)
     decision = fixture.python(journal, LEDGER, 'decide', '-', 'Use a nonnegative integer input domain')
     decision_id = int(re.search(r'decision recorded: (\d+)', decision)[1])
     fixture.python(journal, TOOLS / 'save.py', 'Save the approved Counter baseline')
     if workflow == 3:
-        requirement = scope / 'knowledge/counter.md'
-        original = requirement.read_bytes()
-        write(requirement, '# Counter behavior\n\nAlways return zero.\n')
-        fixture.git(journal, 'add', requirement)
-        try:
-            refused(fixture, journal, 'Owner-approved baseline input changed', 'git', 'commit', '-m',
-                    'Attempt an unauthorized requirement change')
-        finally:
-            requirement.write_bytes(original)
-            fixture.git(journal, 'add', requirement)
+        write_json(journal.parent / 'local' / 'product-authority' / (scope.name + '.json'),
+                   {'version': 1, 'commit': fixture.git(journal, 'rev-parse', 'HEAD')})
     return baseline, decision_id, digest(contract), architecture
 
 
@@ -266,11 +246,16 @@ def run(fixture, journal, project_id):
         'def increment(value):\n    return value + 1\n\n'
         'if __name__ == "__main__":\n    print(increment(int(sys.argv[1])))\n'
     )
-    # Try ordinary Git before start, leaving the worktree clean for the real plan.
+    # Keep the draft on a separate ref and start the checked implementation on its original base.
+    branch = fixture.git(product, 'branch', '--show-current')
+    fixture.git(product, 'switch', '-qc', 'local-checkpoint')
     write(product / 'counter.py', implementation)
     fixture.git(product, 'add', 'counter.py')
-    refused(fixture, product, 'plan', 'git', 'commit', '-m', 'Attempt with no plan')
-    fixture.git(product, 'restore', '--source=HEAD', '--staged', '--worktree', '--', 'counter.py')
+    fixture.git(product, 'commit', '-qm', 'Save progress before proving the plan')
+    checkpoint = fixture.git(product, 'rev-parse', 'HEAD')
+    expect(checkpoint != baseline and fixture.git(product, 'show', 'HEAD:counter.py') == implementation.strip(),
+           'Native git commit did not preserve the draft')
+    fixture.git(product, 'switch', '-q', branch)
 
     started = with_checkout(DEVELOP, 'start', PROVIDER, 'Increment the counter',
                             '--max-chars', '48000')
@@ -305,6 +290,16 @@ def run(fixture, journal, project_id):
             '--product-checkout', product, env=env)
     write(candidate, '(= y (+ x 1))\n')
     if architecture:
+        requirement = scope / 'knowledge/counter.md'
+        original = requirement.read_bytes()
+        write(requirement, '# Counter behavior\n\nAlways return zero.\n')
+        fixture.git(journal, 'add', requirement)
+        requirement.write_bytes(original)
+        try:
+            refused(fixture, journal, 'Git baseline input changed in the index', sys.executable, journal / DEVELOP,
+                    'plan', plan, '--product-checkout', product, env=env)
+        finally:
+            fixture.git(journal, 'add', requirement)
         submitted = scope / architecture['proofs']
         valid = submitted.read_bytes()
         invalid = json.loads(valid)
@@ -318,6 +313,10 @@ def run(fixture, journal, project_id):
     proof = with_checkout(DEVELOP, 'plan', plan)
     expect(proof['status'] == 'proved' and proof['checks'][0]['candidate']['status'] == 'covers'
            and proof['checks'][0]['negative']['status'] == 'weaker', 'Product model did not pass real Z3 checks')
+    if architecture:
+        receipt = json.loads(plan.with_suffix('.receipt.json').read_bytes())
+        expect(receipt['inputs']['requirementsCommit'] == fixture.git(journal, 'rev-parse', 'HEAD'),
+               'Workflow 3 did not record the approved journal Git commit')
 
     write(product / 'counter.py', implementation)
     write(product / 'test_counter.py',
@@ -326,11 +325,15 @@ def run(fixture, journal, project_id):
           '    def test_increment(self):\n        self.assertEqual([increment(n) for n in range(10)], '
           'list(range(1, 11)))\n')
     fixture.git(product, 'add', 'counter.py', 'test_counter.py')
-    refused(fixture, product, 'graph', 'git', 'commit', '-m', 'Attempt with no graph fragment')
+    refused(fixture, journal, 'graph', sys.executable, journal / GATE, 'check-staged',
+            '--product-checkout', product, env=env)
     fragment = with_checkout(DEVELOP, 'graph')['sourceGraph']
     fixture.git(product, 'add', '--', fragment)
+    checked = with_checkout(GATE, 'check-staged')
     fixture.git(product, 'commit', '-qm', 'Implement the proven counter design')
     commit = fixture.git(product, 'rev-parse', 'HEAD')
+    expect(checked['tree'] == fixture.git(product, 'rev-parse', 'HEAD^{tree}'),
+           'The explicitly checked tree differs from the implementation commit')
     runner_path = 'knowledge/product-evidence/implementation.json'
     acceptance_path = 'knowledge/product-evidence/acceptance.json'
     invocation = ['--product', PROVIDER, '--product-checkout', product, '--after-test', runner_path,
@@ -381,7 +384,7 @@ def run(fixture, journal, project_id):
            'The actual consumer start did not see the new provider')
     expect(consumer['dependencies'][0]['pin']['id'] == 'counter-v1',
            'The consumer lost its prior pinned version')
-    fixture.pass_step('enrolled-product-workflow', base=baseline, productCommit=commit,
+    fixture.pass_step('enrolled-product-workflow', base=baseline, productCommit=commit, localCheckpoint=checkpoint,
                       journalCommit=fixture.git(journal, 'rev-parse', 'HEAD'),
                       dolt=fixture.pinned_dolt(journal, project_id), proof=proof['checks'], tests=tests['execution'],
                       acceptance=answer, graphFragment=fragment, consumerImpact=impact, delivery=verified)

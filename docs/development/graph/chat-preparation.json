@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "id": "chat-preparation",
+  "product": "architecture-toolkit",
+  "base": "d04ae631bf9651c8b8dc103fd2cd3ec6ab2401cb",
+  "features": [
+    "session-task-preparation"
+  ],
+  "requirements": [
+    "REQ-CHAT-LOCAL-PREREQUISITE-PROGRESS"
+  ],
+  "obligations": [
+    "reachable-workspace-before-decision",
+    "decision-before-proof",
+    "worker-after-delivered-proof",
+    "cross-chat-independent-progress",
+    "decision-proof-cycle-negative-control",
+    "multi-product-workspace-reselection",
+    "read-existing-task-draft",
+    "long-path-seal-readback",
+    "long-path-worker-diagnostics-paging",
+    "w2-workspace-from-saved-policy"
+  ],
+  "planSha256": "3a50580445a8a7184f5442c2ed5119575d2bde5d539b1458d1006c965fde7555",
+  "proofSha256": "60155c6d697d1adb75a1a0d0a97871561eac71ce189b7ed0eb1d24a456ef1489",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "session-task-preparation",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "session-task-preparation",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/chat-preparation-plan.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/chat-preparation.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/VerifiedDevelopmentCycle.lean",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/deploy/tools/product_bootstrap.py",
+    "infrastructure/deploy/tools/cycle_supervisor.py",
+    "infrastructure/deploy/tools/experimental_w2_task.py",
+    "infrastructure/deploy/tools/experimental_w2_standard.py",
+    "infrastructure/admin/tools/tests/test_w2_registered_procedures.py",
+    "infrastructure/adapters/codex/AGENTS.md",
+    "infrastructure/deploy/tools/experimental_primary_operations.py",
+    "infrastructure/deploy/tools/experimental_session_router.py",
+    "infrastructure/deploy/tools/primary_model_plan.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/admin/tools/tests/test_primary_model_plan.py",
+    "infrastructure/admin/tools/tests/test_product_bootstrap.py",
+    "infrastructure/admin/tools/tests/test_supervisor_recovery.py",
+    "infrastructure/deploy/tools/experimental_session_isolation.py",
+    "infrastructure/deploy/tools/managed_checkout.py",
+    "infrastructure/admin/tools/tests/test_experimental_session_router.py",
+    "infrastructure/deploy/tools/product-gate.py",
+    "infrastructure/admin/tools/tests/test_product_gate.py"
+  ]
+}

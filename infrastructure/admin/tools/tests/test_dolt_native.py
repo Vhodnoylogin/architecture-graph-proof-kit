@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from temp_support import LongPathTemporaryDirectory
 from unittest.mock import patch
 
 
@@ -37,7 +38,7 @@ class DoltOriginTests(unittest.TestCase):
 @unittest.skipUnless(DOLT, 'install the pinned Dolt runtime to exercise native transport')
 class DoltNativeTests(unittest.TestCase):
     def setUp(self):
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory(prefix='dolt native '))).resolve()
+        self.root = Path(self.enterContext(LongPathTemporaryDirectory(prefix='dolt native '))).resolve()
         self.origin = self.root / 'bare origin.git'
         self.origin.mkdir()
         self.git(self.origin, 'init', '--bare', '-b', 'main')

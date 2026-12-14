@@ -5,10 +5,10 @@ A **чат-проект** groups sessions under one project. Use the active jour
 or legacy `CLAUDE.md`. Scope journal reads and writes to that project.
 
 - [Agent entrypoint for AGPK](infrastructure/deploy/components/start.md)
+- [Purpose, logic and tools](README.md)
 - [Shared rules](infrastructure/admin/knowledge/architecture.md)
 - [Deployment and recovery](infrastructure/deploy/knowledge/project-deployment.md)
 - [Layout migration](infrastructure/deploy/knowledge/layout-transition.md)
-- [Nexus access](infrastructure/admin/knowledge/nexus-access.md)
 - [Product repositories and releases](infrastructure/admin/knowledge/release-branches.md)
 - [Project extensions](infrastructure/admin/knowledge/project-extensions.md)
 
@@ -16,17 +16,28 @@ All chats can read the toolkit. Shared edits require a
 [direct architecture assignment](infrastructure/deploy/knowledge/architecture-task-scope.md)
 from the owner. Run computations locally under the [shared execution rule](infrastructure/admin/knowledge/architecture.md#local-execution).
 Git and Dolt version data and completed evidence.
+Managed package recovery may restore absent files from the journal's exact pinned local archive;
+changing the shared source or replacing altered files still requires the architecture workflow.
 
 For durable claims, follow [formal verification](infrastructure/deploy/knowledge/formal-verification.md).
 Retain the outcome of the declared check and separate evidence for observations.
 
-Run `product-development.py start` with the product ID and checkout. Review requirements,
-dependency versions and feedback. For enrolled products, follow
+The primary model interprets the owner's task, inspects the graph, prepares the plan and
+instructions for local models, and decides how to proceed after reviewing their results.
+It preserves the owner's decisions and distinguishes them from its own proposals.
+In Codex, use the [graph activity workflow](infrastructure/deploy/knowledge/cycle-supervisor.md#graph-activity-in-codex)
+to consult the product graph before work and record the outcome afterward.
+Use the product ID and checkout for the
+[AGPK verification workflow](infrastructure/deploy/knowledge/cycle-supervisor.md#before-the-first-source-edit).
+Use normal client permissions for reading, diagnosis, development, testing and local Git
+checkpoints. If AGPK reports a problem with the plan, keep the draft and resolve what the
+report leaves open in the same chat.
+Review requirements, dependency versions and feedback. For enrolled products, follow
 [product controls](infrastructure/deploy/knowledge/product-controls.md) and the
 [architecture and Lean guide](infrastructure/deploy/knowledge/product-architecture.md).
-Prove the design and review impact before editing. Check the exact implementation,
-run applicable authorized product acceptance, then register the change with `finish`
-and save the journal before publishing the product.
+Review design reachability and impact before implementing it. Check the exact revision,
+run applicable authorized acceptance, then use `finish` to register the verified result.
+Save the journal before publishing the product.
 
 In Workflow 4, prove the graph-linked test oracles with the plan. Use the
 [local agent roles](infrastructure/deploy/knowledge/local-agents.md) for development

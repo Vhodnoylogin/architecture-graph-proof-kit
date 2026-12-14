@@ -36,6 +36,9 @@ resources. Each finite request starts its server when admitted and shuts it down
    was identified, the request waits for a new measurement.
 
 The queue samples physical memory and CPU utilization and reads NVIDIA VRAM through `nvidia-smi`.
+On Windows, background verifier interpreters start with a hidden console that their ordinary
+children inherit. This also keeps console output hidden for a pinned verifier with older
+subprocess calls. Direct native probes owned by the current package use a windowless launch.
 Other VRAM telemetry providers require a host adapter before GPU requests can be admitted. Estimates
 are reservations, not OS quotas. The calculation conservatively subtracts existing reservations
 from observed free capacity, which can partially count an active tool's footprint twice. External
@@ -45,6 +48,8 @@ Set the tool's own thread limit when one is available. Plan machine-specific hea
 The manager runs native commands with their argv and closes standard input by default. AGPK checks
 local execution before allocating resources. The calling workflow remains responsible for project
 authorization, product-test permission, artifact pinning and task scope.
+On Windows, the managed runner defaults to a console-free launch. Noninteractive Git and Dolt
+checks also request this at their own launch sites because process creation flags are not inherited.
 The manager stores tool/project IDs, resource estimates, states, times and exit codes. It does not
 store command arguments, prompts, environment contents, model responses or Git credentials.
 Liveness uses process identity. If a requester disappears, the manager reconciles its rows at the

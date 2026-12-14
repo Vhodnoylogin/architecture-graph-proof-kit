@@ -3,11 +3,10 @@
 
 Теги: хранилище, журнал, токены, инструменты
 
-    хук SessionStart      claude_autosave.py start     ПК: актуализация (save.py --pull) и цели проекта - строками в контекст
-    хук UserPromptSubmit  claude_autosave.py prompt    перед каждым запросом: актуализация - в контекст только пришедшее;
-                                                контекст выше contextWarnK (200k) - строка модели предложить /compact
-    хук Stop              claude_autosave.py stop      в конце каждого ответа: журнал сессии и save.py --auto --push;
-                                                цель отстала от работы - напоминание модели (код 2)
+    хук SessionStart      claude_autosave.py start     цели проекта и состояние ручной синхронизации
+    хук UserPromptSubmit  claude_autosave.py prompt    состояние ручной синхронизации и совет /compact
+    хук Stop              claude_autosave.py stop      в конце каждого ответа: журнал сессии и локальное сохранение;
+                                                цель отстала от работы - напоминание
     руками            claude_autosave.py log [<журнал.jsonl>]   записать журнал сессии сейчас
 
 Беседа Claude Code лежит только на машине, где шла, и в git не идёт. Журнал сессии - история предложений
@@ -18,19 +17,16 @@ sk-..., ghp_..., password=... скрыты. Журнал находит ledger.p
 читает его на другой машине, когда файла цели мало.
 
 Цель сессии - та, которую сессия последней правила или назвала навыку session-open или session-save,
-иначе последняя прочитанная. Цель не обновлялась goalNudgeMinutes (30), а правки шли, - хук не даёт
-закончить ответ (код 2): модель обновляет «Состояние» и «Следующий шаг». Сессия без цели после
+иначе последняя прочитанная. Если цель отстала от работы на goalNudgeMinutes (30), хук напоминает
+обновить «Состояние» и «Следующий шаг». Сессия без цели после
 заметной работы получает одно напоминание её завести. 0 в local\\paths.json выключает.
 
 Контекст последнего вызова выше contextWarnK тысяч токенов (200) - перед запросом строка модели: в конце
 ответа предложить владельцу /compact. Раз на каждые 50k роста, после сжатия - снова с порога; 0 выключает.
 Владелец ведёт сессию по смыслу, новая сессия рвёт преемственность, а /compact её держит (П30, 30.09.2026).
 
-Сохраняют конец каждого ответа, а не таймер (решение владельца 30.09.2026): данные меняет только ответ
-сессии. Перед запросом - актуализация: работа других машин и main приходят до того, как модель начнёт, и
-она работает с актуальными файлами; печатается только пришедшее (как - save.py, pull). Прежние хуки
-PreCompact и SessionEnd (compact, end) ничего не делают: в облаке к SessionEnd git-прокси уже закрыт
-(30.09.2026: «Failed to connect to 127.0.0.1»), а всё сохранил Stop последнего ответа.
+Сохраняют конец каждого ответа. Синхронизацию запускают явно через save.py --pull или --push.
+PreCompact и SessionEnd оставлены для совместимости со старыми определениями хуков.
 
 Облако - хуки из .claude/settings.json клона с --if-remote; ПК - <корень>\\.claude\\settings.json,
 его ставит claude_harness.py. Ошибка хука работе не мешает: код 0 и строка в local\\hooks\\autosave.log.
@@ -145,61 +141,62 @@ def parse(path: Path) -> dict:
     """Журнал Claude Code (.jsonl) -> реплики, цели, правки и расход сессии."""
     turns, strong, weak, edits, calls = [], [], [], [], {}
     cur, cost, first, last, compacted = None, 0.0, 0.0, 0.0, 0
-    for line in open(path, encoding="utf-8", errors="replace"):
-        try:
-            e = json.loads(line)
-        except ValueError:
-            continue
-        t = e.get("type")
-        if t == "cost-state":
-            cost = max(cost, float(e.get("totalCostUSD") or 0))
-        elif t == "system" and e.get("subtype") == "compact_boundary":
-            compacted += 1
-        if t not in ("user", "assistant") or e.get("isSidechain"):
-            continue
-        at = epoch(e.get("timestamp", ""))
-        first, last = first or at, at or last
-        m = e.get("message") or {}
-        c = m.get("content")
-        if t == "user":
-            text = None if e.get("isMeta") or e.get("isCompactSummary") else user_text(c)
-            if text and text.startswith("[Request interrupted by user"):
-                if cur:
-                    cur["notes"].add("прервано владельцем")
-            elif text:
-                cur = {"at": at, "user": text, "texts": [], "files": [], "saves": [], "decided": [], "skills": [],
-                       "bash": 0, "notes": set()}
-                turns.append(cur)
-            continue
-        u = m.get("usage") or {}
-        if m.get("id") and u:
-            calls[m["id"]] = (sum(u.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens",
-                                                           "cache_read_input_tokens")), u.get("output_tokens") or 0)
-        for b in c if isinstance(c, list) else []:
-            if not isinstance(b, dict):
+    with path.open(encoding="utf-8", errors="replace") as transcript:
+        for line in transcript:
+            try:
+                e = json.loads(line)
+            except ValueError:
                 continue
-            if b.get("type") == "text" and cur is not None and b.get("text", "").strip():
-                cur["texts"].append(b["text"].strip())
-            if b.get("type") != "tool_use":
+            t = e.get("type")
+            if t == "cost-state":
+                cost = max(cost, float(e.get("totalCostUSD") or 0))
+            elif t == "system" and e.get("subtype") == "compact_boundary":
+                compacted += 1
+            if t not in ("user", "assistant") or e.get("isSidechain"):
                 continue
-            name, inp = b.get("name", ""), b.get("input") or {}
-            named = (inp.get("args") or "").split() if inp.get("skill") in ("session-open", "session-save") else []
-            for g in named[:1] + GOAL_RE.findall(json.dumps(inp, ensure_ascii=False)):
-                bag = strong if named or name in EDITS else weak
-                if g in bag:
-                    bag.remove(g)
-                bag.append(g)
-            if name in EDITS:
-                f = short(inp.get("file_path") or inp.get("notebook_path") or "")
-                edits.append((at, f))
-                if cur is not None and f and f not in cur["files"]:
-                    cur["files"].append(f)
-            elif cur is not None and name == "Bash":
-                cur["bash"] += 1
-                cur["saves"] += [m[1] for m in SAVE_RE.findall(inp.get("command", ""))]
-                cur["decided"] += [m[1] for m in DECIDE_RE.findall(inp.get("command", ""))]
-            elif cur is not None and name == "Skill":
-                cur["skills"].append(inp.get("skill", ""))
+            at = epoch(e.get("timestamp", ""))
+            first, last = first or at, at or last
+            m = e.get("message") or {}
+            c = m.get("content")
+            if t == "user":
+                text = None if e.get("isMeta") or e.get("isCompactSummary") else user_text(c)
+                if text and text.startswith("[Request interrupted by user"):
+                    if cur:
+                        cur["notes"].add("прервано владельцем")
+                elif text:
+                    cur = {"at": at, "user": text, "texts": [], "files": [], "saves": [], "decided": [], "skills": [],
+                           "bash": 0, "notes": set()}
+                    turns.append(cur)
+                continue
+            u = m.get("usage") or {}
+            if m.get("id") and u:
+                calls[m["id"]] = (sum(u.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens",
+                                                               "cache_read_input_tokens")), u.get("output_tokens") or 0)
+            for b in c if isinstance(c, list) else []:
+                if not isinstance(b, dict):
+                    continue
+                if b.get("type") == "text" and cur is not None and b.get("text", "").strip():
+                    cur["texts"].append(b["text"].strip())
+                if b.get("type") != "tool_use":
+                    continue
+                name, inp = b.get("name", ""), b.get("input") or {}
+                named = (inp.get("args") or "").split() if inp.get("skill") in ("session-open", "session-save") else []
+                for g in named[:1] + GOAL_RE.findall(json.dumps(inp, ensure_ascii=False)):
+                    bag = strong if named or name in EDITS else weak
+                    if g in bag:
+                        bag.remove(g)
+                    bag.append(g)
+                if name in EDITS:
+                    f = short(inp.get("file_path") or inp.get("notebook_path") or "")
+                    edits.append((at, f))
+                    if cur is not None and f and f not in cur["files"]:
+                        cur["files"].append(f)
+                elif cur is not None and name == "Bash":
+                    cur["bash"] += 1
+                    cur["saves"] += [m[1] for m in SAVE_RE.findall(inp.get("command", ""))]
+                    cur["decided"] += [m[1] for m in DECIDE_RE.findall(inp.get("command", ""))]
+                elif cur is not None and name == "Skill":
+                    cur["skills"].append(inp.get("skill", ""))
     # цель - только существующая в проекте: иначе путь из команды (goals/g1/goal.md в опыте) попадал в «Цели»
     real = lambda g: (P.repo_project / "goals" / g / "goal.md").is_file()
     strong, weak = [g for g in strong if real(g)], [g for g in weak if real(g)]
@@ -293,14 +290,15 @@ def write_log(sid: str, d: dict):
     return path
 
 
-def run_save(message: str, push: bool) -> tuple:
-    cmd = [sys.executable, str(P.deploy_tools / "save.py"), "--auto", message] + (["--push"] if push else [])
+def run_save(message: str) -> tuple:
+    cmd = [sys.executable, str(P.deploy_tools / "save.py"), "--auto", "--local-only", message]
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
     try:
         r = subprocess.run(cmd, cwd=str(P.project), capture_output=True, text=True, encoding="utf-8",
                            errors="replace", timeout=170, env=env, check=False)
         return r.returncode, r.stdout + r.stderr
     except (OSError, subprocess.TimeoutExpired) as e:
+        saved_state.fail(P.local, str(e), local_only=True)
         return 1, str(e)
 
 
@@ -317,7 +315,7 @@ def nudge(d: dict, st: State, cfg: dict, now: float) -> str:
             return ""
         st["nudged"] = now
         return ("claude_autosave.py: цель %s не обновлялась %d мин, а правки шли (%d). Обнови в %s «Состояние» и "
-                "«Следующий шаг», затем save.py (навык session-save, шаги 3–4) и закончи ответ."
+                "«Следующий шаг» (навык session-save, шаги 3–4)."
                 % (d["goal"], (now - since) // 60, n, short(str(gp))))
     if st.get("nogoal") or len(d["edits"]) < 8:
         return ""
@@ -341,32 +339,13 @@ def unchecked_msg(st: State) -> str:
     st["unchecked"] = sorted(told | set(new))[-200:]
     return ("claude_autosave.py: в знании проекта разделы без проверки и без источника:\n  " + "\n  ".join(new[:10])
             + "\nДопиши к фактам «Проверка: `команда` → `ожидание`» (если факт видно командой) или «Источник: "
-            "<откуда>, <дата>» (решение владельца, сайт, документ) — навык entity-knowledge; затем закончи ответ.")
-
-
-def pull_lines() -> list:
-    """Актуализация (save.py --pull): только пришедшее, пусто - ничего не пришло."""
-    try:
-        r = subprocess.run([sys.executable, str(P.deploy_tools / "save.py"), "--pull"], cwd=str(P.project),
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=55,
-                           env=dict(os.environ, PYTHONIOENCODING="utf-8"), check=False)
-        return [l for l in (r.stdout + r.stderr).splitlines() if l.strip()]
-    except (OSError, subprocess.TimeoutExpired) as e:
-        note("pull: %r" % e)
-        return []
-
-
-def save_state() -> dict:
-    try:
-        return json.loads((P.local / "save-state.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+            "<откуда>, <дата>» (решение владельца, сайт, документ) — навык entity-knowledge.")
 
 
 def state_lines() -> list:
     """Перед запросом - только если есть что сказать: работа не ушла на сервер (строка на каждом запросе,
     пока не уйдёт) и что слияние решило само (один раз). П26, 30.09.2026."""
-    s, lines = save_state(), []
+    s, lines = saved_state.read(P.local), []
     if s and not s.get("ok", True):
         lines.append("сохранение: не отправлено %d коммит(ов) с %s - %s. Работа есть только на этой машине; "
                      "скажи владельцу, если не пройдёт" % (s.get("ahead", 0), time.strftime("%d.%m %H:%M",
@@ -433,7 +412,7 @@ def on_hook(event: str, inp: dict) -> int:
     if event in ("compact", "end"):             # прежние хуки: всё сохранил Stop последнего ответа
         return 0
     if event in ("start", "prompt"):
-        lines = pull_lines() + state_lines() + (start_lines() if event == "start" else context_lines(inp))
+        lines = state_lines() + (start_lines() if event == "start" else context_lines(inp))
         if lines:
             print("\n".join(lines))
         return 0
@@ -443,36 +422,25 @@ def on_hook(event: str, inp: dict) -> int:
     sid = inp.get("session_id") or tp.stem
     st, cfg, now = State(sid), config(), time.time()
     d = parse(tp)
-    msg = ""
+    messages = []
     if not inp.get("stop_hook_active") and now - st.get("checked", 0) >= 300:
         st["checked"] = now
-        msg = nudge(d, st, cfg, now)
-    if not msg and not inp.get("stop_hook_active"):
-        msg = unchecked_msg(st)
-    if not msg:                                 # напомнили о цели - сохранит Stop после её правки
-        write_log(sid, d)
-        rc, out = run_save("авто: сессия %s%s" % (sid[:8], ", цель " + d["goal"] if d["goal"] else ""), True)
+        try:
+            if advice := nudge(d, st, cfg, now) or unchecked_msg(st):
+                messages.append(advice)
+        except (OSError, ValueError) as error:
+            note("advice: %s" % error)
+    write_log(sid, d)
+    rc, out = run_save("авто: сессия %s%s" % (sid[:8], ", цель " + d["goal"] if d["goal"] else ""))
+    if rc:
+        note("save.py %s: %s" % (rc, " | ".join(out.strip().splitlines()[-3:])))
+        messages.append("Локальное автосохранение не завершено. Черновик остаётся в рабочей копии. "
+                        "Подробности в local/save-local-state.json и local/hooks/autosave.log.")
+    else:
         st["saved"] = now
-        lost = [l for l in out.splitlines() if l.startswith("push не прошёл") or " не доставлено - " in l]
-        if lost:
-            note("отправка не прошла: %s" % lost[0][:200])
-        if rc:
-            note("save.py %s: %s" % (rc, " | ".join(out.strip().splitlines()[-3:])))
-            if "конфликт" in out and not inp.get("stop_hook_active"):
-                msg = ("claude_autosave.py: автосохранение упёрлось в конфликт слияния — разреши его по «Грабли» в "
-                       "infrastructure/admin/knowledge/chat-project-storage.md и повтори save.py:\n"
-                       + "\n".join(out.strip().splitlines()[-5:]))
-        s = save_state()
-        if not s.get("ok", True) and not msg and now - st.get("warned", 0) >= 3600:
-            st["warned"] = now          # владельцу - не чаще раза в час, пока не уйдёт
-            print(json.dumps({"systemMessage": "Сохранение не отправлено на сервер (%d коммит(ов)): %s"
-                              % (s.get("ahead", 0), s.get("reason", ""))}, ensure_ascii=False))
-        elif s.get("ok", True):
-            st["warned"] = 0
     st.save()
-    if msg:
-        sys.stderr.buffer.write((msg + "\n").encode("utf-8"))
-        return 2
+    if messages:
+        print(json.dumps({"systemMessage": "\n".join(messages)}, ensure_ascii=True))
     return 0
 
 
@@ -500,8 +468,11 @@ def main() -> int:
     except Exception as e:      # хук работе не мешает
         note("%s: %r" % (cmd, e))
         if cmd == "stop":
-            saved_state.fail(P.local, "ошибка автосохранения: %s" % e)
-            print(json.dumps({"systemMessage": "Автосохранение не завершено: %s" % e}, ensure_ascii=False))
+            try:
+                saved_state.fail(P.local, "ошибка автосохранения: %s" % e, local_only=True)
+            except OSError as state_error:
+                note("save-local-state: %r" % state_error)
+            print(json.dumps({"systemMessage": "Автосохранение не завершено: %s" % e}, ensure_ascii=True))
         return 0
 
 

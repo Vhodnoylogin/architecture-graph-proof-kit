@@ -39,7 +39,8 @@ def digest(data):
 
 def git(repo, *args, check=True):
     return subprocess.run(['git', '--no-replace-objects', '--literal-pathspecs', '-C', str(repo), *args],
-                          check=check, capture_output=True, timeout=5)
+                          check=check, capture_output=True, timeout=5,
+                          creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
 
 
 class Snapshot:
@@ -53,15 +54,21 @@ class Snapshot:
             self.commit = git(repo, 'rev-parse', '--verify', revision + '^{commit}').stdout.decode('ascii').strip()
 
     def read(self, rel, limit=MAX_INPUT, *, optional=False):
-        if self.package and rel.startswith('infrastructure/'):
-            return self.read_file(self.package, rel, limit, optional=optional)
-        project_file = self.package and rel.startswith('projects/')
+        if self.package and (not self.commit or rel.startswith('infrastructure/')):
+            packaged = self.package(rel, limit)
+            if packaged is not None:
+                return packaged
+            if rel.startswith('infrastructure/'):
+                if optional:
+                    return None
+                raise ValueError(f'Missing file in locked architecture package: {rel}')
         if not self.commit:
-            root = self.package if project_file and (self.package / rel).exists() else self.repo
-            return self.read_file(root, rel, limit, optional=optional)
+            return self.read_file(self.repo, rel, limit, optional=optional)
         entry = git(self.repo, 'ls-tree', '-z', self.commit, '--', rel).stdout
-        if not entry and project_file:
-            return self.read_file(self.package, rel, limit, optional=optional)
+        if not entry and self.package and rel.startswith('projects/'):
+            packaged = self.package(rel, limit)
+            if packaged is not None:
+                return packaged
         if not entry and optional:
             return None
         match = re.fullmatch(rb'100(?:644|755) blob ([0-9a-f]+)\t' + re.escape(rel.encode('ascii')) + rb'\0',
@@ -97,15 +104,15 @@ def package_inputs(snapshot, report, pid):
         if head.returncode == 0:
             revision = head.stdout.decode('ascii').strip()
     if revision is not None:
-        from package_runtime import read_pin, snapshot_files
+        from package_runtime import read_pin, snapshot_members
 
         pin = read_pin(snapshot.repo, revision)
         if pin is not None:
             report['architecturePackage'] = pin
-            with snapshot_files(snapshot.repo, revision, pid=pid) as package:
+            with snapshot_members(snapshot.repo, revision, pid=pid) as package:
                 if package is None:
                     raise ValueError('The locked architecture package is unavailable')
-                snapshot.package = package.resolve()
+                snapshot.package = package
                 yield
             return
     yield

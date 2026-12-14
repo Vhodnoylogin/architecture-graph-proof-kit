@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "worker-journal-lock",
+  "product": "architecture-toolkit",
+  "base": "a8049fd0332b5b1f3fed5cd7b4c198fd27e0ced4",
+  "features": ["local-agent-task-contract", "worker-journal-snapshot"],
+  "requirements": ["REQ-CHAT-LOCAL-PREREQUISITE-PROGRESS", "REQ-LOCAL-AGENT-ROLES"],
+  "obligations": [
+    "primary-collector-acquires-once",
+    "ordinary-scope-read-under-caller-lock",
+    "exclude-save-during-active-snapshot",
+    "release-before-worker-dispatch",
+    "detect-recursive-primary-acquisition"
+  ],
+  "graph": {
+    "nodes": [
+      {"id": "architecture-toolkit", "kind": "product"},
+      {"id": "local-agent-task-contract", "kind": "feature"},
+      {"id": "worker-journal-snapshot", "kind": "feature"}
+    ],
+    "edges": [
+      {"relation": "belongs-to", "source_id": "worker-journal-snapshot", "target_id": "architecture-toolkit"},
+      {"relation": "requires", "source_id": "local-agent-task-contract", "target_id": "worker-journal-snapshot"}
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/worker-journal-lock.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/VerifiedDevelopmentCycle.lean",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/admin/knowledge/formal/unified-architecture/worker-journal-lock.smt2",
+    "infrastructure/admin/tools/package_selftest.py",
+    "infrastructure/deploy/tools/agent_review.py"
+  ]
+}

@@ -68,3 +68,15 @@ and runtime evidence for correctness claims.
 [Dolt storage and recovery](../knowledge/dolt-storage.md) ·
 [Database migration](../knowledge/existing-project-rollout.md) ·
 [Product graph and test relations](../knowledge/product-architecture.md)
+
+## One graph across repositories
+
+The chat project can publish a single graph from the exact Dolt revision in the
+journal, its Git manifest and the product Git revisions declared in that manifest.
+The manifest lives at `projects/<project>/index/graph-sources.json`. For a product
+with canonical ownership, `docs/development/graph-snapshot.json` lives in its own
+repository. Existing per-plan fragments remain available at their historical pins.
+The project directory lists each registered product and the coverage of its graph.
+
+Follow [Distributed graph](../knowledge/distributed-graph.md) for ownership migration,
+cross-product queries, automatic folding, publication, recovery and rollback.

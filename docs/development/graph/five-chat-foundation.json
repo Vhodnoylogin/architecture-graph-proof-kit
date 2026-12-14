@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "id": "five-chat-foundation",
+  "product": "architecture-toolkit",
+  "base": "1a753730c39a759efc7295952f19e6268073d3ee",
+  "features": [
+    "independent-context-capture",
+    "per-role-diagnostics"
+  ],
+  "requirements": [
+    "REQ-INDEPENDENT-START",
+    "REQ-INDEPENDENT-ROLE-DIAGNOSTICS"
+  ],
+  "obligations": [
+    "preserve-required-context",
+    "withhold-volatile-optional-search",
+    "preserve-plan-admission",
+    "report-role-failures",
+    "bound-formal-worker-retry",
+    "preserve-chat-local-delivery-generations",
+    "restore-supervision-from-pinned-binding"
+  ],
+  "planSha256": "c3450603340799e0e0cdec598fcad6f346766edfce0e2f7bec4e3a9b6810775c",
+  "proofSha256": "b413d07fdc096e7318cda4e71fa98f48d62eca9f12d27ab7fd5a170b6b8c2f8c",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "independent-context-capture",
+        "kind": "feature"
+      },
+      {
+        "id": "per-role-diagnostics",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "independent-context-capture",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "per-role-diagnostics",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/five-chat-foundation-plan.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/five-chat-foundation.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/admin/tools/catalog.py",
+    "infrastructure/admin/tools/context_packet.py",
+    "infrastructure/admin/tools/tests/test_context.py",
+    "infrastructure/admin/tools/tests/test_product_bootstrap.py",
+    "infrastructure/admin/tools/tests/test_local_agent_doctor_roles.py",
+    "infrastructure/deploy/tools/product_bootstrap.py",
+    "infrastructure/deploy/tools/local-agents.py",
+    "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "AI.md",
+    "infrastructure/admin/knowledge/decisions-and-context.md",
+    "infrastructure/admin/knowledge/knowledge-search.md",
+    "infrastructure/deploy/knowledge/local-agents.md",
+    "infrastructure/admin/knowledge/knowledge-checks.json",
+    "infrastructure/admin/tools/context.py",
+    "infrastructure/deploy/tools/product-development.py",
+    "infrastructure/admin/tools/tests/test_search.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/admin/tools/tests/test_cycle_supervisor.py",
+    "infrastructure/deploy/tools/contract_correspondence.py",
+    "infrastructure/admin/tools/tests/test_contract_correspondence.py",
+    "infrastructure/deploy/tools/context_delivery.py",
+    "infrastructure/deploy/tools/cycle_supervisor.py",
+    "infrastructure/admin/tools/tests/test_context_delivery.py",
+    "infrastructure/admin/tools/tests/test_supervisor_recovery.py"
+  ]
+}

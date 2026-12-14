@@ -2,7 +2,7 @@
 
 Tags: architecture, deployment, verification
 
-The host runs Python 3.12 or newer for deployment, journal tools and the Git/Dolt interface. Project branches, the current Dolt store, contracts and retained evidence stay on the host. Windows runs Windows product tools such as MSVC, Skyrim, SKSE and MO2. A native Linux project uses its native Python, Git and Dolt.
+The host runs Python 3.12 or newer for deployment, journal tools and the Git/Dolt interface. Project branches, the current Dolt store, contracts and retained evidence stay on the host. Windows runs Windows product tools such as MSVC. A native Linux project uses its native Python, Git and Dolt.
 
 | Tool | Placement and role |
 | --- | --- |

@@ -65,6 +65,21 @@ class LocalAgentRuntimeTests(unittest.TestCase):
         with self.assertRaisesRegex(runtime.RuntimeFailure, "adjacent runtime libraries"):
             runtime.doctor(runtime.parse_binding(self.data))
 
+    def test_gpu_preflight_queries_nvidia_without_a_console(self):
+        self.data["placement"]["gpuLayers"] = 1
+        with (
+            patch.object(runtime.shutil, "which", return_value="nvidia-smi") as executable,
+            patch.object(runtime.subprocess, "check_output", return_value="4096\n") as query,
+        ):
+            measured = runtime.preflight(runtime.parse_binding(self.data), self.directory, check_memory=False)
+        self.assertEqual(measured["vramMiB"], 4096)
+        executable.assert_called_once_with("nvidia-smi")
+        query.assert_called_once_with(
+            ["nvidia-smi", "--id=0", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+            stderr=subprocess.DEVNULL, timeout=5, text=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+
     def test_portable_receipt_uses_measured_native_identity_and_explicit_effort(self):
         schema = {"type": "object", "properties": {"proposal": {"type": "string"}}}
         version = subprocess.CompletedProcess(

@@ -9,7 +9,7 @@ Anchor product changes and refactors in the agreed observable behavior and the
 
 Use pure functions where practical and object-oriented code with encapsulation
 where state and lifecycle are required. This is the owner's standing default for
-all developments and chats, rather than a CLAW-specific design. Apply it to code
+all developments and chats. Apply it to code
 being developed or reviewed; it does not authorize sweeping unrelated products.
 
 - Keep calculations, validation and transformations independent of engine,
@@ -19,7 +19,7 @@ being developed or reviewed; it does not authorize sweeping unrelated products.
 - Keep external operations at explicit boundaries. A thin adapter reads external
   state, invokes the domain logic and applies its result. Share an authoritative
   calculation through an explicit dependency rather than duplicating formulas
-  between a game/runtime component and a preview or other consumer.
+  between a runtime component and a preview or other consumer.
 - Encapsulate mutable state, resources and lifecycle in cohesive objects/modules.
   Keep invariants and ownership inside their responsible component; use narrow
   operations instead of exposing collections or fields for arbitrary mutation.
@@ -33,14 +33,3 @@ being developed or reviewed; it does not authorize sweeping unrelated products.
   meaningful unit checks, and stateful integrations with the appropriate runtime
   checks. Treat performance concerns as hypotheses until supported by workload,
   measurements or a demonstrated algorithmic cost; report unmeasured limits.
-
-## Authority
-
-Direct owner instruction in CLAW chat
-`01a10329-e504-75a0-8b3a-84809ee1844d`, 1 November 2026:
-"Приведи его к архитектурному стандарту: чистые функции, где можно, и ООП с
-инкапсуляцией. В принципе, такая архитектура - стандарт для всех наших
-разработок, поэтому, пожалуйста, сохрани это как общее знание."
-The same instruction requests an excess/efficiency review after completing the
-new mechanisms. The operational bullets above state how to apply that default;
-they are not claims that an existing product has passed such a review.

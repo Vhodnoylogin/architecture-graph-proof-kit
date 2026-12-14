@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "id": "chat-unblock",
+  "product": "architecture-toolkit",
+  "base": "d4e465cd054c0078c59caa9d58e80c1fab7a0208",
+  "features": [
+    "scoped-supervisor-feedback",
+    "bounded-architecture-read",
+    "qualification-registration"
+  ],
+  "requirements": [
+    "REQ-SCOPED-CHAT-FEEDBACK",
+    "REQ-BOUNDED-ARCHITECTURE-READ",
+    "REQ-EXACT-QUALIFICATION-REGISTRATION"
+  ],
+  "obligations": [
+    "health-only-unscoped-events",
+    "registered-exact-read-only-access",
+    "preserve-product-plan-admission"
+  ],
+  "planSha256": "9200937796cb7528fe07755b9b073323eef39bac8800bd54beed1eaf4bf760b0",
+  "proofSha256": "3533f578b135b0018e2f77570cd7c0bbead7538432e70dc236790a1ca56ad866",
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "scoped-supervisor-feedback",
+        "kind": "feature"
+      },
+      {
+        "id": "bounded-architecture-read",
+        "kind": "feature"
+      },
+      {
+        "id": "qualification-registration",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "scoped-supervisor-feedback",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "bounded-architecture-read",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "qualification-registration",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/cycle_supervisor.py",
+    "infrastructure/deploy/tools/product_bootstrap.py",
+    "infrastructure/deploy/tools/product-development.py",
+    "infrastructure/deploy/tools/product-validation.py",
+    "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/admin/knowledge/formal/unified-architecture/architecture-read-admission.smt2",
+    "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",
+    "infrastructure/admin/tools/tests/test_cycle_supervisor.py",
+    "infrastructure/admin/tools/tests/test_contract_correspondence.py",
+    "infrastructure/admin/tools/tests/test_dolt_dependency_graph.py",
+    "infrastructure/deploy/tools/dolt_native.py",
+    "infrastructure/admin/tools/tests/temp_support.py",
+    "infrastructure/admin/tools/tests/test_dolt_native.py",
+    "infrastructure/admin/tools/tests/test_dolt_subject.py",
+    "infrastructure/admin/tools/tests/test_dolt_publication.py",
+    "infrastructure/admin/tools/selftest.py",
+    "infrastructure/admin/tools/temporary_directory.py",
+    "infrastructure/admin/tools/dolt_selftest.py",
+    "infrastructure/admin/tools/package_selftest.py",
+    "infrastructure/admin/tools/release-verify.py",
+    "infrastructure/admin/tools/tests/test_release_verify.py"
+  ]
+}

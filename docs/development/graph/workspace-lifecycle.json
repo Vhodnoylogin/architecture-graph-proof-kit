@@ -9,7 +9,10 @@
     "owned-artifact-cleanup",
     "host-disk-reservations",
     "release-evidence-retention",
-    "multi-product-turn"
+    "multi-product-turn",
+    "journal-assignment-graph",
+    "research-step-dependencies",
+    "research-finding-links"
   ],
   "requirements": [
     "agpk-recoverable-working-state",
@@ -71,6 +74,18 @@
       },
       {
         "id": "workspace-deployment",
+        "kind": "feature"
+      },
+      {
+        "id": "journal-assignment-graph",
+        "kind": "feature"
+      },
+      {
+        "id": "research-step-dependencies",
+        "kind": "feature"
+      },
+      {
+        "id": "research-finding-links",
         "kind": "feature"
       }
     ],
@@ -173,6 +188,7 @@
     "infrastructure/adapters/codex/AGENTS.md",
     "infrastructure/admin/tools/tests/test_chat_activity.py",
     "infrastructure/admin/tools/tests/test_context_relevance.py",
+    "infrastructure/admin/tools/tests/test_journal_assignment.py",
     "infrastructure/admin/tools/tests/test_workspace_lifecycle.py",
     "infrastructure/deploy/components/start.md",
     "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean",
@@ -183,6 +199,7 @@
     "infrastructure/deploy/tools/federated_graph.py",
     "infrastructure/deploy/tools/graph-chat.py",
     "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/tools/journal_assignment.py",
     "infrastructure/deploy/tools/project_module.py",
     "infrastructure/deploy/tools/resource_manager.py",
     "infrastructure/deploy/tools/save.py",

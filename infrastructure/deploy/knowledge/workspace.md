@@ -34,7 +34,7 @@ local and stores one active route per project ID. Use globally distinct project 
    The session defaults to CODEX_THREAD_ID. Example input
    `{"products":["app"],"objective":"Inspect the parser"}`. For journal-only work use
    an empty list. Read the returned context. Save the plan as a journal assignment
-   with references to each affected product. Resume the same task ID after interruption.
+   with references to each affected product. See the assignment example below. Resume the same task ID after interruption.
    Check status before restarting a process. Use resume with a reviewed plan to refresh source pins before the first checkpoint. Use `run` with input
    `{"argv":["python","-V"],"disk_bytes":1048576}` for a native command in the task
    directory. The command has no implicit shell. Use an absolute path for scripts.
@@ -114,3 +114,27 @@ properties. Use private directories with cooperative writers. The POSIX unlink s
 cannot exclude a hostile process racing the final name lookup. Keep shared worktrees and
 external managers outside task roots. Actual volume free space can change concurrently.
 The CLI cannot see arbitrary external processes or undeclared client installations.
+
+
+## Journal assignments
+
+After start, use --input plan.json assignment to inspect and --apply to save the graph.
+The input is a serialization. The journal graph contains the actual assignment, steps,
+prerequisites, checks, product references and evidence links. The original instruction
+reference is informational and grants no additional authority. Use distinct journal IDs.
+
+```json
+{"id":"investigate","title":"Investigate a parser","origin":"source message reference",
+ "steps":[{"id":"inspect","title":"Study inputs","checks":{"scope-check":"Identify the consumer"}},
+          {"id":"verify","title":"Test integration","requires":["inspect"],
+           "products":["app"],"checks":{"parser-check":"Run parser tests"}}]}
+```
+
+Use no products for investigation before the target is known. To extend scope, register
+a successor. Use sideOf for separate requests such as inventory or backup. Check the
+original assignment again before stopping. Use graph-context @journal/investigate
+to read the dependency order and outstanding checks. Set plan to investigate on a
+subsequent start. Pass checks such as ["scope-check"] with the summary to checkpoint
+only when that report actually addresses them. Omitting checks preserves partial work.
+A recorded check means a lead linked a report available at this revision. It never
+authorizes a release or substitutes for an independent test, proof or product review.

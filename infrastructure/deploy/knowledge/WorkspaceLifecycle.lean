@@ -99,4 +99,14 @@ theorem prefixSafe (a : Nat) (xs ys : List Entry) (h : chunkAllowed a (xs ++ ys)
   · exact fun e he => h e (List.mem_append.mpr (Or.inr he))
 theorem changed (a : Nat) (e : Entry) (h : ¬e.unchanged) : ¬discard a e :=
   fun d => h d.2.2.2.1
+-- A report in a different branch cannot discharge a prerequisite.
+def complete (needs : List Nat) (seen : Nat → Prop) : Prop := ∀ i ∈ needs, seen i
+theorem missingPrerequisite (needs : List Nat) (seen : Nat → Prop) (k : Nat)
+    (required : k ∈ needs) (absent : ¬seen k) : ¬ complete needs seen :=
+  fun ok => absent (ok k required)
+theorem unrelated (needs : List Nat) (s : State) (k j : Nat)
+    (diff : k ≠ j) (required : k ∈ needs) (absent : ¬s.seen k) :
+    ¬ complete needs (record s j).seen :=
+  missingPrerequisite needs (record s j).seen k required
+    (fun h => h.elim diff absent)
 end Workspace

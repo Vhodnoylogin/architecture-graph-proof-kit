@@ -56,7 +56,7 @@ def command(args):
     cli.add_argument('--task')
     cli.add_argument('--apply',action='store_true')
     cli.add_argument('--input',type=Path)
-    cli.add_argument('operation',choices=['deploy','audit','activate','start','resume','status','register','run','resource','recheck','checkpoint','end',
+    cli.add_argument('operation',choices=['deploy','audit','activate','assignment','start','resume','status','register','run','resource','recheck','checkpoint','end',
                                          'monitor','cache','fold'])
     opts = cli.parse_args(args)
     layout = Layout(read(opts.manifest.absolute()),read(opts.machine.absolute()))
@@ -86,6 +86,9 @@ def command(args):
 
 
 def task_command(task,op,spec,opts):
+    if op == 'assignment':
+        from journal_assignment import record
+        return record(task,spec,apply=opts.apply)
     if op == 'start':
         return task.start(**spec)
     if op == 'recheck':

@@ -103,7 +103,7 @@ def checkpoint(task,spec):
         if 'request' in t and t['request'] != spec:
             old = t['request']
             if (not isinstance(spec,dict) or old.get('summary')!=spec.get('summary')
-                    or old.get('files',[])!=spec.get('files',[])
+                    or old.get('files',[])!=spec.get('files',[]) or old.get('checks',[])!=spec.get('checks',[])
                     or any(old['features'][r]!=spec.get('features',{}).get(r) for r in t.get('applied',{}))):
                 raise ValueError('Keep the committed portion and use a follow-up task for replacement')
             t['request'] = spec
@@ -145,6 +145,9 @@ def checkpoint(task,spec):
         journal_tree = GitTree(paths['journal'],bases['journal'])
         manifest = json.loads(journal_tree.blob(prefix+MANIFEST))
         index = json.loads(journal_tree.blob(prefix+'index/journal-graph.json'))
+        if spec.get('checks'):
+            from journal_assignment import attach
+            attach(index,t,spec['checks'],key)
         for role, feature in spec['features'].items():
             item, = [r for r in manifest['products'] if r['id']==role]
             if item['mode']!='snapshot' or item['commit'] not in (bases[role],t.get('base',bases)[role]):
@@ -184,34 +187,24 @@ def checkpoint(task,spec):
             _insert(index['edges'],dict(source=key,relation='references',target='@graph/'+role))
         report = 'knowledge/task-results/'+key+'.json'
         body = _encode(dict(task=task.id,summary=title,products=pins,artifacts=durable,
-                            context=t['context'],features=spec['features']))
+                            context=t['context'],features=spec['features'],checks=spec.get('checks',[])))
         _insert(index['nodes'],dict(id=key,kind='evidence',title=title,
                 source=dict(path=report,sha256=sha256(body).hexdigest())))
         _insert(index['edges'],dict(source=project,relation='contains',target=key))
         packets['journal'].update({prefix+report:body,prefix+MANIFEST:_encode(manifest),
                                    prefix+'index/journal-graph.json':_encode(index)})
         revision = _checkpoint(task,'journal',packets['journal'],bases['journal'])
-        if 'graph' in paths:
-            from federated_graph import local_store,build
-            store = local_store(paths['journal'],project,paths['graph'])
-            generation,serial = store.refresh_token()
-            bindings = {r:str(paths[r]) for r in task.layout.manifest['products']}
-            refreshed = build(paths['journal'],project,revision,bindings,store)
-            store.switch(refreshed['generation'],generation,paths['journal'],refresh_serial=serial)
-        else:
-            refreshed = graph_request(paths['journal'],project,['graph-refresh'])
-        if refreshed['journalCommit']!=revision:
-            raise ValueError('Journal advanced, repeat the checkpoint for readback')
+        doc = refresh(task,revision)
+        generation = doc['generation']
         from chat_activity import graph_context
         for role in pins:
             view = graph_context(paths['journal'],project,['graph-context',role])
-            if view['generation']!=refreshed['generation'] or view['pinnedProductCommit']!=pins[role]:
+            if view['generation']!=generation or view['pinnedProductCommit']!=pins[role]:
                 raise ValueError('Reconcile the recipient graph and retry')
         from federated_graph import local_store
         published = local_store(paths['journal'],project,paths.get('graph'))
-        doc = published.get(refreshed['generation'])
         entries = {node['id']:node for node in doc['graph']['journalGraph']['nodes']}
-        if (published.current()!=refreshed['generation'] or doc['journalCommit']!=revision
+        if (published.current()!=generation or doc['journalCommit']!=revision
                 or entries.get('@journal/'+key,{}).get('sourceStatus')!='verified'
                 or git(paths['journal'],'rev-parse','HEAD')!=revision):
             raise ValueError('Read back the exact journal evidence before finalizing')
@@ -219,3 +212,23 @@ def checkpoint(task,spec):
                  savedJournal=revision)
         task.save(t)
         return t['verified']
+
+
+def refresh(task,revision):
+    from federated_graph import local_store
+    paths,project = task.layout.paths,task.layout.project
+    if 'graph' in paths:
+        from federated_graph import local_store,build
+        store = local_store(paths['journal'],project,paths['graph'])
+        generation,serial = store.refresh_token()
+        bindings = {r:str(paths[r]) for r in task.layout.manifest['products']}
+        refreshed = build(paths['journal'],project,revision,bindings,store)
+        store.switch(refreshed['generation'],generation,paths['journal'],refresh_serial=serial)
+    else:
+        refreshed = graph_request(paths['journal'],project,['graph-refresh'])
+    if refreshed['journalCommit']!=revision:
+        raise ValueError('Journal advanced, repeat the checkpoint for readback')
+    store = local_store(paths['journal'],project,paths.get('graph'))
+    if store.current()!=refreshed['generation']:
+        raise ValueError('Graph advanced. Repeat the saved operation for readback')
+    return dict(store.get(refreshed['generation']),generation=refreshed['generation'])

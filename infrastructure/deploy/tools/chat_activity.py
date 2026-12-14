@@ -290,7 +290,9 @@ def _journal_context(saved, generation, requested):
     row = nodes[key]
     links = [e for e in index['edges'] if e['source_id'] == key]
     targets = [e['target_id'] for e in links]
-    return dict(scope='journal', product=key, generation=generation, journalCommit=saved['journalCommit'],
+    from journal_assignment import progress
+    info = progress(index,key) if row['kind']=='assignment' else []
+    return dict(**({'assignment':info[0]} if info else {}),scope='journal', product=key, generation=generation, journalCommit=saved['journalCommit'],
                 subjectKind=row['kind'], sourceStatus=row['sourceStatus'], sourcePath=row['source']['path'],
                 targets=targets[:OVERVIEW_SIZE], targetCount=len(targets),
                 labels={k: nodes[k]['title'][:100] for k in [key, *targets[:OVERVIEW_SIZE]] if k in nodes})
@@ -365,6 +367,13 @@ def graph_context(repo, project, values, *, product=None, automatic=False, promp
     if pinned != implementation:
         context['implementationCommit'] = implementation
     if 'journalGraph' in full:
+        from journal_assignment import progress
+        assignments = progress(full['journalGraph'],requested)
+        if assignments:
+            context['assignments'] = [
+                dict(id=r['id'],ready=r['ready'][:3],remaining=sum(
+                    item['state']!='recorded' for item in r['stages']))
+                for r in assignments if not r['allRecorded']][:4]
         edges = full['journalGraph']['edges']
         refs = {e['source_id'] for e in edges if e['target_id'] == requested}
         chats = {n['id'] for n in full['journalGraph']['nodes'] if n['kind'] == 'chat'}
@@ -440,6 +449,8 @@ def prompt_context(repo, project, data, product, *, binding_valid=True, event='p
                     context['pinnedObservations'].pop()
                 elif context.get('journalChats'):
                     context.pop('journalChats')
+                elif context.get('assignments'):
+                    context['assignments'].pop()
                 elif context.get('journalLinks'):
                     context['journalLinks'].pop()
                 else:

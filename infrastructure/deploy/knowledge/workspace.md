@@ -32,7 +32,7 @@ local and stores one active route per project ID. Use globally distinct project 
    `{"products":["app"],"objective":"Inspect the parser"}`. For journal-only work use
    an empty list. Read the returned context. Save the plan as a journal assignment
    with references to each affected product. Resume the same task ID after interruption.
-   Check status before restarting a process. Use `run` with input
+   Check status before restarting a process. Use resume with a reviewed plan to refresh source pins before the first checkpoint. Use `run` with input
    `{"argv":["python","-V"],"disk_bytes":1048576}` for a native command in the task
    directory. The command has no implicit shell. Use an absolute path for scripts.
 4. Use `register` with `{"name":"build","category":"build","purpose":"test","recipe":"repeat test"}`.
@@ -50,7 +50,10 @@ local and stores one active route per project ID. Use globally distinct project 
 6. Inspect `end` and run `--apply end` with the same summary input for checkpoint
    and cleanup, or without input after checkpoint. Only phase done and a verified
    receipt mean completion. Report retained objects and the next action. A task with
-   remaining unique files stays open. Check `monitor` for the current session and the
+   remaining unique files stays open. For interrupted cleanup after a graph change,
+   use recheck to compare all remaining files, references and evidence before repeating
+   end. A resource request takes name and role. Send the same values with release set
+   to true when its user has stopped. Check `monitor` for the current session and the
    host operator report without a session for other pending work. An age threshold
    prompts inspection. Age never grants deletion authority.
 7. `fold` accepts releases oldest first, each with a release ID and facts.

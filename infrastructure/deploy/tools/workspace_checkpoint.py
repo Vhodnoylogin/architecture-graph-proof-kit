@@ -1,7 +1,6 @@
 """Publish only reviewed, create-only task files. No remote operations."""
 from hashlib import sha256
 import json
-import subprocess
 import sys
 
 from durable_file import durable_bytes
@@ -17,10 +16,13 @@ def _blob(repo, path):
     return GitTree(repo,git(repo,'rev-parse','HEAD')).blob(path,optional=True)
 
 
-def _apply(repo, updates):
+def _apply(repo, updates, base=None):
+    tree = GitTree(repo,base or git(repo,'rev-parse','HEAD'))
+    if base and git(repo,'rev-parse','HEAD')!=base:
+        raise ValueError('Rebuild the checkpoint on the current revision')
     for name, data in updates.items():
         path = child(repo,name)
-        old = _blob(repo,name)
+        old = tree.blob(name,optional=True)
         if path.exists():
             if path.read_bytes()==data:
                 continue
@@ -31,29 +33,47 @@ def _apply(repo, updates):
         durable_bytes(path,data)
 
 
-def _checkpoint(task,role,updates):
+def _save_local(repo, scope, message, updates):
+    import save
+    if save.REPO.resolve() != repo:
+        raise ValueError('Run workspace.py from the installed project journal')
+    original = sys.argv
+    try:
+        sys.argv = ['save.py','--local-only','--scope='+str(scope),message]
+        def prepare(spec):
+            if set(spec['paths']) - updates.keys():
+                raise ValueError('Unexpected staged path in journal request')
+            _apply(repo,updates,spec['gitHead'])
+        from contextlib import redirect_stdout
+        with redirect_stdout(sys.stderr), save.journal_git_environment():
+            if save._main(prepare_scope=prepare):
+                raise ValueError('Inspect the journal save diagnostics and retry')
+    finally:
+        sys.argv = original
+
+
+def _checkpoint(task,role,updates,base):
     repo = task.layout.paths[role]
-    paths = [name for name,data in updates.items() if _blob(repo,name)!=data]
+    tree = GitTree(repo,base)
+    paths = [name for name,data in updates.items() if tree.blob(name,optional=True)!=data]
     if paths:
         staged = git(repo,'diff','--cached','--name-only','-z').split('\0')[:-1]
         for name in staged:
+            if role=='journal' and name not in updates:
+                continue
             if (role=='journal' or name not in paths or
                     git(repo,'rev-parse',':'+name) != git(repo,'hash-object','--no-filters','--',name)
                     or child(repo,name).read_bytes() != updates[name]):
                 raise ValueError('Leave the existing index intact')
         if any(name.startswith('-') or ':' in name for name in paths):
             raise ValueError('Use literal destination paths')
-        _apply(repo,updates)
         message = 'Checkpoint workspace task '+task.id
         if role=='journal':
             scope = child(task.layout.paths['state'],'scopes/'+task.id+'.json')
-            write(scope,dict(version=1,gitHead=git(repo,'rev-parse','HEAD'),paths=paths))
-            # Reuse the installed local Git and Dolt transaction.
-            script = child(repo,'infrastructure/deploy/tools/save.py')
-            subprocess.run([sys.executable,'-B',str(script),'--local-only','--scope='+str(scope),message],
-                           check=True,cwd=repo,capture_output=True,timeout=300,
-                           creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+            write(scope,dict(version=1,gitHead=base,paths=paths))
+            _save_local(repo,scope,message,updates)
         else:
+            _apply(repo,updates,base)
             git(repo,'--literal-pathspecs','add','--',*paths)
             git(repo,'--literal-pathspecs','commit','--only','-m',message,'--',*paths)
     for name,data in updates.items():
@@ -81,7 +101,12 @@ def checkpoint(task,spec):
         if t['phase'] != 'active':
             raise ValueError('Cannot change a sealed result')
         if 'request' in t and t['request'] != spec:
-            raise ValueError('Resume the pending checkpoint before changing its scope')
+            old = t['request']
+            if (not isinstance(spec,dict) or old.get('summary')!=spec.get('summary')
+                    or old.get('files',[])!=spec.get('files',[])
+                    or any(old['features'][r]!=spec.get('features',{}).get(r) for r in t.get('applied',{}))):
+                raise ValueError('Keep the committed portion and use a follow-up task for replacement')
+            t['request'] = spec
         root = task.root(t)
         paths = task.layout.paths
         project = task.layout.project
@@ -116,15 +141,16 @@ def checkpoint(task,spec):
                 raise ValueError('Refusing to replace existing output')
             packets[role][name] = data
             durable[src] = dict(role=role,path=name,sha256=sha256(data).hexdigest())
-        if 'request' not in t:
-            if any(git(paths[r],'status','--porcelain=v1') for r in packets if r!='journal'):
-                raise ValueError('Save pre-existing drafts or use an isolated checkout')
-            t.update(request=spec,base={r:git(paths[r],'rev-parse','HEAD') for r in packets})
-            task.save(t)
-        pins = {}
+        bases = {r:git(paths[r],'rev-parse','HEAD') for r in packets}
+        journal_tree = GitTree(paths['journal'],bases['journal'])
+        manifest = json.loads(journal_tree.blob(prefix+MANIFEST))
+        index = json.loads(journal_tree.blob(prefix+'index/journal-graph.json'))
         for role, feature in spec['features'].items():
+            item, = [r for r in manifest['products'] if r['id']==role]
+            if item['mode']!='snapshot' or item['commit'] not in (bases[role],t.get('base',bases)[role]):
+                raise ValueError('Reconcile the graph pin for '+role)
             repo = paths[role]
-            graph = json.loads(_blob(repo,SNAPSHOT))
+            graph = json.loads(GitTree(repo,bases[role]).blob(SNAPSHOT))
             if not any(n['id']==feature and n['kind']=='feature' for n in graph['nodes']):
                 raise ValueError('Target must be a feature')
             if graph['product'] != role or not any(e['relation']=='belongs-to' and e['source_id']==feature
@@ -132,12 +158,22 @@ def checkpoint(task,spec):
                 raise ValueError('Select an owned feature')
             node = key+'-'+fingerprint(role)[:8]
             _insert(graph['nodes'],dict(id=node,kind='observation',payload=dict(title=title,
-                commit=t['base'][role],artifact=fingerprint(spec),locator='workspace/'+key)))
+                commit=t.get('base',bases)[role],artifact=fingerprint([role,feature,title,t['instance']]),locator='workspace/'+key)))
             _insert(graph['edges'],dict(relation='observed-on',source_id=node,target_id=feature))
             packets[role][SNAPSHOT]=_encode(graph)
-            pins[role]=_checkpoint(task,role,packets[role])
-        manifest = json.loads(_blob(paths['journal'],prefix+MANIFEST))
-        index = json.loads(_blob(paths['journal'],prefix+'index/journal-graph.json'))
+        if 'request' not in t:
+            for role in t['products']:
+                if t['context']['contexts'][role]['commit'] != bases[role]:
+                    raise ValueError('Review intervening product commits before checkpoint')
+            if any(git(paths[r],'status','--porcelain=v1') for r in packets if r!='journal'):
+                raise ValueError('Save pre-existing drafts or use an isolated checkout')
+            t.update(request=spec,base=bases)
+            task.save(t)
+        pins = {}
+        for role in spec['features']:
+            pins[role] = _checkpoint(task,role,packets[role],bases[role])
+            t.setdefault('applied',{})[role] = pins[role]
+            task.save(t)
         for role,pin in pins.items():
             item, = [r for r in manifest['products'] if r['id']==role]
             if item['mode']!='snapshot' or item['commit'] not in (pin,t['base'][role]):
@@ -154,7 +190,7 @@ def checkpoint(task,spec):
         _insert(index['edges'],dict(source=project,relation='contains',target=key))
         packets['journal'].update({prefix+report:body,prefix+MANIFEST:_encode(manifest),
                                    prefix+'index/journal-graph.json':_encode(index)})
-        revision = _checkpoint(task,'journal',packets['journal'])
+        revision = _checkpoint(task,'journal',packets['journal'],bases['journal'])
         if 'graph' in paths:
             from federated_graph import local_store,build
             store = local_store(paths['journal'],project,paths['graph'])
@@ -166,6 +202,11 @@ def checkpoint(task,spec):
             refreshed = graph_request(paths['journal'],project,['graph-refresh'])
         if refreshed['journalCommit']!=revision:
             raise ValueError('Journal advanced, repeat the checkpoint for readback')
+        from chat_activity import graph_context
+        for role in pins:
+            view = graph_context(paths['journal'],project,['graph-context',role])
+            if view['generation']!=refreshed['generation'] or view['pinnedProductCommit']!=pins[role]:
+                raise ValueError('Reconcile the recipient graph and retry')
         t.update(preserved=durable,verified=dict(journal='@journal/'+key,products=spec['features']),
                  savedJournal=revision)
         task.save(t)

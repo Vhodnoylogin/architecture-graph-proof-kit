@@ -317,8 +317,11 @@ def acquire(tool, resources=None, *, project_id=None, exclusive_key=None):
     known_gpu = resources.gpu in capacity.gpus
     lease = Lease(queue.submit(tool, resources, project_id, exclusive_key=exclusive_key), queue)
     state = 'queued'
+    deadline = time.monotonic()+60 if resources.disk_bytes else None
     try:
         while state == 'queued':
+            if deadline and time.monotonic()>=deadline:
+                raise ResourceUnavailable('Disk admission deadline. Release parent leases or retry after trimming cache')
             state = queue.admit(lease.ticket, capacity, known_gpu)
             if state == 'rejected':
                 if resources.disk_bytes:

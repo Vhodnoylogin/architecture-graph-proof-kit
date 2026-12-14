@@ -28,7 +28,14 @@ def direct(path):
             break
         if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 1024:
             raise ValueError('Linked path: ' + str(part))
-    if path.resolve() != path:
+    # Resolve only the deepest existing prefix. A parent may have been
+    # created concurrently while Windows resolves a previously absent leaf.
+    parent = path
+    while not parent.exists():
+        if parent == parent.parent:
+            raise ValueError('Missing filesystem root')
+        parent = parent.parent
+    if parent.resolve(strict=True) != parent:
         raise ValueError('Redirected path')
     return path
 
@@ -56,6 +63,7 @@ def read(path):
 
 def write(path, obj):
     raw = (json.dumps(obj, sort_keys=True, ensure_ascii=True, indent=2) + '\n').encode()
+    direct(path.parent).mkdir(parents=True,exist_ok=True)
     durable_bytes(direct(path), raw)
     if path.read_bytes() != raw:
         raise OSError('Readback differs')
@@ -143,13 +151,16 @@ class Layout:
                 direct(self.paths[role]).mkdir(parents=True, exist_ok=True)
         return self.paths
 
-    def audit(self):
-        facts = {k:identity(direct(self.paths[k])) for k in self.repos}
+    def audit(self, products=None):
+        selected = self.repos if products is None else ['journal',*products]
+        facts = {k:identity(direct(self.paths[k])) for k in selected}
         issues = []
         if facts['journal']['branch'] != 'projects/' + self.project:
             issues.append('wrong-journal-branch')
         pins = {}
         for role, path in self.paths.items():
+            if role in self.repos and role not in selected:
+                continue
             if not direct(path).exists():
                 issues.append('missing:' + role)
             for name, fact in facts.items():
@@ -176,7 +187,7 @@ class Layout:
         if (len(entries) != 1 or entries[0] not in pins or (declared and declared != set(entries))):
             issues.append('entrypoint-count-or-version')
         journal = self.paths['journal']
-        for role in self.repos:
+        for role in selected:
             fact = facts[role]
             for field in ('common','gitDir','hooks'):
                 target = Path(fact[field])
@@ -186,7 +197,7 @@ class Layout:
                 if not Path(candidate).is_dir():
                     issues.append('lost-worktree:'+role)
         for role,expected in self.machine.get('remoteHashes',{}).items():
-            if facts[role]['remotes'] != expected:
+            if role in selected and facts[role]['remotes'] != expected:
                 issues.append('remote:'+role)
         from federated_graph import local_store
         store = local_store(journal,self.project,self.paths.get('graph'))
@@ -196,6 +207,8 @@ class Layout:
             if view['journalCommit'] != facts['journal']['head']:
                 issues.append('refresh-graph')
             for source in view['graph']['sources']['products']:
+                if products is not None and source['id'] not in products:
+                    continue
                 if source['id'] not in facts or source['commit'] != facts[source['id']]['head']:
                     issues.append('source-pin:'+source['id'])
         pointer = journal/'projects'/self.project/'index/dolt-head.json'

@@ -13,7 +13,7 @@ from federated_graph import local_store
 from host_resources import process_identity
 from resource_manager import Resources, run, singleton
 from workspace_layout import child, digest, direct, git, key, read, write
-from workspace_storage import CATEGORIES, TRANSIENT, discard, folder_id, scan, stamp
+from workspace_storage import CATEGORIES, TRANSIENT, cache_lease, discard, folder_id, scan, stamp
 
 
 def fingerprint(value):
@@ -50,7 +50,8 @@ def scope(layout, products):
         dolt = database.point_at(head)
         if not dolt or database.native.head() != dolt:
             raise ValueError('Reconcile journal and Dolt checkpoints')
-        database.native.assert_clean()
+        if not database.direct:
+            raise ValueError('Expected a pinned native graph')
     return dict(generation=gen,serial=serial,journal=head,dolt=dolt,contexts=contexts)
 
 
@@ -103,7 +104,9 @@ class Task:
                 return t
             if not objective or not isinstance(products,list):
                 raise ValueError('Supply objective and product list')
-            baseline = self.layout.audit()
+            if not set(products) <= set(self.layout.manifest['products']):
+                raise ValueError('Select enrolled products')
+            baseline = self.layout.audit(products)
             if baseline['issues']:
                 raise ValueError(baseline['issues'])
             initial = scope(self.layout,products)
@@ -125,6 +128,20 @@ class Task:
         t.update(phase='active',directory=folder_id(root),workspace=str(root))
         self.save(t)
         return t
+
+    def resume(self, *,plan=None):
+        with self.locked():
+            t = self.load()
+            if t['phase']=='starting':
+                return self._open(t,child(self.layout.paths['tmp'],t['instance']))
+            if t['phase']=='active':
+                self.root(t)
+                if plan and not t.get('request'):
+                    t['context'] = scope(self.layout,t['products'])
+                if plan:
+                    t.update(plan=plan,planNeeded=False)
+                    self.save(t)
+            return t
 
     def resource(self,name,role,*,release=False):
         with self.locked():
@@ -176,8 +193,9 @@ class Task:
                 def launched(lease,pid):
                     t['processes'].append(dict(pid=pid,start=process_identity(pid),ticket=lease.ticket))
                     self.save(t)
-                proc = run('workspace-task',argv,env=env,cwd=root,resources=request,
-                           project_id=self.layout.project, on_launch=launched)
+                with cache_lease(self.layout):
+                    proc = run('workspace-task',argv,env=env,cwd=root,resources=request,
+                               project_id=self.layout.project, on_launch=launched)
                 t['processes'][-1]['code'] = proc.returncode
                 return proc.returncode
             finally:
@@ -185,22 +203,42 @@ class Task:
                 self.save(t)
 
     def _check(self,t):
+        if t.get('runner'):
+            from resource_manager import Queue
+            from contextlib import closing
+            queue = Queue()
+            queue.reconcile()
+            with closing(queue.connect()) as db:
+                if db.execute("SELECT 1 FROM queue WHERE owner_pid=? AND owner_identity=? AND "
+                              "state IN ('running','draining','queued')", t['runner']).fetchone():
+                    raise ValueError('Wait for the recorded worker lease before recovery')
         for proc in t['processes']:
             identity = process_identity(proc['pid'])
             if identity and (identity in ('?',proc['start']) or proc['start'] in ('?',None)):
                 raise ValueError('Wait for registered process and release its resources')
         if t['resources']:
             raise ValueError('Release registered resources before cleanup')
-        current = self.layout.audit()
+        current = self.layout.audit(t['products'])
         if current['issues']:
             raise ValueError(current['issues'])
-        for role in ('journal',*t['products']):
+        for role in t['products']:
             if current['repos'][role]['changes']:
                 raise ValueError('Save or isolate Git drafts for ' + role)
+        journal = self.layout.paths['journal']
+        for path in ('journal-graph.json','graph-sources.json','dolt-head.json'):
+            name = 'projects/'+self.layout.project+'/index/'+path
+            if git(journal,'status','--porcelain','--',name):
+                raise ValueError('Preserve changed graph inputs and recheck after save')
         graph = scope(self.layout,t['products'])
+        if graph['dolt']:
+            from dolt_project import ProjectStore
+            database = ProjectStore(journal,self.layout.project)
+            database.native.assert_clean()
+        current['repos'] = {k:current['repos'][k] for k in ['journal',*t['products']]}
+        current['repos']['journal']['changes'] = []
         return dict(graph=graph,inventory=current)
 
-    def _prepare(self,t,results):
+    def _prepare(self,t,results,*,resume=False):
         checked = self._check(t)
         store = local_store(self.layout.paths['journal'],self.layout.project,self.layout.paths.get('graph'))
         full = store.get(checked['graph']['generation'])['graph']
@@ -229,6 +267,9 @@ class Task:
         references = json.dumps(full,ensure_ascii=False).replace('\\\\','/').casefold()
         for group in t['groups'].values():
             for name,expected in group['files'].items():
+                if resume and (name in t['removed'] or name == t.get('intent')) and name not in files:
+                    removable[name] = expected
+                    continue
                 if files.get(name) != expected:
                     raise ValueError('Changed artifact needs classification: ' + name)
                 copy = t.get('preserved',{}).get(name)
@@ -252,6 +293,20 @@ class Task:
                     allocatedBytes=sum(v[5] for v in removable.values()) if all(
                         v[5] is not None for v in removable.values()) else None)
 
+    def recheck(self):
+        with self.locked():
+            t = self.load()
+            if t['phase']!='cleaning':
+                raise ValueError('Only interrupted cleanup needs recheck')
+            old = t['cleanup']
+            plan = self._prepare(t,old['results'],resume=True)
+            if plan['retained'] or plan['remove'] != old['remove'] or plan['evidence']!=old['evidence']:
+                raise ValueError('Keep unverified data and inspect the new references')
+            t.setdefault('priorGuards',[]).append(old['guard'])
+            t['cleanup']=plan
+            self.save(t)
+            return plan
+
     def end(self,results=None,*,apply=False):
         if results and 'summary' in results:
             from workspace_checkpoint import checkpoint
@@ -265,7 +320,7 @@ class Task:
             if t['phase']=='done':
                 return t['receipt']
             if t['phase']=='starting':
-                return self._open(t,child(self.layout.paths['tmp'],t['instance']))
+                raise ValueError('Repeat start to recover the task directory')
             if t['phase']=='active':
                 plan = self._prepare(t,results or t.get('verified',{}))
                 if not apply or plan['retained']:
@@ -284,7 +339,7 @@ class Task:
         root = child(self.layout.paths['tmp'],t['instance'])
         before = shutil.disk_usage(root.parent).free
         if fingerprint(self._check(t)) != plan['guard']:
-            raise ValueError('Refresh task evidence before resuming cleanup')
+            raise ValueError('Refresh task evidence with recheck before resuming cleanup')
         if root.exists():
             self.root(t)
             extra = scan(root).keys() - plan['remove'].keys()

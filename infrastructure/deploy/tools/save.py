@@ -1217,7 +1217,7 @@ def require_live_database():
                          "(в облаке с --cloud), затем повтори сохранение" % P.db)
 
 
-def _main() -> int:
+def _main(*, prepare_scope=None) -> int:
     if {"-h", "--help"} & set(sys.argv[1:]):   # --help не сохраняет и не выгружает (30.09.2026 save.py --help
         print(__doc__)                         # закоммитил работу под сообщением «--help»)
         return 0
@@ -1326,6 +1326,10 @@ def _main() -> int:
         if scope is not None:
             from scoped_save import commit
 
+            if prepare_scope is not None:
+                if git('rev-parse','HEAD').stdout.strip() != scope['gitHead']:
+                    raise ValueError('Refresh the workspace checkpoint from the new journal HEAD')
+                prepare_scope(scope)
             result = commit(REPO, P.project_id, versioned_store(), scope, message, git, check_product_changes)
             print(json.dumps(result, ensure_ascii=False))
             record(True, local_only=True)

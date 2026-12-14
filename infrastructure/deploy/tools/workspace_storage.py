@@ -1,5 +1,6 @@
 """File evidence and conservative, task-scoped retention. Never follow links."""
 import os
+import json
 from pathlib import Path
 import stat
 import time
@@ -112,10 +113,26 @@ def cache_lease(layout):
 
 def trim_cache(layout, register=None, *, apply=False, protected=()):
     """Only explicitly renewable objects in this dedicated shared cache are candidates."""
-    with cache_lease(layout):
+    from federated_graph import local_store
+    from save_lock import SaveLock
+    store = local_store(layout.paths['journal'],layout.project,layout.paths.get('graph'))
+    if not store.current():
+        raise ValueError('Refresh the graph before managing cache')
+    with cache_lease(layout), SaveLock(store.root/'publication.lock', report=False):
         index = child(layout.paths['state'],'cache.json')
         root = layout.paths['cache']
         records = read(index) if index.exists() else {}
+        from host_resources import process_identity
+        for metadata in direct(layout.paths['state']/'tasks').glob('*.json'):
+            task = read(metadata)
+            if task['phase']=='done':
+                continue
+            if any(v['role']=='cache' for v in task['resources'].values()):
+                raise BlockingIOError('Cache is reserved by a task')
+            for proc in task['processes']:
+                token = process_identity(proc['pid'])
+                if token and (token in ('?',proc['start']) or proc['start'] in ('?',None)):
+                    raise BlockingIOError('Active process uses cache')
         if register:
             path = child(root,register['path'])
             if not register.get('recipe') or not register.get('owner') or not register.get('task'):
@@ -132,30 +149,49 @@ def trim_cache(layout, register=None, *, apply=False, protected=()):
             if name not in protected and files.get(name) == item['stamp']:
                 selected.append(name)
                 used -= files[name][4]
+        intent = child(layout.paths['state'],'cache-intent.json')
+        old = read(intent) if intent.exists() else None
+        if old and old['phase']=='cleaning':
+            # Reconcile an interrupted eviction without retrying a name that
+            # has since changed owners or silently counting missing bytes.
+            for name,expected in old['files'].items():
+                if name not in files:
+                    records.pop(name,None)
+                elif files[name] != expected:
+                    raise ValueError('Changed cache object: preserve and reclassify')
+            if apply:
+                old['phase']='interrupted'
+                old['unconfirmed']=[k for k in old['files'] if k not in files]
+                write(child(layout.paths['state'],'evictions/'+old['id']+'.json'),old)
+                write(index,records)
+                write(intent,old)
+        if selected:
+            from workspace_layout import git
+            gen = store.current()
+            snap = store.get(gen)
+            if snap['journalCommit']!=git(layout.paths['journal'],'rev-parse','HEAD'):
+                raise ValueError('Refresh graph before cache eviction')
+            refs = json.dumps(snap['graph'],ensure_ascii=False).replace(chr(92),'/').lower()
+            selected = [name for name in selected if records[name]['stamp'][-1] not in refs
+                        and (root/name).as_posix().lower() not in refs and
+                        not any(name.lower() == x.lower() for x in protected)]
+            used = sum(v[4] for name,v in files.items() if name not in selected)
         if apply:
-            if selected:
-                from federated_graph import local_store
-                store = local_store(layout.paths['journal'],layout.project,layout.paths.get('graph'))
-                gen = store.current()
-                if not gen:
-                    raise ValueError('Refresh graph before cache eviction')
-                import json
-                from workspace_layout import git
-                snap = store.get(gen)
-                if snap['journalCommit']!=git(layout.paths['journal'],'rev-parse','HEAD'):
-                    raise ValueError('Refresh graph before cache eviction')
-                refs = json.dumps(snap['graph'],ensure_ascii=False).replace(chr(92),'/').lower()
-                selected = [name for name in selected if records[name]['stamp'][-1] not in refs
-                            and (root/name).as_posix().lower() not in refs]
-                used = sum(v[4] for name,v in files.items() if name not in selected)
+            from uuid import uuid4
+            receipt = dict(id=uuid4().hex,phase='cleaning',files={k:files[k] for k in selected},
+                           removed=[],started=time.time())
+            write(intent,receipt)
             for name in selected:
                 discard(root,name,records[name]['stamp'])
                 del records[name]
+                receipt['removed'].append(name)
+                write(intent,receipt)
             write(index, records)
-            from uuid import uuid4
-            write(child(layout.paths['state'],'evictions/'+uuid4().hex+'.json'),
-                  dict(removed=selected,remainingBytes=used,at=time.time()))
+            receipt.update(phase='done',remainingBytes=used,finished=time.time())
+            write(child(layout.paths['state'],'evictions/'+receipt['id']+'.json'),receipt)
+            write(intent,receipt)
         return dict(selected=selected,projectedBytes=used,overLimit=used > limit,applied=apply)
+
 
 
 def release_view(releases, keep=3, protected=()):

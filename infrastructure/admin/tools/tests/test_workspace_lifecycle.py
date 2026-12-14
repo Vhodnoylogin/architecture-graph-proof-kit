@@ -144,6 +144,9 @@ class WorkspaceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Refresh'):
             self.task.end(apply=True)
         self.assertTrue(f.exists())
+        self.task.recheck()
+        self.assertEqual(self.task.end(apply=True)['task'],'alpha')
+        self.assertFalse(f.exists())
 
     def test_two_tasks(self):
         other = Task(self.layout,'beta','other')
@@ -246,20 +249,24 @@ class WorkspaceTest(unittest.TestCase):
         git(book,'add','--all')
         git(book,'commit','-m','journal')
         self.publish()
+        self.layout.activate()
         f = self.start()/'test.txt'
         f.write_bytes(b'unique test')
         self.task.register(f.name,'test','regression')
         raw = dict(features={'app':'feature'},summary='Test coverage added',
                    files=[{'role':'app','from':'test.txt','to':'tests/example.txt'}])
         original = cp._checkpoint
-        def save(task,role,updates):
+        def save(task,role,updates,base):
             if role=='journal':
                 cp._apply(book,updates)
                 if not git(book,'status','--porcelain'):return git(book,'rev-parse','HEAD')
                 git(book,'add','--all')
                 git(book,'commit','-m','local fixture')
                 return git(book,'rev-parse','HEAD')
-            return original(task,role,updates)
+            return original(task,role,updates,base)
+        with self.assertRaisesRegex(ValueError,'feature'):
+            self.task.end(dict(raw,features={'app':'bad'}),apply=True)
+        self.assertNotIn('request',self.task.load())
         with patch.object(cp,'_checkpoint',side_effect=save), patch.object(sources,'_journal_snapshot',
                 return_value=('0'*32,{'app':dict(id='app',kind='product',
                 payload=dict(title='App',repository='https://example.org/test/app'))},[])):
@@ -300,3 +307,60 @@ class WorkspaceTest(unittest.TestCase):
         old = dict(release='old',facts=[fact('a',[]),fact('b',['a'])])
         new = dict(release='new',facts=[fact('c',['b'],True)])
         self.assertTrue(all(not f['folded'] for f in release_view([old,new],1)[0]['facts']))
+
+    def test_stale_prepared_index_does_not_overwrite_other_writer(self):
+        from workspace_checkpoint import _apply
+        repo = self.paths['journal']
+        base = git(repo,'rev-parse','HEAD')
+        (repo/'f').write_bytes(b'other')
+        git(repo,'commit','-am','other')
+        with self.assertRaisesRegex(ValueError,'current revision'):
+            _apply(repo,{'f':b'mine'},base)
+        self.assertEqual((repo/'f').read_bytes(),b'other')
+
+    def test_foreign_report_does_not_block(self):
+        self.output()
+        foreign = self.paths['journal']/'draft'
+        foreign.write_bytes(b'unrelated')
+        self.assertEqual(self.task.end(self.results,apply=True)['task'],'alpha')
+        self.assertEqual(foreign.read_bytes(),b'unrelated')
+
+    def test_selected_store(self):
+        from federated_graph import local_store
+        self.layout.activate()
+        current = local_store(self.paths['journal'],'demo')
+        self.assertEqual(current.current(),self.store.current())
+
+    def test_cache_interrupt_persists_intent(self):
+        path = self.paths['cache']/'item'
+        path.write_bytes(b'abc')
+        trim_cache(self.layout,dict(path='item',task='a',owner='b',recipe='regenerate'))
+        with patch('workspace_storage.discard',side_effect=OSError), self.assertRaises(OSError):
+            trim_cache(self.layout,apply=True)
+        self.assertEqual(read(self.paths['state']/'cache-intent.json')['phase'],'cleaning')
+        trim_cache(self.layout,apply=True)
+        self.assertFalse(path.exists())
+        self.assertEqual(read(self.paths['state']/'cache-intent.json')['phase'],'done')
+
+    def test_cache_endpoint_respects_registered_reader(self):
+        self.start()
+        self.task.resource('shared','cache')
+        with self.assertRaises(BlockingIOError):
+            trim_cache(self.layout,apply=True)
+
+    def test_unrelated_missing_product_is_scoped(self):
+        self.layout.manifest['products'].append('other')
+        self.layout.repos.append('other')
+        self.layout.paths['other'] = self.dir/'other'
+        root = self.start()
+        self.assertTrue(root.exists())
+        self.task.end(self.results,apply=True)
+        self.assertFalse(root.exists())
+
+    def test_no_unbounded_nested_disk_admission(self):
+        request = rm.Resources(disk_path=str(self.dir),disk_bytes=123)
+        with patch.object(rm,'snapshot',return_value=Snapshot(Capacity(2,2),Capacity(4096,4096),{},{})), \
+             patch.object(rm.time,'monotonic',side_effect=[0,61]), self.assertRaises(rm.ResourceUnavailable):
+            with rm.acquire('child',request):
+                self.fail('admission expired')
+        self.assertFalse(any(t['state']=='queued' for t in rm.tickets()))

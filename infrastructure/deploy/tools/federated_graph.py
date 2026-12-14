@@ -15,6 +15,11 @@ def read_json(path):
 
 
 def local_store(journal, project, directory=None):
+    if directory is None:
+        from workspace_layout import active
+        layout = active(project)
+        if layout and layout.paths['journal'] == Path(journal).resolve():
+            directory = layout.paths.get('graph')
     folder = Path(directory).absolute() if directory else journal.parent / 'local/federated-graphs' / project
     if folder.resolve().is_relative_to(journal.resolve()):
         raise ValueError('Keep generated graphs in a local directory outside the journal checkout')

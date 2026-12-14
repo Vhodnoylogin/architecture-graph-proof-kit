@@ -43,7 +43,9 @@ def report(layout,session=None,now=None):
                 continue
             add(tid,'unfinished','Resume the recorded task with its original identity')
             if t['phase']=='cleaning':
-                add(tid,'incomplete-cleanup','Repeat end with the recorded intent')
+                add(tid,'incomplete-cleanup','Repeat end. For a newer generation run recheck and inspect the updated preview')
+            if t.get('runner') and process_identity(t['runner'][0]) != t['runner'][1]:
+                add(tid,'interrupted-run','Review resource leases before resuming')
             if not t.get('cleanup'):
                 add(tid,'result-pending','Save verified graph evidence and run end')
             if t['updated'] + t['policy'].get('orphanSeconds',86400) < now:

@@ -9,8 +9,42 @@ import sys
 from local_execution import require_local_execution
 from workspace_layout import Layout, read
 from workspace_monitor import report
-from workspace_storage import release_view, trim_cache
+from workspace_storage import grouped_history, release_view, trim_cache
 from workspace_task import Task
+
+
+def notify(task, session, operation, result, before):
+    """Telemetry uses the actual Codex session and call, never an arbitrary --session."""
+    import chat_activity
+    import sqlite3
+    from contextlib import suppress
+    if session != os.getenv('CODEX_THREAD_ID') or not os.getenv('CODEX_TOOL_CALL_ID'):
+        return
+    data = dict(session_id=session,turn_id=os.getenv('CODEX_TURN_ID'),
+                tool_use_id=os.getenv('CODEX_TOOL_CALL_ID'))
+    journal = task.layout.paths['journal']
+    project = task.layout.project
+    with suppress(OSError,ValueError,KeyError,TypeError,RuntimeError,sqlite3.Error):
+        def event(kind,**values):
+            chat_activity.observe(journal,project,'codex',data,kind,result=values)
+        state = task.load()
+        event('workspace',task=task.id,event=operation if operation!='end' or state['phase']=='done' else 'retained')
+        if operation in ('start','resume') and state['phase']=='active':
+            context = state['context']
+            for role,view in context['contexts'].items():
+                event('context',product=view['product'] if role=='journal' else role,
+                      generation=context['generation'],journalCommit=context['journal'],
+                      pinnedProductCommit=view.get('commit'))
+        if operation in ('checkpoint','end') and state.get('verified') and not before.get('verified'):
+            from workspace_task import fingerprint
+            for role,pin in state.get('applied',{}).items():
+                event('result',product=role,productCommit=state['base'][role],
+                      observation='task-'+state['instance']+'-'+fingerprint(role)[:8],
+                      status='checkpoint-written' if role not in before.get('applied',{}) else 'readback',
+                      persistence='saved',journalCommit=state['savedJournal'])
+            if not state['products']:
+                event('result',product='@journal/'+project,observation=state['verified']['journal'],
+                      status='readback',persistence='saved',journalCommit=state['savedJournal'])
 
 
 def command(args):
@@ -37,11 +71,21 @@ def command(args):
     if op == 'monitor':
         return report(layout,opts.session)
     if op == 'cache':
+        layout.require_current()
         return trim_cache(layout,apply=opts.apply,**spec)
     if op == 'fold':
-        return release_view(spec['releases'],layout.manifest.get('retention',{}).get('releases',3),
+        project = grouped_history if spec.get('group') else release_view
+        return project(spec['releases'],layout.manifest.get('retention',{}).get('releases',3),
                             spec.get('protected',[]))
     task = Task(layout,opts.task,opts.session)
+    before = task.load() if op in ('end','checkpoint') else {}
+    result = task_command(task,op,spec,opts)
+    if op in ('start','resume','checkpoint','run') or (op=='end' and opts.apply):
+        notify(task,opts.session,op,result,before)
+    return result
+
+
+def task_command(task,op,spec,opts):
     if op == 'start':
         return task.start(**spec)
     if op == 'recheck':
@@ -59,13 +103,18 @@ def command(args):
         return checkpoint(task,spec)
     if op == 'run':
         return dict(returnCode=task.execute(**spec))
-    return task.end(spec,apply=opts.apply)
+    outcome = task.end(spec,apply=opts.apply)
+    if opts.apply and outcome.get('retained'):
+        return dict(outcome,status='pending',repair='Classify or preserve retained files, then repeat end')
+    return outcome
 
 
 if __name__ == '__main__':
     try:
         result = command(sys.argv[1:])
         print(json.dumps(result,default=str))
+        if isinstance(result,dict) and result.get('status')=='pending':
+            sys.exit(2)
         if isinstance(result,dict) and result.get('returnCode'):
             sys.exit(result['returnCode'])
     except (OSError,ValueError,RuntimeError,TypeError,KeyError,subprocess.SubprocessError) as exc:

@@ -21,6 +21,9 @@ local and stores one active route per project ID. Use globally distinct project 
    a portable policy like the one below. Keep absolute paths and check hashes in a
    local binding. The journal and product paths must be independent Git checkouts.
    The native Dolt package still uses the journal parent's local directory.
+   New journals receive a stable project-identity document and graph root.
+   On upgrade preserve an existing graph. If none exists, run the project_module
+   lay_journal generator on a reviewed staging copy and save and refresh before use.
 2. Inspect `deploy`, then use `--apply deploy` to create missing managed directories.
    Register one effective client dispatcher and include checks for all relevant hooks,
    scripts, instructions, skills, service configs, agent profiles and graph bindings.
@@ -55,14 +58,19 @@ local and stores one active route per project ID. Use globally distinct project 
    end. A resource request takes name and role. Send the same values with release set
    to true when its user has stopped. Check `monitor` for the current session and the
    host operator report without a session for other pending work. An age threshold
-   prompts inspection. Age never grants deletion authority.
+   prompts inspection. Age never grants deletion authority. On interrupted removal
+   a saved batch covers up to 256 names. Unconfirmed removals stay in the receipt.
+   Applied end exits 2 for retained files. Inspect these files and reclassify them
+   before retrying. A nonzero command exit is reported separately by run.
 7. `fold` accepts releases oldest first, each with a release ID and facts.
    Each fact needs id, conclusion, origin, versions, requirements, dependencies,
    limits, sha256, status and availability. Mark activeProof and openIssue and supply
    protected IDs. A summary view retains provenance. Missing evidence needs recheck.
    Keep small, reviewed reference images in Git if useful. Removing a path in a later
    commit leaves its historical blobs. Large image sets can use external storage
-   with digest and retrieval records. Never rewrite published history automatically.
+   with digest and retrieval records. Set group to true in the fold input for one
+   history per stable fact ID across older releases. No aggregate verdict is inferred.
+   Each member retains its individual status. Never rewrite published history automatically.
 
 Portable example
 
@@ -86,7 +94,9 @@ Machine example, with placeholders to resolve on the target computer
 
 For versions follow [architecture development](architecture-development.md) and rehearse
 the exact Git/Dolt pair on a copy. Save the old activation, bindings, archives, complete
-Git history, native database and drafts. Quiesce writers before switching. Stage a new
+Git history, native database and drafts. Quiesce writers and finish or recover active tasks before switching.
+The source audit must still match the original receipt, including local edits.
+Never use an outdated receipt after an intervening save. Stage a new
 root without moving the original. Restore independent checkouts, common directories
 and local remotes using Git. Recreate the local graph bindings and client installation,
 including hook trust. Recompute check hashes after review. Compare journal and product

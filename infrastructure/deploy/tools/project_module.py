@@ -130,6 +130,24 @@ def lay_journal(repo_project: Path, *, detached=False) -> None:
     if not manifest.exists() and not manifest.is_symlink():
         data = {'version': 1, 'project': repo_project.name, 'products': []}
         manifest.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8', newline='\n')
+    # A stable source independent of the mutable roster and generated adapter instructions.
+    import hashlib
+    graph = repo_project / 'index/journal-graph.json'
+    origin = repo_project / 'knowledge/project-identity.json'
+    if not graph.exists() and not graph.is_symlink():
+        identity = {'version': 1, 'project': repo_project.name}
+        if origin.is_symlink():
+            raise ValueError('Invalid journal identity link')
+        if not origin.exists():
+            with origin.open('x',encoding='utf8',newline='\n') as stream:
+                stream.write(json.dumps(identity,sort_keys=True)+'\n')
+        raw = origin.read_bytes()
+        if json.loads(raw) != identity:
+            raise ValueError('Reconcile the existing project identity first')
+        source = dict(path='knowledge/project-identity.json',sha256=hashlib.sha256(raw).hexdigest())
+        root = dict(id=repo_project.name,kind='project',title=repo_project.name,source=source)
+        with graph.open('x',encoding='utf8',newline='\n') as stream:
+            stream.write(json.dumps(dict(identity,nodes=[root],edges=[]),indent=2)+'\n')
     if not detached:
         (repo_project / "tools").mkdir(exist_ok=True)
         for fn, body in SHIMS.items():

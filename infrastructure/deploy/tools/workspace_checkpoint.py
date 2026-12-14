@@ -207,6 +207,14 @@ def checkpoint(task,spec):
             view = graph_context(paths['journal'],project,['graph-context',role])
             if view['generation']!=refreshed['generation'] or view['pinnedProductCommit']!=pins[role]:
                 raise ValueError('Reconcile the recipient graph and retry')
+        from federated_graph import local_store
+        published = local_store(paths['journal'],project,paths.get('graph'))
+        doc = published.get(refreshed['generation'])
+        entries = {node['id']:node for node in doc['graph']['journalGraph']['nodes']}
+        if (published.current()!=refreshed['generation'] or doc['journalCommit']!=revision
+                or entries.get('@journal/'+key,{}).get('sourceStatus')!='verified'
+                or git(paths['journal'],'rev-parse','HEAD')!=revision):
+            raise ValueError('Read back the exact journal evidence before finalizing')
         t.update(preserved=durable,verified=dict(journal='@journal/'+key,products=spec['features']),
                  savedJournal=revision)
         task.save(t)

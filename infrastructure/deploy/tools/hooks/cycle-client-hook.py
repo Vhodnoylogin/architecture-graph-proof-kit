@@ -40,6 +40,11 @@ def handle(repo, project, client, data, *, prompt_product=None):
                     extra = chat_activity.first_tool_context(repo, project, data)
             kind = 'stop' if event == 'Stop' else ('direct-query' if chat_activity.direct_query(data) else 'work')
             chat_activity.observe(repo, project, client, data, kind)
+            if kind == 'work' and not chat_activity._simple_read(data):
+                with suppress(OSError,ValueError,TypeError,KeyError,RuntimeError,sqlite3.Error):
+                    from workspace_monitor import observe_work
+                    if note := observe_work(repo,project,client,data):
+                        extra = (extra + '\n' if extra else '') + note
         return {'hookSpecificOutput': {'hookEventName': event, 'additionalContext': extra}} if extra else {}
     codex_prompt = client == 'codex' and event == 'UserPromptSubmit'
     original_repo = repo

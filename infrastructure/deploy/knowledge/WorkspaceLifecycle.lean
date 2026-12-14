@@ -70,4 +70,33 @@ theorem identity (a b : Root) :
   · exact ⟨rfl,rfl⟩
 example : discard 7 ⟨7,true,true,false,false,false,false,true⟩ := by
   simp [discard]
+-- Readers can overlap. Eviction and an active reader are mutually exclusive.
+structure Cache where
+  readers : Nat
+  evicting : Bool
+def valid (c : Cache) : Prop := c.evicting → c.readers = 0
+def enter (c : Cache) := if c.evicting then c else { c with readers := c.readers + 1 }
+def trim (c : Cache) := if c.readers = 0 then { c with evicting := true } else c
+theorem safeRead (c : Cache) (h : valid c) : valid (enter c) := by
+  unfold enter
+  split
+  · exact h
+  · rename_i no
+    exact fun busy => False.elim (no busy)
+theorem safeTrim (c : Cache) (h : valid c) : valid (trim c) := by
+  unfold trim
+  split
+  · rename_i zero
+    exact fun _ => zero
+  · exact h
+
+-- A chunk is replayable only over its original, unchanged identities.
+def chunkAllowed (a : Nat) (xs : List Entry) : Prop := ∀ e ∈ xs, discard a e
+theorem prefixSafe (a : Nat) (xs ys : List Entry) (h : chunkAllowed a (xs ++ ys)) :
+    chunkAllowed a xs ∧ chunkAllowed a ys := by
+  constructor
+  · exact fun e he => h e (List.mem_append.mpr (Or.inl he))
+  · exact fun e he => h e (List.mem_append.mpr (Or.inr he))
+theorem changed (a : Nat) (e : Entry) (h : ¬e.unchanged) : ¬discard a e :=
+  fun d => h d.2.2.2.1
 end Workspace

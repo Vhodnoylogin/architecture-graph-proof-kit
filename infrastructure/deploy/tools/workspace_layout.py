@@ -12,7 +12,7 @@ from resource_manager import singleton
 
 
 def key(value):
-    if not isinstance(value, str) or not re.fullmatch('[a-z0-9][a-z0-9-]{0,79}', value):
+    if not isinstance(value, str) or PureWindowsPath(value).is_reserved() or not re.fullmatch('[a-z0-9][a-z0-9-]{0,79}', value):
         raise ValueError('Expected a portable identifier')
     return value
 
@@ -145,6 +145,16 @@ class Layout:
         if type(manifest['cacheBytes']) is not int or manifest['cacheBytes'] < 0:
             raise ValueError('Invalid cache budget')
 
+    def require_current(self):
+        live = active(self.project)
+        if live is None:
+            return
+        if live.machine != self.machine or live.manifest != self.manifest:
+            raise ValueError('Stale workspace binding. Reopen '+str(live.root)+' and use the activated policy')
+        issue = session_issue(self.paths['journal'],self.project)
+        if issue:
+            raise ValueError(issue)
+
     def deploy(self):
         for role in self.manifest['paths']:
             if role not in self.repos:
@@ -260,6 +270,15 @@ class Layout:
             old = read(registry) if registry.exists() else None
             if old and old['root'] != str(self.root) and (not previous or old['root'] != previous['root']):
                 raise ValueError('Inspect the active workspace before replacing its route')
+            if old and (old['machine'] != self.machine or old['manifest'] != self.manifest):
+                source = Layout(old['manifest'],old['machine'])
+                for path in direct(source.paths['state']/'tasks').glob('*.json'):
+                    if read(path)['phase'] != 'done':
+                        raise ValueError('Resume and finish outstanding tasks or keep their original binding')
+                if old['root'] != str(self.root):
+                    fresh = source.audit()
+                    if any(previous[k]!=fresh[k] for k in ('project','repos','generation','dolt','package','pins')):
+                        raise ValueError('Previous root changed. Refresh the relocation snapshot')
             write(self.paths['state'] / 'activation.json', snapshot)
             write(registry,dict(project=self.project,root=str(self.root),journal=str(self.paths['journal']),
                                 package=snapshot['package'],pins=snapshot['pins'],

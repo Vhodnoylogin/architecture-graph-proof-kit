@@ -148,6 +148,40 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(self.task.end(apply=True)['task'],'alpha')
         self.assertFalse(f.exists())
 
+    def test_new_journal_has_its_own_graph(self):
+        import project_module
+        project = self.paths['journal']/'projects/demo'
+        project_module.lay_journal(project,detached=True)
+        path = project/'index/journal-graph.json'
+        from workspace_layout import read
+        graph = read(path)
+        root, = graph['nodes']
+        self.assertEqual(root['id'],'demo')
+        self.assertEqual(root['source']['sha256'],digest(project/root['source']['path']))
+        graph['nodes'].append(dict(id='nonempty'))
+        write(path,graph)
+        project_module.lay_journal(project,detached=True)
+        self.assertEqual(read(path),graph)
+
+    def test_advisory_scoped_to_owner(self):
+        import workspace
+        from workspace_monitor import observe_work
+        self.layout.activate()
+        repo = self.paths['journal']
+        payload = dict(session_id='s',turn_id='first',tool_use_id='call')
+        chat_activity.observe(repo,'demo','codex',payload,'prompt')
+        chat_activity.observe(repo,'demo','codex',payload,'work')
+        self.assertIn('start',observe_work(repo,'demo','codex',payload))
+        self.start()
+        with patch.dict(os.environ,CODEX_THREAD_ID='s',CODEX_TOOL_CALL_ID='call',CODEX_TURN_ID='first'):
+            workspace.notify(self.task,'s','start',None,{})
+        self.assertIsNone(observe_work(repo,'demo','codex',payload))
+        self.assertIn('start',observe_work(repo,'demo','codex',dict(payload,session_id='other')))
+        row = chat_activity.report(repo,'demo',client='codex',data=payload)['turns'][0]
+        self.assertIn('workspace-start-not-observed',row['findings'])
+        self.assertEqual([x['event'] for x in row['workspace']],['work-without-start','start'])
+        self.assertEqual(row['contexts'][0]['product'],'app')
+
     def test_two_tasks(self):
         other = Task(self.layout,'beta','other')
         with ThreadPoolExecutor(2) as pool:
@@ -175,6 +209,41 @@ class WorkspaceTest(unittest.TestCase):
             self.assertEqual(q.admit(t[1],host),'running')
             q.finish(t[1],'succeeded')
 
+    def test_kernel_cache_leases(self):
+        with cache_lease(self.layout):
+            with cache_lease(self.layout):
+                with self.assertRaises(BlockingIOError), cache_lease(self.layout,exclusive=True):
+                    self.fail('eviction started during a read')
+        with cache_lease(self.layout,exclusive=True):
+            with self.assertRaises(BlockingIOError), cache_lease(self.layout):
+                self.fail('reader entered during eviction')
+        with cache_lease(self.layout):
+            pass
+
+    def test_batch_interruption(self):
+        from workspace_storage import discard
+        root = self.start()
+        group = root/'objects'
+        group.mkdir()
+        for name in ('one','two','three'):
+            (group/name).write_bytes(name.encode())
+        self.task.register('objects','build','sample','build again')
+        count = 0
+        def fail(*args):
+            nonlocal count
+            count += 1
+            if count==2:
+                raise OSError('stopped')
+            discard(*args)
+        with patch('workspace_task.discard',side_effect=fail), self.assertRaises(OSError):
+            self.task.end(self.results,apply=True)
+        self.assertEqual(len(self.task.load()['batch']),3)
+        self.task.recheck()
+        receipt = self.task.end(apply=True)
+        self.assertEqual(len(receipt['uncertain']),1)
+        self.assertEqual(len(receipt['removed']),3)
+        self.assertFalse(group.exists())
+
     def test_cache_reader(self):
         path = self.paths['cache']/'x'
         path.write_bytes(b'123')
@@ -191,6 +260,22 @@ class WorkspaceTest(unittest.TestCase):
         (self.paths['tools']/'client').write_bytes(b'v2')
         with self.assertRaisesRegex(ValueError,'stale'):
             self.layout.activate()
+
+    def test_grouped_history_keeps_individual_verdicts(self):
+        from workspace_storage import grouped_history
+        rows = [dict(release=str(i),facts=[dict(id='issue',conclusion='result',origin='source',
+                versions=[i],requirements=[],dependencies=[],limits=[],sha256='a'*64,status='unknown',
+                availability='deleted' if i==0 else 'available',detail='extra')]) for i in range(5)]
+        projection = grouped_history(rows)
+        group, = projection['groups']
+        self.assertTrue(group['recheck'])
+        self.assertEqual([r['release'] for r in group['history']],['0','1'])
+        self.assertNotIn('status',group)
+        self.assertEqual([len(r['facts']) for r in projection['releases']],[0,0,1,1,1])
+        self.assertEqual(group['history'][0]['fact']['status'],'unknown')
+        self.assertIn('detail',rows[0]['facts'][0])
+        rows[-1]['facts'][0]['openIssue'] = True
+        self.assertEqual(grouped_history(rows)['groups'],[])
 
     def test_history(self):
         entry = dict(id='a',status='unknown',availability='missing',sha256='b'*64,
@@ -220,7 +305,13 @@ class WorkspaceTest(unittest.TestCase):
         candidate = Layout(self.layout.manifest,dict(self.layout.machine,root=str(other)))
         for role in candidate.repos:
             git(candidate.paths[role],'config','core.hooksPath',str(candidate.paths[role]/'.git/hooks'))
+        (self.paths['journal']/'draft').write_bytes(b'uncommitted')
+        with self.assertRaisesRegex(ValueError,'Previous root'):
+            candidate.activate(previous)
+        (self.paths['journal']/'draft').unlink()
         after = candidate.activate(previous)
+        with self.assertRaisesRegex(ValueError,'Stale workspace'):
+            self.start()
         self.assertEqual(self.layout.activate(after),previous)
         candidate.machine['entrypoints'].append('previous')
         with self.assertRaisesRegex(ValueError,'entrypoint'):

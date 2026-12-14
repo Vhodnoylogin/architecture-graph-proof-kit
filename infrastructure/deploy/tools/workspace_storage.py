@@ -5,7 +5,8 @@ from pathlib import Path
 import stat
 import time
 
-from resource_manager import singleton
+from contextlib import contextmanager
+from resource_manager import host_state
 from workspace_layout import child, digest, direct, read, write
 
 
@@ -106,9 +107,42 @@ def _windows_delete(target, expected):
             raise c.WinError(c.get_last_error())
 
 
-def cache_lease(layout):
+@contextmanager
+def cache_lease(layout, *, exclusive=False):
+    """Kernel releases the lease even after a crash. Independent readers can coexist."""
     from hashlib import sha256
-    return singleton('cache-' + sha256(str(folder_id(layout.paths['cache'])).encode()).hexdigest())
+    name = sha256(str(folder_id(layout.paths['cache'])).encode()).hexdigest()
+    root = direct(host_state())
+    root.mkdir(parents=True,exist_ok=True,mode=0o700)
+    with child(root,'cache-'+name+'.lock').open('a+b') as lock:
+        if os.name == 'nt':
+            import ctypes as c
+            from ctypes import wintypes as w
+            import msvcrt
+
+            class Overlapped(c.Structure):
+                _fields_ = [('internal',c.c_size_t),('high',c.c_size_t),
+                            ('offset',w.DWORD),('offsetHigh',w.DWORD),('event',w.HANDLE)]
+
+            kernel = c.WinDLL('kernel32',use_last_error=True)
+            handle = w.HANDLE(msvcrt.get_osfhandle(lock.fileno()))
+            position = Overlapped()
+            # FAIL_IMMEDIATELY and optionally EXCLUSIVE_LOCK, first byte only.
+            if not kernel.LockFileEx(handle,3 if exclusive else 1,0,1,0,c.byref(position)):
+                error = c.get_last_error()
+                if error == 33:
+                    raise BlockingIOError('Cache busy. Retry after active readers or eviction finish')
+                raise c.WinError(error)
+            try:
+                yield
+            finally:
+                if not kernel.UnlockFileEx(handle,0,1,0,c.byref(position)):
+                    raise c.WinError(c.get_last_error())
+        else:
+            import fcntl
+            mode = fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH
+            fcntl.flock(lock.fileno(), mode | fcntl.LOCK_NB)
+            yield
 
 
 def trim_cache(layout, register=None, *, apply=False, protected=()):
@@ -118,7 +152,7 @@ def trim_cache(layout, register=None, *, apply=False, protected=()):
     store = local_store(layout.paths['journal'],layout.project,layout.paths.get('graph'))
     if not store.current():
         raise ValueError('Refresh the graph before managing cache')
-    with cache_lease(layout), SaveLock(store.root/'publication.lock', report=False):
+    with cache_lease(layout,exclusive=True), SaveLock(store.root/'publication.lock', report=False):
         index = child(layout.paths['state'],'cache.json')
         root = layout.paths['cache']
         records = read(index) if index.exists() else {}
@@ -223,7 +257,24 @@ def release_view(releases, keep=3, protected=()):
                     and not item.get('openIssue') and not item.get('activeProof'))
             fact = {k:item[k] for k in required} if fold else dict(item)
             fact['folded'] = fold
-            fact['recheck'] = item['availability'] != 'available'
+            fact['recheck'] = bool(item.get('recheck')) or item['availability'] != 'available'
             entries.append(fact)
         result.append(dict(release=release['release'],facts=entries))
     return result
+
+
+def grouped_history(releases, keep=3, protected=()):
+    """Group older facts by stable entity. Never infer a stronger group verdict."""
+    view = release_view(releases,keep,protected)
+    groups = {}
+    for release in view:
+        visible = []
+        for fact in release['facts']:
+            if not fact['folded']:
+                visible.append(fact)
+                continue
+            group = groups.setdefault(fact['id'],dict(id=fact['id'],history=[],recheck=False))
+            group['history'].append(dict(release=release['release'],fact=fact))
+            group['recheck'] |= fact['recheck']
+        release['facts'] = visible
+    return dict(releases=view,groups=list(groups.values()))

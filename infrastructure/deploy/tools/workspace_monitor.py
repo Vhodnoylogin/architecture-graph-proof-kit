@@ -75,6 +75,24 @@ def report(layout,session=None,now=None):
     return rows
 
 
+def observe_work(repo,project,client,data):
+    """An advisory when the hook sees substantive work without an active workspace."""
+    import chat_activity
+    from workspace_layout import active
+    from pathlib import Path
+    layout = active(project)
+    if not layout or layout.paths['journal'] != Path(repo).resolve():
+        return
+    owner = session_id(data.get('session_id'))
+    for path in direct(layout.paths['state']/'tasks').glob('*.json'):
+        entry = read(path)
+        if entry.get('owner')==owner and entry['phase'] in ('active','cleaning'):
+            return
+    chat_activity.observe(repo,project,client,data,'workspace',
+                          result=dict(task='',event='work-without-start'))
+    return 'AGPK saw no active task for this session. Use workspace.py start or resume before continuing.'
+
+
 def brief(layout,session):
     # Prompt path reads small task metadata only. A full audit is an explicit command.
     owner = session_id(session)

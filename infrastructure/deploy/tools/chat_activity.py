@@ -36,11 +36,17 @@ _GRAPH_READ = re.compile(
     r"graph-(?:context|origin|expand|compatibility) (?:@journal/)?[a-z0-9][a-z0-9-]{0,95})")
 
 
+_WORKSPACE_READ = re.compile(
+    r"python(?: -B)? infrastructure/deploy/tools/workspace[.]py "
+    r"(?:(?:--(?:manifest|machine|task|input|session) [a-zA-Z0-9./_:-]+) )+"
+    r"(?:start|resume|status|monitor|audit)")
+
+
 def direct_query(data):
     payload = data.get('tool_input')
     command = payload.get('command') if isinstance(payload,dict) else None
     return (supervisor.command_tool(data.get('tool_name')) and isinstance(command,str)
-            and _GRAPH_READ.fullmatch(command) is not None)
+            and (_GRAPH_READ.fullmatch(command) is not None or _WORKSPACE_READ.fullmatch(command) is not None))
 
 
 def _simple_read(data):
@@ -115,6 +121,11 @@ def observe(repo, project, client, data, kind, *, result=None, root=None):
                     (repo, project, client, session, turn, native, opened) VALUES (?,?,?,?,?,?,?)''',
                            (*key, int(native_turn), time.time()))
             target = ' WHERE repo=? AND project=? AND client=? AND session=? AND turn=? AND ended IS NULL'
+            if kind == 'workspace':
+                db.execute("""INSERT INTO chat_workspace_events(turn_id,event,task,after_work)
+                              SELECT id,?,?,work FROM chat_graph_turns""" + target,
+                           (result['event'],result['task'],*key))
+                return
             if kind in ('prompt', 'context', 'result', 'pre-tool') and result is not None:
                 db.execute("""INSERT INTO chat_graph_events
                     (turn_id,kind,product,reference,after_work,persistence,revision,journal_revision)
@@ -152,7 +163,7 @@ def observe(repo, project, client, data, kind, *, result=None, root=None):
                 db.execute('UPDATE chat_graph_turns SET queries=queries+1' + target, key)
             elif kind == 'result':
                 # A saved readback may refer to a row created by a different turn.
-                if result.get('status') == 'working':
+                if result.get('status') in ('working','checkpoint-written'):
                     db.execute('''INSERT OR IGNORE INTO chat_graph_writes (turn_id, product, observation)
                                   SELECT id, ?, ? FROM chat_graph_turns''' + target,
                                (result['product'], result['observation'], *key))
@@ -536,6 +547,14 @@ def report(repo, project, *, client=None, data=None, root=None, limit=30):
             events = db.execute("""SELECT e.*, EXISTS(SELECT 1 FROM chat_graph_writes w
                 WHERE w.turn_id=e.turn_id AND w.product=e.product AND w.observation=e.reference) AS written
                 FROM chat_graph_events e WHERE turn_id=? ORDER BY id""", (row['id'],))
-            turns.append(_turn_report(row, events))
+            turn = _turn_report(row, events)
+            lifecycle = [dict(e) for e in db.execute(
+                'SELECT event,task,after_work FROM chat_workspace_events WHERE turn_id=? ORDER BY id',
+                (row['id'],))]
+            if lifecycle:
+                turn['workspace'] = lifecycle
+                if any(e['event']=='work-without-start' for e in lifecycle):
+                    turn['findings'].append('workspace-start-not-observed')
+            turns.append(turn)
     return {'project': project, 'scope': 'project' if data is None else 'chat',
             'turns': turns}

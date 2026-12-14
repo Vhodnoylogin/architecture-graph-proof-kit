@@ -1,5 +1,5 @@
 """Recoverable task transitions. Metadata and receipts live outside temporary roots."""
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from hashlib import sha256
 import json
 import os
@@ -36,7 +36,9 @@ def scope(layout, products):
     for product in products:
         if product not in layout.manifest['products']:
             raise ValueError('Select enrolled product or empty list for journal work')
-        pin = next(item['commit'] for item in full['sources']['products'] if item['id']==product)
+        pin = next((item['commit'] for item in full['sources']['products'] if item['id']==product),None)
+        if not pin:
+            raise ValueError('Connect the product to the journal graph first: '+product)
         if git(layout.paths[product],'rev-parse','HEAD') != pin:
             raise ValueError('Reconcile product graph source pin')
         contexts[product] = dict(commit=pin,**chat_activity._overview(snapshot,nodes,product,''))
@@ -87,6 +89,7 @@ class Task:
     @contextmanager
     def locked(self):
         with singleton('task-' + fingerprint(str(self.path))):
+            self.layout.require_current()
             yield
 
     def save(self,t):
@@ -144,7 +147,8 @@ class Task:
             return t
 
     def resource(self,name,role,*,release=False):
-        with self.locked():
+        lease = cache_lease(self.layout) if role == 'cache' and not release else nullcontext()
+        with self.locked(), lease:
             t = self.load()
             if t['phase'] != 'active':
                 raise ValueError('Use an active task')
@@ -245,10 +249,12 @@ class Task:
         links = full['journalGraph']
         by_id = {n['id']:n for n in links['nodes']}
         native = {n['id']:n for n in full['nodes']}
+        if t.get('verified') and t['verified']!=results:
+            raise ValueError('Use the graph identities from this task checkpoint')
         if results.get('journal') not in by_id:
             raise ValueError('Run checkpoint or provide saved result identifiers')
         evidence = by_id[results['journal']]
-        if evidence['sourceStatus'] != 'verified' or evidence['kind'] not in ('evidence','decision','assignment'):
+        if evidence['sourceStatus'] != 'verified' or evidence['kind'] not in ('evidence','decision'):
             raise ValueError('Save the journal result and verify its source')
         pins = {}
         for product in t['products']:
@@ -264,10 +270,11 @@ class Task:
         files = scan(root)
         retained = sorted(set(files)-{k for g in t['groups'].values() for k in g['files']})
         removable = {}
+        already = set(t['removed']) | set(t.get('batch',[]))
         references = json.dumps(full,ensure_ascii=False).replace('\\\\','/').casefold()
         for group in t['groups'].values():
             for name,expected in group['files'].items():
-                if resume and (name in t['removed'] or name == t.get('intent')) and name not in files:
+                if resume and (name in already or name == t.get('intent')) and name not in files:
                     removable[name] = expected
                     continue
                 if files.get(name) != expected:
@@ -342,27 +349,37 @@ class Task:
             raise ValueError('Refresh task evidence with recheck before resuming cleanup')
         if root.exists():
             self.root(t)
-            extra = scan(root).keys() - plan['remove'].keys()
+            observed = scan(root)
+            extra = observed.keys() - plan['remove'].keys()
             if extra:
                 raise ValueError('Unregistered files appeared during cleanup')
-            for name,expected in plan['remove'].items():
-                target = child(root,name)
-                if name in t['removed']:
-                    if target.exists():
-                        raise ValueError('Replacement must be retained')
-                    continue
-                if target.exists():
-                    t['intent'] = name
-                    self.save(t)
-                    discard(root,name,expected)
+            # Durable batch intent bounds the number of unconfirmed removals on crash.
+            # A new object at a previously removed name never inherits permission.
+            removed = set(t['removed'])
+            interrupted = set(t.get('batch',[])) | {t.get('intent')}
+            if removed.intersection(observed):
+                raise ValueError('Replacement must be retained')
+            pending = [name for name in plan['remove'] if name not in removed]
+            # Finish the interrupted batch first, independently of JSON key order.
+            pending.sort(key=lambda name: (name not in interrupted,name))
+            for offset in range(0,len(pending),256):
+                batch = pending[offset:offset+256]
+                for name in batch:
+                    if not child(root,name).exists() and name not in interrupted:
+                        raise ValueError('Missing file without removal intent')
+                t['batch'] = batch
+                self.save(t)
+                for name in batch:
+                    if child(root,name).exists():
+                        discard(root,name,plan['remove'][name])
+                    elif name in interrupted:
+                        t.setdefault('uncertain',[]).append(name)
+                    else:
+                        raise ValueError('Object disappeared during cleanup')
                     t['removed'].append(name)
-                    self.save(t)
-                elif t.get('intent') == name:
-                    t.setdefault('uncertain',[]).append(name)
-                    t['removed'].append(name)
-                    self.save(t)
-                else:
-                    raise ValueError('Missing file without removal intent')
+                t.pop('batch')
+                t.pop('intent',None)
+                self.save(t)
             if any(scan(root)):
                 raise ValueError('New file appeared during cleanup')
             for base,dirs,files in os.walk(root,topdown=False,followlinks=False):

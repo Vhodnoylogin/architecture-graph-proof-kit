@@ -116,7 +116,8 @@ verification policy or other proof inputs still requires verification.
 An authorized push to exactly one of the designated branches can share several
 commits, including a separate graph snapshot, with verification still pending.
 This does not issue a delivery receipt. Origin checks, preserved hooks, Git LFS,
-local-only restrictions and server permissions still apply. AGPK never authorizes
+local-only restrictions and server permissions still apply. A draft tip must
+also satisfy the local execution rule for hosted workflow files. AGPK never authorizes
 a network operation.
 
 Every tag and every other branch requires delivery evidence. If a push combines

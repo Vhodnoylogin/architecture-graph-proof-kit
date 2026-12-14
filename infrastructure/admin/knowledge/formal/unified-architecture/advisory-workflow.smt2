@@ -91,6 +91,7 @@
 ; The caller obtains authority separately. The hook evaluates the target, never the local ref.
 (declare-const approved-origin Bool)
 (declare-const prior-guards-pass Bool)
+(declare-const passive-draft-tip Bool)
 (declare-const head-destination Bool)
 (declare-const listed-for-development Bool)
 (declare-const strict-companion Bool)
@@ -100,7 +101,8 @@
 (define-fun draft-target () Bool (and head-destination listed-for-development))
 (define-fun delivery-needed () Bool (or (not draft-target) strict-companion))
 (define-fun permit-transfer () Bool
-  (and approved-origin prior-guards-pass (or (not delivery-needed) qualify-evidence)))
+  (and approved-origin prior-guards-pass (=> draft-target passive-draft-tip)
+       (or (not delivery-needed) qualify-evidence)))
 (define-fun attest-delivery () Bool (and delivery-needed permit-transfer qualify-evidence))
 (define-fun check-ancestor () Bool (and delivery-needed reachable-at-tip (not in-strict-base)))
 (echo "A11 SAT - send an authorized development checkpoint without plan or attestation")
@@ -126,5 +128,10 @@
 (echo "A15 SAT - subtracting all remote branches would hide an intermediate commit")
 (push)
 (assert (and check-ancestor draft-already-pushed (not (and check-ancestor (not draft-already-pushed)))))
+(check-sat)
+(pop)
+(echo "A16 UNSAT - a draft destination turns on hosted computation")
+(push)
+(assert (and permit-transfer draft-target (not passive-draft-tip)))
 (check-sat)
 (pop)

@@ -440,6 +440,9 @@ class ProductGateTest(unittest.TestCase):
         self.assertEqual(strict(publish), {tip})
         self.git(self.product, 'update-ref', '-d', 'refs/remotes/origin/main')
         self.assertEqual(strict(publish), {self.baseline, source, tip})
+        # A tag with a ref-looking short name cannot stand in for a fetched main.
+        self.git(self.product, 'tag', 'refs/remotes/origin/main', tip)
+        self.assertEqual(strict(publish), {self.baseline, source, tip})
         self.git(self.product, 'symbolic-ref', 'refs/remotes/origin/main', 'refs/remotes/origin/develop')
         self.assertEqual(strict(publish), {self.baseline, source, tip})
 
@@ -483,6 +486,30 @@ class ProductGateTest(unittest.TestCase):
             with patch.object(gate.graph_cli, 'active_project', return_value=(PROJECT, {})), \
                     self.assertRaisesRegex(ValueError, 'missing record'):
                 gate.verify(self.checkout, self.journal, PRODUCT, tip)
+
+    def test_draft_matching_preserves_unicode_in_the_destination_ref(self):
+        with self.available_journal(development_branches=['develop']):
+            self.install()
+        for suffix in ('\u00a0', '\u2028', '\u3000'):
+            destination = 'refs/heads/develop' + suffix
+            self.git(self.product, 'check-ref-format', destination)
+            refs = f'HEAD {self.baseline} {destination} {"0" * 40}\n'.encode()
+            with patch.object(gate, 'verify_saved', side_effect=ValueError('strict destination')) as verify:
+                with self.assertRaisesRegex(ValueError, 'strict destination'):
+                    gate.pre_push(self.checkout, 'origin', ORIGIN, refs)
+                verify.assert_called_once()
+
+    def test_draft_destination_preserves_the_local_execution_contract(self):
+        with self.available_journal(development_branches=['develop']):
+            self.install()
+        location = self.product / '.github/workflows/example.yml'
+        location.parent.mkdir(parents=True)
+        location.write_text('name: probe\n')
+        self.commit(self.product, 'non-passive tree')
+        raw = f'HEAD {self.checkout.head()} refs/heads/develop {self.baseline}\n'.encode()
+        with patch.object(gate, 'verify_saved') as verify, self.assertRaisesRegex(ValueError, 'hosted workflows'):
+            gate.pre_push(self.checkout, 'origin', ORIGIN, raw)
+        verify.assert_not_called()
 
     def test_legacy_binding_does_not_infer_a_development_branch(self):
         with self.available_journal():

@@ -114,6 +114,16 @@ class ContextRelevance(unittest.TestCase):
         self.assertEqual(result['requirements'], ['new-rule', 'active'])
         self.assertEqual(result['requirementCount'], 2)
 
+    def test_exact_identifiers_at_both_boundaries_are_distinct_from_truncated_ids(self):
+        left = 'x' * 2041 + ' target'
+        right = 'target ' + 'x' * 2041
+        for sep in (' ', '.', ',', '\n'):
+            self.assertIn('target', activity._query(left + sep + 'x'*5000)[0])
+            self.assertIn('target', activity._query('x'*5000 + sep + right)[0])
+        for sep in ('-', 'a', '_', '1'):
+            self.assertNotIn('target', activity._query(left + sep + 'x'*5000)[0])
+            self.assertNotIn('target', activity._query('x'*5000 + sep + right)[0])
+
     def test_only_exact_references_surface_folded_details(self):
         self.feature('live', 'Pending work', 'live-rule')
         self.feature('joined', 'Automated artifact', 'linked-rule')

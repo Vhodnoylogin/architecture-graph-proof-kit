@@ -564,8 +564,10 @@ def push_commits(checkout, refs, development_branches=()):
     drafts = {'refs/heads/' + name for name in development_branches}
     commits = set()
     for line in refs:
-        fields = line.split()
-        if len(fields) != 4:
+        # Git separates fields with literal ASCII spaces. Some valid ref names
+        # end in Unicode whitespace and must not compare equal to a shorter name.
+        fields = line.split(' ')
+        if len(fields) != 4 or not all(fields):
             raise ValueError('Invalid Git pre-push ref input')
         _, local, remote_ref, remote = fields
         if not graph.COMMIT.fullmatch(local) or not graph.COMMIT.fullmatch(remote):
@@ -576,6 +578,7 @@ def push_commits(checkout, refs, development_branches=()):
             raise ValueError('Product publishing supports branch and tag refs')
         tip = checkout.text('rev-parse', '--verify', local + '^{commit}')
         if remote_ref in drafts:
+            require_passive_tree(checkout, tip)
             continue
         commits.add(tip)
         preceding = []
@@ -589,7 +592,7 @@ def push_commits(checkout, refs, development_branches=()):
             # including a development checkpoint, cannot attest its own ancestry.
             base = 'refs/remotes/origin/main'
             if checkout.run('symbolic-ref', '--quiet', base, check=False).returncode == 1:
-                previous = checkout.run('rev-parse', '--verify', base + '^{commit}', check=False)
+                previous = checkout.run('show-ref', '--verify', '--hash', base, check=False)
                 if previous.returncode == 0:
                     preceding.append('^' + previous.stdout.decode('ascii').strip())
         commits.update(checkout.text('rev-list', tip, *preceding).splitlines())
@@ -720,7 +723,7 @@ def pre_push(checkout, remote, remote_url, raw_refs):
     if development.repository_identity(remote_url) != development.repository_identity(data['repository']):
         raise ValueError('Product publication target differs from its enrolled origin')
     run_preserved_hook(checkout, data, 'pre-push', (remote, remote_url), raw_refs)
-    commits = push_commits(checkout, raw_refs.decode('utf-8').splitlines(),
+    commits = push_commits(checkout, (line.decode('utf-8') for line in raw_refs.splitlines()),
                            development_branches=development_branches(data))
     if commits:
         repo = Path(data['journal'])

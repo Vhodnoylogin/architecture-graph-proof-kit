@@ -21,7 +21,10 @@
     "publish-first-selection-atomically",
     "preserve-draft-verification-inputs",
     "separate-delivery-from-authorized-draft-sharing",
-    "include-intermediate-commits-on-promotion"
+    "include-intermediate-commits-on-promotion",
+    "distinguish-exact-destination-names",
+    "check-development-tip-for-hosted-computation",
+    "retain-whole-task-identifiers-at-context-boundaries"
   ],
   "graph": {
     "nodes": [

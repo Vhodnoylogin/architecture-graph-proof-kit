@@ -100,7 +100,11 @@ def _query(text):
     if len(text) > PROMPT_CHARS:
         # Keep the task header and the last instruction. Never join two cut IDs.
         half = PROMPT_CHARS // 2
-        text = text[:half] + '_ _' + text[-half:]
+        # Keep the original word boundary when the neighbouring character
+        # is whitespace or punctuation. Never treat a partial ID as exact.
+        left = '_' if re.match(r'[\w-]', text[half]) else ' '
+        right = '_' if re.match(r'[\w-]', text[-half - 1]) else ' '
+        text = text[:half] + left + ' ' + right + text[-half:]
     identifiers = set(re.findall(r'(?<![\w-])[a-z0-9][a-z0-9-]{0,95}(?![\w-])', text.casefold()))
     return identifiers, _words(text)
 

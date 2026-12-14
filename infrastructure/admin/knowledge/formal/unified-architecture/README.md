@@ -164,7 +164,9 @@ Z3 4.16.0, которое устанавливает `formal-install.py`. Скр
 [draft-recovery.smt2](draft-recovery.smt2) separates owner-directed recovery of
 a readable, scoped private checkout from execution admission. It includes
 counterexamples to making the monitor or the private verifier a condition of
-draft recovery. ChatGraphObservation requires both insertion and confirmation
+draft recovery. A marker left before the first product selection does not
+identify a live writer. The recovery test terminates a lock holder and checks
+that a concurrent live holder keeps the same lock. ChatGraphObservation requires both insertion and confirmation
 to attribute a saved write to a turn. The release model distinguishes actual
 test execution and complete package evidence from successful process exit.
 The models assume the input identities. Native tests exercise these assumptions

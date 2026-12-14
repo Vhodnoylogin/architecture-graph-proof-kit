@@ -104,6 +104,9 @@ the exact absolute source checkout. This copies only an existing, matching
 session selection after reading both worktrees. Retry `session-save-stop` if
 the original snapshot failed. Rebinding preserves the pause, existing files and
 normal verification requirements. A standalone request to continue resumes work.
+If the first selection crashed before recording a product, the usual lock
+protocol reclaims the abandoned marker on lookup. A live writer keeps the
+selection until it finishes. Never delete its lock to resume a session.
 
 ### Before the first source edit
 

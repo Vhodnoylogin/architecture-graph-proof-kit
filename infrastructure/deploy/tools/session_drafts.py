@@ -60,14 +60,32 @@ def _scope(repo, project, session, route):
 
 def route_for_stop(repo, project, session):
     """Read the saved host binding for capture, without requiring edit admission."""
-    from experimental_session_router import _read_record, _route_path
+    from experimental_session_router import _route_path
 
     _, token, marker = _route_path(repo, project, session)
+    lock = marker.with_suffix('.lock')
+    if not marker.exists() and not marker.is_symlink() and lock.exists():
+        # A crash before the first selection can leave a compatibility marker.
+        # Only SaveLock may reclaim it. Recheck the binding under the OS lock.
+        if lock.resolve() != lock or lock.is_symlink():
+            raise ValueError("The selection lock is indirect")
+        selection = SaveLock(lock, report=False)
+        selection.WAIT_SEC = 1
+        try:
+            with selection:
+                return _draft_selection(repo, project, session, marker, token)
+        except SystemExit as error:
+            raise ValueError("The first workspace selection is still in progress") from error
+    return _draft_selection(repo, project, session, marker, token)
+
+
+def _draft_selection(repo, project, session, marker, token):
+    from experimental_session_router import _read_record
+
     if not marker.exists() and not marker.is_symlink():
         retained = marker.parent / token
         state = _control(_where(repo, project, session))
-        if (retained.exists() or retained.is_symlink() or marker.with_suffix('.lock').exists()
-                or (state and state.get('scope'))):
+        if retained.exists() or retained.is_symlink() or (state and state.get('scope')):
             raise ValueError('Private selection is unavailable. Recover the original binding before continuing.')
         return None
     route = _read_record(marker)

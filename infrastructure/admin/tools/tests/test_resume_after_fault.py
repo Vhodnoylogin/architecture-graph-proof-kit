@@ -1,6 +1,7 @@
 """Owner stop and resume operate on the original drafts, independently of edit approval."""
 import json
 from pathlib import Path
+import subprocess
 import sys
 import unittest
 from unittest.mock import patch
@@ -53,6 +54,37 @@ class ResumeDraftTests(unittest.TestCase):
                 self._event('UserPromptSubmit', prompt=prompt)
                 self.assertTrue(drafts.is_paused(*self.args[:3]))
         self._event('UserPromptSubmit', prompt='Пожалуйста,  продолжай.')
+        self.assertFalse(drafts.is_paused(*self.args[:3]))
+
+    def test_crash_during_first_selection_does_not_trap_owner_pause(self):
+        _, _, marker = router._route_path(*self.args[:3])
+        lock = marker.with_suffix('.lock')
+        child = """import os, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from save_lock import SaveLock
+with SaveLock(Path(sys.argv[2]), report=False):
+    os._exit(23)
+"""
+        result = subprocess.run([sys.executable, '-B', '-c', child, str(control.TOOLS), str(lock)],
+                                timeout=15, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        self.assertEqual(result.returncode, 23)
+        self.assertTrue(lock.is_file())
+        self.assertEqual(json.loads(self.command('session-save-stop'))['snapshot'], 'no-private-route')
+        self._event('UserPromptSubmit', prompt='Resume work')
+        self.assertFalse(drafts.is_paused(*self.args[:3]))
+        self.assertFalse(lock.exists())
+        self.assertIsNone(router.resolve_binding(*self.args[:3]))
+
+    def test_live_first_selection_keeps_its_lock_and_can_finish(self):
+        _, _, marker = router._route_path(*self.args[:3])
+        lock = marker.with_suffix('.lock')
+        with drafts.SaveLock(lock, report=False):
+            self.assertEqual(json.loads(self.command('session-save-stop'))['snapshot'], 'route-unavailable')
+            self._event('UserPromptSubmit', prompt='Resume work')
+            self.assertTrue(drafts.is_paused(*self.args[:3]))
+            self.assertTrue(lock.is_file())
+        self._event('UserPromptSubmit', prompt='Resume work')
         self.assertFalse(drafts.is_paused(*self.args[:3]))
 
     def test_stop_before_private_copy_matches_readback_and_allows_later_capture(self):

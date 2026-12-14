@@ -24,6 +24,7 @@
     "verify-package-and-required-checks",
     "require-unambiguous-product-ownership",
     "recover-only-a-retained-draft-selection",
+    "recover-before-first-selection-after-writer-exit",
     "detect-working-file-drift",
     "initialize-from-the-verified-generator"
   ],

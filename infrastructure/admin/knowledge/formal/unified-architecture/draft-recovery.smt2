@@ -97,3 +97,23 @@
 (assert (and snapshot-stable (not live-bytes-same)))
 (check-sat)
 (pop)
+
+; When the first selection has no published route, a stale marker is not a writer.
+(declare-const lock-file Bool)
+(declare-const lock-acquired Bool)
+(declare-const live-writer Bool)
+(declare-const saved-scope Bool)
+(assert (=> live-writer (and lock-file (not lock-acquired))))
+(define-fun empty-session () Bool (and selection-missing (not retained-record) (not saved-scope)))
+(define-fun restart-empty () Bool
+  (and empty-session pause owner-resume (or (not lock-file) lock-acquired)))
+(echo "D15 SAT - process exit before first selection permits resume despite a leftover marker")
+(push)
+(assert (and lock-file restart-empty (not admission)))
+(check-sat)
+(pop)
+(echo "D16 UNSAT - a live first writer or an existing scope is ignored on empty resume")
+(push)
+(assert (and restart-empty (or live-writer saved-scope retained-record)))
+(check-sat)
+(pop)

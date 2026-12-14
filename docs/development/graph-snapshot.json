@@ -100,7 +100,12 @@
     {"id": "journal-graph-projection", "kind": "feature", "payload": {"title": "Read the pinned journal index and product facts in a single generation with source-checked references, journal context and directed paths", "state": "implemented"}},
     {"id": "journal-aware-version-migration", "kind": "feature", "payload": {"title": "Compare pinned views and completed changes across versions, verifying journal and Dolt provenance before rollback on a copy", "state": "implemented"}},
     {"id": "portable-graph-queries", "kind": "feature", "payload": {"title": "Read a named immutable graph snapshot without project checkouts and without activating it", "state": "implemented"}},
-    {"id": "journal-protected-folding", "kind": "feature", "payload": {"title": "Retain native facts and their prerequisites when a journal edge identifies a visible detail", "state": "implemented"}}
+    {"id": "journal-protected-folding", "kind": "feature", "payload": {"title": "Retain native facts and their prerequisites when a journal edge identifies a visible detail", "state": "implemented"}},
+    {"id": "project-catalog", "kind": "feature", "payload": {"title": "Prepare a review commit with one pinned project directory on the current catalog base after native recovery and comparison of earlier project content", "state": "implemented"}},
+    {"id": "journal-session-recovery", "kind": "feature", "payload": {"title": "Diagnose ordinary journal changes, return an idle compatible checkout to its own branch and distinguish incoming commits from divergent history", "state": "implemented"}},
+    {"id": "upgrade-retention-controls", "kind": "feature", "payload": {"title": "Rehearse an upgrade that changes the Dolt pin, compare every authored row and restore drafts after interrupted publication and a late edit", "state": "planned"}},
+    {"id": "upgrade-inventory", "kind": "feature", "payload": {"title": "Report package versions and tested rollback readiness across journals without activating a new package", "state": "planned"}},
+    {"id": "archived-assignment-authority", "kind": "feature", "payload": {"title": "Recover exact historical instructions without resuming archived tasks or changing their authority", "state": "planned"}}
   ],
   "edges": [
     {"relation": "belongs-to", "source_id": "remote-journal-checkpoints", "target_id": "architecture-toolkit"},
@@ -370,6 +375,26 @@
     {"relation": "specifies", "source_id": "agpk-advisory-client-policy", "target_id": "journal-graph-projection"},
     {"relation": "specifies", "source_id": "agpk-recoverable-working-state", "target_id": "journal-aware-version-migration"},
     {"relation": "motivates", "source_id": "journal-aware-version-migration", "target_id": "graph-compaction-scheduling"},
-    {"relation": "affects", "source_id": "monitor-cold-start-contention", "target_id": "chat-graph-observation"}
+    {"relation": "affects", "source_id": "monitor-cold-start-contention", "target_id": "chat-graph-observation"},
+    {"relation": "belongs-to", "source_id": "project-catalog", "target_id": "architecture-toolkit"},
+    {"relation": "specifies", "source_id": "agpk-project-scope", "target_id": "project-catalog"},
+    {"relation": "belongs-to", "source_id": "journal-session-recovery", "target_id": "architecture-toolkit"},
+    {"relation": "specifies", "source_id": "agpk-project-scope", "target_id": "journal-session-recovery"},
+    {"relation": "belongs-to", "source_id": "upgrade-retention-controls", "target_id": "architecture-toolkit"},
+    {"relation": "specifies", "source_id": "agpk-project-scope", "target_id": "upgrade-retention-controls"},
+    {"relation": "belongs-to", "source_id": "upgrade-inventory", "target_id": "architecture-toolkit"},
+    {"relation": "specifies", "source_id": "agpk-project-scope", "target_id": "upgrade-inventory"},
+    {"relation": "belongs-to", "source_id": "archived-assignment-authority", "target_id": "architecture-toolkit"},
+    {"relation": "specifies", "source_id": "agpk-project-scope", "target_id": "archived-assignment-authority"},
+    {"relation": "requires", "source_id": "project-catalog", "target_id": "pinned-journal-recovery"},
+    {"relation": "requires", "source_id": "project-catalog", "target_id": "journal-graph-projection"},
+    {"relation": "requires", "source_id": "journal-session-recovery", "target_id": "local-git-checkpoints"},
+    {"relation": "requires", "source_id": "upgrade-retention-controls", "target_id": "journal-aware-version-migration"},
+    {"relation": "requires", "source_id": "upgrade-inventory", "target_id": "journal-aware-version-migration"},
+    {"relation": "requires", "source_id": "archived-assignment-authority", "target_id": "pinned-journal-recovery"},
+    {"relation": "specifies", "source_id": "agpk-recoverable-working-state", "target_id": "journal-session-recovery"},
+    {"relation": "specifies", "source_id": "agpk-snapshot-provenance", "target_id": "project-catalog"},
+    {"relation": "motivates", "source_id": "journal-session-recovery", "target_id": "managed-project-upgrade"},
+    {"relation": "motivates", "source_id": "upgrade-retention-controls", "target_id": "managed-project-upgrade"}
   ]
 }

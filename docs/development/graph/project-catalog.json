@@ -1,0 +1,198 @@
+{
+  "version": 1,
+  "id": "project-catalog",
+  "product": "architecture-toolkit",
+  "base": "665712e61f9302a8019cb76e3901cef3211e9231",
+  "features": [
+    "project-catalog",
+    "journal-session-recovery",
+    "upgrade-retention-controls",
+    "upgrade-inventory",
+    "archived-assignment-authority"
+  ],
+  "requirements": [
+    "agpk-project-scope",
+    "agpk-recoverable-working-state",
+    "agpk-snapshot-provenance"
+  ],
+  "obligations": [
+    "read-one-project-tree-and-check-native-recovery-before-recording-a-catalog-candidate",
+    "compare-both-sides-of-renames-and-bind-all-input-tips-to-one-review-transaction",
+    "preserve-other-projects-root-files-foreign-edits-ignored-files-and-detached-commits",
+    "refresh-after-a-normal-save-and-reconcile-diverging-git-and-dolt-histories",
+    "verify-drafts-and-authored-rows-under-interruption-before-automated-upgrades",
+    "replay-archived-assignments-as-history-without-activating-them"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "agpk-project-scope",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-recoverable-working-state",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-snapshot-provenance",
+        "kind": "requirement"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "archived-assignment-authority",
+        "kind": "feature"
+      },
+      {
+        "id": "journal-aware-version-migration",
+        "kind": "feature"
+      },
+      {
+        "id": "journal-graph-projection",
+        "kind": "feature"
+      },
+      {
+        "id": "journal-session-recovery",
+        "kind": "feature"
+      },
+      {
+        "id": "local-git-checkpoints",
+        "kind": "feature"
+      },
+      {
+        "id": "managed-project-upgrade",
+        "kind": "feature"
+      },
+      {
+        "id": "pinned-journal-recovery",
+        "kind": "feature"
+      },
+      {
+        "id": "project-catalog",
+        "kind": "feature"
+      },
+      {
+        "id": "upgrade-inventory",
+        "kind": "feature"
+      },
+      {
+        "id": "upgrade-retention-controls",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "project-catalog",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-project-scope",
+        "target_id": "project-catalog"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "journal-session-recovery",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-project-scope",
+        "target_id": "journal-session-recovery"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "upgrade-retention-controls",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-project-scope",
+        "target_id": "upgrade-retention-controls"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "upgrade-inventory",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-project-scope",
+        "target_id": "upgrade-inventory"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "archived-assignment-authority",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-project-scope",
+        "target_id": "archived-assignment-authority"
+      },
+      {
+        "relation": "requires",
+        "source_id": "project-catalog",
+        "target_id": "pinned-journal-recovery"
+      },
+      {
+        "relation": "requires",
+        "source_id": "project-catalog",
+        "target_id": "journal-graph-projection"
+      },
+      {
+        "relation": "requires",
+        "source_id": "journal-session-recovery",
+        "target_id": "local-git-checkpoints"
+      },
+      {
+        "relation": "requires",
+        "source_id": "upgrade-retention-controls",
+        "target_id": "journal-aware-version-migration"
+      },
+      {
+        "relation": "requires",
+        "source_id": "upgrade-inventory",
+        "target_id": "journal-aware-version-migration"
+      },
+      {
+        "relation": "requires",
+        "source_id": "archived-assignment-authority",
+        "target_id": "pinned-journal-recovery"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-recoverable-working-state",
+        "target_id": "journal-session-recovery"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-snapshot-provenance",
+        "target_id": "project-catalog"
+      },
+      {
+        "relation": "motivates",
+        "source_id": "journal-session-recovery",
+        "target_id": "managed-project-upgrade"
+      },
+      {
+        "relation": "motivates",
+        "source_id": "upgrade-retention-controls",
+        "target_id": "managed-project-upgrade"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/graph-snapshot.json",
+    "tools/journal_session.py",
+    "tools/project_catalog.py",
+    "tools/tests/test_journal_session.py",
+    "tools/tests/test_project_catalog.py",
+    "docs/project-catalog.md",
+    "docs/initialize-chat-project.ru.md"
+  ]
+}

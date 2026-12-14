@@ -12,7 +12,7 @@ the current implementation.
 | Requirement | Observable contract |
 | --- | --- |
 | `agpk-lead-model-ownership` | The lead model interprets the owner's request, scopes tasks for local workers and decides what the evidence supports. Worker and checker results return to the same chat. |
-| `agpk-advisory-client-policy` | Ordinary reads, edits, tests and local Git checkpoints work independently of an AGPK plan. An explicit AGPK check can report missing inputs or a counterexample. |
+| `agpk-advisory-client-policy` | Ordinary reads, edits, tests and local Git checkpoints work independently of an AGPK plan. Explicitly configured development branches can transport authorized drafts without asserting delivery. An explicit AGPK check can report missing inputs or a counterexample. |
 | `agpk-chat-graph-observation` | The Codex prompt hook supplies the bound product’s published graph overview. The supervisor records its timing, explicit queries and typed results in scope. Missing observations remain advisory. [Contract](chat-graph-observation.md) |
 | `agpk-exact-verification-evidence` | A verified delivery cites the exact requirements, proof, tested revision and review. A stale or incomplete receipt cannot establish a current result. |
 | `agpk-project-scope` | A journal owns its chosen toolkit version, integrations and operating policy. Each installation uses identical core bytes. The installer generates a journal and product roster per project. Only explicit project operations load their separately pinned adapter. |

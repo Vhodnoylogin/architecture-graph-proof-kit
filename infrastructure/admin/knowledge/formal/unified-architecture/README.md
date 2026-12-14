@@ -169,5 +169,9 @@ identify a live writer. The recovery test terminates a lock holder and checks
 that a concurrent live holder keeps the same lock. ChatGraphObservation requires both insertion and confirmation
 to attribute a saved write to a turn. The release model distinguishes actual
 test execution and complete package evidence from successful process exit.
-The models assume the input identities. Native tests exercise these assumptions
+AdvisoryWorkflow also checks that an authorized development-only transfer needs
+no proof and that adding a development destination cannot remove a strict
+destination's evidence obligation. A separate SMT counterexample shows how
+subtracting unrelated remote branches can hide unverified history. These
+models assume the branch classification and input identities. Native tests exercise these assumptions
 against real Git, Dolt and isolated session data.

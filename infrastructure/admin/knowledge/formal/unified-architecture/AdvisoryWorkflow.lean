@@ -44,6 +44,30 @@ theorem authorizedRequestsQueueWhileBusy (ownerAllows validRequest benchIdle : P
     mayQueue ownerAllows validRequest ∧ ¬ mayDispatch ownerAllows validRequest benchIdle :=
   ⟨⟨owner, request⟩, fun dispatch => busy dispatch.2⟩
 
+-- Branch classification and owner consent are inputs from outside this model.
+inductive Destination where
+  | development | delivery
+
+def required (destinations : List Destination) : Prop :=
+  Destination.delivery ∈ destinations
+
+def transfer (destinations : List Destination) (authorized nativeAllowed evidence : Prop) : Prop :=
+  authorized ∧ nativeAllowed ∧ (required destinations → evidence)
+
+theorem developmentWithoutEvidence (authorized nativeAllowed : Prop)
+    (owner : authorized) (prior : nativeAllowed) :
+    transfer [.development] authorized nativeAllowed False := by
+  refine ⟨owner, prior, ?_⟩
+  intro strict
+  cases strict with
+  | tail _ impossible => cases impossible
+
+theorem mixedTransferRequiresEvidence (destinations : List Destination)
+    (authorized nativeAllowed evidence : Prop)
+    (approved : transfer (.development :: destinations) authorized nativeAllowed evidence)
+    (strict : required destinations) : evidence :=
+  approved.2.2 (List.mem_cons_of_mem _ strict)
+
 end AdvisoryWorkflow
 
 #print axioms AdvisoryWorkflow.ordinaryWorkWithMissingProof
@@ -51,3 +75,5 @@ end AdvisoryWorkflow
 #print axioms AdvisoryWorkflow.delegationRequiresPrimary
 #print axioms AdvisoryWorkflow.verificationRequiresSameRevision
 #print axioms AdvisoryWorkflow.authorizedRequestsQueueWhileBusy
+#print axioms AdvisoryWorkflow.developmentWithoutEvidence
+#print axioms AdvisoryWorkflow.mixedTransferRequiresEvidence

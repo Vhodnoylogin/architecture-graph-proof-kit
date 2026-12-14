@@ -55,6 +55,42 @@ class PackageReplayTests(unittest.TestCase):
         return replay.basis(self.repo, 'demo', self.plan, self.receipt, self.original, self.current, self.context,
                             self.digest)
 
+    def test_transport_is_separate_from_w4_scope_and_cannot_change_required_checks(self):
+        from importlib import import_module
+        from unittest.mock import Mock
+
+        cli = import_module('dependency-graph')
+        gate = Mock()
+        gate.Checkout.return_value.head.return_value = self.receipt['productCommit']
+        gate.Checkout.return_value.branch.return_value = 'refs/heads/dev'
+        gate.require_binding.return_value = {'product': 'product', 'developmentBranches': ['develop']}
+        raw = json.dumps(self.receipt).encode()
+        digest = sha256(raw).hexdigest()
+        saved = self.repo / 'projects/demo/knowledge/product-plans/plan.receipt.json'
+        saved.parent.mkdir(parents=True)
+        saved.write_bytes(raw)
+        ref = {'sha256': self.receipt['planSha256'], 'receiptSha256': digest}
+        gate.plan_reference.return_value = ref
+        gate.selected_documents.return_value = (self.plan, self.receipt)
+        gate.read_selector.return_value = {'plan': ref}
+        old = {'workflow': 4, 'requiredChecks': ['test']}
+        current = {**old, 'developmentBranches': ['develop']}
+
+        def selection():
+            gate.policy_at.side_effect = [{'product': old}, {'product': current}]
+            return replay._selection(self.repo, 'demo', self.plan, self.receipt,
+                                     self.context, 'f' * 40, digest)
+
+        with (patch.object(cli, 'git', return_value=Mock(returncode=0)),
+              patch.object(cli, 'blob', return_value=raw),
+              patch('product_bootstrap._gate_for', return_value=gate)):
+            selected = selection()
+            self.assertEqual(selected['policy'], old)
+            self.assertEqual(selected['binding'], {'product': 'product'})
+            current['requiredChecks'] = ['test', 'review']
+            with self.assertRaisesRegex(ValueError, 'policy changed'):
+                selection()
+
     def test_non_verifier_changes_never_reach_package_or_solver(self):
         for mutate in (lambda s: s['inputs']['files'].update({self.scope: '4' * 64}),
                        lambda s: s['inputs']['files'].pop(self.scope), lambda s: s.update(productCommit='4' * 40),

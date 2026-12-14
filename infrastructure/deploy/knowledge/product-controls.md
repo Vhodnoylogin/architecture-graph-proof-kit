@@ -96,10 +96,38 @@ proof and implementation evidence through its versioned record. Preserve old con
 their checks establish that the replacement is suitable. Resolve each affected consumer in its
 product work when that task is authorized.
 
-The push hook checks new source commits against the committed journal records and their exact Dolt
-graph. It reads each plan and its evidence from the Git snapshot that first recorded the change, so
-later requirements and checks remain independently versioned. A working graph edit alone is
-insufficient. This also applies to a new branch tip.
+### Development branches and delivery evidence
+
+A project can distinguish sharing work in progress from delivery. In the saved
+`knowledge/product-controls.json` policy, add `"developmentBranches": ["develop", "draft/integration"]`
+to a product that uses those branches for shared checkpoints. Keep its existing
+`requiredChecks` and `workflow`. Use exact short names containing letters, digits,
+underscores, dots, hyphens and slash-separated segments. The names `main`, `master`
+and `HEAD` are reserved. Only designate branches which do not publish a release
+or trigger production deployment.
+
+Save the project journal. Run the normal product gate install again on each enrolled
+checkout. Use `audit` to verify the installed names. Removing the field and reinstalling
+restores the strict default. Only the installed list applies to push. An unsaved
+policy or a local branch name cannot opt a destination into this mode. The list
+does not enter a plan selector or a tested tree seal. A change to the actual
+verification policy or other proof inputs still requires verification.
+
+An authorized push to exactly one of the designated branches can share several
+commits, including a separate graph snapshot, with verification still pending.
+This does not issue a delivery receipt. Origin checks, preserved hooks, Git LFS,
+local-only restrictions and server permissions still apply. AGPK never authorizes
+a network operation.
+
+Every tag and every other branch requires delivery evidence. If a push combines
+destinations, all strict destinations must pass. The hook checks each strict tip
+and every intervening commit since its previous tip. For a new destination it
+uses the cached direct `origin/main` as the historical base if available. Without
+that base it checks the entire reachable history. Fetch the approved base before
+publishing. Previously sharing a draft cannot hide its unverified commits.
+Each check uses the Git snapshot and exact Dolt graph that first recorded the
+change. The separate `product-gate.py verify` command always requires the saved
+change for each revision selected for verification.
 
 ## Workflow 2: product graph and acceptance
 

@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "id": "scoped-development",
+  "product": "architecture-toolkit",
+  "base": "604f464c50c674f9c5bb69a90bf72a084d3a6bd4",
+  "features": [
+    "chat-graph-observation",
+    "private-session-drafts",
+    "development-branch-transfer",
+    "local-git-checkpoints",
+    "tested-product-delivery"
+  ],
+  "requirements": [
+    "agpk-advisory-client-policy",
+    "agpk-recoverable-working-state",
+    "agpk-exact-verification-evidence",
+    "agpk-chat-graph-observation"
+  ],
+  "obligations": [
+    "select-task-context-before-work",
+    "publish-first-selection-atomically",
+    "preserve-draft-verification-inputs",
+    "separate-delivery-from-authorized-draft-sharing",
+    "include-intermediate-commits-on-promotion"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "agpk-advisory-client-policy",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-chat-graph-observation",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-exact-verification-evidence",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-recoverable-working-state",
+        "kind": "requirement"
+      },
+      {
+        "id": "chat-graph-observation",
+        "kind": "feature"
+      },
+      {
+        "id": "development-branch-transfer",
+        "kind": "feature"
+      },
+      {
+        "id": "local-git-checkpoints",
+        "kind": "feature"
+      },
+      {
+        "id": "private-session-drafts",
+        "kind": "feature"
+      },
+      {
+        "id": "tested-product-delivery",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "specifies",
+        "source_id": "agpk-advisory-client-policy",
+        "target_id": "local-git-checkpoints"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-advisory-client-policy",
+        "target_id": "development-branch-transfer"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "development-branch-transfer"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "development-branch-transfer",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "requires",
+        "source_id": "development-branch-transfer",
+        "target_id": "local-git-checkpoints"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "tested-product-delivery"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-recoverable-working-state",
+        "target_id": "private-session-drafts"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "chat-graph-observation",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-chat-graph-observation",
+        "target_id": "chat-graph-observation"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "local-git-checkpoints",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "private-session-drafts",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "tested-product-delivery",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/chat_activity.py",
+    "infrastructure/deploy/tools/experimental_session_router.py",
+    "infrastructure/deploy/tools/product-gate.py",
+    "infrastructure/deploy/tools/product_controls.py",
+    "infrastructure/deploy/tools/primary_w4_package_replay.py"
+  ]
+}

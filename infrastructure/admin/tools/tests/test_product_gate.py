@@ -1,6 +1,7 @@
 """Product Git checkpoints and explicitly checked implementation trees are independent."""
 from contextlib import ExitStack
 from importlib import import_module
+from io import StringIO
 from types import SimpleNamespace
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'deploy' / 'tools'))
 gate = import_module('product-gate')
+controls = import_module('product_controls')
 plan_tool = import_module('product_plan')
 test_runner = import_module('product_test_run')
 ORIGIN = 'https://github.com/example/demo.git'
@@ -24,6 +26,23 @@ LFS = ('#!/bin/sh\n'
        'If you no longer wish to use Git LFS, remove this hook by deleting the \'pre-push\' file in the hooks '
        'directory (set by \'core.hookspath\'; usually \'.git/hooks\')."; exit 2; }\n'
        'git lfs pre-push "$@"\n')
+
+
+class DevelopmentBranchPolicyTest(unittest.TestCase):
+    def test_only_explicit_short_development_branch_names_are_accepted(self):
+        def check(branches, **options):
+            rule = {'requiredChecks': ['test'], 'developmentBranches': branches, **options}
+            return controls.check_policy({'version': 1, 'products': {PRODUCT: rule}})[PRODUCT]
+
+        names = ['develop', 'draft/integration']
+        for options in ({}, {'workflow': 4}):
+            self.assertEqual(check(names, **options)['developmentBranches'], names)
+        for invalid in (None, 'develop', [], [''], [False], ['HEAD'], ['main'], ['master'],
+                        ['develop', 'develop'], ['refs/heads/develop'], ['refs/tags/develop'],
+                        ['draft/*'], ['draft//name'], ['draft/../main'], ['draft/name.lock'],
+                        ['draft name'], ['develop:main'], ['draft@{0}']):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                check(invalid)
 
 
 class ProductGateTest(unittest.TestCase):
@@ -81,12 +100,15 @@ class ProductGateTest(unittest.TestCase):
     def install(self, dry_run=False):
         return gate.install(self.checkout, self.journal, PRODUCT, read_only=dry_run)
 
-    def available_journal(self):
+    def available_journal(self, *, development_branches=None):
         nodes = {PRODUCT: {'id': PRODUCT, 'kind': 'product', 'payload': {'repository': ORIGIN}}}
+        rule = {'requiredChecks': ['test']}
+        if development_branches is not None:
+            rule['developmentBranches'] = development_branches
         mocks = ExitStack()
         mocks.enter_context(patch.object(gate.graph_cli, 'active_project', return_value=(PROJECT, {})))
         mocks.enter_context(patch.object(gate, 'saved_graph', return_value=('x', 'y', nodes, [])))
-        mocks.enter_context(patch.object(gate, 'policy_at', return_value={PRODUCT: {'requiredChecks': ['test']}}))
+        mocks.enter_context(patch.object(gate, 'policy_at', return_value={PRODUCT: rule}))
         return mocks
 
     def mock_proof(self):
@@ -174,7 +196,8 @@ class ProductGateTest(unittest.TestCase):
         hooks = self.checkout.hooks_path()
         originals = {
             'pre-commit': b'#!/bin/sh\necho "prior private commit guard" >&2\nexit 42\n',
-            'pre-push': b'#!/bin/sh\ncat > preserved-push-input\nprintf "%s\\n" "$@" > preserved-push-args\n',
+            'pre-push': (b'#!/bin/sh\ncat > preserved-push-input\nprintf "%s\\n" "$@" > preserved-push-args\n'
+                         b'if test -f reject-push; then exit 42; fi\n'),
             'reference-transaction': b'#!/bin/sh\nexit 0\n',
         }
         for hook, content in originals.items():
@@ -184,7 +207,7 @@ class ProductGateTest(unittest.TestCase):
         pins = {hook: gate.graph.digest(content) for hook, content in originals.items()}
         manifest = self.root / 'preservation.json'
         gate.write_metadata(manifest, {'version': 1, 'hooks': {**pins, 'pre-commit': '0' * 64}})
-        with self.available_journal():
+        with self.available_journal(development_branches=['develop']):
             with self.assertRaisesRegex(ValueError, 'Pinned existing Git hook bytes changed'):
                 gate.install(self.checkout, self.journal, PRODUCT, preserve=manifest)
             self.assertFalse(self.checkout.binding_path.exists())
@@ -207,6 +230,13 @@ class ProductGateTest(unittest.TestCase):
             verify.assert_called_once()
         self.assertEqual((self.product / 'preserved-push-input').read_bytes(), refs)
         self.assertEqual((self.product / 'preserved-push-args').read_text().splitlines(), ['origin', ORIGIN])
+        draft = f'HEAD {self.baseline} refs/heads/develop {"0" * len(self.baseline)}\n'.encode()
+        (self.product / 'reject-push').touch()
+        with patch.object(gate, 'verify_saved') as verify:
+            with self.assertRaisesRegex(ValueError, 'Preserved Git hook pre-push rejected'):
+                gate.pre_push(self.checkout, 'origin', ORIGIN, draft)
+            verify.assert_not_called()
+        self.assertEqual((self.product / 'preserved-push-input').read_bytes(), draft)
         (hooks / 'reference-transaction').write_bytes(b'#!/bin/sh\nexit 1\n')
         with self.assertRaisesRegex(ValueError, 'Pinned existing Git hook bytes changed'):
             gate.binding(self.checkout)
@@ -216,7 +246,7 @@ class ProductGateTest(unittest.TestCase):
         existing.write_bytes(LFS.encode())
         existing.chmod(existing.stat().st_mode | 0o111)
         self.assertTrue(gate.is_lfs_hook(existing))
-        with self.available_journal():
+        with self.available_journal(development_branches=['develop']):
             self.assertTrue(self.install(dry_run=True)['gitLfs'])
             self.assertTrue(self.install()['gitLfs'])
             self.assertTrue(self.install()['gitLfs'])
@@ -236,6 +266,22 @@ class ProductGateTest(unittest.TestCase):
             gate.pre_push(self.checkout, 'origin', ORIGIN, raw)
             runner.assert_called_once_with(['git', 'lfs', 'pre-push', 'origin', ORIGIN],
                                            input=raw, cwd=self.product)
+        draft = f'HEAD {self.baseline} refs/heads/develop {"0" * len(self.baseline)}\n'.encode()
+        run = subprocess.run
+        lfs = Mock(return_value=Mock(returncode=1))
+
+        def dispatch(command, *args, **kwargs):
+            if command[:3] == ['git', 'lfs', 'pre-push']:
+                return lfs(command, *args, **kwargs)
+            return run(command, *args, **kwargs)
+
+        with patch.object(gate.subprocess, 'run', side_effect=dispatch), \
+                patch.object(gate, 'verify_saved', return_value='a' * 40) as verify:
+            with self.assertRaisesRegex(ValueError, 'Git LFS pre-push check failed'):
+                gate.pre_push(self.checkout, 'origin', ORIGIN, draft)
+            verify.assert_not_called()
+            lfs.assert_called_once_with(['git', 'lfs', 'pre-push', 'origin', ORIGIN],
+                                        input=draft, cwd=self.product)
         preserved.write_bytes(b'changed')
         with self.assertRaisesRegex(ValueError, 'preserved Git LFS'):
             gate.binding(self.checkout)
@@ -361,8 +407,134 @@ class ProductGateTest(unittest.TestCase):
                 f'refs/tags/release {tag} refs/tags/release {"0" * 40}']
         self.assertEqual(gate.push_commits(self.checkout, refs), {first, second})
         self.git(self.product, 'update-ref', 'refs/remotes/origin/earlier', first)
-        self.assertEqual(gate.push_commits(self.checkout, refs[:1]), {second})
+        self.assertEqual(gate.push_commits(self.checkout, refs[:1]), {first, second})
         self.assertEqual(gate.push_commits(self.checkout, refs[1:]), {first})
+
+    def test_promotion_checks_the_full_destination_range_including_already_shared_drafts(self):
+        self.file.write_text('candidate\n')
+        self.commit(self.product, 'implementation')
+        source = self.checkout.head()
+        snapshot = self.product / 'docs/development/graph-snapshot.json'
+        snapshot.parent.mkdir(parents=True)
+        snapshot.write_text('{}\n')
+        self.commit(self.product, 'graph only')
+        tip = self.checkout.head()
+        self.git(self.product, 'update-ref', 'refs/remotes/origin/develop', tip)
+        self.git(self.product, 'tag', '-a', '-m', 'explicit release', 'develop', tip)
+        tag = self.checkout.text('rev-parse', 'refs/tags/develop')
+        zero = '0' * len(tip)
+
+        def strict(*refs):
+            return gate.push_commits(self.checkout, refs, development_branches=['develop', 'draft/integration'])
+
+        draft = f'refs/heads/main {tip} refs/heads/develop {self.baseline}'
+        promote = f'refs/heads/develop {tip} refs/heads/main {self.baseline}'
+        publish = f'refs/tags/develop {tag} refs/tags/develop {zero}'
+        self.assertEqual(strict(draft, f'HEAD {tip} refs/heads/draft/integration {zero}'), set())
+        self.assertEqual(strict(draft, promote), {source, tip})
+        self.assertEqual(strict(draft, publish), {source, tip})
+        self.assertEqual(strict(f'HEAD {tip} refs/heads/develop-old {zero}'), {source, tip})
+        self.assertEqual(strict(f'HEAD {tip} refs/heads/stable {source}'), {tip})
+        self.git(self.product, 'update-ref', 'refs/remotes/origin/main', tip)
+        self.assertEqual(strict(promote), {source, tip})
+        self.assertEqual(strict(publish), {tip})
+        self.git(self.product, 'update-ref', '-d', 'refs/remotes/origin/main')
+        self.assertEqual(strict(publish), {self.baseline, source, tip})
+        self.git(self.product, 'symbolic-ref', 'refs/remotes/origin/main', 'refs/remotes/origin/develop')
+        self.assertEqual(strict(publish), {self.baseline, source, tip})
+
+    def test_development_push_uses_only_installed_saved_policy_and_never_attests_the_draft(self):
+        policy = self.project / 'knowledge/product-controls.json'
+        gate.write_metadata(policy, {'version': 1, 'products': {
+            PRODUCT: {'requiredChecks': ['test'], 'workflow': 4, 'developmentBranches': ['develop']}}})
+        self.commit(self.journal, 'select development branch')
+        revision = gate.Checkout(self.journal).head()
+        # The working policy must not silently delegate another branch.
+        gate.write_metadata(policy, {'version': 1, 'products': {
+            PRODUCT: {'requiredChecks': ['test'], 'workflow': 4, 'developmentBranches': ['stable']}}})
+        nodes = {PRODUCT: {'id': PRODUCT, 'kind': 'product', 'payload': {'repository': ORIGIN}}}
+        with patch.object(gate.graph_cli, 'active_project', return_value=(PROJECT, {})), \
+                patch.object(gate, 'saved_graph', return_value=(revision, 'y', nodes, [])):
+            self.install()
+        self.assertEqual(gate.binding(self.checkout)['developmentBranches'], ['develop'])
+        self.file.write_text('unattested\n')
+        self.commit(self.product, 'draft')
+        tip = self.checkout.head()
+        draft = f'HEAD {tip} refs/heads/develop {self.baseline}\n'.encode()
+        strict = f'refs/heads/develop {self.baseline} refs/heads/stable {"0" * len(tip)}\n'.encode()
+        # Run the installed hook without a transport. This fixture has no live journal database.
+        stream = self.root / 'draft-refs'
+        stream.write_bytes(draft)
+        hook = self.git(self.product, 'hook', 'run', '--to-stdin=' + str(stream), 'pre-push', '--',
+                        'origin', ORIGIN, check=False)
+        self.assertEqual(hook.returncode, 0, hook.stderr)
+        with patch.object(gate, 'verify_saved', side_effect=ValueError('missing record')) as verify, \
+                patch.object(gate.supervisor, 'record') as record:
+            gate.pre_push(self.checkout, 'origin', ORIGIN, draft)
+            with self.assertRaises(ValueError):
+                gate.pre_push(self.checkout, 'origin', 'https://github.com/example/other.git', draft)
+            verify.assert_not_called()
+            with self.assertRaisesRegex(ValueError, 'missing record'):
+                gate.pre_push(self.checkout, 'origin', ORIGIN, draft + strict)
+            verify.assert_called_once_with(self.checkout, self.journal, PROJECT, PRODUCT, {self.baseline})
+            self.assertFalse(any(call.args[4:6] in (('saved', 'passed'), ('delivery-gate', 'passed'))
+                                 for call in record.call_args_list))
+            # The separate verification command always needs an exact saved change.
+            with patch.object(gate.graph_cli, 'active_project', return_value=(PROJECT, {})), \
+                    self.assertRaisesRegex(ValueError, 'missing record'):
+                gate.verify(self.checkout, self.journal, PRODUCT, tip)
+
+    def test_legacy_binding_does_not_infer_a_development_branch(self):
+        with self.available_journal():
+            self.install()
+        self.assertNotIn('developmentBranches', gate.binding(self.checkout))
+        draft = f'HEAD {self.baseline} refs/heads/develop {"0" * 40}\n'.encode()
+        with patch.object(gate, 'verify_saved', side_effect=ValueError('legacy delivery refused')) as verify:
+            with self.assertRaisesRegex(ValueError, 'legacy delivery refused'):
+                gate.pre_push(self.checkout, 'origin', ORIGIN, draft)
+            verify.assert_called_once_with(self.checkout, self.journal, PROJECT, PRODUCT, {self.baseline})
+        old = gate.binding(self.checkout)
+        with self.available_journal(development_branches=['develop']):
+            self.install(dry_run=True)
+            self.assertEqual(gate.binding(self.checkout), old)
+            with self.assertRaisesRegex(ValueError, 'already bound'):
+                gate.install(self.checkout, self.root / 'different journal', PRODUCT)
+            self.assertEqual(gate.binding(self.checkout), old)
+            self.install()
+        self.assertEqual(gate.binding(self.checkout), {**old, 'developmentBranches': ['develop']})
+        with patch.object(sys, 'stdout', new_callable=StringIO) as output:
+            self.assertEqual(gate.main(['audit', '--product-checkout', str(self.product)]), 0)
+        self.assertEqual(gate.graph.parse(output.getvalue().encode())['developmentBranches'], ['develop'])
+        with self.available_journal():
+            self.install()
+        self.assertEqual(gate.binding(self.checkout), old)
+        gate.write_metadata(self.checkout.binding_path, {**old, 'developmentBranches': ['main']})
+        with self.assertRaises(ValueError):
+            gate.binding(self.checkout)
+
+    def test_development_branch_changes_preserve_the_selected_plan_and_checked_tree(self):
+        with self.mock_proof():
+            self.install()
+            reference = gate.prepare_plan(self.journal, PROJECT, self.product, self.plan, self.receipt)
+            original = self.checkout.plan_path.read_bytes()
+            self.file.write_text('reviewed change\n')
+            self.git(self.product, 'add', 'src.txt')
+            _, tree = gate.check_staged(self.checkout)
+            seal = gate.seal_path(self.checkout, self.baseline, tree, reference)
+            checked = seal.read_bytes()
+            with patch.object(gate, 'policy_at', return_value={
+                    PRODUCT: {'requiredChecks': ['test'], 'developmentBranches': ['develop']}}):
+                self.install()
+            self.assertEqual(self.checkout.plan_path.read_bytes(), original)
+            self.assertEqual(seal.read_bytes(), checked)
+            binding = gate.binding(self.checkout)
+            self.assertEqual(binding['developmentBranches'], ['develop'])
+            self.assertEqual(gate.read_selector(self.checkout, binding)['plan'], reference)
+            with self.assertRaises(ValueError):
+                gate.read_selector(self.checkout, {**binding, 'project': 'another'})
+            self.commit(self.product, 'checked implementation')
+            gate.check_commit_plan(self.journal, PROJECT, self.product, self.checkout.head(), reference)
+            self.assertEqual(seal.read_bytes(), checked)
 
     def test_saved_record_requires_exact_implementation_commit_and_git_evidence(self):
         self.file.write_text('candidate\n')

@@ -34,6 +34,18 @@ in the published project graph. A damaged binding, ambiguous product selection o
 unavailable publication leaves the ordinary instructions available. The chat may
 query explicitly. Monitor storage is independent of delivery.
 
+The product binding determines scope before ranking. The overview gives priority
+to a named feature, followed by its linked requirement or a task reference, then
+distinct matching terms in identifiers and labels. For longer prompts only the
+first and last 2048 characters participate. This is a lexical lookup. Check the
+linked facts directly when a synonym or an omitted passage matters.
+Use `AGPK ["graph-context", productId, query]` to narrow the search. The response
+includes `requirementByFeature` for returned features with linked requirements.
+Retired features and requirements with no current link are omitted. Folded
+details surface only on an explicit match and retain a link to their group.
+Counts include folded items. Automatic delivery uses at most 8192 bytes including
+instructions. An unavailable generation or ambiguity leaves the chat free to work.
+
 [SMT][smt] checks reachability of a complete scoped turn and ordinary work
 during a monitoring outage, exclusion of foreign and out-of-order evidence,
 and independence of formal acceptance. [Lean][lean] checks a concrete complete

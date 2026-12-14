@@ -6,12 +6,14 @@ import json
 import os
 from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 import cycle_supervisor as supervisor
 import experimental_chat_history as history
 import experimental_primary_operations as operations
 import experimental_session_isolation as isolation
+from durable_file import durable_directory, durable_replace, flush_directory
 from package_runtime import verify_projection
 from save_lock import SaveLock
 from storage_io import atomic_write
@@ -238,7 +240,21 @@ def _retain_selection(path, route):
         return
     if path.resolve() != path:
         raise ValueError('The retained workspace identity must be direct')
-    atomic_write(path, json.dumps(route, sort_keys=True)+'\n')
+    text = json.dumps(route, sort_keys=True) + '\n'
+    folder = path.parent
+    if folder.exists():
+        atomic_write(path, text)
+        return
+    # Under the session lock, publish the first record together with its directory.
+    # Recovery treats even an empty published directory as evidence of a lost route.
+    durable_directory(folder.parent)
+    with TemporaryDirectory(dir=folder.parent, prefix='.selection-') as pending:
+        staged = Path(pending) / path.name
+        atomic_write(staged, text)
+        if _read_record(staged) != route or folder.exists() or folder.is_symlink():
+            raise ValueError('The first retained selection changed during publication')
+        flush_directory(staged.parent)
+        durable_replace(staged.parent, folder)
 
 
 def _observe_selection(source, project, session, journal, generation):

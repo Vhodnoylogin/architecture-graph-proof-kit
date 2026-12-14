@@ -18,7 +18,7 @@ from layout import project_path, project_relative
 import product_development as development
 import product_identity
 import product_source_graph
-from product_controls import minimum_record_version, require_plan
+from product_controls import development_branches, minimum_record_version, require_plan, verification_inputs
 from product_local_git import HEADER, LOCAL_HOOKS, PRIOR_COMMIT_HOOK, is_legacy_hook, local_hook_source, migrate
 from save_lock import SaveLock
 from storage_io import atomic_write
@@ -232,11 +232,13 @@ def binding(checkout):
         raise ValueError('Install the product gate for this product checkout')
     data = read_metadata(checkout.binding_path)
     fields = {'version', 'journal', 'project', 'product', 'repository', 'gitLfs'}
-    if (not isinstance(data, dict) or set(data) not in (fields, fields | {'preservedHooks'})
+    if (not isinstance(data, dict) or not fields <= set(data)
+            or set(data) - fields - {'preservedHooks', 'developmentBranches'}
             or type(data['version']) is not int or data['version'] != 1 or not isinstance(data['journal'], str)
             or not isinstance(data['repository'], str) or type(data['gitLfs']) is not bool
             or not all(development.ids([data[key]]) for key in ('product', 'project'))):
         raise ValueError('Invalid product gate binding')
+    development_branches(data)
     checkout.verify_origin(data['repository'], Path(data['journal']))
     preserved = checkout.hooks_path() / LFS_HOOK
     if data['gitLfs'] and not is_lfs_hook(preserved):
@@ -324,7 +326,10 @@ def install(checkout, repo, product, read_only=False, preserve=None):
                 'repository': repository, 'gitLfs': lfs}
     if pins:
         proposed['preservedHooks'] = pins
-    if previous and previous != proposed:
+    branches = development_branches(policies[product])
+    if branches:
+        proposed['developmentBranches'] = list(branches)
+    if previous and verification_inputs(previous) != verification_inputs(proposed):
         raise ValueError('This repository is already bound to a different product journal')
     client_hooks = 'unchecked'
     if not read_only:
@@ -357,6 +362,8 @@ def install(checkout, repo, product, read_only=False, preserve=None):
               'clientHooks': client_hooks}
     if pins:
         result['preservedHooks'] = pins
+    if branches:
+        result['developmentBranches'] = list(branches)
     return result
 
 
@@ -382,7 +389,7 @@ def prepare_plan(project_repo, pid, product_checkout, plan_path, receipt_path):
         raise ValueError('Record the proved plan from its exact clean product baseline before editing')
     reference = plan_reference(repo, pid, plan_path, receipt_path)
     write_metadata(checkout.plan_path, {'version': 1, 'baseline': head, 'branch': checkout.branch(),
-                                       'binding': data, 'plan': reference})
+                                       'binding': verification_inputs(data), 'plan': reference})
     return reference
 
 
@@ -404,7 +411,7 @@ def prepare_experimental_plan(project_repo, pid, product_checkout, plan_path, re
         raise ValueError('Select the experimental plan at its clean product baseline')
     reference = plan_reference(repo, pid, plan_path, receipt_path)
     write_metadata(checkout.plan_path, {'version': 1, 'baseline': head, 'branch': checkout.branch(),
-                                       'binding': data, 'plan': reference})
+                                       'binding': verification_inputs(data), 'plan': reference})
     return reference
 
 
@@ -428,7 +435,8 @@ def read_selector(checkout, data):
         raise ValueError('Run product-development.py start and prove a plan before checking an implementation')
     selector = read_metadata(checkout.plan_path)
     if (not isinstance(selector, dict) or selector.keys() != {'version', 'baseline', 'branch', 'binding', 'plan'}
-            or type(selector['version']) is not int or selector['version'] != 1 or selector['binding'] != data
+            or type(selector['version']) is not int or selector['version'] != 1
+            or selector['binding'] != verification_inputs(data)
             or selector['baseline'] != checkout.head() or selector['branch'] != checkout.branch()
             or not isinstance(selector['plan'], dict) or selector['plan'].keys() != REFERENCE):
         raise ValueError('The saved product plan does not apply to this baseline and worktree branch')
@@ -522,7 +530,7 @@ def check_staged(checkout, *, session=None):
         require_plan(product_policy, plan)
         product_source_graph.check(checkout, baseline, tree, plan, reference)
     write_metadata(seal_path(checkout, baseline, tree, reference),
-                   {'binding': data, 'parent': baseline, 'tree': tree, 'plan': reference})
+                   {'binding': verification_inputs(data), 'parent': baseline, 'tree': tree, 'plan': reference})
     supervisor.record(repo, pid, data['product'], checkout.path, 'commit-gate', 'passed',
                       revision=baseline, evidence=tree)
     return baseline, tree
@@ -543,7 +551,7 @@ def check_commit_plan(project_repo, pid, product_checkout, commit, reference, *,
     if Path(data['journal']) != repo or data['project'] != pid:
         raise ValueError('The commit belongs to a different bound product journal')
     parent, tree = commit_parent_and_tree(checkout, commit)
-    expected = {'binding': data, 'parent': parent, 'tree': tree, 'plan': reference}
+    expected = {'binding': verification_inputs(data), 'parent': parent, 'tree': tree, 'plan': reference}
     seal = seal_path(checkout, parent, tree, reference)
     if not seal.is_file() or read_metadata(seal) != expected:
         raise ValueError('The exact commit tree lacks an explicit AGPK implementation check')
@@ -551,8 +559,9 @@ def check_commit_plan(project_repo, pid, product_checkout, commit, reference, *,
         product_source_graph.check(checkout, parent, tree, source_graph_plan, reference)
 
 
-def push_commits(checkout, refs):
-    """Require exact tips and commits newly reaching the origin, across all proposed updates."""
+def push_commits(checkout, refs, development_branches=()):
+    """Collect delivery evidence targets independently for every destination."""
+    drafts = {'refs/heads/' + name for name in development_branches}
     commits = set()
     for line in refs:
         fields = line.split()
@@ -566,6 +575,8 @@ def push_commits(checkout, refs):
         if not remote_ref.startswith(('refs/heads/', 'refs/tags/')):
             raise ValueError('Product publishing supports branch and tag refs')
         tip = checkout.text('rev-parse', '--verify', local + '^{commit}')
+        if remote_ref in drafts:
+            continue
         commits.add(tip)
         preceding = []
         if remote.strip('0'):
@@ -573,7 +584,15 @@ def push_commits(checkout, refs):
             if previous.returncode:
                 raise ValueError(f'Fetch the current destination before updating {remote_ref}')
             preceding.append('^' + previous.stdout.decode('ascii').strip())
-        commits.update(checkout.text('rev-list', tip, *preceding, '--not', '--remotes=origin').splitlines())
+        else:
+            # A new destination may build on main. An unrelated remote branch,
+            # including a development checkpoint, cannot attest its own ancestry.
+            base = 'refs/remotes/origin/main'
+            if checkout.run('symbolic-ref', '--quiet', base, check=False).returncode == 1:
+                previous = checkout.run('rev-parse', '--verify', base + '^{commit}', check=False)
+                if previous.returncode == 0:
+                    preceding.append('^' + previous.stdout.decode('ascii').strip())
+        commits.update(checkout.text('rev-list', tip, *preceding).splitlines())
     return commits
 
 
@@ -701,7 +720,8 @@ def pre_push(checkout, remote, remote_url, raw_refs):
     if development.repository_identity(remote_url) != development.repository_identity(data['repository']):
         raise ValueError('Product publication target differs from its enrolled origin')
     run_preserved_hook(checkout, data, 'pre-push', (remote, remote_url), raw_refs)
-    commits = push_commits(checkout, raw_refs.decode('utf-8').splitlines())
+    commits = push_commits(checkout, raw_refs.decode('utf-8').splitlines(),
+                           development_branches=development_branches(data))
     if commits:
         repo = Path(data['journal'])
         revision = verify_saved(checkout, repo, data['project'], data['product'], commits)
@@ -772,6 +792,8 @@ def main(argv=None):
                       'gitLfs': bool(data and data['gitLfs']), 'hasPlan': checkout.plan_path.is_file()}
             if data and 'preservedHooks' in data:
                 result['preservedHooks'] = data['preservedHooks']
+            if data and 'developmentBranches' in data:
+                result['developmentBranches'] = data['developmentBranches']
             print(graph.compact(result))
         elif args.command == 'migrate-local-hooks':
             print(graph.compact(migrate(checkout)))

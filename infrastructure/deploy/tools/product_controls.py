@@ -1,5 +1,6 @@
 """Per-product verification policy and checkout-local development context."""
 from pathlib import Path
+import re
 import subprocess
 
 import dependency_graph as graph
@@ -23,18 +24,40 @@ def require_plan(policy, plan):
         raise ValueError(f'Workflow {workflow} requires plan version {workflow} or later')
 
 
+def development_branches(settings):
+    """Return exact short names from the installed transport policy."""
+    if 'developmentBranches' not in settings:
+        return ()
+    names = settings['developmentBranches']
+    if (not isinstance(names, list) or not names
+            or any(not isinstance(name, str) or name.casefold() in {'main', 'master', 'head'}
+                   or name.casefold().startswith('refs/') or '..' in name
+                   or any(not re.fullmatch(r'[a-zA-Z0-9_][a-zA-Z0-9_.-]*', part)
+                          or part.lower().endswith(('.', '.lock')) for part in name.split('/'))
+                   for name in names) or len(names) != len(set(names))):
+        raise ValueError('Declare distinct short development branch names outside main, master and HEAD')
+    return tuple(names)
+
+
+def verification_inputs(settings):
+    """Transport destinations are neither proof inputs nor part of a tested tree."""
+    return {key: value for key, value in settings.items() if key != 'developmentBranches'}
+
+
 def check_policy(data):
     if (not isinstance(data, dict) or data.keys() != {'version', 'products'}
             or type(data['version']) is not int or data['version'] != 1
             or not isinstance(data['products'], dict) or not ids(list(data['products']))):
         raise ValueError('Invalid product control policy')
     for product, policy in data['products'].items():
-        if (not isinstance(policy, dict) or policy.keys() not in ({'requiredChecks'}, {'requiredChecks', 'workflow'})
+        if (not isinstance(policy, dict) or 'requiredChecks' not in policy
+                or policy.keys() - {'requiredChecks', 'workflow', 'developmentBranches'}
                 or not ids(policy['requiredChecks']) or not policy['requiredChecks']
                 or not set(policy['requiredChecks']) <= CHECK_METHODS
                 or ('workflow' in policy and (type(policy['workflow']) is not int or policy['workflow'] not in (2, 3, 4)
                                               or 'test' not in policy['requiredChecks']))):
             raise ValueError(f'{product}: declare the required implementation checks')
+        development_branches(policy)
     return data['products']
 
 

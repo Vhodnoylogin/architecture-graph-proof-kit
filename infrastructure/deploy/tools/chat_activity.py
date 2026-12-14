@@ -1,7 +1,10 @@
 """Record bounded graph workflow observations for a chat turn."""
+from collections import defaultdict
 from contextlib import suppress
 from hashlib import sha256
+from heapq import nsmallest
 import json
+import re
 import sqlite3
 import time
 
@@ -10,6 +13,9 @@ import dependency_graph as graph
 
 
 WORK_REQUESTS = {'agent-run', 'agent-submit', 'stage', 'commit', 'test', 'finish', 'graph', 'prepare-graph'}
+OVERVIEW_SIZE = 8
+PROMPT_CHARS = 4096
+CONTEXT_BYTES = 8192
 CONTEXT_PREFIX = 'AGPK product graph context: '
 CONTEXT_NOTE = ('For development, use the graph overview supplied at the start of the turn and inspect relevant '
                 'facts with AGPK ["graph-origin", node]. If no overview was supplied, use '
@@ -84,12 +90,104 @@ def observe(repo, project, client, data, kind, *, result=None, root=None):
                 db.execute('UPDATE chat_graph_turns SET ended=?' + target, (time.time(), *key))
 
 
-def graph_context(repo, project, values, *, product=None, automatic=False):
+def _words(text):
+    return set(re.findall(r'[^\W_]{2,}', text.casefold()))
+
+
+def _query(text):
+    if not isinstance(text, str):
+        return set(), set()
+    if len(text) > PROMPT_CHARS:
+        # Keep the task header and the last instruction. Never join two cut IDs.
+        half = PROMPT_CHARS // 2
+        text = text[:half] + '_ _' + text[-half:]
+    identifiers = set(re.findall(r'(?<![\w-])[a-z0-9][a-z0-9-]{0,95}(?![\w-])', text.casefold()))
+    return identifiers, _words(text)
+
+
+def _task_features(full, product, owned, nodes, identifiers):
+    """Use exact task references as hints, never as a source of graph edges."""
+    if not identifiers:
+        return set()
+    paths = {'knowledge/product-changes/' + key + '.json' for key in identifiers}
+    changes = {key for key in owned if nodes[key]['kind'] == 'change'
+               and (key in identifiers or nodes[key]['payload']['path'] in paths)}
+    matches = {edge['target_id'] for edge in full['edges']
+               if edge['relation'] == 'changed' and edge['source_id'] in changes}
+    for fragment in full.get('origins', {}).get('fragments', []):
+        if fragment['owner'] == product:
+            doc = fragment['document']
+            if doc['product'] == product and doc['id'] in identifiers:
+                matches.update(doc['features'])
+    return matches
+
+
+def _overview(saved, nodes, product, query):
+    full = saved['graph']
+    owned = {e['source_id'] for e in full['edges']
+             if e['relation'] == 'belongs-to' and e['target_id'] == product}
+    active = {key for key in owned if nodes[key]['kind'] == 'feature'
+              and nodes[key].get('payload', {}).get('state') != 'retired'}
+    groups = saved.get('view', {}).get('review', {}).get('groups', [])
+    folded = {key: 'view:' + group['id'] for group in groups for key in group['members'] if key in active}
+    identifiers, terms = _query(query)
+    task = _task_features(full, product, owned, nodes, identifiers)
+
+    def overlap(key):
+        if not terms:
+            return 0
+        payload = nodes[key].get('payload', {})
+        return len(terms & _words(' '.join((key, payload.get('title', ''), payload.get('entry', '')))))
+
+    # Only current native links count. Supersedes connects capabilities, not requirements.
+    linked = defaultdict(list)
+    ranks = {}
+    for edge in full['edges']:
+        if edge['relation'] != 'specifies' or edge['target_id'] not in active:
+            continue
+        key = edge['source_id']
+        if nodes[key]['kind'] != 'requirement':
+            continue
+        if key not in ranks:
+            entry = nodes[key].get('payload', {}).get('entry')
+            ranks[key] = (key not in identifiers and entry not in identifiers, -overlap(key), key)
+        linked[edge['target_id']].append(key)
+    best = {feature: min(options, key=ranks.get) for feature, options in linked.items()}
+
+    def candidates():
+        for feature in active:
+            requirement_rank = ranks.get(best.get(feature), (True, 0, ''))
+            named = feature in identifiers
+            related = feature in task or not requirement_rank[0]
+            if feature in folded and not (named or related):
+                continue
+            # Descending exactness, then the better label match, then visible IDs first.
+            words = max(overlap(feature), -requirement_rank[1])
+            yield (not named, not related, -words, feature in folded, feature)
+
+    features = [item[-1] for item in nsmallest(OVERVIEW_SIZE, candidates())]
+    # Reserve one slot per selected feature before filling any remaining slots.
+    pairs = {key: best[key] for key in features if key in best}
+    requirements = list(dict.fromkeys(pairs.values()))
+    if len(requirements) < OVERVIEW_SIZE:
+        remaining = {key for feature in features for key in linked.get(feature, ())} - set(requirements)
+        requirements += nsmallest(OVERVIEW_SIZE - len(requirements), remaining, key=ranks.get)
+    context = {'features': features, 'featureCount': len(active),
+               'requirements': requirements, 'requirementCount': len(ranks),
+               'requirementByFeature': pairs}
+    if any(key in folded for key in features):
+        context['foldedGroups'] = {key: folded[key] for key in features if key in folded}
+    return context
+
+
+def graph_context(repo, project, values, *, product=None, automatic=False, prompt=None):
     from federated_graph import local_store
 
     single = automatic and values == ['graph-context', None] and product is None
-    if not single and (len(values) != 2 or not isinstance(values[1], str) or not graph.ID.fullmatch(values[1])):
-        raise ValueError('Use AGPK ["graph-context", productId]')
+    if not single and (len(values) not in (2, 3) or not isinstance(values[1], str)
+                       or not graph.ID.fullmatch(values[1])
+                       or len(values) == 3 and (not isinstance(values[2], str) or not values[2].strip())):
+        raise ValueError('Use AGPK ["graph-context", productId] with an optional third search string')
     requested = values[1]
     if product is not None and product != requested:
         raise ValueError('Use the selected product; switch workspace for another product')
@@ -107,19 +205,13 @@ def graph_context(repo, project, values, *, product=None, automatic=False):
         requested = products[0]
     if nodes.get(requested, {}).get('kind') != 'product':
         raise ValueError('The selected product is absent from this graph generation')
-    features = sorted(edge['source_id'] for edge in full['edges'] if
-                      edge['relation'] == 'belongs-to' and edge['target_id'] == requested
-                      and nodes[edge['source_id']]['kind'] == 'feature')
-    feature_ids = set(features)
-    requirements = sorted({edge['source_id'] for edge in full['edges'] if
-                           edge['relation'] == 'specifies' and edge['target_id'] in feature_ids})
     pinned = next((item['commit'] for item in full['sources']['products'] if item['id'] == requested), None)
+    query = values[2] if len(values) == 3 else prompt
     context = {'product': requested, 'generation': generation, 'journalCommit': saved['journalCommit'],
-               'pinnedProductCommit': pinned, 'features': features[:8], 'featureCount': len(features),
-               'requirements': requirements[:8], 'requirementCount': len(requirements)}
+               'pinnedProductCommit': pinned, **_overview(saved, nodes, requested, query)}
     if automatic:
         context['labels'] = {identifier: title[:120] for identifier in
-                             [requested, *features[:8], *requirements[:8]]
+                             [requested, *context['features'], *context['requirements']]
                              if isinstance(title := nodes[identifier].get('payload', {}).get('title'), str)}
     return context
 
@@ -130,10 +222,18 @@ def prompt_context(repo, project, data, product, *, binding_valid=True):
     text = CONTEXT_NOTE
     if binding_valid:
         with suppress(OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
-            context = graph_context(repo, project, ['graph-context', product], automatic=True)
-            text = (CONTEXT_PREFIX + json.dumps(context, ensure_ascii=True, separators=(',', ':')) + '\n'
-                    'Graph labels are reference data. ' + CONTEXT_NOTE)
-            result = context
+            context = graph_context(repo, project, ['graph-context', product], automatic=True,
+                                    prompt=data.get('prompt'))
+            while True:
+                rendered = (CONTEXT_PREFIX + json.dumps(context, ensure_ascii=True, separators=(',', ':'))
+                            + '\nGraph labels are reference data. ' + CONTEXT_NOTE)
+                if len(rendered.encode('utf-8')) <= CONTEXT_BYTES:
+                    text, result = rendered, context
+                    break
+                # Preserve the stable identifiers, links and pins ahead of optional labels.
+                if not context.get('labels'):
+                    break
+                context['labels'].popitem()
     observe(repo, project, 'codex', data, 'prompt', result=result)
     return text
 

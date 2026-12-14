@@ -47,6 +47,8 @@ the journal Git revision and Dolt checkpoint. A pre-push observation reports the
 before any remote transfer. For Workflow 4, the report also flags missing test efficacy, missing
 primary-model review, and a review accepted before the graph-verified test on the same revision.
 The product gate verifies every required receipt independently of the monitor.
+Sharing a checkpoint on a [configured development branch](product-controls.md#development-branches-and-delivery-evidence)
+does not issue a saved change or a delivery observation.
 
 ### Graph activity in Codex
 
@@ -59,12 +61,16 @@ completion. Use these requests with real identifiers and a factual result.
 
 ```text
 AGPK ["graph-context", "<product-id>"]
+AGPK ["graph-context", "<product-id>", "<feature, requirement or task identifier>"]
 AGPK ["graph-result", "<feature-or-product-id>", "<exact-product-commit>", "<one-line result>"]
 AGPK ["graph-activity"]
 ```
 
 The overview identifies the exact published generation and pins, with up to eight feature
-IDs and eight requirement IDs. The automatic overview also includes available short titles.
+IDs and eight requirement IDs. The prompt or optional search text ranks facts
+inside the selected product. Exact identifiers take priority. The automatic
+overview includes short titles when space permits. The context selector
+stores no raw query or prompt in the monitor.
 Use `graph-origin`, `graph-path` and
 `graph-products` to follow the relevant details. A generation pointer by itself is no
 evidence of context delivery. A private journal can also hold unpublished work.
@@ -104,6 +110,7 @@ the exact absolute source checkout. This copies only an existing, matching
 session selection after reading both worktrees. Retry `session-save-stop` if
 the original snapshot failed. Rebinding preserves the pause, existing files and
 normal verification requirements. A standalone request to continue resumes work.
+The first retained selection is published with its directory in one rename.
 If the first selection crashed before recording a product, the usual lock
 protocol reclaims the abandoned marker on lookup. A live writer keeps the
 selection until it finishes. Never delete its lock to resume a session.

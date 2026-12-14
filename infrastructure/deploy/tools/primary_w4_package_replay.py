@@ -9,6 +9,7 @@ import cycle_supervisor as supervisor
 import experimental_split_plan as split
 import package_runtime as packages
 import product_plan
+from product_controls import verification_inputs
 from layout import project_relative
 
 
@@ -157,9 +158,11 @@ def _selection(repo, project, plan, receipt, context, revision, digest, *, imple
     old_policy = gate.policy_at(repo, project, receipt['journalCommit'])
     policy = gate.policy_at(repo, project, revision)
     gate.required_checks(policy, receipt['product'])
-    if policy[receipt['product']] != old_policy.get(receipt['product']):
+    current_policy = verification_inputs(policy[receipt['product']])
+    if current_policy != verification_inputs(old_policy.get(receipt['product'], {})):
         raise ValueError('The enrolled product policy changed since W4 admission')
-    return {'branch': checkout.branch(), 'binding': binding, 'plan': reference, 'policy': policy[receipt['product']]}
+    return {'branch': checkout.branch(), 'binding': verification_inputs(binding),
+            'plan': reference, 'policy': current_policy}
 
 
 def basis(repo, project, plan, receipt, original, current, context, digest):

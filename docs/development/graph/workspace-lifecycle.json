@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "id": "workspace-lifecycle",
+  "product": "architecture-toolkit",
+  "base": "f2dae0a30851039799a1f5e5ed5c4778ddc64771",
+  "features": [
+    "workspace-deployment",
+    "managed-task-lifecycle",
+    "owned-artifact-cleanup",
+    "host-disk-reservations",
+    "release-evidence-retention",
+    "multi-product-turn"
+  ],
+  "requirements": [
+    "agpk-recoverable-working-state",
+    "agpk-snapshot-provenance",
+    "agpk-chat-graph-observation"
+  ],
+  "obligations": [
+    "check-owner-boundary-links-and-held-resources-before-cleanup",
+    "resume-without-duplicate-results-after-interruption",
+    "preserve-evidence-and-open-issues-when-grouping-releases",
+    "rehearse-relocation-verify-identities-and-reject-stale-hooks",
+    "trace-context-and-readback-for-each-consumer"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "agpk-chat-graph-observation",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-recoverable-working-state",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-snapshot-provenance",
+        "kind": "requirement"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "chat-graph-observation",
+        "kind": "feature"
+      },
+      {
+        "id": "host-disk-reservations",
+        "kind": "feature"
+      },
+      {
+        "id": "managed-task-lifecycle",
+        "kind": "feature"
+      },
+      {
+        "id": "multi-product-turn",
+        "kind": "feature"
+      },
+      {
+        "id": "owned-artifact-cleanup",
+        "kind": "feature"
+      },
+      {
+        "id": "release-evidence-retention",
+        "kind": "feature"
+      },
+      {
+        "id": "reviewed-graph-view",
+        "kind": "feature"
+      },
+      {
+        "id": "workspace-deployment",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "workspace-deployment",
+        "target_id": "architecture-toolkit",
+        "relation": "belongs-to"
+      },
+      {
+        "source_id": "agpk-recoverable-working-state",
+        "target_id": "workspace-deployment",
+        "relation": "specifies"
+      },
+      {
+        "source_id": "managed-task-lifecycle",
+        "target_id": "architecture-toolkit",
+        "relation": "belongs-to"
+      },
+      {
+        "source_id": "agpk-recoverable-working-state",
+        "target_id": "managed-task-lifecycle",
+        "relation": "specifies"
+      },
+      {
+        "source_id": "owned-artifact-cleanup",
+        "target_id": "architecture-toolkit",
+        "relation": "belongs-to"
+      },
+      {
+        "source_id": "agpk-recoverable-working-state",
+        "target_id": "owned-artifact-cleanup",
+        "relation": "specifies"
+      },
+      {
+        "source_id": "host-disk-reservations",
+        "target_id": "architecture-toolkit",
+        "relation": "belongs-to"
+      },
+      {
+        "source_id": "agpk-recoverable-working-state",
+        "target_id": "host-disk-reservations",
+        "relation": "specifies"
+      },
+      {
+        "source_id": "release-evidence-retention",
+        "target_id": "architecture-toolkit",
+        "relation": "belongs-to"
+      },
+      {
+        "source_id": "agpk-snapshot-provenance",
+        "target_id": "release-evidence-retention",
+        "relation": "specifies"
+      },
+      {
+        "source_id": "multi-product-turn",
+        "target_id": "architecture-toolkit",
+        "relation": "belongs-to"
+      },
+      {
+        "source_id": "agpk-chat-graph-observation",
+        "target_id": "multi-product-turn",
+        "relation": "specifies"
+      },
+      {
+        "source_id": "managed-task-lifecycle",
+        "target_id": "workspace-deployment",
+        "relation": "requires"
+      },
+      {
+        "source_id": "owned-artifact-cleanup",
+        "target_id": "managed-task-lifecycle",
+        "relation": "requires"
+      },
+      {
+        "source_id": "owned-artifact-cleanup",
+        "target_id": "host-disk-reservations",
+        "relation": "requires"
+      },
+      {
+        "source_id": "release-evidence-retention",
+        "target_id": "reviewed-graph-view",
+        "relation": "requires"
+      },
+      {
+        "source_id": "multi-product-turn",
+        "target_id": "chat-graph-observation",
+        "relation": "requires"
+      },
+      {
+        "source_id": "managed-task-lifecycle",
+        "target_id": "multi-product-turn",
+        "relation": "requires"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/graph-snapshot.json",
+    "infrastructure/adapters/codex/AGENTS.md",
+    "infrastructure/admin/tools/tests/test_chat_activity.py",
+    "infrastructure/admin/tools/tests/test_context_relevance.py",
+    "infrastructure/admin/tools/tests/test_workspace_lifecycle.py",
+    "infrastructure/deploy/components/start.md",
+    "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean",
+    "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/deploy/knowledge/workspace.md",
+    "infrastructure/deploy/tools/chat_activity.py",
+    "infrastructure/deploy/tools/cycle_supervisor.py",
+    "infrastructure/deploy/tools/graph-chat.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/tools/resource_manager.py",
+    "infrastructure/deploy/tools/workspace.py",
+    "infrastructure/deploy/tools/workspace_checkpoint.py",
+    "infrastructure/deploy/tools/workspace_layout.py",
+    "infrastructure/deploy/tools/workspace_monitor.py",
+    "infrastructure/deploy/tools/workspace_storage.py",
+    "infrastructure/deploy/tools/workspace_task.py"
+  ]
+}

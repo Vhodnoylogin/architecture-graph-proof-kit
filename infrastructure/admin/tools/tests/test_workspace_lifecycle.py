@@ -1,0 +1,274 @@
+"""Exercise the public lifecycle on disposable, non-domain projects."""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import os
+import shutil
+from collections import namedtuple
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+TOOLS = Path(__file__).resolve().parents[3] / 'deploy/tools'
+sys.path.insert(0,str(TOOLS))
+import chat_activity
+from federated_graph_store import Store
+from host_resources import Snapshot, Capacity
+import resource_manager as rm
+from workspace_layout import Layout, digest, git, identity, read, write
+from workspace_storage import cache_lease, release_view, trim_cache
+from workspace_task import Task
+from workspace_monitor import report
+
+
+class WorkspaceTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.enterContext(patch.dict(os.environ,AGPK_HOST_STATE=str(self.dir/'host')))
+        self.layout = Layout(dict(project='demo',version=1,products=['app'],cacheBytes=2,
+            paths=dict(journal='Book',app='Code',tmp='Run/temp',state='Run/state',cache='Run/cache',
+                       recovery='Run/backup',graph='Run/view',tools='Tools')),
+            dict(root=str(self.dir),version=1,checks={},entrypoints=['client']))
+        self.paths = self.layout.deploy()
+        for r,branch in [('journal','projects/demo'),('app','develop')]:
+            repo = self.paths[r]
+            repo.mkdir()
+            git(repo,'init','-b',branch)
+            git(repo,'config','user.name','Test')
+            git(repo,'config','user.email','test@example.invalid')
+            git(repo,'config','core.hooksPath',str(repo/'.git/hooks'))
+            (repo/'f').write_bytes(b'base')
+            git(repo,'add','f')
+            git(repo,'commit','-m','base')
+        path = self.paths['tools']/'client'
+        path.write_bytes(b'v1')
+        self.layout.machine['checks']['client'] = dict(role='tools',file='client',sha256=digest(path))
+        self.store = Store(self.paths['graph'],'demo')
+        self.results = dict(journal='@journal/result',products={'app':'feature'})
+        self.task = Task(self.layout,'alpha','s')
+        self.publish()
+
+    def publish(self, **extra):
+        full = dict(nodes=[dict(id='feature',kind='feature',payload={'title':'A'})],
+            edges=[dict(source_id='feature',relation='belongs-to',target_id='app')],
+            sources=dict(products=[dict(id='app',commit=git(self.paths['app'],'rev-parse','HEAD'))]),
+            journalGraph=dict(nodes=[dict(id='@journal/result',kind='evidence',sourceStatus='verified')],
+                edges=[dict(source_id='@journal/result',target_id='app',relation='references')]),**extra)
+        current = self.store.put(dict(project='demo',version=1,graph=full,
+            journalCommit=git(self.paths['journal'],'rev-parse','HEAD')))
+        self.store.switch(current,self.store.current(),self.paths['journal'])
+        return current
+
+    def start(self,task=None):
+        return Path((task or self.task).start(['app'],'inspect')['workspace'])
+
+    def output(self):
+        f = self.start()/'temporary.bin'
+        f.write_bytes(b'123')
+        self.task.register(f.name,'build','test','compile')
+        return f
+
+    def test_readback_and_repeat(self):
+        f = self.output()
+        self.assertEqual(self.task.end(self.results)['logicalBytes'],3)
+        self.assertTrue(f.exists())
+        result = self.task.end(self.results,apply=True)
+        self.assertFalse(f.parent.exists())
+        self.assertEqual(result,self.task.end(apply=True))
+        self.assertEqual(self.task.load()['phase'],'done')
+
+    def test_cross_session_and_unclassified(self):
+        root = self.start()
+        (root/'new').write_text('only copy')
+        with self.assertRaises(ValueError):
+            Task(self.layout,'alpha','other').end(self.results,apply=True)
+        self.assertEqual(self.task.end(self.results,apply=True)['retained'],['new'])
+        self.assertTrue((root/'new').exists())
+        self.assertIn('unclassified',[r['code'] for r in report(self.layout,'s')])
+        self.assertNotIn('unclassified',[r['code'] for r in report(self.layout,'other')])
+
+    def test_replaced_or_linked(self):
+        f = self.output()
+        link = self.dir/'other'
+        os.link(f,link)
+        with self.assertRaises(ValueError):
+            self.task.end(self.results,apply=True)
+        link.unlink()
+        f.write_bytes(b'changed')
+        with self.assertRaises(ValueError):
+            self.task.end(self.results,apply=True)
+        self.assertTrue(f.exists())
+
+    def test_directory_escape(self):
+        f = self.output()
+        folder = self.dir/'other'
+        folder.mkdir()
+        link = f.parent/'redirect'
+        if os.name=='nt':
+            import _winapi
+            _winapi.CreateJunction(str(folder),str(link))
+        else:
+            link.symlink_to(folder,target_is_directory=True)
+        with self.assertRaises(ValueError):
+            self.task.end(self.results,apply=True)
+        self.assertTrue(folder.is_dir())
+
+    def test_preserve_draft_and_missing_checkout(self):
+        f = self.output()
+        (self.paths['app']/'f').write_bytes(b'new')
+        with self.assertRaisesRegex(ValueError,'draft'):
+            self.task.end(self.results,apply=True)
+        self.paths['app'].rename(self.dir/'lost')
+        with self.assertRaises((OSError,subprocess.SubprocessError,ValueError)):
+            self.task.end(self.results,apply=True)
+        self.assertTrue(f.exists())
+
+    def test_recover_after_removal(self):
+        f = self.output()
+        original = self.task.save
+        def fail(t):
+            if t['removed']:
+                raise OSError('interrupted')
+            original(t)
+        with patch.object(self.task,'save',fail), self.assertRaises(OSError):
+            self.task.end(self.results,apply=True)
+        self.assertFalse(f.exists())
+        self.assertEqual(self.task.end(apply=True)['uncertain'],[f.name])
+
+    def test_stale_cleanup_after_disruption(self):
+        f = self.output()
+        with patch('workspace_task.discard',side_effect=OSError), self.assertRaises(OSError):
+            self.task.end(self.results,apply=True)
+        self.publish(other=True)
+        with self.assertRaisesRegex(ValueError,'Refresh'):
+            self.task.end(apply=True)
+        self.assertTrue(f.exists())
+
+    def test_two_tasks(self):
+        other = Task(self.layout,'beta','other')
+        with ThreadPoolExecutor(2) as pool:
+            roots = list(pool.map(self.start,[self.task,other]))
+        self.assertNotEqual(*roots)
+        self.task.end(self.results,apply=True)
+        self.assertTrue(roots[1].is_dir())
+
+    def test_native_process(self):
+        root = self.start()
+        self.assertEqual(self.task.execute([sys.executable,'-c',
+            "import tempfile,pathlib;pathlib.Path('here').write_text(tempfile.gettempdir())"],disk_bytes=4096),0)
+        self.assertEqual(Path((root/'here').read_text()),root)
+        self.assertEqual(self.task.load()['processes'][0]['code'],0)
+
+    def test_disk_queue(self):
+        q = rm.Queue()
+        host = Snapshot(Capacity(8,8),Capacity(4096,4096),{}, {})
+        t = [q.submit('test',rm.Resources(disk_bytes=n,disk_path=str(self.dir)),'demo') for n in (70,70,200)]
+        with patch('resource_manager.shutil.disk_usage',return_value=namedtuple('Disk','total used free')(100,0,100)):
+            self.assertEqual(q.admit(t[0],host),'running')
+            self.assertEqual(q.admit(t[1],host),'queued')
+            self.assertEqual(q.admit(t[2],host),'rejected')
+            q.finish(t[0],'succeeded')
+            self.assertEqual(q.admit(t[1],host),'running')
+            q.finish(t[1],'succeeded')
+
+    def test_cache_reader(self):
+        path = self.paths['cache']/'x'
+        path.write_bytes(b'123')
+        trim_cache(self.layout,dict(path='x',owner='s',task='alpha',recipe='compile'))
+        with cache_lease(self.layout), self.assertRaises(BlockingIOError):
+            trim_cache(self.layout,apply=True)
+        trim_cache(self.layout,apply=True,protected=['x'])
+        self.assertTrue(path.exists())
+        trim_cache(self.layout,apply=True)
+        self.assertFalse(path.exists())
+
+    def test_stale_client(self):
+        self.layout.activate()
+        (self.paths['tools']/'client').write_bytes(b'v2')
+        with self.assertRaisesRegex(ValueError,'stale'):
+            self.layout.activate()
+
+    def test_history(self):
+        entry = dict(id='a',status='unknown',availability='missing',sha256='b'*64,
+            origin='old',conclusion='pending',versions=['1'],requirements=[],dependencies=[],limits=[],detail='x')
+        releases = [dict(release=str(i),facts=[entry,dict(entry,activeProof=True)]) for i in range(5)]
+        view = release_view(releases)
+        self.assertEqual([v['facts'][0]['folded'] for v in view],[True,True,False,False,False])
+        self.assertFalse(view[0]['facts'][1]['folded'])
+        self.assertTrue(view[0]['facts'][0]['recheck'])
+        self.assertEqual(view[0]['facts'][0]['status'],'unknown')
+
+    def test_hook_header_is_not_enough(self):
+        repo = self.paths['app']
+        nested = repo/'.git/hooks/pre-commit.d'
+        nested.mkdir()
+        (nested/'test').write_bytes(b'one')
+        before = identity(repo)
+        (nested/'test').write_bytes(b'two')
+        self.assertNotEqual(identity(repo)['hookHashes'],before['hookHashes'])
+
+    def test_relocate_and_rollback(self):
+        previous = self.layout.activate()
+        other = self.dir/'other'
+        other.mkdir()
+        for name in ('Book','Code','Tools','Run'):
+            shutil.copytree(self.dir/name,other/name)
+        candidate = Layout(self.layout.manifest,dict(self.layout.machine,root=str(other)))
+        for role in candidate.repos:
+            git(candidate.paths[role],'config','core.hooksPath',str(candidate.paths[role]/'.git/hooks'))
+        after = candidate.activate(previous)
+        self.assertEqual(self.layout.activate(after),previous)
+        candidate.machine['entrypoints'].append('previous')
+        with self.assertRaisesRegex(ValueError,'entrypoint'):
+            candidate.activate(previous)
+
+    def test_resume_checkpoint_on_real_git_and_federation(self):
+        import workspace_checkpoint as cp
+        import federated_graph_sources as sources
+        from federated_graph import build
+        app, book = self.paths['app'], self.paths['journal']
+        self.layout.manifest['destinations'] = {'test':{'app':['tests']}}
+        git(app,'remote','add','origin','https://example.org/test/app')
+        for repo in (app,book):
+            git(repo,'config','core.autocrlf','false')
+        write(app/sources.SNAPSHOT, dict(version=1,product='app',nodes=[
+            dict(id='feature',kind='feature',payload=dict(title='A',state='implemented'))],
+            edges=[dict(source_id='feature',target_id='app',relation='belongs-to')]))
+        git(app,'add','--all')
+        git(app,'commit','-m','graph')
+        project = book/'projects/demo'
+        write(project/sources.MANIFEST,dict(project='demo',version=1,products=[
+            dict(id='app',commit=git(app,'rev-parse','HEAD'),mode='snapshot')]))
+        write(project/'index/journal-graph.json',dict(project='demo',version=1,
+            nodes=[dict(id='demo',kind='project',title='Demo',
+                        source=dict(path='AI.md',sha256='1'*64))],edges=[]))
+        git(book,'add','--all')
+        git(book,'commit','-m','journal')
+        self.publish()
+        f = self.start()/'test.txt'
+        f.write_bytes(b'unique test')
+        self.task.register(f.name,'test','regression')
+        raw = dict(features={'app':'feature'},summary='Test coverage added',
+                   files=[{'role':'app','from':'test.txt','to':'tests/example.txt'}])
+        original = cp._checkpoint
+        def save(task,role,updates):
+            if role=='journal':
+                cp._apply(book,updates)
+                if not git(book,'status','--porcelain'):return git(book,'rev-parse','HEAD')
+                git(book,'add','--all')
+                git(book,'commit','-m','local fixture')
+                return git(book,'rev-parse','HEAD')
+            return original(task,role,updates)
+        with patch.object(cp,'_checkpoint',side_effect=save), patch.object(sources,'_journal_snapshot',
+                return_value=('0'*32,{'app':dict(id='app',kind='product',
+                payload=dict(title='App',repository='https://example.org/test/app'))},[])):
+            with patch('federated_graph.build',side_effect=OSError), self.assertRaises(OSError):
+                self.task.end(raw,apply=True)
+            saved = git(app,'rev-parse','HEAD')
+            self.assertTrue(f.exists())
+            result = self.task.end(raw,apply=True)
+            self.assertEqual(git(app,'rev-parse','HEAD'),saved)
+            self.assertFalse(f.exists())
+            self.assertEqual((app/'tests/example.txt').read_bytes(),b'unique test')
+            self.assertIn('journal',result['results'])

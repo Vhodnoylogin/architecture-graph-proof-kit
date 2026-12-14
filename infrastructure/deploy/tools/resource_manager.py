@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 import os
 from pathlib import Path
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -27,8 +28,14 @@ class Resources:
     cpu_slots: int = 1
     vram_mib: int = 0
     gpu: str | int | None = None
+    disk_bytes: int = 0
+    disk_path: str | None = None
 
     def __post_init__(self):
+        if type(self.disk_bytes) is not int or not 0 <= self.disk_bytes < 2**63:
+            raise ValueError('Invalid temporary space request')
+        if self.disk_bytes and (not self.disk_path or not Path(self.disk_path).is_absolute()):
+            raise ValueError('Reserve disk on an absolute directory')
         for name in ('ram_mib', 'cpu_slots', 'vram_mib'):
             value = getattr(self, name)
             if type(value) is not int or not int(name == 'cpu_slots') <= value <= 2**31 - 1:
@@ -90,6 +97,9 @@ CREATE TABLE IF NOT EXISTS queue (
     ram_mib INTEGER NOT NULL, cpu_slots INTEGER NOT NULL, vram_mib INTEGER NOT NULL, gpu TEXT,
     owner_pid INTEGER NOT NULL, owner_identity TEXT NOT NULL, child_pid INTEGER, child_identity TEXT, exclusive_key TEXT
 );
+CREATE TABLE IF NOT EXISTS disk_requests (
+    ticket TEXT PRIMARY KEY, volume TEXT NOT NULL, folder TEXT NOT NULL, bytes INTEGER NOT NULL
+);
 CREATE INDEX IF NOT EXISTS queue_state ON queue(state, position);
 '''
 
@@ -140,6 +150,12 @@ class Queue:
                  owner_pid, owner_identity, exclusive_key) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?, ?)''',
                 (ticket, project_id, tool, time.time(), resources.ram_mib, resources.cpu_slots,
                  resources.vram_mib, resources.gpu, pid, identity, exclusive_key))
+            if resources.disk_bytes:
+                folder = Path(resources.disk_path).resolve(strict=True)
+                if not folder.is_dir():
+                    raise ValueError('Invalid disk reservation directory')
+                db.execute('INSERT INTO disk_requests VALUES (?,?,?,?)',
+                           (ticket, str(folder.stat().st_dev), str(folder), resources.disk_bytes))
         return ticket
 
     def _reap(self, db):
@@ -175,6 +191,23 @@ class Queue:
             job = db.execute('SELECT * FROM queue WHERE id=?', (ticket,)).fetchone()
             if job is None or job['state'] != 'queued':
                 raise OSError('Resource ticket is no longer queued')
+            disk = db.execute('SELECT * FROM disk_requests WHERE ticket=?', (ticket,)).fetchone()
+            if disk:
+                folder = Path(disk['folder'])
+                if not folder.is_dir() or str(folder.stat().st_dev) != disk['volume']:
+                    db.execute("UPDATE queue SET state='rejected',reason='disk changed',finished_at=? WHERE id=?",
+                               (time.time(), ticket))
+                    return 'rejected'
+                space = shutil.disk_usage(folder)
+                held = db.execute("""SELECT COALESCE(SUM(d.bytes),0) FROM disk_requests d JOIN queue q
+                    ON q.id=d.ticket WHERE d.volume=? AND q.state IN ('running','draining')""",
+                    (disk['volume'],)).fetchone()[0]
+                if disk['bytes'] > space.free - held:
+                    state = 'queued' if held and disk['bytes'] <= space.total else 'rejected'
+                    db.execute("UPDATE queue SET state=?,reason=?,finished_at=? WHERE id=?",
+                               (state, 'disk space: release leases, evict reproducible cache or reduce budget',
+                                None if state == 'queued' else time.time(), ticket))
+                    return state
             gpu_totals = {device: value.total for device, value in capacity.gpus.items()}
             if job['vram_mib'] and known_gpu and job['gpu'] not in gpu_totals:
                 db.execute("UPDATE queue SET reason='waiting for GPU telemetry' WHERE id=?", (ticket,))
@@ -199,6 +232,8 @@ class Queue:
             # currently available resource so a continuous stream of younger jobs cannot starve it.
             for older in db.execute("SELECT * FROM queue WHERE state='queued' AND position<? ORDER BY position",
                                     (job['position'],)):
+                if (older['reason'] or '').startswith('disk space:'):
+                    continue
                 key = older['exclusive_key']
                 if key in held or not _fits(older, capacity.cpu.total, capacity.ram.total, gpu_totals):
                     continue
@@ -286,6 +321,10 @@ def acquire(tool, resources=None, *, project_id=None, exclusive_key=None):
         while state == 'queued':
             state = queue.admit(lease.ticket, capacity, known_gpu)
             if state == 'rejected':
+                if resources.disk_bytes:
+                    with closing(queue.connect()) as db:
+                        reason = db.execute('SELECT reason FROM queue WHERE id=?', (lease.ticket,)).fetchone()[0]
+                    raise ResourceUnavailable(f'Resource ticket {lease.ticket}: {reason}')
                 raise ResourceUnavailable(f'Resource ticket {lease.ticket} exceeds host capacity '
                                           'or the requested GPU is unavailable')
             if state == 'queued':
@@ -301,7 +340,7 @@ def acquire(tool, resources=None, *, project_id=None, exclusive_key=None):
         queue.finish(lease.ticket, outcome, return_code=lease.return_code)
 
 
-def run(tool, argv, *, resources=None, project_id=None, prelaunch=None, input=None,
+def run(tool, argv, *, resources=None, project_id=None, prelaunch=None, on_launch=None, input=None,
         capture_output=False, timeout=None, check=False, **kwargs):
     """Like subprocess.run for native argv, with admission outside its runtime timeout."""
     if isinstance(argv, (str, bytes)) or not argv or kwargs.get('shell'):
@@ -327,6 +366,8 @@ def run(tool, argv, *, resources=None, project_id=None, prelaunch=None, input=No
             cleanup = process.kill if os.name == 'nt' else lambda: stop_group(process)
             try:
                 lease.record_process(process.pid)
+                if on_launch is not None:
+                    on_launch(lease,process.pid)
                 if os.name == 'nt':
                     cleanup = attach_windows_job(process)
                 stdout, stderr = process.communicate(input, timeout=timeout)

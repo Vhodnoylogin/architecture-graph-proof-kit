@@ -1,0 +1,73 @@
+"""Read-only, session-scoped diagnostics. Missing evidence does not stop other tasks."""
+import time
+import subprocess
+from host_resources import process_identity
+from workspace_layout import direct, read, key
+from workspace_task import session_id, Task
+from workspace_storage import scan
+
+
+def report(layout,session=None,now=None):
+    now = time.time() if now is None else now
+    owner = session_id(session) if session else None
+    rows, known = [],set()
+    def add(task,code,repair):
+        rows.append(dict(task=task,code=code,repair=repair))
+    try:
+        snapshot = layout.audit()
+        issues = snapshot['issues']
+        for name,repo in snapshot['repos'].items():
+            if repo['changes'] and owner is None:
+                add(None,'pending-git','Review staged and unstaged changes for '+name)
+        from federated_graph import local_store
+        store = local_store(layout.paths['journal'],layout.project,layout.paths.get('graph'))
+        current = store.current()
+        if not current or store.get(current)['journalCommit'] != snapshot['repos']['journal']['head']:
+            add(None,'stale-graph','Refresh the graph after verifying the branch and saved journal')
+    except (OSError,ValueError,RuntimeError,KeyError,subprocess.SubprocessError) as exc:
+        issues = [str(exc)]
+    for issue in issues:
+        add(None,'stale-entrypoint-or-binding','Check layout audit before activating: '+issue)
+    folder = direct(layout.paths['state']/'tasks')
+    for path in folder.glob('*.json'):
+        t = {}
+        try:
+            t = read(path)
+            known.add(key(t['instance']))
+            if owner and owner != t['owner']:
+                continue
+            tid = t['id']
+            if t['phase']=='done':
+                if not t.get('receipt'):
+                    add(tid,'missing-receipt','Read back the saved result and repair its receipt')
+                continue
+            add(tid,'unfinished','Resume the recorded task with its original identity')
+            if t['phase']=='cleaning':
+                add(tid,'incomplete-cleanup','Repeat end with the recorded intent')
+            if not t.get('cleanup'):
+                add(tid,'result-pending','Save verified graph evidence and run end')
+            if t['updated'] + t['policy'].get('orphanSeconds',86400) < now:
+                add(tid,'stale-task','Verify leases and classify outstanding artifacts before resuming')
+            for group in t['groups'].values():
+                if group.get('expires') and group['expires'] < now:
+                    add(tid,'retention-expired','Recheck references and run end preview')
+            for p in t['processes']:
+                if 'code' not in p:
+                    add(tid,'orphan-process' if process_identity(p['pid']) == p['start'] else 'interrupted-run',
+                        'Inspect the process identity and queue before resume')
+            if session:
+                task = Task(layout,tid,session)
+                root = task.root(task.load())
+                pending = set(scan(root)) - {k for g in t['groups'].values() for k in g['files']}
+                if pending:
+                    add(tid,'unclassified','Register groups, preserve unique data and preview again')
+        except (OSError,ValueError,KeyError,TypeError) as exc:
+            if not owner or (isinstance(t,dict) and t.get('owner')==owner):
+                add(path.stem,'inventory-unavailable','Recheck inventory: '+str(exc))
+    if not owner:
+        for entry in direct(layout.paths['tmp']).iterdir():
+            if entry.name not in known:
+                add(None,'orphan-workspace','Inspect ownership and preserve '+entry.name)
+    elif not any(r['task'] for r in rows):
+        add(None,'no-active-task','Use start before substantive work')
+    return rows

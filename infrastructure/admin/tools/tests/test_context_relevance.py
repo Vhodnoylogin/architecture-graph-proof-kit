@@ -207,3 +207,31 @@ class ContextRelevance(unittest.TestCase):
         self.edges.extend([edge('uses-runtime', 'consumer', 'api-1'), edge('supersedes', 'api-2', 'api-1')])
         self.publish()
         self.assertEqual(self.prompt('api-2')['requirementByFeature'], {'consumer': 'stable-rule'})
+
+    def test_first_worker_command_has_fallback_without_own_prompt(self):
+        self.feature('api','Test','req')
+        self.publish()
+        data = dict(session_id='worker',turn_id='t',hook_event_name='PreToolUse',
+                    tool_name='Bash',tool_input={'command':'git status'})
+        response = hook.handle(self.repo,'demo','codex',data)
+        self.assertIn('additionalContext',response['hookSpecificOutput'])
+        self.assertEqual(hook.handle(self.repo,'demo','codex',data),{})
+        row, = activity.report(self.repo,'demo')['turns']
+        self.assertEqual(row['context']['delivery'],'pre-tool-hook')
+        self.assertEqual(row['context']['afterWorkEvents'],0)
+        self.assertEqual(row['workEvents'],2)
+
+    def test_graph_cli_and_linked_decision(self):
+        self.feature('api','Test','req')
+        self.full['journalGraph'] = dict(
+            nodes=[dict(id='@journal/'+i,kind='decision',sourceStatus=status)
+                   for i,status in [('plan','verified'),('obsolete','stale')]],
+            edges=[edge('references','@journal/'+i,'app') for i in ('plan','obsolete')])
+        self.publish()
+        from importlib import import_module
+        cli = import_module('graph-chat')
+        value = cli.execute(self.repo,'demo',['graph-context','app'],'session','turn')
+        self.assertEqual(value['journalLinks'],['@journal/plan'])
+        self.assertEqual(self.prompt('')['journalLinks'],value['journalLinks'])
+        with self.assertRaises(ValueError):
+            cli.execute(self.repo,'demo',['graph-context','unknown'],'session','turn')

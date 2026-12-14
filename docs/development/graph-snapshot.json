@@ -105,7 +105,13 @@
     {"id": "journal-session-recovery", "kind": "feature", "payload": {"title": "Diagnose ordinary journal changes, return an idle compatible checkout to its own branch and distinguish incoming commits from divergent history", "state": "implemented"}},
     {"id": "upgrade-retention-controls", "kind": "feature", "payload": {"title": "Rehearse an upgrade that changes the Dolt pin, compare every authored row and restore drafts after interrupted publication and a late edit", "state": "planned"}},
     {"id": "upgrade-inventory", "kind": "feature", "payload": {"title": "Report package versions and tested rollback readiness across journals without activating a new package", "state": "planned"}},
-    {"id": "archived-assignment-authority", "kind": "feature", "payload": {"title": "Recover exact historical instructions without resuming archived tasks or changing their authority", "state": "planned"}}
+    {"id": "archived-assignment-authority", "kind": "feature", "payload": {"title": "Recover exact historical instructions without resuming archived tasks or changing their authority", "state": "planned"}},
+    {"id": "workspace-deployment", "kind": "feature", "payload": {"title": "Deploy portable storage roles into machine bindings and detect stale entrypoints", "state": "planned"}},
+    {"id": "managed-task-lifecycle", "kind": "feature", "payload": {"title": "Track a session from pinned context through durable result readback and scoped recovery", "state": "planned"}},
+    {"id": "owned-artifact-cleanup", "kind": "feature", "payload": {"title": "Delete only quiescent reproducible owned bytes after durable verification", "state": "planned"}},
+    {"id": "host-disk-reservations", "kind": "feature", "payload": {"title": "Reserve free volume space and serialize shared cache changes in the host queue", "state": "planned"}},
+    {"id": "release-evidence-retention", "kind": "feature", "payload": {"title": "Group older release evidence while retaining proof inputs and unresolved defects", "state": "planned"}},
+    {"id": "multi-product-turn", "kind": "feature", "payload": {"title": "Track every product context and result with independent journal and source revisions", "state": "planned"}}
   ],
   "edges": [
     {"relation": "belongs-to", "source_id": "remote-journal-checkpoints", "target_id": "architecture-toolkit"},
@@ -395,6 +401,24 @@
     {"relation": "specifies", "source_id": "agpk-recoverable-working-state", "target_id": "journal-session-recovery"},
     {"relation": "specifies", "source_id": "agpk-snapshot-provenance", "target_id": "project-catalog"},
     {"relation": "motivates", "source_id": "journal-session-recovery", "target_id": "managed-project-upgrade"},
-    {"relation": "motivates", "source_id": "upgrade-retention-controls", "target_id": "managed-project-upgrade"}
+    {"relation": "motivates", "source_id": "upgrade-retention-controls", "target_id": "managed-project-upgrade"},
+    {"source_id": "workspace-deployment", "target_id": "architecture-toolkit", "relation": "belongs-to"},
+    {"source_id": "agpk-recoverable-working-state", "target_id": "workspace-deployment", "relation": "specifies"},
+    {"source_id": "managed-task-lifecycle", "target_id": "architecture-toolkit", "relation": "belongs-to"},
+    {"source_id": "agpk-recoverable-working-state", "target_id": "managed-task-lifecycle", "relation": "specifies"},
+    {"source_id": "owned-artifact-cleanup", "target_id": "architecture-toolkit", "relation": "belongs-to"},
+    {"source_id": "agpk-recoverable-working-state", "target_id": "owned-artifact-cleanup", "relation": "specifies"},
+    {"source_id": "host-disk-reservations", "target_id": "architecture-toolkit", "relation": "belongs-to"},
+    {"source_id": "agpk-recoverable-working-state", "target_id": "host-disk-reservations", "relation": "specifies"},
+    {"source_id": "release-evidence-retention", "target_id": "architecture-toolkit", "relation": "belongs-to"},
+    {"source_id": "agpk-snapshot-provenance", "target_id": "release-evidence-retention", "relation": "specifies"},
+    {"source_id": "multi-product-turn", "target_id": "architecture-toolkit", "relation": "belongs-to"},
+    {"source_id": "agpk-chat-graph-observation", "target_id": "multi-product-turn", "relation": "specifies"},
+    {"source_id": "managed-task-lifecycle", "target_id": "workspace-deployment", "relation": "requires"},
+    {"source_id": "owned-artifact-cleanup", "target_id": "managed-task-lifecycle", "relation": "requires"},
+    {"source_id": "owned-artifact-cleanup", "target_id": "host-disk-reservations", "relation": "requires"},
+    {"source_id": "release-evidence-retention", "target_id": "reviewed-graph-view", "relation": "requires"},
+    {"source_id": "multi-product-turn", "target_id": "chat-graph-observation", "relation": "requires"},
+    {"source_id": "managed-task-lifecycle", "target_id": "multi-product-turn", "relation": "requires"}
   ]
 }

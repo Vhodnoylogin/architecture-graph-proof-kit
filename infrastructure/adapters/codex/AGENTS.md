@@ -19,15 +19,19 @@ For a direct request to save and stop, run `AGPK ["session-save-stop"]` and fini
 turn with the checkpoint status. On a later continuation read `AGPK ["session-status"]`
 and resume the same private worktrees, including their index and pending files. Use
 `AGPK ["session-restore"]` to extract verified backup bytes into a separate directory.
-Consult the project graph through `AGPK ["graph-products"]` and `AGPK ["graph-origin", node]`.
-Use `AGPK ["graph-structure-path", source, target]` for a route through physical sources
-and `AGPK ["graph-path", source, target, relation]` for a directed subject dependency.
-Before development, use the product graph overview delivered with the prompt and inspect the
-relevant facts. Run `AGPK ["graph-context", productId]` if the overview was missing or you need
-to select a product or refresh your view. Ordinary work remains available.
-After work, record the outcome with `AGPK ["graph-result", featureOrProductId, productCommit, factualSummary]`.
-Save the reviewed graph with the local journal workflow and repeat the same result request
-to confirm it was saved. `AGPK ["graph-activity"]` lists observations for the current chat.
+For a configured [managed workspace](../../deploy/knowledge/workspace.md), start substantive work
+with workspace.py start, plan missing steps, register artifacts and finish with end and receipt readback.
+Inspect an existing result without a code-change plan. Report any retained drafts or pending steps.
+
+Before development read the prompt overview and each affected graph. From the journal use
+`python infrastructure/deploy/tools/graph-chat.py graph-context PRODUCT` and `graph-origin ID`.
+The direct CLI returns JSON on success. The legacy AGPK array is a hook transport and its
+shell interception message alone does not indicate that a graph operation failed.
+For cross-product requests, store a resumable assignment in the journal, link all affected
+products, and check the verified incoming journalLinks from each of their contexts.
+Record each product's factual outcome via `graph-result FEATURE COMMIT SUMMARY`. After a local
+save repeat the request, refresh with `graph-refresh`, confirm the current generation from
+each consumer and inspect `graph-activity`. Preserve unrelated files and the index.
 
 Codex-specific knowledge: `infrastructure/deploy/knowledge/codex.md`.
 Map, skills and optional hook installation: `infrastructure/deploy/tools/codex_harness.py`.

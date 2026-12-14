@@ -1,0 +1,299 @@
+"""Recoverable task transitions. Metadata and receipts live outside temporary roots."""
+from contextlib import contextmanager
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import shutil
+import time
+from uuid import uuid4
+
+import chat_activity
+from federated_graph import local_store
+from host_resources import process_identity
+from resource_manager import Resources, run, singleton
+from workspace_layout import child, digest, direct, git, key, read, write
+from workspace_storage import CATEGORIES, TRANSIENT, discard, folder_id, scan, stamp
+
+
+def fingerprint(value):
+    return sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+def scope(layout, products):
+    journal = layout.paths['journal']
+    store = local_store(journal,layout.project,layout.paths.get('graph'))
+    gen,serial = store.refresh_token()
+    if not gen:
+        raise ValueError('Refresh the journal graph to obtain task context')
+    snapshot = store.get(gen)
+    head = git(journal,'rev-parse','HEAD')
+    if snapshot['journalCommit'] != head:
+        raise ValueError('Refresh the graph after saving the journal')
+    full = snapshot['graph']
+    nodes = {n['id']:n for n in full['nodes']}
+    contexts = {}
+    for product in products:
+        if product not in layout.manifest['products']:
+            raise ValueError('Select enrolled product or empty list for journal work')
+        pin = next(item['commit'] for item in full['sources']['products'] if item['id']==product)
+        if git(layout.paths[product],'rev-parse','HEAD') != pin:
+            raise ValueError('Reconcile product graph source pin')
+        contexts[product] = dict(commit=pin,**chat_activity._overview(snapshot,nodes,product,''))
+    if not products:
+        contexts['journal'] = chat_activity._journal_context(snapshot,gen,layout.project)
+    dolt = None
+    if (journal/'projects'/layout.project/'index/dolt-head.json').exists():
+        from dolt_project import ProjectStore
+        database = ProjectStore(journal,layout.project)
+        database.require_readable()
+        dolt = database.point_at(head)
+        if not dolt or database.native.head() != dolt:
+            raise ValueError('Reconcile journal and Dolt checkpoints')
+        database.native.assert_clean()
+    return dict(generation=gen,serial=serial,journal=head,dolt=dolt,contexts=contexts)
+
+
+def session_id(value):
+    if not isinstance(value,str) or not value.strip():
+        raise ValueError('Session required')
+    return sha256(value.encode()).hexdigest()
+
+
+class Task:
+    def __init__(self, layout, identifier, session):
+        self.layout = layout
+        self.id = key(identifier)
+        self.owner = session_id(session)
+        self.path = child(layout.paths['state'],'tasks/'+self.id+'.json')
+
+    def load(self):
+        task = read(self.path)
+        if (task['id'],task['owner'],task['project']) != (self.id,self.owner,self.layout.project):
+            raise ValueError('Different task owner')
+        if task['binding'] != fingerprint([self.layout.manifest,self.layout.machine]):
+            raise ValueError('Restore original machine binding or revalidate the task')
+        if task['instance'] != key(task['instance']) or len(task['instance']) != 32:
+            raise ValueError('Invalid task instance')
+        return task
+
+    def root(self,t):
+        root = child(self.layout.paths['tmp'],t['instance'])
+        if folder_id(root) != t['directory']:
+            raise ValueError('Temporary root was replaced')
+        return root
+
+    @contextmanager
+    def locked(self):
+        with singleton('task-' + fingerprint(str(self.path))):
+            yield
+
+    def save(self,t):
+        t['updated'] = time.time()
+        write(self.path,t)
+
+    def start(self,products,objective,plan=None):
+        with self.locked():
+            if self.path.exists():
+                t = self.load()
+                if (t['products'],t['objective']) != (products,objective):
+                    raise ValueError('Task id already used for a different assignment')
+                if t['phase']=='starting':
+                    return self._open(t,child(self.layout.paths['tmp'],t['instance']))
+                return t
+            if not objective or not isinstance(products,list):
+                raise ValueError('Supply objective and product list')
+            baseline = self.layout.audit()
+            if baseline['issues']:
+                raise ValueError(baseline['issues'])
+            initial = scope(self.layout,products)
+            instance = uuid4().hex
+            root = child(self.layout.paths['tmp'],instance)
+            t = dict(version=1,id=self.id,instance=instance,project=self.layout.project,owner=self.owner,
+                     objective=objective,products=products,plan=plan,planNeeded=not bool(plan),
+                     policy=self.layout.manifest.get('retention',{}),started=time.time(),phase='starting',
+                     binding=fingerprint([self.layout.manifest,self.layout.machine]),baseline=baseline,
+                     context=initial,groups={},processes=[],receipts=[],removed=[],resources={})
+            self.save(t)
+            return self._open(t,root)
+
+    def _open(self,t,root):
+        if not root.exists():
+            root.mkdir(mode=0o700)
+        if any(root.iterdir()):
+            raise ValueError('Unexpected content in a new task directory')
+        t.update(phase='active',directory=folder_id(root),workspace=str(root))
+        self.save(t)
+        return t
+
+    def register(self,name,category,purpose,recipe=None,expires=None):
+        with self.locked():
+            t = self.load()
+            if t['phase'] != 'active' or category not in CATEGORIES or not purpose:
+                raise ValueError('Register a classified group on an active task')
+            root = self.root(t)
+            src = child(root,name)
+            members = scan(src) if src.is_dir() else {'':stamp(src)}
+            files = {name+'/'+k if k else name:v for k,v in members.items()}
+            if any(set(item['files']) & files.keys() for k,item in t['groups'].items() if k != name):
+                raise ValueError('Overlapping artifact registration')
+            t['groups'][name] = dict(category=category,purpose=purpose,recipe=recipe,
+                                    expires=expires,files=files)
+            self.save(t)
+            return t['groups'][name]
+
+    def execute(self,argv,**resources):
+        with self.locked():
+            t = self.load()
+            if t['phase'] != 'active':
+                raise ValueError('Resume the task before running commands')
+            root = self.root(t)
+            env = dict(os.environ, TMP=str(root),TEMP=str(root),TMPDIR=str(root),
+                       AGPK_TASK_ROOT=str(root),AGPK_CACHE=str(self.layout.paths['cache']))
+            request = Resources(**resources,disk_path=str(root))
+            t['runner'] = [os.getpid(), process_identity(os.getpid())]
+            self.save(t)
+            try:
+                def launched(lease,pid):
+                    t['processes'].append(dict(pid=pid,start=process_identity(pid),ticket=lease.ticket))
+                    self.save(t)
+                proc = run('workspace-task',argv,env=env,cwd=root,resources=request,
+                           project_id=self.layout.project, on_launch=launched)
+                t['processes'][-1]['code'] = proc.returncode
+                return proc.returncode
+            finally:
+                t.pop('runner',None)
+                self.save(t)
+
+    def _check(self,t):
+        for proc in t['processes']:
+            identity = process_identity(proc['pid'])
+            if identity and (identity in ('?',proc['start']) or proc['start'] in ('?',None)):
+                raise ValueError('Wait for registered process and release its resources')
+        if t['resources']:
+            raise ValueError('Release registered resources before cleanup')
+        current = self.layout.audit()
+        if current['issues']:
+            raise ValueError(current['issues'])
+        for role in ('journal',*t['products']):
+            if current['repos'][role]['changes']:
+                raise ValueError('Save or isolate Git drafts for ' + role)
+        graph = scope(self.layout,t['products'])
+        return dict(graph=graph,inventory=current)
+
+    def _prepare(self,t,results):
+        checked = self._check(t)
+        store = local_store(self.layout.paths['journal'],self.layout.project,self.layout.paths.get('graph'))
+        full = store.get(checked['graph']['generation'])['graph']
+        links = full['journalGraph']
+        by_id = {n['id']:n for n in links['nodes']}
+        native = {n['id']:n for n in full['nodes']}
+        if results.get('journal') not in by_id:
+            raise ValueError('Run checkpoint or provide saved result identifiers')
+        evidence = by_id[results['journal']]
+        if evidence['sourceStatus'] != 'verified' or evidence['kind'] not in ('evidence','decision','assignment'):
+            raise ValueError('Save the journal result and verify its source')
+        pins = {}
+        for product in t['products']:
+            node = results['products'][product]
+            if not any(e['source_id']==node and e['target_id']==product and e['relation']=='belongs-to'
+                       for e in full['edges']) or node not in native:
+                raise ValueError('Missing product graph result')
+            if not any(e['source_id']==evidence['id'] and e['target_id'] in (product,node)
+                       for e in links['edges']):
+                raise ValueError('Missing project link to product')
+            pins[product] = dict(node=node,commit=checked['graph']['contexts'][product]['commit'])
+        files = scan(self.root(t))
+        retained = sorted(set(files)-{k for g in t['groups'].values() for k in g['files']})
+        removable = {}
+        references = json.dumps(full,ensure_ascii=False).replace('\\\\','/').casefold()
+        for group in t['groups'].values():
+            for name,expected in group['files'].items():
+                if files.get(name) != expected:
+                    raise ValueError('Changed artifact needs classification: ' + name)
+                copy = t.get('preserved',{}).get(name)
+                if copy:
+                    from workspace_checkpoint import _blob
+                    repo = self.layout.paths[copy['role']]
+                    raw = _blob(repo,copy['path'])
+                    if (raw is None or sha256(raw).hexdigest()!=expected[-1] or
+                            child(repo,copy['path']).read_bytes()!=raw):
+                        raise ValueError('Persistent copy changed')
+                    removable[name] = expected
+                elif (group['category'] in TRANSIENT and group['recipe'] and
+                    name.casefold() not in references and root.as_posix().casefold() not in references
+                    and expected[-1] not in references and (group.get('expires') or 0) <= time.time()):
+                    removable[name] = expected
+                else:
+                    retained.append(name)
+        return dict(guard=fingerprint(checked),results=results,products=pins,graph=checked['graph'],
+                    evidence=evidence,retained=retained,remove=removable,files=files,
+                    logicalBytes=sum(v[4] for v in removable.values()),
+                    allocatedBytes=sum(v[5] for v in removable.values()) if all(
+                        v[5] is not None for v in removable.values()) else None)
+
+    def end(self,results=None,*,apply=False):
+        if results and 'summary' in results:
+            from workspace_checkpoint import checkpoint
+            if not apply:
+                return dict(pending='checkpoint',assigned=results.get('files',[]),deletions=[])
+            if self.load()['phase']=='active':
+                checkpoint(self,results)
+            results = None
+        with self.locked():
+            t = self.load()
+            if t['phase']=='done':
+                return t['receipt']
+            if t['phase']=='starting':
+                return self._open(t,child(self.layout.paths['tmp'],t['instance']))
+            if t['phase']=='active':
+                plan = self._prepare(t,results or t.get('verified',{}))
+                if not apply or plan['retained']:
+                    return plan
+                t.update(phase='cleaning',cleanup=plan)
+                self.save(t)
+            if not apply:
+                return t['cleanup']
+            from save_lock import SaveLock
+            store = local_store(self.layout.paths['journal'],self.layout.project,self.layout.paths.get('graph'))
+            with SaveLock(store.root/'publication.lock', report=False):
+                return self._clean(t)
+
+    def _clean(self,t):
+        plan = t['cleanup']
+        root = child(self.layout.paths['tmp'],t['instance'])
+        before = shutil.disk_usage(root.parent).free
+        if fingerprint(self._check(t)) != plan['guard']:
+            raise ValueError('Refresh task evidence before resuming cleanup')
+        if root.exists():
+            self.root(t)
+            extra = scan(root).keys() - plan['remove'].keys()
+            if extra:
+                raise ValueError('Unregistered files appeared during cleanup')
+            for name,expected in plan['remove'].items():
+                target = child(root,name)
+                if name in t['removed']:
+                    if target.exists():
+                        raise ValueError('Replacement must be retained')
+                    continue
+                if target.exists():
+                    t['intent'] = name
+                    self.save(t)
+                    discard(root,name,expected)
+                    t['removed'].append(name)
+                    self.save(t)
+                elif t.get('intent') == name:
+                    t.setdefault('uncertain',[]).append(name)
+                    t['removed'].append(name)
+                    self.save(t)
+                else:
+                    raise ValueError('Missing file without removal intent')
+            for base,dirs,files in os.walk(root,topdown=False,followlinks=False):
+                direct(Path(base)).rmdir()
+        elif len(t['removed']) != len(plan['remove']):
+            raise ValueError('Task directory disappeared')
+        t.update(phase='done',receipt=dict(task=self.id,instance=t['instance'],guard=plan['guard'],
+                 graph=plan['graph'],results=plan['results'],removed=t['removed'],uncertain=t.get('uncertain',[]),
+                 freeBytesDelta=shutil.disk_usage(root.parent).free-before))
+        self.save(t)
+        return t['receipt']

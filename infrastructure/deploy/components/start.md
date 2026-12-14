@@ -52,3 +52,5 @@ to read product context before work and record its outcome for the local journal
 Keep proof, source revision, test and observation evidence attributable to their exact inputs.
 Use Git and Dolt for versioned persistence. All computation runs locally. Publish completed
 facts only with the owner's authorization.
+
+For a configured project follow the [workspace deployment and lifecycle guide](../knowledge/workspace.md).

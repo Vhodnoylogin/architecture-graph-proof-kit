@@ -60,6 +60,17 @@ before Git transfers the refs. Confirm the actual destination separately.
 
 ### Graph activity in Codex
 
+Prefer the shell command `python infrastructure/deploy/tools/graph-chat.py graph-context PRODUCT`
+from the installed journal. Use the same entrypoint for graph-result, graph-activity, graph-origin
+and graph-refresh. A zero exit and JSON payload report success. The older hook form below
+intercepts the shell even on success. Read the returned payload in that case.
+
+The report exposes contexts, results and pendingResults in addition to legacy fields.
+Match each observation to its own context and product. A re-read cannot establish a write
+from a different turn. A worker without a prompt can receive a pre-tool-hook overview.
+No implicit inheritance is credited. An open turn can still have pending work.
+Follow [managed workspaces](workspace.md) to save cross-product outcomes and release resources.
+
 On Codex prompt submission, AGPK supplies the bound product’s published graph overview
 with the model input. The primary model uses it to inspect the relevant facts before
 development. With no chat binding, a single product in the published project graph

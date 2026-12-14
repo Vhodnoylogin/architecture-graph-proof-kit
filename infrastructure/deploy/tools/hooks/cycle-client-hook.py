@@ -33,9 +33,13 @@ def handle(repo, project, client, data, *, prompt_product=None):
     event = data.get('hook_event_name')
     command = explicit_command(data)
     if event == 'Stop' or (event == 'PreToolUse' and command is None):
+        extra = None
         if client == 'codex':
+            if event == 'PreToolUse':
+                with suppress(ValueError, OSError, RuntimeError, sqlite3.Error, subprocess.SubprocessError):
+                    extra = chat_activity.first_tool_context(repo, project, data)
             chat_activity.observe(repo, project, client, data, 'stop' if event == 'Stop' else 'work')
-        return {}
+        return {'hookSpecificOutput': {'hookEventName': event, 'additionalContext': extra}} if extra else {}
     codex_prompt = client == 'codex' and event == 'UserPromptSubmit'
     original_repo = repo
     route = None
@@ -248,6 +252,13 @@ def handle(repo, project, client, data, *, prompt_product=None):
             output = f'AGPK request rejected: {error}'
         # The requested operation already ran through Python. The input is never passed to a shell.
         return deny(output)
+    if codex_prompt:
+        with suppress(OSError,ValueError,KeyError,RuntimeError,TypeError):
+            from workspace_layout import session_issue
+            issue = session_issue(original_repo,project)
+            if issue:
+                chat_activity.observe(original_repo,project,client,data,'prompt')
+                return {'systemMessage': issue, 'hookSpecificOutput': {'hookEventName': event, 'additionalContext': issue}}
     if codex_prompt:
         context = chat_activity.prompt_context(original_repo, project, data,
                                                route['product'] if route else prompt_product)

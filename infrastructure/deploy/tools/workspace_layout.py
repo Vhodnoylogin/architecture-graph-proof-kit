@@ -1,0 +1,253 @@
+"""Portable, project-defined roles. Machine paths and activation receipts stay local."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path, PureWindowsPath
+import re
+import stat
+import subprocess
+
+from durable_file import durable_bytes
+from resource_manager import singleton
+
+
+def key(value):
+    if not isinstance(value, str) or not re.fullmatch('[a-z0-9][a-z0-9-]{0,79}', value):
+        raise ValueError('Expected a portable identifier')
+    return value
+
+
+def direct(path):
+    path = Path(path)
+    if not path.is_absolute() or '..' in path.parts:
+        raise ValueError('Absolute direct path required')
+    for part in [*reversed(path.parents), path]:
+        try:
+            info = part.lstat()
+        except FileNotFoundError:
+            break
+        if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 1024:
+            raise ValueError('Linked path: ' + str(part))
+    if path.resolve() != path:
+        raise ValueError('Redirected path')
+    return path
+
+
+def child(root, name):
+    if not isinstance(name, str) or not name or '\\' in name or any(
+            not s or s in ('.', '..') or s.endswith((' ', '.')) or ':' in s or
+            PureWindowsPath(s).is_reserved() or s.lower() == '.git' for s in name.split('/')):
+        raise ValueError('Unsafe relative path')
+    target = direct(root / name)
+    if not target.is_relative_to(root) or target == root:
+        raise ValueError('Outside configured root')
+    return target
+
+
+def digest(path):
+    with direct(path).open('rb') as f:
+        from hashlib import file_digest
+        return file_digest(f, 'sha256').hexdigest()
+
+
+def read(path):
+    return json.loads(direct(path).read_bytes())
+
+
+def write(path, obj):
+    raw = (json.dumps(obj, sort_keys=True, ensure_ascii=True, indent=2) + '\n').encode()
+    durable_bytes(direct(path), raw)
+    if path.read_bytes() != raw:
+        raise OSError('Readback differs')
+
+
+def git(repo, *args):
+    return subprocess.run(['git', '--no-optional-locks', '--no-replace-objects', '-C', str(repo), *args],
+        env=dict({k:v for k,v in os.environ.items() if not k.upper().startswith('GIT_')},
+                 GIT_ALLOW_PROTOCOL='file',GIT_NO_LAZY_FETCH='1',GIT_TERMINAL_PROMPT='0'),
+        capture_output=True, check=True, timeout=30,
+        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)).stdout.decode('utf8').rstrip('\n')
+
+
+def hook_hashes(folder):
+    results = {}
+    def visit(parent):
+        for path in direct(parent).iterdir():
+            direct(path)
+            if path.is_dir():
+                visit(path)
+            elif path.is_file():
+                results[path.relative_to(folder).as_posix()] = digest(path)
+            else:
+                raise ValueError('Unsupported hook object')
+    if folder.exists():
+        visit(folder)
+    return results
+
+
+def identity(repo):
+    if Path(git(repo, 'rev-parse', '--show-toplevel')).resolve() != repo:
+        raise ValueError('Unexpected Git root')
+    common = direct(Path(git(repo, 'rev-parse', '--path-format=absolute', '--git-common-dir')))
+    local = direct(Path(git(repo, 'rev-parse', '--absolute-git-dir')))
+    hooks = direct(Path(git(repo, 'rev-parse', '--path-format=absolute', '--git-path', 'hooks')))
+    paths = [line[9:] for line in git(repo, 'worktree', 'list', '--porcelain').splitlines()
+             if line.startswith('worktree ')]
+    if repo not in [Path(p).resolve() for p in paths]:
+        raise ValueError('Unregistered checkout')
+    remotes = {}
+    for name in git(repo, 'remote').splitlines():
+        for op in ([], ['--push']):
+            url = git(repo, 'remote', 'get-url', *op, '--all', name)
+            for u in url.splitlines():
+                if u.startswith('file:'):
+                    from urllib.request import url2pathname
+                    from urllib.parse import urlsplit
+                    u = url2pathname(urlsplit(u).path)
+                if '://' not in u and not re.match(r'^[^/]+@[^:]+:', u):
+                    direct((repo / u).absolute()).resolve(strict=True)
+            remotes[name + ('/push' if op else '/fetch')] = sha256(url.encode()).hexdigest()
+    return dict(head=git(repo,'rev-parse','HEAD'), branch=git(repo,'rev-parse','--abbrev-ref','HEAD'),
+                gitDir=str(local), common=str(common), worktrees=paths, remotes=remotes,
+                hooks=str(hooks), hookHashes=hook_hashes(hooks),
+                changes=git(repo,'status','--porcelain=v1','-z','--untracked-files=all').split('\0')[:-1])
+
+
+class Layout:
+    def __init__(self, manifest, machine):
+        if manifest['version'] != 1 or machine['version'] != 1:
+            raise ValueError('Unsupported layout')
+        self.project = key(manifest['project'])
+        self.root = direct(machine['root'])
+        self.machine, self.manifest = machine, manifest
+        self.paths = {key(k):child(self.root,v) for k,v in manifest['paths'].items()}
+        self.paths.update({key(k):direct(v) for k,v in machine.get('external', {}).items()
+                           if k not in self.paths})
+        if set(machine.get('external', {})) & manifest['paths'].keys():
+            raise ValueError('A role cannot be rebound externally')
+        self.repos = ['journal', *manifest['products']]
+        roles = ['state','tmp','cache','recovery', *self.repos]
+        for name in roles:
+            if name not in manifest['paths'] or any(
+                    other != name and (p.is_relative_to(self.paths[name]) or self.paths[name].is_relative_to(p))
+                    for other,p in self.paths.items()):
+                raise ValueError('Missing or overlapping role: ' + name)
+        if len(roles) != len(set(roles)):
+            raise ValueError('Role collision')
+
+    def deploy(self):
+        for role in self.manifest['paths']:
+            if role not in self.repos:
+                direct(self.paths[role]).mkdir(parents=True, exist_ok=True)
+        return self.paths
+
+    def audit(self):
+        facts = {k:identity(direct(self.paths[k])) for k in self.repos}
+        issues = []
+        if facts['journal']['branch'] != 'projects/' + self.project:
+            issues.append('wrong-journal-branch')
+        pins = {}
+        for role, path in self.paths.items():
+            if not direct(path).exists():
+                issues.append('missing:' + role)
+            for name, fact in facts.items():
+                if role in ('tmp','cache','state','recovery'):
+                    for other in [fact['common'],fact['gitDir'],*fact['worktrees']]:
+                        if Path(other).is_relative_to(path) or path.is_relative_to(Path(other)):
+                            issues.append('git-overlap:' + name)
+        # A deployment supplies exact hashes and optional root-specific tokens for
+        # hooks, agent configs, instructions, bindings, local services and scripts.
+        for name, spec in self.machine['checks'].items():
+            file = child(self.paths[spec['role']], spec['file'])
+            if not file.is_file() or digest(file) != spec['sha256']:
+                issues.append('stale:' + name)
+                continue
+            pins[name] = digest(file)
+            for token in spec.get('contains', []):
+                if token.replace('{root}', self.root.as_posix()) not in file.read_text(encoding='utf8'):
+                    issues.append('binding:' + name)
+        for role in self.manifest.get('requiredChecks', []):
+            if role not in pins:
+                issues.append('unchecked:' + role)
+        entries = self.machine['entrypoints']
+        if len(entries) != 1 or entries[0] not in pins:
+            issues.append('entrypoint-count-or-version')
+        journal = self.paths['journal']
+        for role in self.repos:
+            fact = facts[role]
+            for field in ('common','gitDir','hooks'):
+                target = Path(fact[field])
+                if not target.is_relative_to(self.root) and str(target) not in self.machine.get('sharedGit',[]):
+                    issues.append('external-'+field+':'+role)
+            for candidate in fact['worktrees']:
+                if not Path(candidate).is_dir():
+                    issues.append('lost-worktree:'+role)
+        for role,expected in self.machine.get('remoteHashes',{}).items():
+            if facts[role]['remotes'] != expected:
+                issues.append('remote:'+role)
+        lock = journal/'architecture-lock.json'
+        package = digest(lock) if lock.is_file() else None
+        if self.machine.get('packageDigest',package) != package:
+            issues.append('stale-package')
+        for name,service in self.machine.get('services',{}).items():
+            from host_resources import process_identity
+            if service['identity'] in ('?',None) or process_identity(service['pid']) != service['identity']:
+                issues.append('service:'+name)
+        return dict(project=self.project, root=str(self.root), repos=facts, pins=pins, package=package,
+                    entrypoints=self.machine['entrypoints'],issues=issues)
+
+    def activate(self, previous=None):
+        """Publish a routing receipt after staging. Never rewrite an old checkout."""
+        with singleton('layout-' + self.project):
+            snapshot = self.audit()
+            if snapshot['issues']:
+                raise ValueError(snapshot['issues'])
+            if previous:
+                if previous['project'] != self.project or previous['repos'].keys() != snapshot['repos'].keys():
+                    raise ValueError('Project inventory changed')
+                for role, old in previous['repos'].items():
+                    current = snapshot['repos'][role]
+                    if old['changes'] or current['changes'] or any(
+                            old[k] != current[k] for k in ('head','branch','remotes','hookHashes')):
+                        raise ValueError('Reconcile checkout, drafts or remote before relocation')
+                if any(previous['pins'].get(k) != snapshot['pins'].get(k) for k in ('graph','dolt')):
+                    raise ValueError('Graph or database changed')
+            from resource_manager import host_state
+            registry = direct(host_state()/'workspaces'/(self.project+'.json'))
+            old = read(registry) if registry.exists() else None
+            if old and old['root'] != str(self.root) and (not previous or old['root'] != previous['root']):
+                raise ValueError('Inspect the active workspace before replacing its route')
+            write(self.paths['state'] / 'activation.json', snapshot)
+            write(registry,dict(project=self.project,root=str(self.root),journal=str(self.paths['journal']),
+                                package=snapshot['package'],pins=snapshot['pins'],
+                                manifest=self.manifest,machine=self.machine))
+            return snapshot
+
+
+def active(project):
+    from resource_manager import host_state
+    path = direct(host_state()/'workspaces'/(key(project)+'.json'))
+    if not path.is_file():
+        return None
+    binding = read(path)
+    layout = Layout(binding['manifest'],binding['machine'])
+    if layout.project != project or layout.paths['journal'] != Path(binding['journal']):
+        raise ValueError('Inconsistent active project route')
+    return layout
+
+
+def session_issue(repo,project):
+    layout = active(project)
+    if layout is None:
+        return None
+    if Path(repo).resolve() != layout.paths['journal']:
+        return 'Stale journal. Reopen ' + str(layout.root) + ' and verify the workspace activation.'
+    saved = read(layout.paths['state']/'activation.json')
+    lock = Path(repo)/'architecture-lock.json'
+    if saved['package'] != (digest(lock) if lock.is_file() else None):
+        return 'AGPK package changed. Run workspace audit and revalidate this session.'
+    for name,spec in layout.machine['checks'].items():
+        path = child(layout.paths[spec['role']],spec['file'])
+        if not path.is_file() or digest(path)!=saved['pins'].get(name):
+            return 'AGPK binding changed: '+name+'. Run workspace audit and revalidate this session.'
+    return None

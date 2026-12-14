@@ -48,6 +48,12 @@ CREATE TABLE IF NOT EXISTS chat_graph_turns (
     result_product TEXT, observation TEXT, persistence TEXT, result_work INTEGER,
     UNIQUE (repo, project, client, session, turn)
 );
+CREATE TABLE IF NOT EXISTS chat_graph_events (
+    id INTEGER PRIMARY KEY, turn_id INTEGER NOT NULL, kind TEXT NOT NULL,
+    product TEXT NOT NULL, reference TEXT NOT NULL, after_work INTEGER NOT NULL,
+    persistence TEXT, revision TEXT, journal_revision TEXT
+);
+CREATE INDEX IF NOT EXISTS chat_graph_event_order ON chat_graph_events(turn_id, id);
 CREATE TABLE IF NOT EXISTS chat_graph_writes (
     turn_id INTEGER NOT NULL, product TEXT NOT NULL, observation TEXT NOT NULL,
     PRIMARY KEY (turn_id, product, observation)

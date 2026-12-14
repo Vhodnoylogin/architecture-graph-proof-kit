@@ -1,0 +1,103 @@
+# Managed workspaces
+
+## Decisions
+
+The owner selects a project and authorizes work. The lead model turns a request into
+a plan, classifies outputs and evaluates evidence with independent critics.
+A missing plan calls for planning. Inspection of existing evidence, recovery, local
+commits and diagnostics remain available. The project owns storage policy. Source,
+assets, product tests and their graph belong to the product. Cross-product knowledge
+and assignments belong to the journal. An external manager can own a published
+package. Record its stable locator, integrity and availability in the journal.
+An external reference alone never authorizes disposal of a unique local file.
+
+## Tools
+
+Use `python infrastructure/deploy/tools/workspace.py --manifest <policy> --machine <binding>`
+from an installed journal. Append options before the operation. The host registry is
+local and stores one active route per project ID. Use globally distinct project IDs.
+
+1. Initialize the package using the [start guide](../components/start.md). Declare
+   a portable policy like the one below. Keep absolute paths and check hashes in a
+   local binding. The journal and product paths must be independent Git checkouts.
+   The native Dolt package still uses the journal parent's local directory.
+2. Inspect `deploy`, then use `--apply deploy` to create missing managed directories.
+   Register one effective client dispatcher and include checks for all relevant hooks,
+   scripts, instructions, skills, service configs, agent profiles and graph bindings.
+   Each check is a role, relative file, sha256 and optional contains list of exact
+   text tokens. The token {root} expands to the machine root with forward slashes.
+   Use `audit` and then `--apply activate`. Archive the activation receipt.
+3. For substantive work use `--session <id> --task <id> --input start.json start`.
+   The session defaults to CODEX_THREAD_ID. Example input
+   `{"products":["app"],"objective":"Inspect the parser"}`. For journal-only work use
+   an empty list. Read the returned context. Save the plan as a journal assignment
+   with references to each affected product. Resume the same task ID after interruption.
+   Check status before restarting a process. Use `run` with input
+   `{"argv":["python","-V"],"disk_bytes":1048576}` for a native command in the task
+   directory. The command has no implicit shell. Use an absolute path for scripts.
+4. Use `register` with `{"name":"build","category":"build","purpose":"test","recipe":"repeat test"}`.
+   Name a file or directory relative to the task. Provide a reproducible recipe
+   only if the result can actually be recreated. An explicit expires value is a
+   Unix time. Classifications are in workspace_storage.py. Unknown or changed files
+   require review and stay available. Cache readers and writers use cache_lease.
+5. Supply a summary, one feature per affected product and explicitly routed files to
+   `checkpoint`. Example `{"summary":"Parser regression reproduced","features":{"app":"parser"},"files":[{"from":"case.py","role":"app","to":"tests/case.py"}]}`.
+   Register case.py as test first. The checkpoint uses create-only output paths,
+   product snapshot observations, a scoped journal commit, graph refresh and readback.
+   For existing source edits perform the normal product workflow first. Save drafts
+   separately. Never stage someone else's changes. Reuse the identical request
+   to resume. Product commits and journal commits are independently recoverable.
+6. Inspect `end` and run `--apply end` with the same summary input for checkpoint
+   and cleanup, or without input after checkpoint. Only phase done and a verified
+   receipt mean completion. Report retained objects and the next action. A task with
+   remaining unique files stays open. Check `monitor` for the current session and the
+   host operator report without a session for other pending work. An age threshold
+   prompts inspection. Age never grants deletion authority.
+7. `fold` accepts releases oldest first, each with a release ID and facts.
+   Each fact needs id, conclusion, origin, versions, requirements, dependencies,
+   limits, sha256, status and availability. Mark activeProof and openIssue and supply
+   protected IDs. A summary view retains provenance. Missing evidence needs recheck.
+   Keep small, reviewed reference images in Git if useful. Removing a path in a later
+   commit leaves its historical blobs. Large image sets can use external storage
+   with digest and retrieval records. Never rewrite published history automatically.
+
+Portable example
+
+```json
+{"version":1,"project":"demo","products":["app"],"cacheBytes":104857600,
+ "paths":{"journal":"Book","app":"Repos/App","tmp":"Local/tmp","cache":"Local/cache",
+ "recovery":"Local/recovery","state":"Local/tasks","tools":"Tools"},
+ "requiredChecks":["client"],"retention":{"releases":3,"orphanSeconds":86400},
+ "destinations":{"test":{"app":["tests"]},"knowledge":{"journal":["knowledge"]}}}
+```
+
+Machine example, with placeholders to resolve on the target computer
+
+```json
+{"version":1,"root":"<absolute root>","entrypoints":["client"],
+ "checks":{"client":{"role":"tools","file":"dispatcher.py","sha256":"<exact digest>"}},
+ "external":{},"services":{}}
+```
+
+## Upgrade, relocation and rollback
+
+For versions follow [architecture development](architecture-development.md) and rehearse
+the exact Git/Dolt pair on a copy. Save the old activation, bindings, archives, complete
+Git history, native database and drafts. Quiesce writers before switching. Stage a new
+root without moving the original. Restore independent checkouts, common directories
+and local remotes using Git. Recreate the local graph bindings and client installation,
+including hook trust. Recompute check hashes after review. Compare journal and product
+identities, graph and Dolt pins, services and graph readbacks. With the new binding run
+`--input old-activation.json --apply activate`. Reopen the client in the new root.
+Prove a first context and result from each affected chat. For rollback preserve new work,
+reconcile divergence and activate the previous root with the current receipt as input.
+A package from before route awareness may require explicit client reconfiguration.
+
+## Boundaries
+
+The Lean file models abstract ownership, evidence and set insertion. It assumes correct
+file identity, serialized writers and recovery scheduling. It does not establish those OS
+properties. Use private directories with cooperative writers. The POSIX unlink sequence
+cannot exclude a hostile process racing the final name lookup. Keep shared worktrees and
+external managers outside task roots. Actual volume free space can change concurrently.
+The CLI cannot see arbitrary external processes or undeclared client installations.

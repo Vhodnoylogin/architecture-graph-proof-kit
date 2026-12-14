@@ -277,3 +277,43 @@ class ChatGraphActivityTest(unittest.TestCase):
                     {'session_id': 'chat-a', 'turn_id': 'turn-1', 'hook_event_name': event,
                      'tool_name': tool, 'tool_input': {'command': 'git status'}})
                 self.assertEqual(result, {})
+
+    def test_independent_product_results_and_pins(self):
+        self.observe('prompt',result=self.context)
+        self.observe('work')
+        results = []
+        for i,name in enumerate(('second','third','sample')):
+            self.observe('context',result=dict(self.context,product=name))
+            item = dict(self.result,product=name,observation='obs-'+str(i),productCommit=str(i)*40)
+            self.observe('result',result=item)
+            results.append(item)
+        for item in reversed(results):
+            self.observe('result',result=dict(item,status='unchanged',persistence='saved'))
+        self.observe('stop')
+        row, = self.report()
+        self.assertEqual(row['findings'],[])
+        self.assertEqual(len(row['contexts']),4)
+        self.assertEqual([r['productCommit'] for r in row['results']],[str(i)*40 for i in range(3)])
+        self.assertTrue(all(r['confirmed'] for r in row['results']))
+
+    def test_context_arriving_after_write_cannot_retroactively_approve(self):
+        self.observe('prompt',result=self.context)
+        self.observe('work')
+        other = dict(self.result,product='other')
+        self.observe('result',result=other)
+        self.observe('context',result=dict(self.context,product='other'))
+        self.observe('result',result=dict(other,status='unchanged',persistence='saved'))
+        row, = self.report()
+        self.assertFalse(row['results'][0]['confirmed'])
+        self.assertIn('graph-result-not-observed',row['findings'])
+
+    def test_last_success_does_not_hide_earlier_pending(self):
+        self.observe('prompt',result=self.context)
+        self.observe('work')
+        self.observe('result',result=dict(self.result,observation='pending'))
+        self.observe('result',result=self.result)
+        self.observe('result',result=dict(self.result,status='unchanged',persistence='saved'))
+        self.observe('stop')
+        row, = self.report()
+        self.assertIn('graph-result-not-confirmed-saved',row['findings'])
+        self.assertEqual(row['pendingResults'],['pending'])

@@ -90,6 +90,13 @@ def observe(repo, project, client, data, kind, *, result=None, root=None):
                     (repo, project, client, session, turn, native, opened) VALUES (?,?,?,?,?,?,?)''',
                            (*key, int(native_turn), time.time()))
             target = ' WHERE repo=? AND project=? AND client=? AND session=? AND turn=? AND ended IS NULL'
+            if kind in ('prompt', 'context', 'result', 'pre-tool') and result is not None:
+                db.execute("""INSERT INTO chat_graph_events
+                    (turn_id,kind,product,reference,after_work,persistence,revision,journal_revision)
+                    SELECT id,?,?,?,work,?,?,? FROM chat_graph_turns""" + target,
+                    (kind, result['product'], result['observation' if kind == 'result' else 'generation'],
+                     result.get('persistence'), result.get('productCommit', result.get('pinnedProductCommit')),
+                     result.get('journalCommit'), *key))
             if kind == 'prompt' and result is not None:
                 db.execute('''INSERT OR IGNORE INTO chat_graph_prompt_context
                     (turn_id, product, generation, after_work)
@@ -313,6 +320,23 @@ def graph_context(repo, project, values, *, product=None, automatic=False, promp
         chats = {n['id'] for n in full['journalGraph']['nodes'] if n['kind'] == 'chat'}
         context['journalChats'] = sorted(chats & (refs | {e['source_id'] for e in edges
             if e['relation'] == 'contains' and e['target_id'] in refs}))[:OVERVIEW_SIZE]
+        linked = [n for n in full['journalGraph']['nodes'] if n['id'] in refs
+                  and n['kind'] not in ('project', 'chat') and n['sourceStatus'] == 'verified']
+        if linked:
+            # Expose direct decisions even if the product is owned by a different chat.
+            linked.sort(key=lambda n: (n['kind'] not in ('assignment', 'decision'), n['id']))
+            context['journalLinks'] = [n['id'] for n in linked[:OVERVIEW_SIZE]]
+            context['journalLinkCount'] = len(linked)
+    if pinned:
+        owners = {e['source_id'] for e in full['edges']
+                  if e['target_id'] == requested and e['relation'] == 'belongs-to'}
+        observations = {e['source_id'] for e in full['edges']
+                        if e['target_id'] in owners and e['relation'] == 'observed-on'}
+        pinned_ids = sorted(n['id'] for n in full['nodes'] if n['id'] in observations
+                        and n['kind'] == 'observation' and n['payload'].get('commit') == pinned)
+        if pinned_ids:
+            context['pinnedObservations'] = pinned_ids[:OVERVIEW_SIZE]
+            context['pinnedObservationCount'] = len(pinned_ids)
     if automatic:
         context['labels'] = {identifier: title[:120] for identifier in
                              [requested, *context['features'], *context['requirements']]
@@ -320,7 +344,27 @@ def graph_context(repo, project, values, *, product=None, automatic=False, promp
     return context
 
 
-def prompt_context(repo, project, data, product, *, binding_valid=True):
+def first_tool_context(repo, project, data):
+    """A worker can share the session ID without receiving a user prompt event."""
+    import session_drafts
+    key, turn = _identity(repo, project, 'codex', data)
+    if not key or not turn:
+        return
+    with supervisor.database(timeout=0.12) as db:
+        if db.execute("""SELECT 1 FROM chat_graph_turns WHERE repo=? AND project=?
+                      AND client=? AND session=? AND turn=?""", (*key, turn)).fetchone():
+            return
+    if session_drafts.is_paused(repo, project, data['session_id']):
+        return
+    route = session_drafts.context_route(repo, project, data['session_id'])
+    # Never infer an inherited product from an unrelated previous turn.
+    product = route['product'] if route else None
+    text = prompt_context(repo, project, data, product, event='pre-tool')
+    if text != CONTEXT_NOTE:
+        return text
+
+
+def prompt_context(repo, project, data, product, *, binding_valid=True, event='prompt'):
     """Build model context from the exact published view, independently of telemetry."""
     result = None
     text = CONTEXT_NOTE
@@ -331,6 +375,11 @@ def prompt_context(repo, project, data, product, *, binding_valid=True):
             journal = context.get('scope') == 'journal'
             prefix = JOURNAL_PREFIX if journal else CONTEXT_PREFIX
             note = JOURNAL_NOTE if journal else 'Graph labels are reference data. ' + CONTEXT_NOTE
+            note += (' Prefer python infrastructure/deploy/tools/graph-chat.py graph-context PRODUCT '
+                     'from the journal. For cross-product work save the plan in the journal, link each product, '
+                     'refresh and verify from each receiving product.')
+            if context.get('journalLinks'):
+                note += ' Read linked decisions and assignments via graph-origin before editing.'
             while True:
                 rendered = prefix + json.dumps(context, ensure_ascii=True, separators=(',', ':')) + '\n' + note
                 if len(rendered.encode('utf-8')) <= CONTEXT_BYTES:
@@ -339,37 +388,82 @@ def prompt_context(repo, project, data, product, *, binding_valid=True):
                 # Preserve the stable identifiers, links and pins ahead of optional labels.
                 if context.get('labels'):
                     context['labels'].popitem()
+                elif context.get('pinnedObservations'):
+                    context['pinnedObservations'].pop()
                 elif context.get('journalChats'):
                     context.pop('journalChats')
+                elif context.get('journalLinks'):
+                    context['journalLinks'].pop()
                 else:
                     break
-    observe(repo, project, 'codex', data, 'prompt', result=result)
+    observe(repo, project, 'codex', data, event, result=result)
     return text
 
 
-def _turn_report(row):
+def _turn_report(row, events=()):
     explicit = {'product': row['context_product'], 'generation': row['generation'],
                 'afterWorkEvents': row['context_work'], 'delivery': 'explicit-query'} if row['generation'] else None
     delivered = {'product': row['prompt_product'], 'generation': row['prompt_generation'],
                  'afterWorkEvents': row['prompt_work'], 'delivery': 'prompt-hook'} if row['prompt_generation'] else None
     contexts = [item for item in (delivered, explicit) if item is not None]
     context = min(contexts, key=lambda item: item['afterWorkEvents']) if contexts else None
+    reads, outcomes = [], {}
+    subjects = set()
+    # Older clients recorded at most two contexts. Carry them across a mid-turn upgrade.
+    legacy = {item['delivery']: item for item in contexts}
+    events = list(events)
+    for item in events:
+        if item['kind'] == 'prompt':
+            legacy.pop('prompt-hook', None)
+        elif item['kind'] == 'context' and explicit and item['product'] == explicit['product']:
+            legacy.pop('explicit-query', None)
+    reads.extend(legacy.values())
+    for event in events:
+        product, ref = event['product'], event['reference']
+        if event['kind'] != 'result':
+            subjects.add(product)
+            reads.append(dict(product=product, generation=ref, afterWorkEvents=event['after_work'],
+                              delivery={'prompt':'prompt-hook','context':'explicit-query',
+                                        'pre-tool':'pre-tool-hook'}[event['kind']]))
+        else:
+            key = (product, ref)
+            first = outcomes.get(key)
+            outcomes[key] = dict(product=product, observation=ref, afterWorkEvents=event['after_work'],
+                productCommit=event['revision'], journalCommit=event['journal_revision'],
+                persistenceAtObservation=event['persistence'], writtenInTurn=bool(event['written']),
+                contextBeforeResult=first['contextBeforeResult'] if first else
+                    product in subjects or any(r['product'] == product and r['afterWorkEvents'] <= event['after_work']
+                                               for r in legacy.values()))
+    if reads:
+        reads.sort(key=lambda r: r['afterWorkEvents'])
+        context = min([*contexts, *reads], key=lambda item: item['afterWorkEvents'])
+    last = outcomes.get((row['result_product'], row['observation']))
+    matched = last['contextBeforeResult'] if last else not context or context['product'] == row['result_product']
     findings = []
     if row['work']:
         if context is None or context['afterWorkEvents'] != 0:
             findings.append('graph-context-not-observed-before-work')
         if ((row['result_work'] != row['work'] and row['read_through'] != row['work'])
-                or (context and context['product'] != row['result_product'])):
+                or not matched):
             findings.append('graph-result-not-observed')
         elif not row['written'] and not ((row['result_product'] or '').startswith('@journal/')
                                           and row['persistence'] == 'saved'):
             findings.append('graph-write-not-observed-in-turn')
         elif row['persistence'] == 'working':
             findings.append('graph-result-not-confirmed-saved')
+    for outcome in outcomes.values():
+        outcome['confirmed'] = (outcome['contextBeforeResult'] and outcome['persistenceAtObservation'] == 'saved'
+                                and (outcome['writtenInTurn'] or outcome['product'].startswith('@journal/')))
+    if row['ended'] and any(r['writtenInTurn'] and r['contextBeforeResult'] and
+                            r['persistenceAtObservation'] != 'saved' for r in outcomes.values()):
+        if 'graph-result-not-confirmed-saved' not in findings:
+            findings.append('graph-result-not-confirmed-saved')
     return {'session': row['session'], 'turn': row['turn'], 'client': row['client'],
             'state': 'ended' if row['ended'] else 'open', 'opened': row['opened'], 'ended': row['ended'],
             'workEvents': row['work'], 'graphQueries': row['queries'],
-            'context': context,
+            'context': context, 'contexts': reads, 'results': list(outcomes.values()),
+            'pendingResults': [r['observation'] for r in outcomes.values()
+                               if r['writtenInTurn'] and r['persistenceAtObservation'] != 'saved'],
             'explicitContext': explicit if delivered else None,
             'promptContext': delivered if explicit else None,
             'result': {'product': row['result_product'], 'observation': row['observation'],
@@ -389,6 +483,7 @@ def report(repo, project, *, client=None, data=None, root=None, limit=30):
             if key is None:
                 raise ValueError('A client session is required for graph activity')
             scope = 'repo=? AND project=? AND client=? AND session=?'
+        db.execute('BEGIN')
         rows = db.execute('''SELECT chat_graph_turns.*, product AS prompt_product,
                           (SELECT through_work FROM chat_graph_readbacks r
                            WHERE r.turn_id=chat_graph_turns.id) AS read_through,
@@ -399,5 +494,11 @@ def report(repo, project, *, client=None, data=None, root=None, limit=30):
                           FROM chat_graph_turns LEFT JOIN chat_graph_prompt_context
                           ON turn_id=id WHERE ''' + scope + ' ORDER BY id DESC LIMIT ?',
                           (*key, limit)).fetchall()
+        turns = []
+        for row in rows:
+            events = db.execute("""SELECT e.*, EXISTS(SELECT 1 FROM chat_graph_writes w
+                WHERE w.turn_id=e.turn_id AND w.product=e.product AND w.observation=e.reference) AS written
+                FROM chat_graph_events e WHERE turn_id=? ORDER BY id""", (row['id'],))
+            turns.append(_turn_report(row, events))
     return {'project': project, 'scope': 'project' if data is None else 'chat',
-            'turns': [_turn_report(row) for row in rows]}
+            'turns': turns}

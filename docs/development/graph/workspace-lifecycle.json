@@ -182,6 +182,7 @@
     "infrastructure/deploy/tools/cycle_supervisor.py",
     "infrastructure/deploy/tools/graph-chat.py",
     "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/tools/project_module.py",
     "infrastructure/deploy/tools/resource_manager.py",
     "infrastructure/deploy/tools/workspace.py",
     "infrastructure/deploy/tools/workspace_checkpoint.py",

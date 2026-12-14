@@ -48,6 +48,9 @@ CREATE TABLE IF NOT EXISTS chat_graph_turns (
     result_product TEXT, observation TEXT, persistence TEXT, result_work INTEGER,
     UNIQUE (repo, project, client, session, turn)
 );
+CREATE TABLE IF NOT EXISTS chat_graph_calls (
+    call_id TEXT PRIMARY KEY, turn_id INTEGER NOT NULL, observed REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS chat_graph_events (
     id INTEGER PRIMARY KEY, turn_id INTEGER NOT NULL, kind TEXT NOT NULL,
     product TEXT NOT NULL, reference TEXT NOT NULL, after_work INTEGER NOT NULL,

@@ -38,7 +38,8 @@ def handle(repo, project, client, data, *, prompt_product=None):
             if event == 'PreToolUse':
                 with suppress(ValueError, OSError, RuntimeError, sqlite3.Error, subprocess.SubprocessError):
                     extra = chat_activity.first_tool_context(repo, project, data)
-            chat_activity.observe(repo, project, client, data, 'stop' if event == 'Stop' else 'work')
+            kind = 'stop' if event == 'Stop' else ('direct-query' if chat_activity.direct_query(data) else 'work')
+            chat_activity.observe(repo, project, client, data, kind)
         return {'hookSpecificOutput': {'hookEventName': event, 'additionalContext': extra}} if extra else {}
     codex_prompt = client == 'codex' and event == 'UserPromptSubmit'
     original_repo = repo
@@ -263,6 +264,13 @@ def handle(repo, project, client, data, *, prompt_product=None):
         context = chat_activity.prompt_context(original_repo, project, data,
                                                route['product'] if route else prompt_product)
         remedies = []
+        if isinstance(session,str) and session:
+            with suppress(OSError,ValueError,KeyError,RuntimeError,TypeError):
+                from workspace_layout import active
+                from workspace_monitor import brief
+                layout = active(project)
+                if layout:
+                    context += '\n' + brief(layout,session)
         for journal in (original_repo, Path(route['journal'])) if route else (original_repo,):
             with suppress(ValueError, OSError, RuntimeError, sqlite3.Error, subprocess.SubprocessError):
                 if remedy := monitor.client_event(journal, project, client, data):

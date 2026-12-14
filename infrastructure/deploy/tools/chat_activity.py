@@ -28,6 +28,21 @@ _SIMPLE_READ = re.compile(
     rf'|cat {_PATH}')
 
 
+# Literal direct graph commands are observed by their Python entrypoint.
+# Unrecognized options or compound commands still count as ordinary work.
+_GRAPH_READ = re.compile(
+    r"python(?: -B)? infrastructure/deploy/tools/graph-chat[.]py "
+    r"(?:graph-(?:activity|current|show|structure|products)|"
+    r"graph-(?:context|origin|expand|compatibility) (?:@journal/)?[a-z0-9][a-z0-9-]{0,95})")
+
+
+def direct_query(data):
+    payload = data.get('tool_input')
+    command = payload.get('command') if isinstance(payload,dict) else None
+    return (supervisor.command_tool(data.get('tool_name')) and isinstance(command,str)
+            and _GRAPH_READ.fullmatch(command) is not None)
+
+
 def _simple_read(data):
     tool, payload = data.get('tool_name'), data.get('tool_input')
     if not isinstance(tool, str) or not supervisor.command_tool(tool) or not isinstance(payload, dict):
@@ -67,11 +82,21 @@ def observe(repo, project, client, data, kind, *, result=None, root=None):
         # monitor still times out independently of context delivery.
         with supervisor.database(root, timeout=0.8) as db:
             db.execute('BEGIN IMMEDIATE')
+            call = data.get('tool_use_id')
+            call = sha256(call.encode()).hexdigest() if isinstance(call,str) and 0 < len(call) <= 256 else None
             native_turn = turn is not None
             if kind == 'prompt':
                 turn = turn or sha256(str(time.time_ns()).encode()).hexdigest()
             elif turn is None:
-                previous = db.execute('SELECT turn, ended FROM chat_graph_turns WHERE repo=? AND project=? '
+                if call:
+                    previous = db.execute('''SELECT turn,ended FROM chat_graph_calls c
+                        JOIN chat_graph_turns t ON t.id=c.turn_id WHERE repo=? AND project=?
+                        AND client=? AND session=? AND call_id=? AND observed>?''',
+                        (*key,call,time.time()-3600)).fetchone()
+                    if not previous:
+                        return
+                else:
+                    previous = db.execute('SELECT turn, ended FROM chat_graph_turns WHERE repo=? AND project=? '
                                       'AND client=? AND session=? ORDER BY id DESC LIMIT 1', key).fetchone()
                 if previous is None or previous['ended']:
                     return
@@ -102,7 +127,13 @@ def observe(repo, project, client, data, kind, *, result=None, root=None):
                     (turn_id, product, generation, after_work)
                     SELECT id, ?, ?, work FROM chat_graph_turns''' + target,
                            (result['product'], result['generation'], *key))
-            elif kind == 'work':
+            elif kind in ('work','direct-query'):
+                if call:
+                    db.execute('DELETE FROM chat_graph_calls WHERE observed<?',(time.time()-3600,))
+                    db.execute('''INSERT OR IGNORE INTO chat_graph_calls (call_id,turn_id,observed)
+                        SELECT ?,id,? FROM chat_graph_turns''' + target,(call,time.time(),*key))
+                if kind == 'direct-query':
+                    return
                 db.execute('UPDATE chat_graph_turns SET work=work+1' + target, key)
                 if _simple_read(data):
                     # Extend only a contiguous run of inspections after this
@@ -310,17 +341,27 @@ def graph_context(repo, project, values, *, product=None, automatic=False, promp
         requested = products[0]
     if nodes.get(requested, {}).get('kind') != 'product':
         raise ValueError('The selected product is absent from this graph generation')
-    pinned = next((item['commit'] for item in full['sources']['products'] if item['id'] == requested), None)
+    source = next((item for item in full['sources']['products'] if item['id'] == requested), {})
+    pinned = source.get('commit')
+    implementation = source.get('implementationCommit',pinned)
     query = values[2] if len(values) == 3 else prompt
     context = {'product': requested, 'generation': generation, 'journalCommit': saved['journalCommit'],
                'pinnedProductCommit': pinned, **_overview(saved, nodes, requested, query)}
+    owners = {e['source_id'] for e in full['edges']
+              if e['target_id'] == requested and e['relation'] == 'belongs-to'}
+    observations = {e['source_id'] for e in full['edges']
+                    if e['target_id'] in owners and e['relation'] == 'observed-on'}
+    if pinned != implementation:
+        context['implementationCommit'] = implementation
     if 'journalGraph' in full:
         edges = full['journalGraph']['edges']
         refs = {e['source_id'] for e in edges if e['target_id'] == requested}
         chats = {n['id'] for n in full['journalGraph']['nodes'] if n['kind'] == 'chat'}
         context['journalChats'] = sorted(chats & (refs | {e['source_id'] for e in edges
             if e['relation'] == 'contains' and e['target_id'] in refs}))[:OVERVIEW_SIZE]
-        linked = [n for n in full['journalGraph']['nodes'] if n['id'] in refs
+        subjects = owners | observations
+        linked_ids = refs | {e['source_id'] for e in edges if e['target_id'] in subjects}
+        linked = [n for n in full['journalGraph']['nodes'] if n['id'] in linked_ids
                   and n['kind'] not in ('project', 'chat') and n['sourceStatus'] == 'verified']
         if linked:
             # Expose direct decisions even if the product is owned by a different chat.
@@ -328,12 +369,8 @@ def graph_context(repo, project, values, *, product=None, automatic=False, promp
             context['journalLinks'] = [n['id'] for n in linked[:OVERVIEW_SIZE]]
             context['journalLinkCount'] = len(linked)
     if pinned:
-        owners = {e['source_id'] for e in full['edges']
-                  if e['target_id'] == requested and e['relation'] == 'belongs-to'}
-        observations = {e['source_id'] for e in full['edges']
-                        if e['target_id'] in owners and e['relation'] == 'observed-on'}
         pinned_ids = sorted(n['id'] for n in full['nodes'] if n['id'] in observations
-                        and n['kind'] == 'observation' and n['payload'].get('commit') == pinned)
+                        and n['kind'] == 'observation' and n['payload'].get('commit') == implementation)
         if pinned_ids:
             context['pinnedObservations'] = pinned_ids[:OVERVIEW_SIZE]
             context['pinnedObservationCount'] = len(pinned_ids)

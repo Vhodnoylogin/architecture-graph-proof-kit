@@ -22,7 +22,7 @@ def command(args):
     cli.add_argument('--task')
     cli.add_argument('--apply',action='store_true')
     cli.add_argument('--input',type=Path)
-    cli.add_argument('operation',choices=['deploy','audit','activate','start','status','register','run','checkpoint','end',
+    cli.add_argument('operation',choices=['deploy','audit','activate','start','status','register','run','resource','checkpoint','end',
                                          'monitor','cache','fold'])
     opts = cli.parse_args(args)
     layout = Layout(read(opts.manifest.absolute()),read(opts.machine.absolute()))
@@ -48,6 +48,8 @@ def command(args):
         return task.load()
     if op == 'register':
         return task.register(**spec)
+    if op == 'resource':
+        return task.resource(**spec)
     if op == 'checkpoint':
         from workspace_checkpoint import checkpoint
         return checkpoint(task,spec)

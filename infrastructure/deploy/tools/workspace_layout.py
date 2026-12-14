@@ -132,8 +132,10 @@ class Layout:
                     other != name and (p.is_relative_to(self.paths[name]) or self.paths[name].is_relative_to(p))
                     for other,p in self.paths.items()):
                 raise ValueError('Missing or overlapping role: ' + name)
-        if len(roles) != len(set(roles)):
+        if len(roles) != len(set(roles)) or len(set(self.paths.values())) != len(self.paths):
             raise ValueError('Role collision')
+        if type(manifest['cacheBytes']) is not int or manifest['cacheBytes'] < 0:
+            raise ValueError('Invalid cache budget')
 
     def deploy(self):
         for role in self.manifest['paths']:
@@ -170,7 +172,8 @@ class Layout:
             if role not in pins:
                 issues.append('unchecked:' + role)
         entries = self.machine['entrypoints']
-        if len(entries) != 1 or entries[0] not in pins:
+        declared = {k for k,v in self.machine['checks'].items() if v.get('entrypoint')}
+        if (len(entries) != 1 or entries[0] not in pins or (declared and declared != set(entries))):
             issues.append('entrypoint-count-or-version')
         journal = self.paths['journal']
         for role in self.repos:
@@ -185,6 +188,24 @@ class Layout:
         for role,expected in self.machine.get('remoteHashes',{}).items():
             if facts[role]['remotes'] != expected:
                 issues.append('remote:'+role)
+        from federated_graph import local_store
+        store = local_store(journal,self.project,self.paths.get('graph'))
+        generation = store.current()
+        if generation:
+            view = store.get(generation)
+            if view['journalCommit'] != facts['journal']['head']:
+                issues.append('refresh-graph')
+            for source in view['graph']['sources']['products']:
+                if source['id'] not in facts or source['commit'] != facts[source['id']]['head']:
+                    issues.append('source-pin:'+source['id'])
+        pointer = journal/'projects'/self.project/'index/dolt-head.json'
+        dolt = read(pointer)['commit'] if pointer.exists() else None
+        if dolt:
+            from dolt_project import ProjectStore
+            database = ProjectStore(journal,self.project)
+            database.require_readable()
+            if database.point_at(facts['journal']['head'])!=dolt or database.native.head()!=dolt:
+                issues.append('dolt-pin')
         lock = journal/'architecture-lock.json'
         package = digest(lock) if lock.is_file() else None
         if self.machine.get('packageDigest',package) != package:
@@ -194,15 +215,24 @@ class Layout:
             if service['identity'] in ('?',None) or process_identity(service['pid']) != service['identity']:
                 issues.append('service:'+name)
         return dict(project=self.project, root=str(self.root), repos=facts, pins=pins, package=package,
+                    generation=generation, dolt=dolt,
                     entrypoints=self.machine['entrypoints'],issues=issues)
 
     def activate(self, previous=None):
         """Publish a routing receipt after staging. Never rewrite an old checkout."""
         with singleton('layout-' + self.project):
             snapshot = self.audit()
+            if snapshot['generation'] is None:
+                raise ValueError('Refresh the project graph before activation')
             if snapshot['issues']:
                 raise ValueError(snapshot['issues'])
             if previous:
+                if any(previous[k]!=snapshot[k] for k in ('generation','dolt')):
+                    raise ValueError('Rebuild the exact graph and Dolt pair before relocation')
+                if previous['package'] != snapshot['package']:
+                    raise ValueError('Rehearse a package update separately from relocation')
+                if previous['issues']:
+                    raise ValueError('Resolve previous workspace diagnostics first')
                 if previous['project'] != self.project or previous['repos'].keys() != snapshot['repos'].keys():
                     raise ValueError('Project inventory changed')
                 for role, old in previous['repos'].items():

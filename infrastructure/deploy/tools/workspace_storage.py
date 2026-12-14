@@ -133,10 +133,28 @@ def trim_cache(layout, register=None, *, apply=False, protected=()):
                 selected.append(name)
                 used -= files[name][4]
         if apply:
+            if selected:
+                from federated_graph import local_store
+                store = local_store(layout.paths['journal'],layout.project,layout.paths.get('graph'))
+                gen = store.current()
+                if not gen:
+                    raise ValueError('Refresh graph before cache eviction')
+                import json
+                from workspace_layout import git
+                snap = store.get(gen)
+                if snap['journalCommit']!=git(layout.paths['journal'],'rev-parse','HEAD'):
+                    raise ValueError('Refresh graph before cache eviction')
+                refs = json.dumps(snap['graph'],ensure_ascii=False).replace(chr(92),'/').lower()
+                selected = [name for name in selected if records[name]['stamp'][-1] not in refs
+                            and (root/name).as_posix().lower() not in refs]
+                used = sum(v[4] for name,v in files.items() if name not in selected)
             for name in selected:
                 discard(root,name,records[name]['stamp'])
                 del records[name]
             write(index, records)
+            from uuid import uuid4
+            write(child(layout.paths['state'],'evictions/'+uuid4().hex+'.json'),
+                  dict(removed=selected,remainingBytes=used,at=time.time()))
         return dict(selected=selected,projectedBytes=used,overLimit=used > limit,applied=apply)
 
 
@@ -144,6 +162,19 @@ def release_view(releases, keep=3, protected=()):
     """Input is oldest first. Produce a projection only, never delete historical Git data."""
     if type(keep) is not int or keep < 1:
         raise ValueError('Keep at least one release')
+    protected = set(protected)
+    if len({r['release'] for r in releases}) != len(releases):
+        raise ValueError('Duplicate release identifier')
+    all_facts = [item for r in releases for item in r['facts']]
+    protected.update(item['id'] for item in all_facts if item.get('activeProof') or item.get('openIssue'))
+    dependencies = {}
+    for item in all_facts:
+        dependencies.setdefault(item['id'],set()).update(item['dependencies'])
+    pending = list(protected)
+    while pending:
+        new = dependencies.get(pending.pop(),set()) - protected
+        pending.extend(new)
+        protected.update(new)
     result = []
     for i, release in enumerate(releases):
         entries = []

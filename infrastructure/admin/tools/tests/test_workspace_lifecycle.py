@@ -192,7 +192,7 @@ class WorkspaceTest(unittest.TestCase):
     def test_history(self):
         entry = dict(id='a',status='unknown',availability='missing',sha256='b'*64,
             origin='old',conclusion='pending',versions=['1'],requirements=[],dependencies=[],limits=[],detail='x')
-        releases = [dict(release=str(i),facts=[entry,dict(entry,activeProof=True)]) for i in range(5)]
+        releases = [dict(release=str(i),facts=[entry,dict(entry,id="b",activeProof=True)]) for i in range(5)]
         view = release_view(releases)
         self.assertEqual([v['facts'][0]['folded'] for v in view],[True,True,False,False,False])
         self.assertFalse(view[0]['facts'][1]['folded'])
@@ -272,3 +272,31 @@ class WorkspaceTest(unittest.TestCase):
             self.assertFalse(f.exists())
             self.assertEqual((app/'tests/example.txt').read_bytes(),b'unique test')
             self.assertIn('journal',result['results'])
+
+    def test_lease_and_stale_client_session(self):
+        from workspace_layout import session_issue
+        self.layout.activate()
+        self.assertIn('Stale journal',session_issue(self.paths['app'],'demo'))
+        self.assertIsNone(session_issue(self.paths['journal'],'demo'))
+        self.start()
+        self.task.resource('reader','cache')
+        with self.assertRaisesRegex(ValueError,'resources'):
+            self.task.end(self.results,apply=True)
+        self.task.resource('reader','cache',release=True)
+        self.assertEqual(self.task.end(self.results,apply=True)['task'],'alpha')
+
+    def test_unknown_orphan_survives(self):
+        root = self.paths['tmp']/'unknown'
+        root.mkdir()
+        (root/'x').write_text('keep')
+        self.assertIn('orphan-workspace',[r['code'] for r in report(self.layout)])
+        self.assertEqual((root/'x').read_text(),'keep')
+
+    def test_proof_protects_indirect_evidence(self):
+        def fact(id,deps,proof=False):
+            return dict(id=id,status='unknown',availability='missing',sha256='a'*64,origin='r1',
+                        conclusion='limited',versions=['1'],requirements=[],dependencies=deps,
+                        limits=[],detail='pinned',activeProof=proof)
+        old = dict(release='old',facts=[fact('a',[]),fact('b',['a'])])
+        new = dict(release='new',facts=[fact('c',['b'],True)])
+        self.assertTrue(all(not f['folded'] for f in release_view([old,new],1)[0]['facts']))

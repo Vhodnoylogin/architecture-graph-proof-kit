@@ -18,7 +18,7 @@ def execute(repo, project, values, session, turn=None):
     from workspace_layout import session_issue
     if issue := session_issue(repo,project):
         raise ValueError(issue)
-    data = dict(session_id=session, turn_id=turn)
+    data = dict(session_id=session, turn_id=turn, tool_use_id=os.getenv('CODEX_TOOL_CALL_ID'))
     op = values[0]
     if values == ['graph-activity']:
         return chat_activity.report(repo, project, client='codex', data=data)

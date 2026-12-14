@@ -317,3 +317,21 @@ class ChatGraphActivityTest(unittest.TestCase):
         row, = self.report()
         self.assertIn('graph-result-not-confirmed-saved',row['findings'])
         self.assertEqual(row['pendingResults'],['pending'])
+
+    def test_parallel_tools_join_by_call_instead_of_last_open_turn(self):
+        for turn in ('first','second'):
+            self.observe('prompt',turn=turn,result=self.context)
+            chat_activity.observe(self.repo,'demo','codex',
+                dict(session_id='chat-a',turn_id=turn,tool_use_id='call-'+turn),'work',root=self.host)
+        for call in ('call-first','never-observed'):
+            chat_activity.observe(self.repo,'demo','codex',
+                dict(session_id='chat-a',tool_use_id=call),'result',result=self.result,root=self.host)
+        second,first = self.report()
+        self.assertIsNone(second['result'])
+        self.assertEqual(first['result']['observation'],self.result['observation'])
+
+    def test_graph_inspection_is_not_new_work(self):
+        cmd = 'python -B infrastructure/deploy/tools/graph-chat.py graph-context app'
+        for suffix,expected in [('',True),(' && echo write',False),(' > result',False)]:
+            self.assertEqual(chat_activity.direct_query(
+                dict(tool_name='Bash',tool_input={'command':cmd+suffix})),expected)

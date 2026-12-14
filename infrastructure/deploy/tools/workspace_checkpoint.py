@@ -1,15 +1,14 @@
 """Publish only reviewed, create-only task files. No remote operations."""
 from hashlib import sha256
 import json
-from pathlib import Path
 import subprocess
 import sys
 
-from durable_file import durable_bytes, flush_directory
+from durable_file import durable_bytes
 from federated_graph import graph_request
 from federated_graph_sources import SNAPSHOT, MANIFEST, GitTree
 from resource_manager import singleton
-from workspace_layout import child, direct, git, read, write
+from workspace_layout import child, git, write
 from workspace_storage import stamp, PERSISTENT
 from workspace_task import fingerprint
 
@@ -36,8 +35,12 @@ def _checkpoint(task,role,updates):
     repo = task.layout.paths[role]
     paths = [name for name,data in updates.items() if _blob(repo,name)!=data]
     if paths:
-        if git(repo,'diff','--cached','--name-only'):
-            raise ValueError('Leave the existing index intact')
+        staged = git(repo,'diff','--cached','--name-only','-z').split('\0')[:-1]
+        for name in staged:
+            if (role=='journal' or name not in paths or
+                    git(repo,'rev-parse',':'+name) != git(repo,'hash-object','--no-filters','--',name)
+                    or child(repo,name).read_bytes() != updates[name]):
+                raise ValueError('Leave the existing index intact')
         if any(name.startswith('-') or ':' in name for name in paths):
             raise ValueError('Use literal destination paths')
         _apply(repo,updates)
@@ -114,7 +117,7 @@ def checkpoint(task,spec):
             packets[role][name] = data
             durable[src] = dict(role=role,path=name,sha256=sha256(data).hexdigest())
         if 'request' not in t:
-            if any(git(paths[r],'status','--porcelain=v1') for r in packets):
+            if any(git(paths[r],'status','--porcelain=v1') for r in packets if r!='journal'):
                 raise ValueError('Save pre-existing drafts or use an isolated checkout')
             t.update(request=spec,base={r:git(paths[r],'rev-parse','HEAD') for r in packets})
             task.save(t)
@@ -122,6 +125,8 @@ def checkpoint(task,spec):
         for role, feature in spec['features'].items():
             repo = paths[role]
             graph = json.loads(_blob(repo,SNAPSHOT))
+            if not any(n['id']==feature and n['kind']=='feature' for n in graph['nodes']):
+                raise ValueError('Target must be a feature')
             if graph['product'] != role or not any(e['relation']=='belongs-to' and e['source_id']==feature
                     and e['target_id']==role for e in graph['edges']):
                 raise ValueError('Select an owned feature')

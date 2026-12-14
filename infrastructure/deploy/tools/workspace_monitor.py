@@ -71,3 +71,19 @@ def report(layout,session=None,now=None):
     elif not any(r['task'] for r in rows):
         add(None,'no-active-task','Use start before substantive work')
     return rows
+
+
+def brief(layout,session):
+    # Prompt path reads small task metadata only. A full audit is an explicit command.
+    owner = session_id(session)
+    notes = []
+    for path in direct(layout.paths['state']/'tasks').glob('*.json'):
+        t = read(path)
+        if t.get('owner') != owner or t.get('phase')=='done':
+            continue
+        notes.append(t['id']+' ('+t['phase']+')')
+        if len(notes)==6:
+            break
+    if notes:
+        return 'AGPK unfinished tasks: '+', '.join(notes)+'. Inspect status, resume or checkpoint and end.'
+    return 'AGPK workspace active. Use workspace.py start before substantive work and end after readback.'

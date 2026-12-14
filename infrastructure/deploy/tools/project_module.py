@@ -38,6 +38,9 @@ Use index/graph-sources.json for product Git pins. Keep checkout paths in
 local/graph-bindings/{pid}.json beside the journal. Put project procedures in the
 project extension. Read graph context before work. Save decisions, evidence and
 open questions in this journal and link results to the exact product revision.
+For managed projects see infrastructure/deploy/knowledge/workspace.md. Start each substantial
+assignment in its own workspace. Use a journal assignment and references for cross-product work.
+Checkpoint factual results and finish with end after independent readback.
 Write new curated knowledge and work summaries in English by default; preserve
 source-language evidence and exact quotations. Owner-facing replies follow the
 owner's language. Fill in subject rules. Do not read other project journals.

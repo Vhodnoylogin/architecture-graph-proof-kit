@@ -126,12 +126,31 @@ class Task:
         self.save(t)
         return t
 
+    def resource(self,name,role,*,release=False):
+        with self.locked():
+            t = self.load()
+            if t['phase'] != 'active':
+                raise ValueError('Use an active task')
+            if release:
+                t['resources'].pop(key(name),None)
+            else:
+                path = direct(self.layout.paths[role])
+                t['resources'][key(name)] = dict(role=role,path=str(path),directory=folder_id(path))
+            self.save(t)
+            return t['resources']
+
     def register(self,name,category,purpose,recipe=None,expires=None):
         with self.locked():
             t = self.load()
             if t['phase'] != 'active' or category not in CATEGORIES or not purpose:
                 raise ValueError('Register a classified group on an active task')
             root = self.root(t)
+            if expires is None:
+                ttl = t['policy'].get('seconds',{}).get(category,0)
+                expires = time.time()+ttl if ttl else 0
+            if (not isinstance(expires,(int,float)) or expires < 0 or
+                    recipe is not None and (not isinstance(recipe,str) or not recipe.strip())):
+                raise ValueError('Supply a retention deadline and a reproducible recipe')
             src = child(root,name)
             members = scan(src) if src.is_dir() else {'':stamp(src)}
             files = {name+'/'+k if k else name:v for k,v in members.items()}
@@ -203,7 +222,8 @@ class Task:
                        for e in links['edges']):
                 raise ValueError('Missing project link to product')
             pins[product] = dict(node=node,commit=checked['graph']['contexts'][product]['commit'])
-        files = scan(self.root(t))
+        root = self.root(t)
+        files = scan(root)
         retained = sorted(set(files)-{k for g in t['groups'].values() for k in g['files']})
         removable = {}
         references = json.dumps(full,ensure_ascii=False).replace('\\\\','/').casefold()
@@ -288,6 +308,8 @@ class Task:
                     self.save(t)
                 else:
                     raise ValueError('Missing file without removal intent')
+            if any(scan(root)):
+                raise ValueError('New file appeared during cleanup')
             for base,dirs,files in os.walk(root,topdown=False,followlinks=False):
                 direct(Path(base)).rmdir()
         elif len(t['removed']) != len(plan['remove']):

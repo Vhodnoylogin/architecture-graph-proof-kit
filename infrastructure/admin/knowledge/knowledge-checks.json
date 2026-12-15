@@ -126,6 +126,7 @@
         "infrastructure/admin/tools/tests/test_context.py": "70cb4b43765392c6445afc71165b013e6c3bbb89c8fd3ce2efe3e6637e3f2458",
         "infrastructure/admin/tools/tests/test_context_delivery.py": "8a3d2365a7bed0e8c353729d2ee2a6787309abe7b36c364e956d15c54f8a0a11",
         "infrastructure/admin/tools/tests/test_context_relevance.py": "46ba07d459321346a693750616a0a00c2d53f1cfd01e8ac110f0378badbd38df",
+        "infrastructure/admin/tools/tests/test_contracts.py": "72f8013612ad63e0cb50bb3bc5d9897b5798aeff7d83126cbd0a141c64057223",
         "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "fe859bc936fb74ee80ba4f578244d0d1c28aa1aaf447f626392fa1fba9485017",
         "infrastructure/admin/tools/tests/test_dependency_compatibility.py": "a8850416985dcafb0719c4bf4a73fbd1dedbf11e81c3bda6f72c35a5d57bb729",
         "infrastructure/admin/tools/tests/test_dependency_graph.py": "57df20b38479b386cdef68f42673c98c3ccd3356894b187f42a06966b779e143",
@@ -169,7 +170,7 @@
         "infrastructure/admin/tools/tests/test_product_validation.py": "cbe0c76847057d49dacf925c8b4477dd3df42adec0f5c2aeed6776afef90de26",
         "infrastructure/admin/tools/tests/test_project_adapter.py": "1025cdc0dbc42ec1f23eb4f2b73fadccd390e4d535c9b23fc4a305e8bc7457d8",
         "infrastructure/admin/tools/tests/test_project_adapter_response.py": "b00a4b9558941ecd3e298af0fc9a6e7c63ded6cdc0356665cceadf0e782c2435",
-        "infrastructure/admin/tools/tests/test_projected_dependencies.py": "960458e4b3d6364e8fae5346f817c08c5449685591751dadad46d5acbd7a9f72",
+        "infrastructure/admin/tools/tests/test_projected_dependencies.py": "63fff8b2b4f35925b93f489b02f26e0e7cb3e274c73ce79ea090ef0caf817274",
         "infrastructure/admin/tools/tests/test_release_verify.py": "c4d6021659cc9879e5c1279f09167a31613a03176d0c3855c4654d5817bd6329",
         "infrastructure/admin/tools/tests/test_requirements_graph.py": "047a1428e957b59ca5f37aaa6e36453238da11bf8a88462479d2e5b6e903c6a5",
         "infrastructure/admin/tools/tests/test_resource_manager.py": "a4f90b248a74176b4fd1775bd54e384ce6db6a4a64e9df777705c6cc7f1a9097",
@@ -318,10 +319,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T23:38:34.725815+00:00",
+      "checkedAt": "2026-12-15T23:52:42.878635+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed eight omission controls in six test modules. Tightened fixture expectations for context, graph, evidence, versions, stages and retention without changing shared behavior."
+        "Reviewed descriptor single-read and independent pin tests against repeated binary opens and no-op scope. Shared behavior unchanged."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -400,6 +401,7 @@
         "infrastructure/admin/tools/tests/test_context.py": "70cb4b43765392c6445afc71165b013e6c3bbb89c8fd3ce2efe3e6637e3f2458",
         "infrastructure/admin/tools/tests/test_context_delivery.py": "8a3d2365a7bed0e8c353729d2ee2a6787309abe7b36c364e956d15c54f8a0a11",
         "infrastructure/admin/tools/tests/test_context_relevance.py": "46ba07d459321346a693750616a0a00c2d53f1cfd01e8ac110f0378badbd38df",
+        "infrastructure/admin/tools/tests/test_contracts.py": "72f8013612ad63e0cb50bb3bc5d9897b5798aeff7d83126cbd0a141c64057223",
         "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "fe859bc936fb74ee80ba4f578244d0d1c28aa1aaf447f626392fa1fba9485017",
         "infrastructure/admin/tools/tests/test_dependency_compatibility.py": "a8850416985dcafb0719c4bf4a73fbd1dedbf11e81c3bda6f72c35a5d57bb729",
         "infrastructure/admin/tools/tests/test_dependency_graph.py": "57df20b38479b386cdef68f42673c98c3ccd3356894b187f42a06966b779e143",
@@ -442,7 +444,7 @@
         "infrastructure/admin/tools/tests/test_product_validation.py": "cbe0c76847057d49dacf925c8b4477dd3df42adec0f5c2aeed6776afef90de26",
         "infrastructure/admin/tools/tests/test_project_adapter.py": "1025cdc0dbc42ec1f23eb4f2b73fadccd390e4d535c9b23fc4a305e8bc7457d8",
         "infrastructure/admin/tools/tests/test_project_adapter_response.py": "b00a4b9558941ecd3e298af0fc9a6e7c63ded6cdc0356665cceadf0e782c2435",
-        "infrastructure/admin/tools/tests/test_projected_dependencies.py": "960458e4b3d6364e8fae5346f817c08c5449685591751dadad46d5acbd7a9f72",
+        "infrastructure/admin/tools/tests/test_projected_dependencies.py": "63fff8b2b4f35925b93f489b02f26e0e7cb3e274c73ce79ea090ef0caf817274",
         "infrastructure/admin/tools/tests/test_release_verify.py": "c4d6021659cc9879e5c1279f09167a31613a03176d0c3855c4654d5817bd6329",
         "infrastructure/admin/tools/tests/test_requirements_graph.py": "047a1428e957b59ca5f37aaa6e36453238da11bf8a88462479d2e5b6e903c6a5",
         "infrastructure/admin/tools/tests/test_resource_manager.py": "a4f90b248a74176b4fd1775bd54e384ce6db6a4a64e9df777705c6cc7f1a9097",
@@ -580,10 +582,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T23:38:35.023436+00:00",
+      "checkedAt": "2026-12-15T23:52:43.031887+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed eight omission controls in six test modules. Tightened fixture expectations for context, graph, evidence, versions, stages and retention without changing shared behavior."
+        "Reviewed descriptor single-read and independent pin tests against repeated binary opens and no-op scope. Shared behavior unchanged."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

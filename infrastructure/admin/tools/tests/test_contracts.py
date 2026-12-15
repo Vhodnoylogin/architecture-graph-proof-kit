@@ -292,12 +292,15 @@ class Contracts(unittest.TestCase):
 
     def test_descriptor_is_parsed_and_hashed_from_one_read(self):
         journal,local,folder=self.extension()
-        real=Path.read_text
-        def forbidden(path,*args,**kwargs):
-            if path==folder/'extension.json': raise AssertionError('descriptor double read')
-            return real(path,*args,**kwargs)
-        with patch.object(Path,'read_text',forbidden):
+        original = Path.open
+        reads = []
+        def observe(path, *args, **kwargs):
+            if path == folder / 'extension.json':
+                reads.append(path)
+            return original(path, *args, **kwargs)
+        with patch.object(Path, 'open', observe):
             self.assertEqual(set(extensions.enabled(journal,local,'tool-profile')),{'example'})
+        self.assertEqual(reads, [folder / 'extension.json'])
 
     def knowledge(self):
         journal,local,folder=self.extension()

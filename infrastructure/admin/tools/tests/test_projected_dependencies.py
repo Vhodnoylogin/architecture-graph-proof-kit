@@ -155,7 +155,13 @@ class ProjectedDependencies(unittest.TestCase):
                 edge('uses-runtime', 'render', 'alt'), edge('uses-runtime', 'render', 'pdf'),
             ],
         })
-        self.scope()
+        baseline = self.scope()
+        self.assertIsInstance(baseline, tuple)
+        for link in self.edges:
+            if link['relation'].startswith('uses-'):
+                with self.subTest(link=link):
+                    remaining = [item for item in self.edges if item != link]
+                    self.assertNotEqual(product_plan._scope(self.plan, self.rows, remaining), baseline)
 
     def test_unselected_requirement_cannot_supply_the_contract(self):
         self.edges.remove(self.defines)

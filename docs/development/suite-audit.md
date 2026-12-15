@@ -87,3 +87,27 @@ output outside the checkout and a local Lean binding. Do not compare the
 raw log digest across machines. For pre-repair replay use the original test
 sources and inspect each trial separately. The omission runner exits on
 the first surviving fault.
+
+## Results
+
+The complete seven-shard run at df47915 passed 1,245 of 1,245 in 131
+modules with zero skips. 714 methods reached at least one exclusive line.
+72 methods formed 32 nonempty same-line groups. There were no identical
+method bodies and two pairs matched after literal masking. 14 methods
+had no directly named assert helper. 13 lacked a traced target (subprocess,
+file or fixture tests). No whole method was established as disposable.
+
+45 design methods ran against 30 faults and 29 generator methods against
+15 faults. Each fault produced at least one failure. 19 method/fault pairs
+were inconclusive. Three additional controls distinguished previously
+unrewarded checks of mixed verdicts, integer decisions and wording-dependent
+error codes. These are selected examples, not suite-wide mutation coverage.
+The native 15 controls produced 12 behavioral detections, two diagnostic
+detections and one surviving change with a second root guard still active.
+
+To reproduce suite-inventory.jsonl use the df47915 test sources. The next
+two fixes in test_contracts and test_projected_dependencies are intentionally
+outside this measured baseline. The corresponding new suite_overlap.py
+outputs must be detected for descriptor and scope. The widening failure
+pairs are both, both and earlier-only for stale, new and previous fields.
+The repeat counts are 102, 10, 112, 111 shared and 1 additional.

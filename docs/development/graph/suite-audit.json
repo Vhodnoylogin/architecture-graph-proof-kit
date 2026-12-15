@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "suite-audit",
+  "base": "f0db57479b26cec3d11f0e5d73c8b4de3ba74d90",
+  "product": "architecture-toolkit",
+  "features": [
+    "test-semantic-review",
+    "test-requirement-coverage"
+  ],
+  "obligations": [
+    "match-all-qualified-ids",
+    "observe-executed-oracles-and-production-lines",
+    "challenge-overlaps-with-faults",
+    "preserve-unresolved-tests"
+  ],
+  "policy": "Equal line sets cannot establish equivalent oracles. Explicitly bound redundancy to observed contracts and faults."
+}

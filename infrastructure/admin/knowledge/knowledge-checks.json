@@ -190,7 +190,7 @@
         "infrastructure/deploy/components/start.md": "c71f15efbe3e33e4285b520320b540ecc23893944e3f72a83f6116e5a9ab9450",
         "infrastructure/deploy/examples/product-architecture/gateway-model.json": "af4c727596b98180911c08d30f11813783e8ede4d52aa2a20dbef555d1f3391b",
         "infrastructure/deploy/examples/product-architecture/gateway-proofs.json": "671a9652c5a304a5f968fa80483df98b94ccc8bf8d54cd9da07a6d8e6165e0c7",
-        "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "3a6c25eff30895353d50e3d248eee98c1e245ccbf71e178c113129da03e1f977",
+        "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "c993fde853bcd73c92687f974db9905334d1fc0775434fe94d25e3eb8f8a7581",
         "infrastructure/deploy/knowledge/architecture-development.md": "6b2237179d666be3e0f84bfe281c75dabfcf938b19f1f4796be9069d00b271bb",
         "infrastructure/deploy/knowledge/cycle-supervisor.md": "a912541c0ce56999fdfa02d5c32832d4a884a30f6a619361354e7111eee52cb9",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368",
@@ -203,7 +203,7 @@
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
-        "infrastructure/deploy/knowledge/workspace.md": "889ecab5f9943c6d085bdbe6dba67b7bef49804024fa48ac35308b509bf2b370",
+        "infrastructure/deploy/knowledge/workspace.md": "e2582759e1ab5e2493414ee1c3da14a13eb28a3d187cc2136b518cf06004a39a",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/agent_capture.py": "8cd81852d04272c1bc5018780e3894d6eac806210a3a1eae1bf752dcc88051ae",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -215,7 +215,7 @@
         "infrastructure/deploy/tools/architecture-model.py": "e004805b3656f242817cc282d8ca212d14eefb6e43b33667d4c1e5812aecc6ff",
         "infrastructure/deploy/tools/assignment_source.py": "5ff6934fccc7eba682a5a94ed2cddca4935346b5f17338a642396a4dfd4d1cb8",
         "infrastructure/deploy/tools/candidate_runtime.py": "c56fad46020f920f1c51d0c0d9ae790218898f21b731b9895d5e780dbc37af83",
-        "infrastructure/deploy/tools/chat_activity.py": "2c3a03b3af85e8d902a8bddf0c4d7d3fe7d1702b32da8e20fd98d97d476785e9",
+        "infrastructure/deploy/tools/chat_activity.py": "2039ed6720127a5e3fba4d9d4b96ae38053c14d56e02a23ae926484dff83590a",
         "infrastructure/deploy/tools/chat_graph_result.py": "bec9e64519b22ca4bec60942f3c908764c47e2271cbc2553c2e6d7ac340c02d7",
         "infrastructure/deploy/tools/checkout_setup.py": "8493d4f86a36022671d461ac7bc29e4a094af6dd69abe0ee7169758cc8c6d24b",
         "infrastructure/deploy/tools/claude_harness.py": "cecf4d9654d090eed528902940214d18a0394d9bd29180c875e526f38c98ee17",
@@ -260,7 +260,7 @@
         "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "f94fa6e456eca366f59c2b83f25d409b4f54fd80d08bd02c7f167445f64c526c",
         "infrastructure/deploy/tools/host_resources.py": "78c0a08c9d41f0ee8e736a3ceda0fd8a17a3727fe2223ccef36623837663f0d4",
         "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
-        "infrastructure/deploy/tools/journal_assignment.py": "2cc8ec78cd5ff966db0d9134a50170fb866e761405bdee6f87500c0a110b486d",
+        "infrastructure/deploy/tools/journal_assignment.py": "271dc1b3ce6fe5389ede39ce75e8b75b98bfdbe79808f2757b324af9b98e8669",
         "infrastructure/deploy/tools/layout.py": "bba4d4e5cf03d5a01de18f6f591494b95ed0b4988945bcae0a58ee88297ac618",
         "infrastructure/deploy/tools/local-agents.py": "079b116562f373da20e343e1e507c8b9e0496870c0eb60f4f18293c631603a07",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
@@ -311,13 +311,13 @@
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
-        "infrastructure/deploy/tools/workspace_task.py": "f633b88dc2ba964a7455b5bf54be15c0c4d460ad59e4700d0e55dd9072ddeee1",
+        "infrastructure/deploy/tools/workspace_task.py": "78c43ea4f3d15425c6a3dff07b40c14bc7a14a514fb00cd450a81d6458933a0f",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T13:14:41+03:00",
+      "checkedAt": "2026-12-15T13:15:14+03:00",
       "actor": "AGPK local upgrade review",
       "evidence": [
-        "Reviewed supervisor protocol 6 in installed CLI, route activation, upgrades and context hooks. Registration fences protocol 5 via cooperative stop. One-off scans never grant recurring mode. Verified no process spawn, old invocation rejection, explicit start flag, preserved explicit watch, route activation and old single-scan compatibility."
+        "Reviewed signed rule closure, immutable parent Git digests and journal-only projection of proposed and speculative changes. Conflicts remain visible during research without granting or withholding code delivery. Negative controls for circular premises and stale evidence verified."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -458,7 +458,7 @@
         "infrastructure/deploy/components/start.md": "c71f15efbe3e33e4285b520320b540ecc23893944e3f72a83f6116e5a9ab9450",
         "infrastructure/deploy/examples/product-architecture/gateway-model.json": "af4c727596b98180911c08d30f11813783e8ede4d52aa2a20dbef555d1f3391b",
         "infrastructure/deploy/examples/product-architecture/gateway-proofs.json": "671a9652c5a304a5f968fa80483df98b94ccc8bf8d54cd9da07a6d8e6165e0c7",
-        "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "3a6c25eff30895353d50e3d248eee98c1e245ccbf71e178c113129da03e1f977",
+        "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "c993fde853bcd73c92687f974db9905334d1fc0775434fe94d25e3eb8f8a7581",
         "infrastructure/deploy/knowledge/architecture-development.md": "6b2237179d666be3e0f84bfe281c75dabfcf938b19f1f4796be9069d00b271bb",
         "infrastructure/deploy/knowledge/cycle-supervisor.md": "a912541c0ce56999fdfa02d5c32832d4a884a30f6a619361354e7111eee52cb9",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368",
@@ -470,7 +470,7 @@
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
         "infrastructure/deploy/knowledge/tool-runtime-placement.md": "5f0c59889682716125bc1672504c6cec2a17d0af410e0458c6872a2731f05125",
-        "infrastructure/deploy/knowledge/workspace.md": "889ecab5f9943c6d085bdbe6dba67b7bef49804024fa48ac35308b509bf2b370",
+        "infrastructure/deploy/knowledge/workspace.md": "e2582759e1ab5e2493414ee1c3da14a13eb28a3d187cc2136b518cf06004a39a",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/agent_capture.py": "8cd81852d04272c1bc5018780e3894d6eac806210a3a1eae1bf752dcc88051ae",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -482,7 +482,7 @@
         "infrastructure/deploy/tools/architecture-model.py": "e004805b3656f242817cc282d8ca212d14eefb6e43b33667d4c1e5812aecc6ff",
         "infrastructure/deploy/tools/assignment_source.py": "5ff6934fccc7eba682a5a94ed2cddca4935346b5f17338a642396a4dfd4d1cb8",
         "infrastructure/deploy/tools/candidate_runtime.py": "c56fad46020f920f1c51d0c0d9ae790218898f21b731b9895d5e780dbc37af83",
-        "infrastructure/deploy/tools/chat_activity.py": "2c3a03b3af85e8d902a8bddf0c4d7d3fe7d1702b32da8e20fd98d97d476785e9",
+        "infrastructure/deploy/tools/chat_activity.py": "2039ed6720127a5e3fba4d9d4b96ae38053c14d56e02a23ae926484dff83590a",
         "infrastructure/deploy/tools/chat_graph_result.py": "bec9e64519b22ca4bec60942f3c908764c47e2271cbc2553c2e6d7ac340c02d7",
         "infrastructure/deploy/tools/checkout_setup.py": "8493d4f86a36022671d461ac7bc29e4a094af6dd69abe0ee7169758cc8c6d24b",
         "infrastructure/deploy/tools/claude_harness.py": "cecf4d9654d090eed528902940214d18a0394d9bd29180c875e526f38c98ee17",
@@ -520,7 +520,7 @@
         "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "f94fa6e456eca366f59c2b83f25d409b4f54fd80d08bd02c7f167445f64c526c",
         "infrastructure/deploy/tools/host_resources.py": "78c0a08c9d41f0ee8e736a3ceda0fd8a17a3727fe2223ccef36623837663f0d4",
         "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
-        "infrastructure/deploy/tools/journal_assignment.py": "2cc8ec78cd5ff966db0d9134a50170fb866e761405bdee6f87500c0a110b486d",
+        "infrastructure/deploy/tools/journal_assignment.py": "271dc1b3ce6fe5389ede39ce75e8b75b98bfdbe79808f2757b324af9b98e8669",
         "infrastructure/deploy/tools/layout.py": "bba4d4e5cf03d5a01de18f6f591494b95ed0b4988945bcae0a58ee88297ac618",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
         "infrastructure/deploy/tools/managed_checkout.py": "e4bb14578e7de1ab01abed1db78a9ae9d3993a7804eaacf976c8599d6c6d4c58",
@@ -569,13 +569,13 @@
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
-        "infrastructure/deploy/tools/workspace_task.py": "f633b88dc2ba964a7455b5bf54be15c0c4d460ad59e4700d0e55dd9072ddeee1",
+        "infrastructure/deploy/tools/workspace_task.py": "78c43ea4f3d15425c6a3dff07b40c14bc7a14a514fb00cd450a81d6458933a0f",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T13:14:41+03:00",
+      "checkedAt": "2026-12-15T13:15:14+03:00",
       "actor": "AGPK local upgrade review",
       "evidence": [
-        "Reviewed supervisor protocol 6 in installed CLI, route activation, upgrades and context hooks. Registration fences protocol 5 via cooperative stop. One-off scans never grant recurring mode. Verified no process spawn, old invocation rejection, explicit start flag, preserved explicit watch, route activation and old single-scan compatibility."
+        "Reviewed signed rule closure, immutable parent Git digests and journal-only projection of proposed and speculative changes. Conflicts remain visible during research without granting or withholding code delivery. Negative controls for circular premises and stale evidence verified."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {
@@ -1424,11 +1424,11 @@
         "infrastructure/admin/tools/tests/test_w2_native_pin.py": "473bdaf510e78ff34939361c773b0af3bafd020d8cc819c56840e3859074e1db",
         "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "b110bff6fb381fe089b4132cab7067839545395e66e84deda3ec20fd14ed55d2",
         "infrastructure/deploy/components/start.md": "c71f15efbe3e33e4285b520320b540ecc23893944e3f72a83f6116e5a9ab9450",
-        "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "3a6c25eff30895353d50e3d248eee98c1e245ccbf71e178c113129da03e1f977",
+        "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "c993fde853bcd73c92687f974db9905334d1fc0775434fe94d25e3eb8f8a7581",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368",
-        "infrastructure/deploy/knowledge/workspace.md": "889ecab5f9943c6d085bdbe6dba67b7bef49804024fa48ac35308b509bf2b370",
+        "infrastructure/deploy/knowledge/workspace.md": "e2582759e1ab5e2493414ee1c3da14a13eb28a3d187cc2136b518cf06004a39a",
         "infrastructure/deploy/tools/agent_lean.py": "8d16643559f99434d04aa0454e179f7f30089bc1b02178b3e4db9716b3a0065b",
-        "infrastructure/deploy/tools/chat_activity.py": "2c3a03b3af85e8d902a8bddf0c4d7d3fe7d1702b32da8e20fd98d97d476785e9",
+        "infrastructure/deploy/tools/chat_activity.py": "2039ed6720127a5e3fba4d9d4b96ae38053c14d56e02a23ae926484dff83590a",
         "infrastructure/deploy/tools/chat_graph_result.py": "bec9e64519b22ca4bec60942f3c908764c47e2271cbc2553c2e6d7ac340c02d7",
         "infrastructure/deploy/tools/cycle_supervisor.py": "6297dfbfbc13a0966a8dc176061f709af6ebbc644429e504ea1d2c377e297645",
         "infrastructure/deploy/tools/experimental_primary_operations.py": "7e3e8e623c8c93948c44117fc145e47f1c71d56e4464dfbdd8a8750bdc14af3e",
@@ -1441,7 +1441,7 @@
         "infrastructure/deploy/tools/hooks/codex_autosave.py": "1d3af992915f75303e113782bcca0906b53a8bc525a8d67e3683680347ed40f5",
         "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "f94fa6e456eca366f59c2b83f25d409b4f54fd80d08bd02c7f167445f64c526c",
         "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
-        "infrastructure/deploy/tools/journal_assignment.py": "2cc8ec78cd5ff966db0d9134a50170fb866e761405bdee6f87500c0a110b486d",
+        "infrastructure/deploy/tools/journal_assignment.py": "271dc1b3ce6fe5389ede39ce75e8b75b98bfdbe79808f2757b324af9b98e8669",
         "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d",
         "infrastructure/deploy/tools/product-gate.py": "c63dc53b5651e77ffc0849c2a447d4d33c169fc6538a9457de6aed2d4981fbda",
         "infrastructure/deploy/tools/product_bootstrap.py": "f61c1f7977175e4815f6c8ce6e0daa76a34962dc46a54361d61caa53e784164e",
@@ -1459,13 +1459,13 @@
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
-        "infrastructure/deploy/tools/workspace_task.py": "f633b88dc2ba964a7455b5bf54be15c0c4d460ad59e4700d0e55dd9072ddeee1",
+        "infrastructure/deploy/tools/workspace_task.py": "78c43ea4f3d15425c6a3dff07b40c14bc7a14a514fb00cd450a81d6458933a0f",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T13:14:43+03:00",
+      "checkedAt": "2026-12-15T13:15:15+03:00",
       "actor": "AGPK local upgrade review",
       "evidence": [
-        "Reviewed supervisor protocol 6 in installed CLI, route activation, upgrades and context hooks. Registration fences protocol 5 via cooperative stop. One-off scans never grant recurring mode. Verified no process spawn, old invocation rejection, explicit start flag, preserved explicit watch, route activation and old single-scan compatibility."
+        "Reviewed signed rule closure, immutable parent Git digests and journal-only projection of proposed and speculative changes. Conflicts remain visible during research without granting or withholding code delivery. Negative controls for circular premises and stale evidence verified."
       ]
     }
   }

@@ -46,7 +46,7 @@ def scope(layout, products):
         if 'journalGraph' in full:
             from journal_assignment import progress
             assignments = progress(full['journalGraph'],product)
-            contexts[product]['assignments'] = [dict(id=x['id'],ready=x['ready'])
+            contexts[product]['assignments'] = [dict(id=x['id'],ready=x['ready'],**({'assessment':x['assessment']} if 'assessment' in x else {}))
                                                     for x in assignments if not x['allRecorded']]
     if not products:
         contexts['journal'] = chat_activity._journal_context(snapshot,gen,layout.project)

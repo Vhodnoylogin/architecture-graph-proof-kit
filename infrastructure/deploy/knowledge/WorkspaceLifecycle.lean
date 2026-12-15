@@ -281,3 +281,22 @@ example : watchAfter .idle .event ≠ .requested := by decide
 example : watchAfter .stopping .scan = .stopping := rfl
 example : watchAfter .idle .explicitStart = .requested := rfl
 end Workspace
+
+namespace RequirementReview
+-- A scope maps immutable claim IDs to their active revisions. A replacement
+-- retires only one revision. Derived facts are recomputed from this scope.
+def retire (active : Nat → Bool) (old k : Nat) := if k = old then false else active k
+def replace (active : Nat → Bool) (old fresh k : Nat) :=
+  if k = fresh then true else retire active old k
+theorem retiredNotActive (a : Nat → Bool) (old fresh : Nat) (distinct : old ≠ fresh) :
+    replace a old fresh old = false := by simp [replace, retire, distinct]
+theorem otherUnchanged (a : Nat → Bool) (old fresh k : Nat)
+    (different : k ≠ old) (different' : k ≠ fresh) : replace a old fresh k = a k := by
+  simp [replace, retire, different, different']
+def clear (support oppose : Bool) := support && !oppose
+theorem conflictNeverClear (s : Bool) : clear s true = false := by simp [clear]
+theorem missingNeverClear (o : Bool) : clear false o = false := by simp [clear]
+example : clear true false = true := rfl
+example : replace (fun _ => true) 1 2 1 = false := rfl
+example : replace (fun _ => false) 1 2 2 = true := rfl
+end RequirementReview

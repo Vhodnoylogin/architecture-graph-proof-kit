@@ -21,16 +21,22 @@ def _title(value):
     return value
 
 
-def prepare(index, plan, products):
+def prepare(index, plan, products, *, inherited=None):
     """Build an immutable subgraph before changing the journal or choosing products."""
     from workspace_checkpoint import _encode, _insert
-    if (set(plan)-{'id','title','origin','steps','questions','sideOf'} or
+    if (set(plan)-{'id','title','origin','steps','questions','sideOf','reasoning'} or
             not isinstance(plan['origin'],str) or not plan['origin'].strip() or
             not isinstance(plan['steps'],list) or not plan['steps']):
         raise ValueError('Supply assignment source, purpose and steps')
     root = _key(plan['id'])
     path = 'knowledge/assignments/'+root+'.json'
-    raw = _encode(plan)
+    analysis = {}
+    if 'reasoning' in plan:
+        import requirement_analysis
+        analysis['assessment'] = requirement_analysis.replay(plan['reasoning'],inherited)
+    raw = _encode(dict(plan,**analysis))
+    if analysis and len(raw)>8*1024*1024:
+        raise ValueError('Narrow the reasoning scope before saving a large assessment')
     source = dict(path=path,sha256=sha256(raw).hexdigest())
     graph = TopologicalSorter()
     steps = {}
@@ -55,6 +61,8 @@ def prepare(index, plan, products):
         _insert(index['edges'],dict(source=src,relation=rel,target=dst))
     add(root,'assignment',plan['title'])
     link(index['project'],'contains',root)
+    if analysis:
+        requirement_analysis.project(plan['reasoning'],analysis['assessment'],root,add,link)
     if 'sideOf' in plan:
         parent = _key(plan['sideOf'])
         if parent==root or not any(n['id']==parent and n['kind']=='assignment' for n in index['nodes']):
@@ -119,7 +127,23 @@ def progress(index, subject=None):
                 state='recorded'
                 done.add(k)
             rows.append(dict(id=k,title=nodes[k]['title'],state=state,waiting=waiting,outstanding=unmet))
-        result.append(dict(id=root,sideOf=links[root,'side-of'],ready=ready,stages=rows,
+        ancestors, seen = [root], set()
+        sound = True
+        while ancestors:
+            current = ancestors.pop()
+            if current in seen or current in issues or not valid(current,'assignment'):
+                sound = False
+                break
+            seen.add(current)
+            ancestors.extend(links[current,'reconsiders'])
+        assessment = {}
+        for case in ('before','proposed','hypothetical'):
+            for node in links[root,'analysis-'+case]:
+                kind = nodes.get(node,{}).get('kind','')
+                ok = (sound and valid(node,kind) and kind.startswith('analysis-')
+                      and nodes[node].get('source')==nodes[root].get('source') and node not in issues)
+                assessment[case] = kind[9:] if ok else 'unknown'
+        result.append(dict(id=root,**({'assessment':assessment} if assessment else {}),sideOf=links[root,'side-of'],ready=ready,stages=rows,
                            allRecorded=len(done)==len(stages)))
     return sorted(result,key=lambda r:bool(r['sideOf']))
 
@@ -140,11 +164,21 @@ def record(task,plan,*,apply=False):
         base = git(journal,'rev-parse','HEAD')
         tree = GitTree(journal,base)
         index = json.loads(tree.blob(name))
-        path,raw = prepare(index,plan,task.layout.manifest['products'])
+        import requirement_analysis
+        spec = plan.get('reasoning',{})
+        if not isinstance(spec,dict):
+            raise ValueError('Expected a reasoning object')
+        inherited = requirement_analysis.history(tree,prefix,index,spec)
+        path,raw = prepare(index,plan,task.layout.manifest['products'],inherited=inherited)
+        details = {}
+        if spec:
+            details = dict(assessment=json.loads(raw)['assessment'],sourceSha256=sha256(raw).hexdigest())
+        if spec and len(_encode(index))>8*1024*1024:
+            raise ValueError('Narrow the assignment to fit the portable journal index')
         if tree.blob(prefix+path,optional=True) not in (None,raw):
             raise ValueError('Preserve the original task. Create a successor with a new identifier')
         if not apply:
-            return dict(base=base,assignment=plan['id'],steps=len(plan['steps']),paths=[name,prefix+path])
+            return dict(base=base,assignment=plan['id'],steps=len(plan['steps']),paths=[name,prefix+path],**details)
         revision = _checkpoint(task,'journal',{name:_encode(index),prefix+path:raw},base)
         view = refresh(task,revision)
         result, = progress(view['graph']['journalGraph'],'@journal/'+plan['id'])
@@ -152,7 +186,7 @@ def record(task,plan,*,apply=False):
             raise ValueError('Assignment contains unresolved references. Check the active graph')
         t.update(plan=plan['id'],planNeeded=False,context=scope(task.layout,t['products']))
         task.save(t)
-        return dict(journal=revision,assignment=result)
+        return dict(journal=revision,assignment=result,**details)
 
 
 def attach(index, task, checks, result):

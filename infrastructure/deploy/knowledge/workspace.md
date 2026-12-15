@@ -138,6 +138,46 @@ A recorded check means a lead linked a report available at this revision. It nev
 authorizes a release or substitutes for an independent test, proof or product review.
 
 
+### Requirement review before implementation
+
+The lead reads the graph context, selects relevant requirements and identifies
+what the new request changes. Cite original sources in the assignment. Normalize
+the scoped rules explicitly. The tool cannot infer omitted rules from prose.
+Use a separate assignment for a different scope. Include this optional field
+in the assignment input and inspect the preview before coding.
+
+```json
+{"reasoning":{
+  "goals":["!watch"],
+  "changes":[
+    {"id":"session","op":"add","source":"scenario A","when":[],"then":"opened"},
+    {"id":"absent","op":"add","source":"scenario A","when":[],"then":"no-request"},
+    {"id":"old","op":"add","source":"previous policy","when":["opened"],"then":"watch"},
+    {"id":"owner","op":"add","source":"owner instruction","when":["no-request"],"then":"!watch"}],
+  "repair":[{"id":"manual","op":"refine","source":"lead proposal","prior":"old",
+             "when":["opened","request"],"then":"watch"}]}}
+```
+
+An empty premise list is a declared assumption. Missing facts remain unknown.
+Use ! for explicit opposition. Rule premises are conjunctive and independent
+rules are alternatives. A cycle cannot support itself. The tool recomputes
+reachability from active rules and reports missing premises, opposing facts,
+contradictory goals and conflicts anywhere in scope. Even a supported goal
+is conditional on the model. No result is approval, release evidence or a
+restriction on saving, testing or investigation.
+
+A refinement keeps the conclusion and narrows when it applies. Use replace for
+a different rule. Use withdraw with id, prior and source only to retire a rule.
+Keep revision IDs unique. Use a new assignment with reasoning.parent set to
+{"id":"previous-assignment","sha256":"<sourceSha256 from previous result>"} to
+replay its changes. The immutable journal source and graph must agree.
+The before, proposed and hypothetical views evaluate the same goals.
+Only changes are inherited, never speculative repairs. Review the full record
+in knowledge/assignments and the assessment in graph-context. If inconsistent,
+trace the sources and revise the premises or request a decision on conflicting
+owner requirements. Independent checks and lead judgment are still required.
+Keep the selected scope within 512 changes, 64 terms per list and 64 ancestors.
+
 ## Detached worktree leases
 
 For independent checks configure a dedicated worktrees path and a positive worktreeLimit.

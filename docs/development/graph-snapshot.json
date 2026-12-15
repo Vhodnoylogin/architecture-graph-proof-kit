@@ -84,7 +84,7 @@
     {"id": "result-target-mismatch", "kind": "issue", "payload": {"title": "A product feature visible in the federated snapshot may be absent in the journal used to record its result", "state": "open"}},
     {"id": "source-status-drift", "kind": "issue", "payload": {"title": "Working implementations, alternative providers or completed fixes can disagree with graph states and documentation", "state": "open"}},
     {"id": "evidence-scope-drift", "kind": "issue", "payload": {"title": "Legacy obligations can lack active bindings and a related interface may overstate the behavior exercised", "state": "open"}},
-    {"id": "requirement-change-analysis", "kind": "feature", "payload": {"title": "Classify additions, refinements, withdrawals and replacements before testing consistency, reachability and missing premises", "state": "planned"}},
+    {"id": "requirement-change-analysis", "kind": "feature", "payload": {"title": "Replay scoped additions, refinements, withdrawals and replacements before testing consistency, reachability and missing premises", "state": "implemented"}},
     {"id": "agent-role-experiments", "kind": "feature", "payload": {"title": "Compare task splits between the lead, local analysts, proof workers, developers, test authors, critics and scripts", "state": "planned"}},
     {"id": "paired-architecture-review", "kind": "feature", "payload": {"title": "Compare independent lead analysis with an executed AGPK review on the same revision and replay disagreements", "state": "planned"}},
     {"id": "development-outcome-measurement", "kind": "feature", "payload": {"title": "Measure development delay, cost, retries, false alerts, operator interventions, prevented errors and recovery quality", "state": "planned"}},

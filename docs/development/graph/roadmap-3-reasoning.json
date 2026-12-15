@@ -66,6 +66,13 @@
     "removeEdges": []
   },
   "implementationPaths": [
-    "docs/development/graph-snapshot.json"
+    "docs/development/graph-snapshot.json",
+    "infrastructure/admin/tools/tests/test_requirement_analysis.py",
+    "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean",
+    "infrastructure/deploy/knowledge/workspace.md",
+    "infrastructure/deploy/tools/chat_activity.py",
+    "infrastructure/deploy/tools/journal_assignment.py",
+    "infrastructure/deploy/tools/requirement_analysis.py",
+    "infrastructure/deploy/tools/workspace_task.py"
   ]
 }

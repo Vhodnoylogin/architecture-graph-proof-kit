@@ -364,6 +364,28 @@ class WorkspaceTest(unittest.TestCase):
                 w.review(self.task,request)
             cli.run.assert_called_once()
 
+    def test_busy_checkpoint_waits_without_replaying_the_body(self):
+        from workspace_checkpoint import writer
+        from threading import Event
+        entered = Event()
+        calls = []
+        def save():
+            entered.set()
+            with writer('demo',timeout=5):
+                calls.append('second')
+                raise BlockingIOError('body interrupted')
+        with ThreadPoolExecutor(1) as workers:
+            with writer('demo'):
+                future = workers.submit(save)
+                self.assertTrue(entered.wait(2))
+                with self.assertRaisesRegex(BlockingIOError,'Repeat the same request'):
+                    with writer('demo',timeout=0):
+                        self.fail('foreign lease')
+                self.assertEqual(calls,[])
+            with self.assertRaisesRegex(BlockingIOError,'body interrupted'):
+                future.result()
+        self.assertEqual(calls,['second'])
+
     def test_two_tasks(self):
         other = Task(self.layout,'beta','other')
         with ThreadPoolExecutor(2) as pool:

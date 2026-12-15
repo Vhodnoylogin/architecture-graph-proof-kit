@@ -127,9 +127,9 @@ def progress(index, subject=None):
 def record(task,plan,*,apply=False):
     from workspace_checkpoint import _checkpoint, _encode, refresh
     from federated_graph_sources import GitTree
-    from resource_manager import singleton
+    from workspace_checkpoint import writer
     from workspace_task import scope
-    with task.locked(), singleton('checkpoint-'+task.layout.project):
+    with task.locked(), writer(task.layout.project):
         t = task.load()
         if t['phase']!='active' or t.get('request'):
             raise ValueError('Use an active task before checkpoint')

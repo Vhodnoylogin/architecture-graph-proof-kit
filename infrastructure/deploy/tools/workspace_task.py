@@ -333,15 +333,18 @@ class Task:
             return plan
 
     def end(self,results=None,*,apply=False):
-        if results and 'summary' in results:
-            from workspace_checkpoint import checkpoint
-            if not apply:
-                return dict(pending='checkpoint',assigned=results.get('files',[]),deletions=[])
-            if self.load()['phase']=='active':
-                checkpoint(self,results)
-            results = None
-        with self.locked():
+        from workspace_checkpoint import _record_result,writer
+        if results and 'summary' in results and not apply:
+            return dict(pending='checkpoint',assigned=results.get('files',[]),deletions=[])
+        # Keep the graph stable across the transition from publication to
+        # cleanup. A concurrent journal writer waits before reading its base.
+        with self.locked(), writer(self.layout.project):
             t = self.load()
+            if results and 'summary' in results:
+                if t['phase']=='active':
+                    _record_result(self,results)
+                    t = self.load()
+                results = None
             if t['phase']=='done':
                 return t['receipt']
             if t['phase']=='starting':

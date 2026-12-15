@@ -1,5 +1,8 @@
 """Publish only reviewed, create-only task files. No remote operations."""
+from contextlib import contextmanager, ExitStack
 from hashlib import sha256
+import random
+import time
 import json
 import sys
 
@@ -10,6 +13,22 @@ from resource_manager import singleton
 from workspace_layout import child, git, write
 from workspace_storage import stamp, PERSISTENT
 from workspace_task import fingerprint
+
+
+@contextmanager
+def writer(project, timeout=420):
+    """Wait outside the transaction. Retrying a busy lock never repeats writes."""
+    deadline = time.monotonic()+timeout
+    with ExitStack() as stack:
+        while True:
+            try:
+                stack.enter_context(singleton('checkpoint-'+project))
+                break
+            except BlockingIOError as exc:
+                if time.monotonic()>=deadline:
+                    raise BlockingIOError('Journal busy. Repeat the same request to resume') from exc
+                time.sleep(random.uniform(.08,.24))
+        yield
 
 
 def _blob(repo, path):
@@ -111,139 +130,143 @@ def _verify_child(repo,parent,revision,updates):
 
 def checkpoint(task,spec):
     """The model supplies the meaning, scope, exact outputs and applicable product features."""
-    with task.locked(), singleton('checkpoint-'+task.layout.project):
-        t = task.load()
-        if t['phase'] != 'active':
-            raise ValueError('Cannot change a sealed result')
-        if 'request' in t and t['request'] != spec:
-            old = t['request']
-            if (not isinstance(spec,dict) or old.get('summary')!=spec.get('summary')
-                    or old.get('files',[])!=spec.get('files',[]) or old.get('checks',[])!=spec.get('checks',[])
-                    or any(old['features'][r]!=spec.get('features',{}).get(r) for r in t.get('applied',{}))):
-                raise ValueError('Keep the committed portion and use a follow-up task for replacement')
-            t['request'] = spec
-        root = task.root(t)
-        paths = task.layout.paths
-        project = task.layout.project
-        prefix = 'projects/'+project+'/'
-        title = spec['summary']
-        if not isinstance(title,str) or not title.strip() or len(title)>500:
-            raise ValueError('Supply a concise factual summary')
-        if set(spec['features']) != set(t['products']):
-            raise ValueError('Every affected product needs an owned feature')
-        key = 'task-'+t['instance']
-        packets = {role:{} for role in ['journal',*t['products']]}
-        durable = {}
-        targets = set()
-        for file in spec.get('files',[]):
-            role,src,dst = file['role'],file['from'],file['to']
-            group, = [g for g in t['groups'].values() if src in g['files']]
-            if group['category'] not in PERSISTENT or role not in packets:
-                raise ValueError('Classify persistent outputs first')
-            allowed = task.layout.manifest['destinations'][group['category']]
-            if role not in allowed or not any(dst.startswith(d+'/') for d in allowed[role]):
-                raise ValueError('Destination outside storage policy')
-            path = child(root,src)
-            if stamp(path)!=group['files'][src]:
-                raise ValueError('Source changed after classification')
-            data = path.read_bytes()
-            if sha256(data).hexdigest()!=group['files'][src][-1]:
-                raise ValueError('Source changed during read')
-            name = (prefix if role=='journal' else '')+dst
-            target = child(paths[role],name)
-            reserved = (SNAPSHOT,prefix+MANIFEST,prefix+'index/journal-graph.json',
-                        prefix+'knowledge/task-results/'+key+'.json')
-            if (src in durable or target in targets or
-                    name.casefold() in {k.casefold() for k in reserved}):
-                raise ValueError('Duplicate or reserved output')
-            if target.exists() and target.read_bytes()!=data:
-                raise ValueError('Refusing to replace existing output')
-            targets.add(target)
-            packets[role][name] = data
-            durable[src] = dict(role=role,path=name,sha256=sha256(data).hexdigest())
-        bases = {r:git(paths[r],'rev-parse','HEAD') for r in packets}
-        journal_tree = GitTree(paths['journal'],bases['journal'])
-        manifest = json.loads(journal_tree.blob(prefix+MANIFEST))
-        index = json.loads(journal_tree.blob(prefix+'index/journal-graph.json'))
-        if spec.get('checks'):
-            from journal_assignment import attach
-            attach(index,t,spec['checks'],key)
-        for role, feature in spec['features'].items():
-            if role in t.get('applied',{}) and t['applied'][role]!=bases[role]:
-                raise ValueError('Product advanced after checkpoint. Reconcile the saved result before retry')
-            item, = [r for r in manifest['products'] if r['id']==role]
-            if item['mode']!='snapshot' or item['commit'] not in (bases[role],t.get('base',bases)[role]):
-                raise ValueError('Reconcile the graph pin for '+role)
-            repo = paths[role]
-            graph = json.loads(GitTree(repo,bases[role]).blob(SNAPSHOT))
-            if not any(n['id']==feature and n['kind']=='feature' for n in graph['nodes']):
-                raise ValueError('Target must be a feature')
-            if graph['product'] != role or not any(e['relation']=='belongs-to' and e['source_id']==feature
-                    and e['target_id']==role for e in graph['edges']):
-                raise ValueError('Select an owned feature')
-            node = key+'-'+fingerprint(role)[:8]
-            _insert(graph['nodes'],dict(id=node,kind='observation',payload=dict(title=title,
-                commit=t.get('base',bases)[role],artifact=fingerprint([role,feature,title,t['instance']]),locator='workspace/'+key)))
-            _insert(graph['edges'],dict(relation='observed-on',source_id=node,target_id=feature))
-            packets[role][SNAPSHOT]=_encode(graph)
-        if 'request' not in t:
-            for role in t['products']:
-                if t['context']['contexts'][role]['commit'] != bases[role]:
-                    raise ValueError('Review intervening product commits before checkpoint')
-            if any(git(paths[r],'status','--porcelain=v1') for r in packets if r!='journal'):
-                raise ValueError('Save pre-existing drafts or use an isolated checkout')
-            t.update(request=spec,base=bases)
-            task.save(t)
-        pins = {}
-        for role in spec['features']:
-            if t['base'][role]!=bases[role] and role not in t.get('applied',{}):
-                # Recovery between Git commit and task-state persistence. Only
-                # accept the exact single child with the requested writes.
-                _verify_child(paths[role],t['base'][role],bases[role],packets[role])
-            pins[role] = _checkpoint(task,role,packets[role],bases[role])
-            if pins[role]!=bases[role]:
-                _verify_child(paths[role],bases[role],pins[role],packets[role])
-            t.setdefault('applied',{})[role] = pins[role]
-            task.save(t)
-        for role,pin in pins.items():
-            item, = [r for r in manifest['products'] if r['id']==role]
-            if item['mode']!='snapshot' or item['commit'] not in (pin,t['base'][role]):
-                raise ValueError('Reconcile the graph pin for '+role)
-            if len(packets[role])>1:
-                item.pop('implementationCommit',None)
-            item['commit']=pin
-            _insert(index['edges'],dict(source=key,relation='references',target='@graph/'+role))
-        report = 'knowledge/task-results/'+key+'.json'
-        body = _encode(dict(task=task.id,summary=title,products=pins,artifacts=durable,
-                            worktree=t.get('checkout',{}).get('id'),
-                            reviews=t.get('reviews',{}),
-                            context=t['context'],features=spec['features'],checks=spec.get('checks',[])))
-        _insert(index['nodes'],dict(id=key,kind='evidence',title=title,
-                source=dict(path=report,sha256=sha256(body).hexdigest())))
-        _insert(index['edges'],dict(source=project,relation='contains',target=key))
-        packets['journal'].update({prefix+report:body,prefix+MANIFEST:_encode(manifest),
-                                   prefix+'index/journal-graph.json':_encode(index)})
-        revision = _checkpoint(task,'journal',packets['journal'],bases['journal'])
-        doc = refresh(task,revision)
-        generation = doc['generation']
-        from chat_activity import graph_context
-        for role in pins:
-            view = graph_context(paths['journal'],project,['graph-context',role,'@journal/'+key])
-            if '@journal/'+key not in view.get('journalLinks',[]):
-                raise ValueError('The receiving product cannot resolve this exact result')
-            if view['generation']!=generation or view['pinnedProductCommit']!=pins[role]:
-                raise ValueError('Reconcile the recipient graph and retry')
-        from federated_graph import local_store
-        published = local_store(paths['journal'],project,paths.get('graph'))
-        entries = {node['id']:node for node in doc['graph']['journalGraph']['nodes']}
-        if (published.current()!=generation or doc['journalCommit']!=revision
-                or entries.get('@journal/'+key,{}).get('sourceStatus')!='verified'
-                or git(paths['journal'],'rev-parse','HEAD')!=revision):
-            raise ValueError('Read back the exact journal evidence before finalizing')
-        t.update(preserved=durable,verified=dict(journal='@journal/'+key,products=spec['features']),
-                 savedJournal=revision)
+    with task.locked(), writer(task.layout.project):
+        return _record_result(task,spec)
+
+
+def _record_result(task,spec):
+    t = task.load()
+    if t['phase'] != 'active':
+        raise ValueError('Cannot change a sealed result')
+    if 'request' in t and t['request'] != spec:
+        old = t['request']
+        if (not isinstance(spec,dict) or old.get('summary')!=spec.get('summary')
+                or old.get('files',[])!=spec.get('files',[]) or old.get('checks',[])!=spec.get('checks',[])
+                or any(old['features'][r]!=spec.get('features',{}).get(r) for r in t.get('applied',{}))):
+            raise ValueError('Keep the committed portion and use a follow-up task for replacement')
+        t['request'] = spec
+    root = task.root(t)
+    paths = task.layout.paths
+    project = task.layout.project
+    prefix = 'projects/'+project+'/'
+    title = spec['summary']
+    if not isinstance(title,str) or not title.strip() or len(title)>500:
+        raise ValueError('Supply a concise factual summary')
+    if set(spec['features']) != set(t['products']):
+        raise ValueError('Every affected product needs an owned feature')
+    key = 'task-'+t['instance']
+    packets = {role:{} for role in ['journal',*t['products']]}
+    durable = {}
+    targets = set()
+    for file in spec.get('files',[]):
+        role,src,dst = file['role'],file['from'],file['to']
+        group, = [g for g in t['groups'].values() if src in g['files']]
+        if group['category'] not in PERSISTENT or role not in packets:
+            raise ValueError('Classify persistent outputs first')
+        allowed = task.layout.manifest['destinations'][group['category']]
+        if role not in allowed or not any(dst.startswith(d+'/') for d in allowed[role]):
+            raise ValueError('Destination outside storage policy')
+        path = child(root,src)
+        if stamp(path)!=group['files'][src]:
+            raise ValueError('Source changed after classification')
+        data = path.read_bytes()
+        if sha256(data).hexdigest()!=group['files'][src][-1]:
+            raise ValueError('Source changed during read')
+        name = (prefix if role=='journal' else '')+dst
+        target = child(paths[role],name)
+        reserved = (SNAPSHOT,prefix+MANIFEST,prefix+'index/journal-graph.json',
+                    prefix+'knowledge/task-results/'+key+'.json')
+        if (src in durable or target in targets or
+                name.casefold() in {k.casefold() for k in reserved}):
+            raise ValueError('Duplicate or reserved output')
+        if target.exists() and target.read_bytes()!=data:
+            raise ValueError('Refusing to replace existing output')
+        targets.add(target)
+        packets[role][name] = data
+        durable[src] = dict(role=role,path=name,sha256=sha256(data).hexdigest())
+    bases = {r:git(paths[r],'rev-parse','HEAD') for r in packets}
+    journal_tree = GitTree(paths['journal'],bases['journal'])
+    manifest = json.loads(journal_tree.blob(prefix+MANIFEST))
+    index = json.loads(journal_tree.blob(prefix+'index/journal-graph.json'))
+    if spec.get('checks'):
+        from journal_assignment import attach
+        attach(index,t,spec['checks'],key)
+    for role, feature in spec['features'].items():
+        if role in t.get('applied',{}) and t['applied'][role]!=bases[role]:
+            raise ValueError('Product advanced after checkpoint. Reconcile the saved result before retry')
+        item, = [r for r in manifest['products'] if r['id']==role]
+        if item['mode']!='snapshot' or item['commit'] not in (bases[role],t.get('base',bases)[role]):
+            raise ValueError('Reconcile the graph pin for '+role)
+        repo = paths[role]
+        graph = json.loads(GitTree(repo,bases[role]).blob(SNAPSHOT))
+        if not any(n['id']==feature and n['kind']=='feature' for n in graph['nodes']):
+            raise ValueError('Target must be a feature')
+        if graph['product'] != role or not any(e['relation']=='belongs-to' and e['source_id']==feature
+                and e['target_id']==role for e in graph['edges']):
+            raise ValueError('Select an owned feature')
+        node = key+'-'+fingerprint(role)[:8]
+        _insert(graph['nodes'],dict(id=node,kind='observation',payload=dict(title=title,
+            commit=t.get('base',bases)[role],artifact=fingerprint([role,feature,title,t['instance']]),locator='workspace/'+key)))
+        _insert(graph['edges'],dict(relation='observed-on',source_id=node,target_id=feature))
+        packets[role][SNAPSHOT]=_encode(graph)
+    if 'request' not in t:
+        for role in t['products']:
+            if t['context']['contexts'][role]['commit'] != bases[role]:
+                raise ValueError('Review intervening product commits before checkpoint')
+        if any(git(paths[r],'status','--porcelain=v1') for r in packets if r!='journal'):
+            raise ValueError('Save pre-existing drafts or use an isolated checkout')
+        t.update(request=spec,base=bases)
         task.save(t)
-        return t['verified']
+    pins = {}
+    for role in spec['features']:
+        if t['base'][role]!=bases[role] and role not in t.get('applied',{}):
+            # Recovery between Git commit and task-state persistence. Only
+            # accept the exact single child with the requested writes.
+            _verify_child(paths[role],t['base'][role],bases[role],packets[role])
+        pins[role] = _checkpoint(task,role,packets[role],bases[role])
+        if pins[role]!=bases[role]:
+            _verify_child(paths[role],bases[role],pins[role],packets[role])
+        t.setdefault('applied',{})[role] = pins[role]
+        task.save(t)
+    for role,pin in pins.items():
+        item, = [r for r in manifest['products'] if r['id']==role]
+        if item['mode']!='snapshot' or item['commit'] not in (pin,t['base'][role]):
+            raise ValueError('Reconcile the graph pin for '+role)
+        if len(packets[role])>1:
+            item.pop('implementationCommit',None)
+        item['commit']=pin
+        _insert(index['edges'],dict(source=key,relation='references',target='@graph/'+role))
+    report = 'knowledge/task-results/'+key+'.json'
+    body = _encode(dict(task=task.id,summary=title,products=pins,artifacts=durable,
+                        worktree=t.get('checkout',{}).get('id'),
+                        reviews=t.get('reviews',{}),
+                        context=t['context'],features=spec['features'],checks=spec.get('checks',[])))
+    _insert(index['nodes'],dict(id=key,kind='evidence',title=title,
+            source=dict(path=report,sha256=sha256(body).hexdigest())))
+    _insert(index['edges'],dict(source=project,relation='contains',target=key))
+    packets['journal'].update({prefix+report:body,prefix+MANIFEST:_encode(manifest),
+                               prefix+'index/journal-graph.json':_encode(index)})
+    revision = _checkpoint(task,'journal',packets['journal'],bases['journal'])
+    doc = refresh(task,revision)
+    generation = doc['generation']
+    from chat_activity import graph_context
+    for role in pins:
+        view = graph_context(paths['journal'],project,['graph-context',role,'@journal/'+key])
+        if '@journal/'+key not in view.get('journalLinks',[]):
+            raise ValueError('The receiving product cannot resolve this exact result')
+        if view['generation']!=generation or view['pinnedProductCommit']!=pins[role]:
+            raise ValueError('Reconcile the recipient graph and retry')
+    from federated_graph import local_store
+    published = local_store(paths['journal'],project,paths.get('graph'))
+    entries = {node['id']:node for node in doc['graph']['journalGraph']['nodes']}
+    if (published.current()!=generation or doc['journalCommit']!=revision
+            or entries.get('@journal/'+key,{}).get('sourceStatus')!='verified'
+            or git(paths['journal'],'rev-parse','HEAD')!=revision):
+        raise ValueError('Read back the exact journal evidence before finalizing')
+    t.update(preserved=durable,verified=dict(journal='@journal/'+key,products=spec['features']),
+             savedJournal=revision)
+    task.save(t)
+    return t['verified']
 
 
 def refresh(task,revision):

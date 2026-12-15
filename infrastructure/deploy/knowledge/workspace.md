@@ -236,3 +236,9 @@ state, then repeat the read. Counts describe the shared host queue. If neither
 the database nor the fallback folder can be written, monitoring can miss events.
 A recorded context shows delivery. Only the work and its evidence can establish
 whether an agent used that context correctly.
+
+Concurrent checkpoint, assignment and end writers wait for the project writer
+before reading the base revision. Waiting is bounded to seven minutes. Use a
+client timeout that includes the queue and actual work. A timed out caller can
+read status and repeat its original request. The queue never replays an operation
+that failed after acquiring the lease. Projects have independent writer locks.

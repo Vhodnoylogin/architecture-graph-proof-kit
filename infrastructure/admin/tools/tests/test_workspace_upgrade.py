@@ -93,6 +93,13 @@ u._publish(registry,layout,state,state,record,check)
         with self.assertRaisesRegex(ValueError,'same project'):
             upgrade._independent(self.old,other)
 
+    def test_containment_is_rejected_in_both_directions_and_on_equal_roots(self):
+        outer = Layout(self.old.manifest,dict(self.old.machine,root=str(self.base/'outer')))
+        inner = Layout(self.new.manifest,dict(self.new.machine,root=str(outer.root/'inner')))
+        for a,b in ((outer,inner),(inner,outer),(outer,outer)):
+            with self.assertRaises(ValueError):
+                upgrade._independent(a,b)
+
     def test_same_status_cannot_mask_same_size_draft_or_index_change(self):
         repo = self.old.paths['journal']
         repo.mkdir(parents=True)
@@ -153,7 +160,7 @@ u._publish(registry,layout,state,state,record,check)
         self.snapshot['clientFiles'] = {}
         self.publish()
         upgrade._ack(self.record,self.route)
-        self.assertEqual(read(self.record)['previous'],prev)
+        self.assertEqual(read(self.record).get('previous'),prev)
         self.assertIsNone(session_issue(self.new.paths['journal'],'demo'))
         (self.new.root/'AGENTS.md').write_text('late',encoding='utf8')
         self.assertIn('bindings changed',session_issue(self.new.paths['journal'],'demo'))
@@ -161,6 +168,11 @@ u._publish(registry,layout,state,state,record,check)
     def test_graph_destination_is_separate_from_live_files(self):
         other = Layout(self.new.manifest,dict(self.new.machine,external={'graph':str(self.old.root/'graph')}))
         with self.assertRaisesRegex(ValueError,'independent candidate'):
+            upgrade._independent(self.old,other)
+
+    def test_graph_cannot_be_staged_in_an_unrelated_third_root(self):
+        other = Layout(self.new.manifest,dict(self.new.machine,external={'graph':str(self.base/'elsewhere')}))
+        with self.assertRaises(ValueError):
             upgrade._independent(self.old,other)
 
     def test_foreign_or_modified_receipt_is_not_authority(self):

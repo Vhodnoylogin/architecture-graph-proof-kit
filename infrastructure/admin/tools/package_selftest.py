@@ -317,6 +317,35 @@ class Fixture:
         self.pass_step(f'recovery-{label}', git=git_pin, dolt=dolt_pin, graph=actual_graph, proof=proof)
         return checkout, actual_graph
 
+    def verify_assertions(self, launcher, commit, result):
+        # Run the installed probe against exact candidate Git blobs. This is
+        # independent of the number of tests the release runner discovered.
+        output = result.parent/'assertions'
+        cmd = [sys.executable,'-B',str(launcher/TOOLS/'unittest_evidence.py'),
+               '--repo',str(REPO),'--commit',commit,'--output',str(output),
+               '--plan','infrastructure/admin/knowledge/assertion-cases.json',
+               '--lean-binding',str(self.lean_binding)]
+        run = subprocess.run(cmd,cwd=launcher,env=self.env,capture_output=True,timeout=900,
+                             stdin=subprocess.DEVNULL,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        expect(run.returncode==0,'Check assertion measurements and model: '+run.stderr.decode('utf8','replace')[-1000:])
+        summary = json.loads(run.stdout)
+        raw = (output/'report.json').read_bytes()
+        from hashlib import sha256
+        doc = json.loads(raw)
+        expect(doc['revision']==commit==summary['revision'] and sha256(raw).hexdigest()==summary['reportSha256']
+               and doc['model']['combinations']==81 and doc['model']['status']=='classification-only',
+               'Assertion observations belong to a different revision or decision model')
+        # These controls check the ability to distinguish equivalent edits,
+        # message changes and behavioral faults. They are not a coverage score.
+        expected = {'nested-message':'diagnostic','external-message':'diagnostic',
+                    'nested-redundancy':'survived','nested-both':'detected','nested-behavior':'detected',
+                    'external-unrelated':'detected','same-status':'detected','late-edits':'detected',
+                    'busy':'detected','prior-route':'detected','incomplete':'detected',
+                    'implicit-watch':'detected','stopped-watch':'detected'}
+        expect(len(doc['cases'])==len(expected) and {r['id']:r['finding'] for r in doc['cases']}==expected,
+               'Unexpected behavior or diagnostic coverage. Inspect assertions/report.json')
+        self.pass_step('unittest-assertion-controls',**summary)
+
     def verify_development_cycle(self, launcher):
         binding = json.loads(self.lean_binding.read_text(encoding='utf-8-sig'))
         executable = Path(binding['path']).resolve(strict=True)
@@ -503,6 +532,7 @@ class Fixture:
         self.pass_step('local-save-and-original-draft', git=self.git(off, 'rev-parse', 'HEAD'), dolt=saved)
         if self.lean_binding:
             self.verify_development_cycle(launcher)
+            self.verify_assertions(launcher,commit,result)
         run_product_workflow(self, fresh, NEW_PID)
         self.verify_shared_bytes(candidate, (fresh, off, auto))
         write_json(result, {'version': 1, 'status': 'rehearsed', 'profile': 'local-package-rehearsal',
@@ -524,6 +554,7 @@ class Fixture:
         self.pass_step('candidate-build', architecture=pin, packageMetadata=metadata)
         if self.lean_binding:
             self.verify_development_cycle(launcher)
+            self.verify_assertions(launcher,commit,result)
         note, dolt_pin = self.seed_legacy(commit)
         # Keep only the candidate archive outside of the isolated fixture.
         fixture_releases = self.box.root / 'releases'

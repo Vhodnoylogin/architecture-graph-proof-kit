@@ -78,3 +78,43 @@ release and its transport tests retain their separate qualification.
 Before local activation, verify the intended project's real Git/Dolt pair on a copy,
 its extension pin and pending edits, and the client operations affected by the upgrade.
 Use the verified archive bytes for that project. Keep the prior package for rollback.
+
+## Check what a unittest detects
+
+Count executed tests separately from evidence about individual assertions.
+During package acceptance the installed tool reads the versioned
+`infrastructure/admin/knowledge/assertion-cases.json` and its product graph.
+Review each fault against the linked requirement and feature. A product can use
+its own reviewed plan and import paths. Run only trusted local source and tests.
+The fresh snapshots protect the checkout from ordinary edits and do not sandbox
+arbitrary Python code. No test runs on a schedule.
+
+```text
+python infrastructure/deploy/tools/unittest_evidence.py --repo CHECKOUT --commit SHA --plan infrastructure/admin/knowledge/assertion-cases.json --output FRESH_DIRECTORY --lean-binding LOCAL_LEAN_JSON
+```
+
+Each case names one unittest method and a unique assertion in Python AST
+spelling, plus exact, unique single-line replacements in a separate source file.
+The same test runs against the committed code and a modified private snapshot.
+The probe observes execution of the first guard in the baseline and every edited
+line in the control. It checks the failure location and the unittest framework
+frame. A literal assertRaisesRegex also runs without its message predicate on
+both versions. Other assertion types reuse the same pair. The observation only
+covers calls traced in the test thread. A crash, skip, setup error, unrelated
+failure or unobserved line makes the result inconclusive.
+
+| Finding | Interpretation |
+| --- | --- |
+| detected | The designated assertion failed with and without the supported message check. |
+| diagnostic | Only the literal regular expression distinguished the mutation. |
+| survived | The mutation passed both observations. A second guard may preserve behavior. |
+| inconclusive | The measurements do not justify any of those findings. |
+
+Read report.json and the named case directories. Compare their hashes with
+the package receipt. The Lean model proves a rule over observations, checks
+the Python table on all 81 input combinations and rejects a diagnostic counted
+as detection. It assumes accurate observation. Without a binding the standalone
+report explicitly says not-run. Reviewers still need to inspect the requirement,
+control, source and expected observation, including assertions that directly
+compare strings. Coverage outside the listed controls is unknown. Summaries
+count experiments per requirement. They never establish approval or completion.

@@ -2,6 +2,7 @@
   "version": 1,
   "product": "architecture-toolkit",
   "nodes": [
+    {"id": "unittest-assertion-evidence", "kind": "feature", "payload": {"title": "Check individual unittest assertions on isolated fault controls and report diagnostic-only failures", "state": "planned"}},
     {"id": "agpk-remote-checkpoints", "kind": "requirement", "payload": {"entry": "agpk-remote-checkpoints"}},
     {"id": "agpk-dependency-compatibility", "kind": "requirement", "payload": {"entry": "agpk-dependency-compatibility"}},
     {"id": "remote-journal-checkpoints", "kind": "feature", "payload": {"title": "Confirm recoverable remote Git and Dolt checkpoints for a project journal", "state": "implemented"}},
@@ -115,6 +116,10 @@
     {"id": "multi-product-turn", "kind": "feature", "payload": {"title": "Track every product context and result with independent journal and source revisions", "state": "implemented"}}
   ],
   "edges": [
+    {"relation": "belongs-to", "source_id": "unittest-assertion-evidence", "target_id": "architecture-toolkit"},
+    {"relation": "specifies", "source_id": "agpk-exact-verification-evidence", "target_id": "unittest-assertion-evidence"},
+    {"relation": "requires", "source_id": "unittest-assertion-evidence", "target_id": "test-graph"},
+    {"relation": "requires", "source_id": "unittest-assertion-evidence", "target_id": "exact-failing-control"},
     {"relation": "belongs-to", "source_id": "remote-journal-checkpoints", "target_id": "architecture-toolkit"},
     {"relation": "belongs-to", "source_id": "dependency-compatibility", "target_id": "architecture-toolkit"},
     {"relation": "belongs-to", "source_id": "agpk-local-product-identity", "target_id": "architecture-toolkit"},

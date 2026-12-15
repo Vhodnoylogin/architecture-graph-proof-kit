@@ -24,7 +24,7 @@ TLC_SHA256 = '936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88'
 # These are the independent acceptance obligations, not an inventory inferred
 # from whichever steps a particular fixture happened to record.
 PACKAGE_CHECKS = {
-    'package-update', 'packaged-genesis', 'recovery-off', 'recovery-auto', 'recovery-rollback',
+    'unittest-assertion-controls', 'package-update', 'packaged-genesis', 'recovery-off', 'recovery-auto', 'recovery-rollback',
     'installed-component-modules', 'identical-core-across-projects', 'enrolled-product-workflow',
     'workflow-3-native-lean', 'evidence-bound-cycle-native-lean', 'graph-view-native-lean',
     'advisory-workflow-native-lean', 'chat-graph-observation-native-lean', 'project-adapter-native-lean',
@@ -46,7 +46,7 @@ LOCAL_UPGRADE_TESTS = (
     'test_w2_authorization_recheck', 'test_supervisor_recovery', 'test_session_copy_privacy',
     'test_release_verify', 'test_host_toolchains', 'test_project_adapter', 'test_experimental_w2_native',
     'test_project_adapter_response', 'test_w2_native_pin', 'test_update_atomic',
-    'test_upgrade_rehearsal', 'test_upgrade_references', 'test_workspace_upgrade',
+    'test_upgrade_rehearsal', 'test_upgrade_references', 'test_workspace_upgrade', 'test_unittest_evidence',
     'test_product_candidate', 'test_formal_verify', 'test_package_save', 'test_layout',
     'test_dependency_graph', 'test_product_development', 'test_evidence_projection', 'test_product_validation',
     'test_experimental_authority_collector',
@@ -261,6 +261,14 @@ def checked_package(logs, receipt, pin, *, previous=None):
             or genesis != ([previous, pin] if previous else [pin])
             or (not previous and indexed['candidate-build'].get('architecture') != pin)):
         raise ValueError('Missing required package evidence or inconsistent release identity')
+    controls = indexed['unittest-assertion-controls']
+    raw = (logs/'assertions'/'report.json').read_bytes()
+    evidence = json.loads(raw)
+    if (sha256(raw).hexdigest()!=controls.get('reportSha256')
+            or controls.get('revision')!=pin['sourceCommit'] or evidence.get('revision')!=pin['sourceCommit']
+            or evidence.get('acceptance') is not False or evidence.get('semanticReview')!='pending'
+            or not controls.get('byRequirement') or evidence.get('byRequirement')!=controls['byRequirement']):
+        raise ValueError('Unittest control evidence differs from the package revision or observation summary')
     common = indexed['identical-core-across-projects']
     try:
         with package(pin, logs / 'candidate') as (_, files):

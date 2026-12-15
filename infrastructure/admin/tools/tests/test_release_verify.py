@@ -142,6 +142,14 @@ class LocalReleaseVerificationTests(unittest.TestCase):
         required = tool.UPGRADE_CHECKS if previous else tool.RELEASE_CHECKS
         steps = {name: {'check': name, 'status': 'passed'} for name in required}
         steps['packaged-genesis']['architecture'] = pin
+        folder = self.logs/'assertions'
+        folder.mkdir(exist_ok=True)
+        report = dict(revision=pin['sourceCommit'],byRequirement={'sample':{'detected':1}},
+                      acceptance=False,semanticReview='pending')
+        payload = json.dumps(report).encode()
+        (folder/'report.json').write_bytes(payload)
+        steps['unittest-assertion-controls'].update(revision=pin['sourceCommit'],
+            byRequirement=report['byRequirement'],reportSha256=sha256(payload).hexdigest())
         with package(pin, self.logs / 'candidate') as (_, files):
             hashes = {name: item['sha256'] for name, item in files.items()}
         steps['identical-core-across-projects'].update(
@@ -162,6 +170,13 @@ class LocalReleaseVerificationTests(unittest.TestCase):
                   if upgrade else tool.CHECK_NAMES.values())
         return {'commit': pin['sourceCommit'], 'status': 'passed', 'results': [
             {'check': name, 'status': 'passed', 'testCount': 2, 'skippedTests': 0} for name in stages]}
+
+    def test_control_receipt_cannot_be_replaced_after_observation(self):
+        pin = self.build_candidate('Source')
+        self.receipt(pin)
+        (self.logs/'assertions/report.json').write_text('{}')
+        with self.assertRaisesRegex(ValueError,'control evidence'):
+            tool.qualify(self.report(pin),self.logs,full=True)
 
     def test_local_upgrade_needs_the_exact_previous_and_candidate_bytes_and_all_local_stages(self):
         prior = self.build_candidate('Previous')

@@ -110,9 +110,9 @@
         "infrastructure/admin/tools/catalog.py": "312faba4ac03c2b4f360c9950bed70cd0de8f15c4310417c92b1faf6919663b0",
         "infrastructure/admin/tools/context_packet.py": "68d09ec11ade77b3de67317cbba71f0c79ceacf577d194cf27e94a3781930364",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
-        "infrastructure/admin/tools/package_selftest.py": "bab8fa01a9c1124e486d8abe95a41f527ed0dfa27d8e186b656f1b8cef5487de",
+        "infrastructure/admin/tools/package_selftest.py": "e48bcab7f07e4722849805bd1985866fb32a8438c63727e1a5c63b24b5fed793",
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
-        "infrastructure/admin/tools/release-verify.py": "e80a6d64aa38809feb74a3e7d0c2544ea6cdc4a8896534751d8b8d49c26a8e19",
+        "infrastructure/admin/tools/release-verify.py": "930687fb434b1bb0a8589afb9424c01f44b1b5a824889864b42e967acbdf6f3c",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/selftest.py": "28bebc6c92d4f3753e8d1f59839e11c21f45eabb4a95f729f9a603a84ecc435b",
         "infrastructure/admin/tools/tests/temp_support.py": "0b9006d93bf4208e87418c99725459502d6ee61df4a88e77e62e227a7b315ca5",
@@ -169,7 +169,7 @@
         "infrastructure/admin/tools/tests/test_project_adapter.py": "1025cdc0dbc42ec1f23eb4f2b73fadccd390e4d535c9b23fc4a305e8bc7457d8",
         "infrastructure/admin/tools/tests/test_project_adapter_response.py": "b00a4b9558941ecd3e298af0fc9a6e7c63ded6cdc0356665cceadf0e782c2435",
         "infrastructure/admin/tools/tests/test_projected_dependencies.py": "a5afd7ae106867dc5937d0cd9de73a8d3df5ddb0be18126b84b33f509e2f20e9",
-        "infrastructure/admin/tools/tests/test_release_verify.py": "0125283f2c4c3207e577104ab7febb29f8da2d46ea01b4199f8c20a20d941dca",
+        "infrastructure/admin/tools/tests/test_release_verify.py": "a2598d916112335a4082e70a93bd0e2dd388978b239e32d659cc73775e65743a",
         "infrastructure/admin/tools/tests/test_requirements_graph.py": "047a1428e957b59ca5f37aaa6e36453238da11bf8a88462479d2e5b6e903c6a5",
         "infrastructure/admin/tools/tests/test_resource_manager.py": "a4f90b248a74176b4fd1775bd54e384ce6db6a4a64e9df777705c6cc7f1a9097",
         "infrastructure/admin/tools/tests/test_resume_after_fault.py": "ed6d10a260e0e7dcd17820bc9b464c719872985fdf7023fc09ded187415550da",
@@ -191,7 +191,7 @@
         "infrastructure/deploy/examples/product-architecture/gateway-model.json": "af4c727596b98180911c08d30f11813783e8ede4d52aa2a20dbef555d1f3391b",
         "infrastructure/deploy/examples/product-architecture/gateway-proofs.json": "671a9652c5a304a5f968fa80483df98b94ccc8bf8d54cd9da07a6d8e6165e0c7",
         "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "06af23942578195317efa55cde47804513e4248c80e731dac762291b8312ff75",
-        "infrastructure/deploy/knowledge/architecture-development.md": "6b2237179d666be3e0f84bfe281c75dabfcf938b19f1f4796be9069d00b271bb",
+        "infrastructure/deploy/knowledge/architecture-development.md": "5fdd836ff34a3864d1e72529d9e9884c2588653ab21c5dae4c09d1925d554bd9",
         "infrastructure/deploy/knowledge/cycle-supervisor.md": "a912541c0ce56999fdfa02d5c32832d4a884a30f6a619361354e7111eee52cb9",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368",
         "infrastructure/deploy/knowledge/dolt-storage.md": "c2d0cf09a37d0d3563f2ceab89cc84f8c6d1a90b68e52093d9aeae5db46ff52f",
@@ -314,10 +314,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "78c43ea4f3d15425c6a3dff07b40c14bc7a14a514fb00cd450a81d6458933a0f",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T14:09:55+03:00",
-      "actor": "AGPK local upgrade review",
+      "checkedAt": "2026-12-15T14:47:39+03:00",
+      "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed managed route switching, staged package and graph identity, regular Git draft replay, native Dolt recovery, client drift and crash controls. Desktop hook trust requires separate client verification."
+        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -377,9 +377,9 @@
         "infrastructure/admin/tools/catalog.py": "312faba4ac03c2b4f360c9950bed70cd0de8f15c4310417c92b1faf6919663b0",
         "infrastructure/admin/tools/context_packet.py": "68d09ec11ade77b3de67317cbba71f0c79ceacf577d194cf27e94a3781930364",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
-        "infrastructure/admin/tools/package_selftest.py": "bab8fa01a9c1124e486d8abe95a41f527ed0dfa27d8e186b656f1b8cef5487de",
+        "infrastructure/admin/tools/package_selftest.py": "e48bcab7f07e4722849805bd1985866fb32a8438c63727e1a5c63b24b5fed793",
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
-        "infrastructure/admin/tools/release-verify.py": "e80a6d64aa38809feb74a3e7d0c2544ea6cdc4a8896534751d8b8d49c26a8e19",
+        "infrastructure/admin/tools/release-verify.py": "930687fb434b1bb0a8589afb9424c01f44b1b5a824889864b42e967acbdf6f3c",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/search_engine.py": "c6eee0fb1e622dafade8b24e8a86bc02ab995cb918959b48d1d7618cf7fffab6",
         "infrastructure/admin/tools/selftest.py": "28bebc6c92d4f3753e8d1f59839e11c21f45eabb4a95f729f9a603a84ecc435b",
@@ -438,7 +438,7 @@
         "infrastructure/admin/tools/tests/test_project_adapter.py": "1025cdc0dbc42ec1f23eb4f2b73fadccd390e4d535c9b23fc4a305e8bc7457d8",
         "infrastructure/admin/tools/tests/test_project_adapter_response.py": "b00a4b9558941ecd3e298af0fc9a6e7c63ded6cdc0356665cceadf0e782c2435",
         "infrastructure/admin/tools/tests/test_projected_dependencies.py": "a5afd7ae106867dc5937d0cd9de73a8d3df5ddb0be18126b84b33f509e2f20e9",
-        "infrastructure/admin/tools/tests/test_release_verify.py": "0125283f2c4c3207e577104ab7febb29f8da2d46ea01b4199f8c20a20d941dca",
+        "infrastructure/admin/tools/tests/test_release_verify.py": "a2598d916112335a4082e70a93bd0e2dd388978b239e32d659cc73775e65743a",
         "infrastructure/admin/tools/tests/test_requirements_graph.py": "047a1428e957b59ca5f37aaa6e36453238da11bf8a88462479d2e5b6e903c6a5",
         "infrastructure/admin/tools/tests/test_resource_manager.py": "a4f90b248a74176b4fd1775bd54e384ce6db6a4a64e9df777705c6cc7f1a9097",
         "infrastructure/admin/tools/tests/test_resume_after_fault.py": "ed6d10a260e0e7dcd17820bc9b464c719872985fdf7023fc09ded187415550da",
@@ -459,7 +459,7 @@
         "infrastructure/deploy/examples/product-architecture/gateway-model.json": "af4c727596b98180911c08d30f11813783e8ede4d52aa2a20dbef555d1f3391b",
         "infrastructure/deploy/examples/product-architecture/gateway-proofs.json": "671a9652c5a304a5f968fa80483df98b94ccc8bf8d54cd9da07a6d8e6165e0c7",
         "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "06af23942578195317efa55cde47804513e4248c80e731dac762291b8312ff75",
-        "infrastructure/deploy/knowledge/architecture-development.md": "6b2237179d666be3e0f84bfe281c75dabfcf938b19f1f4796be9069d00b271bb",
+        "infrastructure/deploy/knowledge/architecture-development.md": "5fdd836ff34a3864d1e72529d9e9884c2588653ab21c5dae4c09d1925d554bd9",
         "infrastructure/deploy/knowledge/cycle-supervisor.md": "a912541c0ce56999fdfa02d5c32832d4a884a30f6a619361354e7111eee52cb9",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368",
         "infrastructure/deploy/knowledge/local-agents.md": "e7e1a877a0b07307185568e746f91b630348268220d4e0ddc89b9452bf9baec2",
@@ -572,10 +572,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "78c43ea4f3d15425c6a3dff07b40c14bc7a14a514fb00cd450a81d6458933a0f",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T14:09:55+03:00",
-      "actor": "AGPK local upgrade review",
+      "checkedAt": "2026-12-15T14:47:40+03:00",
+      "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed managed route switching, staged package and graph identity, regular Git draft replay, native Dolt recovery, client drift and crash controls. Desktop hook trust requires separate client verification."
+        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {
@@ -875,7 +875,7 @@
       "sources": {
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa",
         "infrastructure/admin/tools/dolt_selftest.py": "7112b694b24750f87812902f15a6ec1c1f54990d332bd867f6e3e78fef19d992",
-        "infrastructure/admin/tools/release-verify.py": "e80a6d64aa38809feb74a3e7d0c2544ea6cdc4a8896534751d8b8d49c26a8e19",
+        "infrastructure/admin/tools/release-verify.py": "930687fb434b1bb0a8589afb9424c01f44b1b5a824889864b42e967acbdf6f3c",
         "infrastructure/admin/tools/tests/test_dolt_native.py": "1f7b1b36acd96c56d64c2c9c70464c031bbfbe9935bbfdc2e7a99bcf5902ed16",
         "infrastructure/admin/tools/tests/test_dolt_publication.py": "01075fcda5a192e34c028e0964b0508b9fc839a7faeb7bc550dbf7b4685979b8",
         "infrastructure/admin/tools/tests/test_dolt_subject.py": "cd3350f0ec028dc90713913fd2e579af2148552a6beb8299f4a3b218ecbd26be",
@@ -902,10 +902,10 @@
         "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
         "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2"
       },
-      "checkedAt": "2026-12-15T14:09:56+03:00",
-      "actor": "AGPK local upgrade review",
+      "checkedAt": "2026-12-15T14:47:40+03:00",
+      "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed managed route switching, staged package and graph identity, regular Git draft replay, native Dolt recovery, client drift and crash controls. Desktop hook trust requires separate client verification."
+        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
       ]
     },
     "infrastructure/admin/knowledge/functional-specification.md": {
@@ -985,8 +985,8 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/safe.cfg": "6fe2b91e46d65fe91c8d29a93d002bb2abead34303d4c860f229dd7bbfdd2c75",
         "infrastructure/admin/knowledge/formal/unified-architecture/tool-placement.smt2": "1e9b686f288c65f47b3a4aed7c8d7d90b09da5b2aaaa9098efd7edd1c732735f",
         "infrastructure/admin/knowledge/unified-architecture.md": "06314900af0c64eed8ec3ec7df267a4d91b8ae7ecb0c4f234b52d86ebefb8f89",
-        "infrastructure/admin/tools/package_selftest.py": "bab8fa01a9c1124e486d8abe95a41f527ed0dfa27d8e186b656f1b8cef5487de",
-        "infrastructure/admin/tools/release-verify.py": "e80a6d64aa38809feb74a3e7d0c2544ea6cdc4a8896534751d8b8d49c26a8e19",
+        "infrastructure/admin/tools/package_selftest.py": "e48bcab7f07e4722849805bd1985866fb32a8438c63727e1a5c63b24b5fed793",
+        "infrastructure/admin/tools/release-verify.py": "930687fb434b1bb0a8589afb9424c01f44b1b5a824889864b42e967acbdf6f3c",
         "infrastructure/admin/tools/tests/test_dolt_publication.py": "01075fcda5a192e34c028e0964b0508b9fc839a7faeb7bc550dbf7b4685979b8",
         "infrastructure/admin/tools/tests/test_dolt_subject.py": "cd3350f0ec028dc90713913fd2e579af2148552a6beb8299f4a3b218ecbd26be",
         "infrastructure/admin/tools/tests/test_product_validation.py": "cbe0c76847057d49dacf925c8b4477dd3df42adec0f5c2aeed6776afef90de26",
@@ -1021,10 +1021,10 @@
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368"
       },
-      "checkedAt": "2026-12-15T14:09:56+03:00",
-      "actor": "AGPK local upgrade review",
+      "checkedAt": "2026-12-15T14:47:40+03:00",
+      "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed managed route switching, staged package and graph identity, regular Git draft replay, native Dolt recovery, client drift and crash controls. Desktop hook trust requires separate client verification."
+        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
       ]
     },
     "infrastructure/admin/knowledge/dependency-graph.md": {
@@ -1152,11 +1152,11 @@
       "sources": {
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa",
         "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "35c33011c9145bb98d57fd31420070b1b089fc9ee79db09db09231124a8d1479",
-        "infrastructure/admin/tools/package_selftest.py": "bab8fa01a9c1124e486d8abe95a41f527ed0dfa27d8e186b656f1b8cef5487de",
-        "infrastructure/admin/tools/release-verify.py": "e80a6d64aa38809feb74a3e7d0c2544ea6cdc4a8896534751d8b8d49c26a8e19",
+        "infrastructure/admin/tools/package_selftest.py": "e48bcab7f07e4722849805bd1985866fb32a8438c63727e1a5c63b24b5fed793",
+        "infrastructure/admin/tools/release-verify.py": "930687fb434b1bb0a8589afb9424c01f44b1b5a824889864b42e967acbdf6f3c",
         "infrastructure/admin/tools/tests/test_product_validation.py": "cbe0c76847057d49dacf925c8b4477dd3df42adec0f5c2aeed6776afef90de26",
         "infrastructure/admin/tools/tests/test_scoped_save.py": "584c9dd8274121e4c46ceafe615aed0f055fb9c122db04264badf1aa14662a04",
-        "infrastructure/deploy/knowledge/architecture-development.md": "6b2237179d666be3e0f84bfe281c75dabfcf938b19f1f4796be9069d00b271bb",
+        "infrastructure/deploy/knowledge/architecture-development.md": "5fdd836ff34a3864d1e72529d9e9884c2588653ab21c5dae4c09d1925d554bd9",
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/templates/journal.gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e",
@@ -1176,14 +1176,14 @@
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368"
       },
-      "checkedAt": "2026-12-15T14:09:56+03:00",
-      "actor": "AGPK local upgrade review",
+      "checkedAt": "2026-12-15T14:47:40+03:00",
+      "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed managed route switching, staged package and graph identity, regular Git draft replay, native Dolt recovery, client drift and crash controls. Desktop hook trust requires separate client verification."
+        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
       ]
     },
     "infrastructure/deploy/knowledge/architecture-development.md": {
-      "documentSha256": "6b2237179d666be3e0f84bfe281c75dabfcf938b19f1f4796be9069d00b271bb",
+      "documentSha256": "5fdd836ff34a3864d1e72529d9e9884c2588653ab21c5dae4c09d1925d554bd9",
       "sources": {
         "infrastructure/adapters/codex/AGENTS.md": "fa6c1556727f0ecda8634fe1d7627cc45fa3263a3a7a4628549eee1c9f522c9b",
         "infrastructure/admin/knowledge/formal/unified-architecture/AsyncWorker.tla": "ac52034940331a084ab1e279567f35ad07c59c9c5472f176c52261d4f049cd55",
@@ -1203,9 +1203,9 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-safe.cfg": "01c7ac99f133a346ea7d87bea361da275dba76279fb50a276e862cd1fcf5322f",
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-stale-retry.cfg": "f69d974afe9b2aafe073da52d9c200f017afb21b736f52e180e23de0936f46fa",
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-status-denied.cfg": "b92bed56a904f2b4873c6c92a4362d6c4e99c48d9e30388272c4938d6592b2d1",
-        "infrastructure/admin/tools/package_selftest.py": "bab8fa01a9c1124e486d8abe95a41f527ed0dfa27d8e186b656f1b8cef5487de",
+        "infrastructure/admin/tools/package_selftest.py": "e48bcab7f07e4722849805bd1985866fb32a8438c63727e1a5c63b24b5fed793",
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
-        "infrastructure/admin/tools/release-verify.py": "e80a6d64aa38809feb74a3e7d0c2544ea6cdc4a8896534751d8b8d49c26a8e19",
+        "infrastructure/admin/tools/release-verify.py": "930687fb434b1bb0a8589afb9424c01f44b1b5a824889864b42e967acbdf6f3c",
         "infrastructure/admin/tools/tests/test_agent_jobs.py": "29001f0a06322805f00c80d11ddad480fa1614f196a6597125127b9f9b53672b",
         "infrastructure/admin/tools/tests/test_federated_graph_sources.py": "a20616d8ceb1f85698c796c09f3b7b24c0c1b29d3411ab62d4c715f3ba89c731",
         "infrastructure/admin/tools/tests/test_federated_graph_structure.py": "98e93712d7377c0c8620669066aa593e554114bce7f6193a878827666227f7b9",
@@ -1223,17 +1223,17 @@
         "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d",
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1"
       },
-      "checkedAt": "2026-12-15T14:09:56+03:00",
-      "actor": "AGPK local upgrade review",
+      "checkedAt": "2026-12-15T14:47:40+03:00",
+      "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed managed route switching, staged package and graph identity, regular Git draft replay, native Dolt recovery, client drift and crash controls. Desktop hook trust requires separate client verification."
+        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
       ]
     },
     "infrastructure/deploy/knowledge/project-adoption.md": {
       "documentSha256": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
       "sources": {
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa",
-        "infrastructure/admin/tools/package_selftest.py": "bab8fa01a9c1124e486d8abe95a41f527ed0dfa27d8e186b656f1b8cef5487de",
+        "infrastructure/admin/tools/package_selftest.py": "e48bcab7f07e4722849805bd1985866fb32a8438c63727e1a5c63b24b5fed793",
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
         "infrastructure/admin/tools/tests/test_product_plan.py": "2ae519014449ba07c666d617246ef9195e16dcde3027306f9291633789c6d3bc",
         "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "f55f1fad5934a1bb96346d0dacb3b6fe6c6f8c2c812893136ddc5df4f52ebd0a",
@@ -1267,10 +1267,10 @@
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368"
       },
-      "checkedAt": "2026-12-15T14:09:56+03:00",
-      "actor": "AGPK local upgrade review",
+      "checkedAt": "2026-12-15T14:47:40+03:00",
+      "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed managed route switching, staged package and graph identity, regular Git draft replay, native Dolt recovery, client drift and crash controls. Desktop hook trust requires separate client verification."
+        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
       ]
     },
     "infrastructure/deploy/knowledge/local-agents.md": {
@@ -1300,7 +1300,7 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-safe.cfg": "01c7ac99f133a346ea7d87bea361da275dba76279fb50a276e862cd1fcf5322f",
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-stale-retry.cfg": "f69d974afe9b2aafe073da52d9c200f017afb21b736f52e180e23de0936f46fa",
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-status-denied.cfg": "b92bed56a904f2b4873c6c92a4362d6c4e99c48d9e30388272c4938d6592b2d1",
-        "infrastructure/admin/tools/release-verify.py": "e80a6d64aa38809feb74a3e7d0c2544ea6cdc4a8896534751d8b8d49c26a8e19",
+        "infrastructure/admin/tools/release-verify.py": "930687fb434b1bb0a8589afb9424c01f44b1b5a824889864b42e967acbdf6f3c",
         "infrastructure/admin/tools/tests/test_agent_composition.py": "9bea0bb9b7c9a4c1108b6dd98c5d9b1a137c21f26e1fa2945c7edcca94588969",
         "infrastructure/admin/tools/tests/test_agent_jobs.py": "29001f0a06322805f00c80d11ddad480fa1614f196a6597125127b9f9b53672b",
         "infrastructure/admin/tools/tests/test_agent_plan_admission.py": "6cdde3a065a07a1cb098417d35b18aeec6cc4505029a288ee822004238c517b1",
@@ -1314,7 +1314,7 @@
         "infrastructure/admin/tools/tests/test_product_candidate.py": "d5b6badcbb98a49279452deebe1f30a5cdc7ac4e4c8abb9bc3ea700083ce3ab2",
         "infrastructure/admin/tools/tests/test_product_gate.py": "d177c5a440553934e06e1a3e40d3142be2bd64cd2988bd1cb63c556c3988605a",
         "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "f55f1fad5934a1bb96346d0dacb3b6fe6c6f8c2c812893136ddc5df4f52ebd0a",
-        "infrastructure/admin/tools/tests/test_release_verify.py": "0125283f2c4c3207e577104ab7febb29f8da2d46ea01b4199f8c20a20d941dca",
+        "infrastructure/admin/tools/tests/test_release_verify.py": "a2598d916112335a4082e70a93bd0e2dd388978b239e32d659cc73775e65743a",
         "infrastructure/admin/tools/tests/test_session_copy_privacy.py": "f185877f0a38ee681d0bc91f840de94ed2239866d4af606689c0bbbdca043e35",
         "infrastructure/admin/tools/tests/test_supervisor_recovery.py": "edce940b9fc01ab209257d3ff1a4f665161d2940e80780497bdf772d7ecdc548",
         "infrastructure/admin/tools/tests/test_w2_registered_procedures.py": "191e997a98bfa2454f10504e3855fe84e9414b5c54c74dc5596a919ba8cc6116",
@@ -1353,10 +1353,10 @@
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1"
       },
-      "checkedAt": "2026-12-15T14:09:56+03:00",
-      "actor": "AGPK local upgrade review",
+      "checkedAt": "2026-12-15T14:47:40+03:00",
+      "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed managed route switching, staged package and graph identity, regular Git draft replay, native Dolt recovery, client drift and crash controls. Desktop hook trust requires separate client verification."
+        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
       ]
     },
     "infrastructure/deploy/knowledge/product-controls.md": {
@@ -1398,7 +1398,7 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/draft-recovery.smt2": "dfff76c8590ccd3acfafe43c414855bde9b4f6e90d64a08b552f65c11a20252f",
         "infrastructure/admin/knowledge/formal/unified-architecture/project-adapter.smt2": "066e73fd9c952d0031fda5aee3cf9069f0bef4cd5e59c5cd3201de4d8be0fe86",
         "infrastructure/admin/knowledge/formal/unified-architecture/session-copy-isolation.smt2": "09ae78725c6b8986e9ecd538adddb9bc14b1179629edacd41fe497eae3a9ce60",
-        "infrastructure/admin/tools/package_selftest.py": "bab8fa01a9c1124e486d8abe95a41f527ed0dfa27d8e186b656f1b8cef5487de",
+        "infrastructure/admin/tools/package_selftest.py": "e48bcab7f07e4722849805bd1985866fb32a8438c63727e1a5c63b24b5fed793",
         "infrastructure/admin/tools/tests/test_agent_lean.py": "9ba56b0e0821bfee1a1c6f4392ebe5dfb0dfaf3a34c5a946b061c58113df12a6",
         "infrastructure/admin/tools/tests/test_chat_activity.py": "768fb8fd963f9d0e179abbde12eb03bf351e05534bb5026e375cbdf34c013dcb",
         "infrastructure/admin/tools/tests/test_context_relevance.py": "46ba07d459321346a693750616a0a00c2d53f1cfd01e8ac110f0378badbd38df",
@@ -1462,10 +1462,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "78c43ea4f3d15425c6a3dff07b40c14bc7a14a514fb00cd450a81d6458933a0f",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T14:09:57+03:00",
-      "actor": "AGPK local upgrade review",
+      "checkedAt": "2026-12-15T14:47:41+03:00",
+      "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed managed route switching, staged package and graph identity, regular Git draft replay, native Dolt recovery, client drift and crash controls. Desktop hook trust requires separate client verification."
+        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
       ]
     }
   }

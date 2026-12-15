@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "id": "assertion-evidence",
+  "product": "architecture-toolkit",
+  "base": "ba39c4593e247de7cb6baac84857688fd478b7e4",
+  "features": [
+    "unittest-assertion-evidence"
+  ],
+  "requirements": [
+    "agpk-exact-verification-evidence",
+    "agpk-project-scope",
+    "agpk-recoverable-working-state",
+    "agpk-chat-graph-observation"
+  ],
+  "obligations": [
+    "exercise-pinned-code-and-target-assertion",
+    "separate-diagnostic-only-failures",
+    "reject-unrelated-errors-skips-and-stale-targets",
+    "distinguish-observation-from-review-and-proof"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "unittest-assertion-evidence",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "unittest-assertion-evidence",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "unittest-assertion-evidence"
+      },
+      {
+        "relation": "requires",
+        "source_id": "unittest-assertion-evidence",
+        "target_id": "test-graph"
+      },
+      {
+        "relation": "requires",
+        "source_id": "unittest-assertion-evidence",
+        "target_id": "exact-failing-control"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/assertion-cases.json",
+    "infrastructure/admin/tools/package_selftest.py",
+    "infrastructure/admin/tools/release-verify.py",
+    "infrastructure/admin/tools/tests/test_release_verify.py",
+    "infrastructure/admin/tools/tests/test_unittest_evidence.py",
+    "infrastructure/admin/tools/tests/test_workspace_upgrade.py",
+    "infrastructure/deploy/knowledge/AssertionEvidence.lean",
+    "infrastructure/deploy/knowledge/architecture-development.md",
+    "infrastructure/deploy/tools/unittest_evidence.py",
+    "infrastructure/deploy/tools/unittest_probe.py"
+  ]
+}

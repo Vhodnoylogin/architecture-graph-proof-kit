@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "product": "architecture-toolkit",
+  "imports": [
+    "infrastructure/deploy/tools",
+    "infrastructure/admin/tools"
+  ],
+  "cases": [
+    {
+      "id": "nested-message",
+      "requirement": "agpk-project-scope",
+      "feature": "managed-project-upgrade",
+      "fault": "Remove the first of two checks for nested roots",
+      "test": "infrastructure/admin/tools/tests/test_workspace_upgrade.py",
+      "method": "PackageSwitchTests.test_nested_or_different_project_does_not_replace_route",
+      "assertion": "self.assertRaisesRegex(ValueError, 'non-nested')",
+      "source": "infrastructure/deploy/tools/workspace_upgrade.py",
+      "edits": [
+        [
+          "if old.root.is_relative_to(new.root) or new.root.is_relative_to(old.root):",
+          "if False:"
+        ]
+      ]
+    },
+    {
+      "id": "nested-both",
+      "requirement": "agpk-project-scope",
+      "feature": "managed-project-upgrade",
+      "fault": "Allow the candidate to overwrite a nested workspace",
+      "test": "infrastructure/admin/tools/tests/test_workspace_upgrade.py",
+      "method": "PackageSwitchTests.test_nested_or_different_project_does_not_replace_route",
+      "assertion": "self.assertRaisesRegex(ValueError, 'non-nested')",
+      "source": "infrastructure/deploy/tools/workspace_upgrade.py",
+      "edits": [
+        [
+          "if old.root.is_relative_to(new.root) or new.root.is_relative_to(old.root):",
+          "if False:"
+        ],
+        [
+          "if any(path.is_relative_to(other.root) for path in layout.paths.values()):",
+          "if False:"
+        ]
+      ]
+    },
+    {
+      "id": "nested-behavior",
+      "requirement": "agpk-project-scope",
+      "feature": "managed-project-upgrade",
+      "fault": "Allow containment in either direction",
+      "test": "infrastructure/admin/tools/tests/test_workspace_upgrade.py",
+      "method": "PackageSwitchTests.test_containment_is_rejected_in_both_directions_and_on_equal_roots",
+      "assertion": "self.assertRaises(ValueError)",
+      "source": "infrastructure/deploy/tools/workspace_upgrade.py",
+      "edits": [
+        [
+          "if old.root.is_relative_to(new.root) or new.root.is_relative_to(old.root):",
+          "if False:"
+        ],
+        [
+          "if any(path.is_relative_to(other.root) for path in layout.paths.values()):",
+          "if False:"
+        ]
+      ]
+    },
+    {
+      "id": "external-message",
+      "requirement": "agpk-project-scope",
+      "feature": "managed-project-upgrade",
+      "fault": "Remove only the first check on graphs in the original root",
+      "test": "infrastructure/admin/tools/tests/test_workspace_upgrade.py",
+      "method": "PackageSwitchTests.test_graph_destination_is_separate_from_live_files",
+      "assertion": "self.assertRaisesRegex(ValueError, 'independent candidate')",
+      "source": "infrastructure/deploy/tools/workspace_upgrade.py",
+      "edits": [
+        [
+          "if 'graph' in new.paths and not new.paths['graph'].is_relative_to(new.root):",
+          "if False:"
+        ]
+      ]
+    },
+    {
+      "id": "external-unrelated",
+      "requirement": "agpk-project-scope",
+      "feature": "managed-project-upgrade",
+      "fault": "Write the staged graph outside both workspaces",
+      "test": "infrastructure/admin/tools/tests/test_workspace_upgrade.py",
+      "method": "PackageSwitchTests.test_graph_cannot_be_staged_in_an_unrelated_third_root",
+      "assertion": "self.assertRaises(ValueError)",
+      "source": "infrastructure/deploy/tools/workspace_upgrade.py",
+      "edits": [
+        [
+          "if 'graph' in new.paths and not new.paths['graph'].is_relative_to(new.root):",
+          "if False:"
+        ]
+      ]
+    },
+    {
+      "id": "same-status",
+      "requirement": "agpk-recoverable-working-state",
+      "feature": "managed-project-upgrade",
+      "fault": "Compare only Git status flags for working file content",
+      "test": "infrastructure/admin/tools/tests/test_workspace_upgrade.py",
+      "method": "PackageSwitchTests.test_same_status_cannot_mask_same_size_draft_or_index_change",
+      "assertion": "self.assertNotEqual(original, upgrade._drafts(repo))",
+      "source": "infrastructure/deploy/tools/workspace_upgrade.py",
+      "edits": [
+        [
+          "return dict(head=state['head'],changes=state['changes'],index=packages.digest(index),",
+          "return dict(head=state['head'],changes=[{'xy':c['xy']} for c in state['changes']],index=packages.digest(index),"
+        ]
+      ]
+    },
+    {
+      "id": "late-edits",
+      "requirement": "agpk-recoverable-working-state",
+      "feature": "managed-project-upgrade",
+      "fault": "Switch before the final comparison of draft content",
+      "test": "infrastructure/admin/tools/tests/test_workspace_upgrade.py",
+      "method": "PackageSwitchTests.test_late_write_before_publication_keeps_original",
+      "assertion": "self.assertRaisesRegex(ValueError, 'advanced')",
+      "source": "infrastructure/deploy/tools/workspace_upgrade.py",
+      "edits": [
+        [
+          "verify()",
+          "pass"
+        ]
+      ]
+    },
+    {
+      "id": "busy",
+      "requirement": "agpk-recoverable-working-state",
+      "feature": "managed-project-upgrade",
+      "fault": "Switch while another task is still active",
+      "test": "infrastructure/admin/tools/tests/test_workspace_upgrade.py",
+      "method": "PackageSwitchTests.test_pending_task_does_not_change_route",
+      "assertion": "self.assertRaisesRegex(ValueError, 'open tasks')",
+      "source": "infrastructure/deploy/tools/workspace_upgrade.py",
+      "edits": [
+        [
+          "if read(item)['phase']!='done':",
+          "if read(item)['phase'] not in ('done','active'):"
+        ]
+      ]
+    },
+    {
+      "id": "incomplete",
+      "requirement": "agpk-recoverable-working-state",
+      "feature": "managed-project-upgrade",
+      "fault": "Accept missing client event handlers",
+      "test": "infrastructure/admin/tools/tests/test_workspace_upgrade.py",
+      "method": "PackageSwitchTests.test_stale_or_duplicate_client_entrypoint_is_reported",
+      "assertion": "self.assertRaisesRegex(ValueError, 'incomplete')",
+      "source": "infrastructure/deploy/tools/workspace_upgrade.py",
+      "edits": [
+        [
+          "if found and found!=set(expected):",
+          "if False:"
+        ]
+      ]
+    },
+    {
+      "id": "prior-route",
+      "requirement": "agpk-recoverable-working-state",
+      "feature": "managed-project-upgrade",
+      "fault": "Drop the previous route while acknowledging publication",
+      "test": "infrastructure/admin/tools/tests/test_workspace_upgrade.py",
+      "method": "PackageSwitchTests.test_ack_preserves_previous_route_and_detects_edited_client",
+      "assertion": "self.assertEqual(read(self.record).get('previous'), prev)",
+      "source": "infrastructure/deploy/tools/workspace_upgrade.py",
+      "edits": [
+        [
+          "write(record,dict(state,status='activated',route=route))",
+          "write(record,dict(status='activated',route=route))"
+        ]
+      ]
+    },
+    {
+      "id": "implicit-watch",
+      "requirement": "agpk-chat-graph-observation",
+      "feature": "architecture-cycle-supervision",
+      "fault": "Treat an implicit watch command as explicit",
+      "test": "infrastructure/admin/tools/tests/test_cycle_supervisor.py",
+      "method": "CycleSupervisorTests.test_old_start_arguments_are_not_user_authority",
+      "assertion": "self.assertRaises(SystemExit)",
+      "source": "infrastructure/deploy/tools/architecture-supervisor.py",
+      "edits": [
+        [
+          "watcher.add_argument('--user-requested', action='store_true', required=True,",
+          "watcher.add_argument('--user-requested', action='store_true', required=False,"
+        ]
+      ]
+    },
+    {
+      "id": "stopped-watch",
+      "requirement": "agpk-chat-graph-observation",
+      "feature": "architecture-cycle-supervision",
+      "fault": "Clear the stop request on the first read",
+      "test": "infrastructure/admin/tools/tests/test_cycle_supervisor.py",
+      "method": "CycleSupervisorTests.test_scan_does_not_resume_stopped_watch",
+      "assertion": "self.assertTrue(monitor.stop_requested(self.host))",
+      "source": "infrastructure/deploy/tools/cycle_supervisor.py",
+      "edits": [
+        [
+          "return db.execute(\"SELECT 1 FROM state WHERE name='stop'\").fetchone() is not None",
+          "return False"
+        ]
+      ]
+    },
+    {
+      "id": "nested-redundancy",
+      "requirement": "agpk-project-scope",
+      "feature": "managed-project-upgrade",
+      "fault": "The role path check still catches nested roots if the root check is omitted",
+      "test": "infrastructure/admin/tools/tests/test_workspace_upgrade.py",
+      "method": "PackageSwitchTests.test_containment_is_rejected_in_both_directions_and_on_equal_roots",
+      "assertion": "self.assertRaises(ValueError)",
+      "source": "infrastructure/deploy/tools/workspace_upgrade.py",
+      "edits": [
+        [
+          "if old.root.is_relative_to(new.root) or new.root.is_relative_to(old.root):",
+          "if False:"
+        ]
+      ]
+    }
+  ]
+}

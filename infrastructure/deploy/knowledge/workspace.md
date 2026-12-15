@@ -138,3 +138,51 @@ subsequent start. Pass checks such as ["scope-check"] with the summary to checkp
 only when that report actually addresses them. Omitting checks preserves partial work.
 A recorded check means a lead linked a report available at this revision. It never
 authorizes a release or substitutes for an independent test, proof or product review.
+
+
+## Detached worktree leases
+
+For independent checks configure a dedicated worktrees path and a positive worktreeLimit.
+Supply worktree with one of the selected product IDs on start. Ordinary inspection
+of a product or use of its installed architecture does not allocate an architecture
+checkout. Use the returned checkout.path or AGPK_WORKTREE during run. Per repository,
+the host queue owns a durable reservation per detached tree. At capacity the task
+stays in starting with checkout.state waiting. Retry resume after release.
+Use pool with a product ID for inventory, ownership, recovery reasons and the change
+in unique logical bytes since the prior sample. The shared Git object store is separate.
+Lease expiry alone cannot establish inactivity. Restore the original session and
+inspect the index, drafts, Git operations and lease before reuse. Never reset a
+checkout to make it reusable. Only a registered clean checkout on the same revision
+can return to idle. Preserve work on other revisions in a named branch and verify
+the transferred contents independently. Existing external worktrees are inventory
+only. Creation interrupted before identity capture needs an operator review.
+The task receipt references the checkout ID. Paths and session ownership stay local.
+
+## Git and Dolt transport
+
+A journal can use a single direct HTTPS or SSH Git origin. A separate local bare
+origin is useful for air-gapped operation, offline rehearsal or mirroring.
+A linked Git worktree still depends on its common directory. A bare mirror is not
+a substitute for a standalone clone with the correct project branch and Dolt ref.
+Use save.py --local-only offline and save.py --push only when publication is requested.
+The native checkpoint is published and read back before the Git pointer. An interruption
+may leave an unreferenced native checkpoint. Reconcile remote state and retry the
+normal save. Do not claim transactional publication of both refs by this route.
+
+After moving the storage, preserve original data and configure the reviewed Git origin.
+Run transport without --apply to compare it to the native remote. For a clean direct
+Dolt project pass an input object with anchor set to the independently inspected
+remote project branch SHA, then use --apply transport. The tool checks ancestry
+and clones that branch's exact Dolt checkpoint into temporary storage before changing
+local remote metadata. It does not push. On failure inspect local/recovery/transport,
+the two remote refs and both local heads. Restore the old Git origin and repeat
+against the previous verified branch for rollback. Preserve pending work first.
+The same project ID, product pins and Git/Dolt history remain necessary.
+
+To retire a local product origin after an authorized publication, use promote with
+product, repository (the existing agpk-local ID), and url. The preview is offline.
+Apply compares the remote branch with the current commit before changing origin
+and the machine binding. It preserves the stable graph ID and anchor. This is a
+version 2 binding. Old clients need the saved version 1 file and original remote.
+Keep the old repository until other branches, LFS, tags and worktrees have been
+reviewed independently. No branch, history or source directory is removed.

@@ -54,6 +54,28 @@ class LocalProductIdentityTest(unittest.TestCase):
     def verify(self):
         product_identity.verify_local_origin(LOCAL, self.journal, self.checkout, partial(self.git, self.checkout))
 
+    def test_explicit_network_migration_keeps_identity_and_anchor(self):
+        url='https://example.invalid/group/product.git'
+        args=(LOCAL,self.journal,self.checkout,url)
+        with patch('resource_manager.host_state',return_value=self.root/'host'), \
+                patch.object(product_identity,'_remote_tip',return_value='b'*40) as remote:
+            self.assertEqual(product_identity.promote(*args)['status'],'preview')
+            remote.assert_not_called()
+            with self.assertRaisesRegex(ValueError,'Remote history'):
+                product_identity.promote(*args,apply=True)
+            self.verify()
+            remote.return_value=self.anchor
+            self.assertEqual(product_identity.promote(*args,apply=True)['status'],'bound')
+            self.origin.rename(self.root/'archived.git')
+            self.verify()
+            self.assertEqual(product_identity.promote(*args,apply=True)['anchor'],self.anchor)
+            product_identity.verify_push_target(LOCAL,self.journal,url)
+            with self.assertRaises(ValueError):
+                product_identity.verify_push_target(LOCAL,self.journal,url+'other')
+            self.git(self.checkout,'remote','set-url','--push','origin',url+'other')
+            with self.assertRaises(ValueError):
+                self.verify()
+
     def test_exact_local_identity_allows_start_and_gate_metadata(self):
         product = {'payload': {'repository': LOCAL}}
         self.assertTrue(graph._repository(LOCAL))

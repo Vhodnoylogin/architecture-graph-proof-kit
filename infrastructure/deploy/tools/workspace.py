@@ -57,7 +57,7 @@ def command(args):
     cli.add_argument('--apply',action='store_true')
     cli.add_argument('--input',type=Path)
     cli.add_argument('operation',choices=['deploy','audit','activate','assignment','start','resume','status','register','run','resource','recheck','checkpoint','end',
-                                         'monitor','transport','pool','cache','fold'])
+                                         'monitor','transport','promote','pool','cache','fold'])
     opts = cli.parse_args(args)
     layout = Layout(read(opts.manifest.absolute()),read(opts.machine.absolute()))
     op = opts.operation
@@ -68,6 +68,24 @@ def command(args):
         return layout.audit()
     if op == 'activate':
         return layout.activate(spec) if opts.apply else layout.audit()
+    if op == 'promote':
+        from product_identity import promote
+        role = spec['product']
+        if role not in layout.manifest['products']:
+            raise ValueError('Select a configured product')
+        from federated_graph import local_store
+        store = local_store(layout.paths['journal'],layout.project,layout.paths.get('graph'))
+        generation = store.current()
+        if not generation:
+            raise ValueError('Refresh the journal before changing a product binding')
+        snapshot = store.get(generation)
+        from workspace_layout import git
+        if snapshot['journalCommit']!=git(layout.paths['journal'],'rev-parse','HEAD'):
+            raise ValueError('Refresh the journal before changing a product binding')
+        node, = [item for item in snapshot['graph']['nodes'] if item['id']==role and item['kind']=='product']
+        if node['payload']['repository']!=spec['repository']:
+            raise ValueError('Check the registered product identifier')
+        return promote(spec['repository'],layout.paths['journal'],layout.paths[role],spec['url'],apply=opts.apply)
     if op == 'transport':
         from workspace_transport import reconcile
         return reconcile(layout.paths['journal'],layout.project,apply=opts.apply,**spec)

@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sys
 import time
 from uuid import uuid4
 
@@ -209,6 +210,7 @@ class Task:
                     self.save(t)
                 with cache_lease(self.layout):
                     proc = run('workspace-task',argv,env=env,cwd=root,resources=request,
+                               stdout=sys.stderr,
                                project_id=self.layout.project, on_launch=launched)
                 t['processes'][-1]['code'] = proc.returncode
                 return proc.returncode

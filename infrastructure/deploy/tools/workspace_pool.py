@@ -4,7 +4,6 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
-import subprocess
 import time
 from uuid import uuid4
 
@@ -104,7 +103,14 @@ class Pool:
             return 'different-repository'
         if git(path,'status','--porcelain=v1','-z','--ignored','--untracked-files=all'):
             return 'uncommitted-or-ignored'
-        if git(path,'rev-list','--reflog','--not','--all','--max-count=1'):
+        if any(
+                not name.startswith('H ') for name in git(path,'ls-files','-v','-z').split(chr(0)) if name):
+            return 'hidden-index-entries'
+        gitdir = direct(Path(git(path,'rev-parse','--absolute-git-dir')))
+        if any((gitdir/name).exists() for name in ('MERGE_HEAD','REVERT_HEAD','CHERRY_PICK_HEAD',
+                'rebase-merge','rebase-apply','sequencer','index.lock','BISECT_START')):
+            return 'unfinished-git-operation'
+        if git(path,'rev-list','--single-worktree','--reflog','--not','--all','--max-count=1'):
             return 'unreferenced-reflog'
         return None
 
@@ -122,6 +128,8 @@ class Pool:
                 if row['instance']==lease['instance'] and row['state']!='idle':
                     if row['owner']!=t['owner'] or row['state']!='held' or row['base']!=base:
                         raise ValueError('Check the original lease and preserve the checkout')
+                    if self._problem(row,actual):
+                        raise ValueError('Revalidate the interrupted worktree before continuing')
                     return row
             for row in rows:
                 if row['state']!='idle' or row['base']!=base or row['project']!=self.project or row['role']!=self.role:
@@ -188,8 +196,20 @@ class Pool:
         with closing(self.queue.connect()) as db:
             rows = self._rows(db)
         paths = {Path(r['path']) for r in rows}
+        totals = usage([p for p in paths if p.is_dir() and p.is_relative_to(self.root)])
+        for row in rows:
+            row['diagnostic'] = self._problem(row,actual) if 'folder' in row else 'unfinished-creation'
+        with closing(self.queue.connect()) as db,db:
+            db.execute('CREATE TABLE IF NOT EXISTS checkout_usage (repo TEXT PRIMARY KEY, at REAL, bytes INTEGER)')
+            db.execute('BEGIN IMMEDIATE')
+            previous = db.execute('SELECT at,bytes FROM checkout_usage WHERE repo=?',(self.key,)).fetchone()
+            now = time.time()
+            db.execute('INSERT OR REPLACE INTO checkout_usage VALUES (?,?,?)',
+                       (self.key,now,totals['logicalUniqueBytes']))
+        if previous:
+            totals.update(previousAt=previous['at'],deltaBytes=totals['logicalUniqueBytes']-previous['bytes'])
         return dict(role=self.role,registered=len(actual),managed=len(rows),limit=self.limit,
                     held=sum(r['state']=='held' for r in rows),idle=sum(r['state']=='idle' for r in rows),
                     recovery=sum(r['state'] in ('creating','recovery') for r in rows),
                     unmanaged=len(set(actual)-paths),rows=rows,
-                    usage=usage([p for p in paths if p.is_dir() and p.is_relative_to(self.root)]))
+                    usage=totals)

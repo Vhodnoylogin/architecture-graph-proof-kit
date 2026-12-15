@@ -57,6 +57,10 @@ def _binding(journal, repository):
         value = json.loads(raw) if len(raw) <= 4096 else None
     except (FileNotFoundError, ValueError) as error:
         raise ValueError('Configure the owner local product identity before enrollment') from error
+    if (isinstance(value,dict) and set(value)=={'version','origin','anchor','verifiedHead'}
+            and type(value['version']) is int and value['version']==2
+            and all(isinstance(value[k],str) and COMMIT.fullmatch(value[k]) for k in ('anchor','verifiedHead'))):
+        return _network_origin(value['origin']), value['anchor']
     if (not isinstance(value, dict) or value.keys() != {'version', 'origin', 'anchor'}
             or type(value['version']) is not int or value['version'] != 1
             or not isinstance(value['anchor'], str) or not COMMIT.fullmatch(value['anchor'])):
@@ -84,6 +88,10 @@ def verify_push_target(repository, journal, destination, *, remote='origin', git
            for item in (remote, destination)):
         raise ValueError('Invalid Git push destination')
     if remote == 'origin':
+        if isinstance(origin,str):
+            if destination != origin:
+                raise ValueError('The network origin differs from its verified binding')
+            return
         if _path(destination) != origin:
             raise ValueError('The push destination differs from the owner local origin')
         return
@@ -136,8 +144,13 @@ def verify_local_origin(repository, journal, checkout, git, *, revision='HEAD'):
         urls = result.stdout.decode('utf-8').removesuffix('\n').split('\n') if result.stdout else []
         if command == push_key and result.returncode == 1 and not urls:
             continue  # Git defaults the push URL to the configured fetch origin.
-        if result.returncode or len(urls) != 1 or _path(urls[0]).resolve() != origin:
+        if result.returncode or len(urls) != 1 or (
+                urls[0]!=origin if isinstance(origin,str) else _path(urls[0]).resolve()!=origin):
             raise ValueError('The product checkout origin or push URL differs from the owner local origin')
+    if isinstance(origin,str):
+        verify_push_revision(repository,journal,checkout,
+            _observe_git(checkout,'rev-parse','HEAD').stdout.decode().strip() if revision=='HEAD' else revision)
+        return
     bare = _observe_git(origin, 'rev-parse', '--is-bare-repository', '--absolute-git-dir')
     details = bare.stdout.decode('utf-8').splitlines()
     approved = _observe_git(origin, 'rev-parse', '--verify', f'{anchor}^{{commit}}')
@@ -147,3 +160,87 @@ def verify_local_origin(repository, journal, checkout, git, *, revision='HEAD'):
         raise ValueError('The owner bare origin lacks the exact approved Git anchor')
     if _observe_git(checkout, 'merge-base', '--is-ancestor', anchor, revision).returncode:
         raise ValueError('The product checkout revision does not descend from the owner Git anchor')
+
+
+def _network_origin(url):
+    from dolt_native import git_remote_url
+    if not isinstance(url,str) or not _network_url(url) or url.startswith('git+'):
+        raise ValueError('Choose a reviewed HTTPS or SSH product repository')
+    try:
+        git_remote_url(url)
+    except RuntimeError as exc:
+        raise ValueError('Use a credential-free HTTPS or SSH remote') from exc
+    return url
+
+
+def _remote_tip(checkout,url,branch):
+    ref = 'refs/heads/'+branch
+    env = dict(os.environ,GIT_NO_LAZY_FETCH='1',GIT_TERMINAL_PROMPT='0')
+    from package_runtime import restrict_transport
+    restrict_transport('https' if url.startswith('https://') else 'ssh',env)
+    args = ['git','--no-optional-locks','-C',str(checkout),'ls-remote']
+    def query(*values):
+        return subprocess.run([*args,*values],env=env,capture_output=True,check=True,
+            timeout=45,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).stdout.decode().splitlines()
+    if query('--get-url',url)!=[url]:
+        raise ValueError('Unexpected Git URL rewriting')
+    line, = query('--exit-code','--heads',url,ref)
+    head,name = line.split()
+    if name!=ref or not COMMIT.fullmatch(head):
+        raise ValueError('Review the exact remote branch')
+    return head
+
+
+def promote(repository,journal,checkout,url,*,apply=False):
+    """Retain the portable product id. No push, branch move or removal of old objects."""
+    from workspace_layout import child,direct,git,read,write
+    from resource_manager import singleton
+    checkout = direct(checkout)
+    journal = direct(journal)
+    url = _network_origin(url)
+    if not is_local(repository):
+        raise ValueError('Use an enrolled local product ID')
+    key = LOCAL_ID.fullmatch(repository)[1]
+    path = child(journal.parent,'local/product-identities/'+key+'.json')
+    recovery = child(journal.parent,'local/recovery/product-origin/'+key+'.json')
+    def observe(*args,check=False):
+        return _observe_git(checkout,*args)
+    with singleton('product-origin-'+key):
+        origin,anchor = _binding(journal,repository)
+        head = git(checkout,'rev-parse','HEAD')
+        branch = git(checkout,'branch','--show-current')
+        if not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9._/-]*',branch):
+            raise ValueError('Select a named product branch')
+        if isinstance(origin,str):
+            if origin!=url:
+                raise ValueError('Review the previously selected network binding')
+            verify_local_origin(repository,journal,checkout,observe)
+            return dict(status='bound',commit=head,anchor=anchor)
+        previous = read(path)
+        planned = dict(version=2,anchor=anchor,verifiedHead=head,origin=url)
+        intent = dict(previous=previous,proposed=planned,checkout=str(checkout),branch=branch)
+        resume = recovery.exists() and read(recovery)==intent
+        if not resume:
+            verify_local_origin(repository,journal,checkout,observe)
+        if git(checkout,'status','--porcelain') or _observe_git(checkout,'config','--get-all','remote.origin.pushurl').returncode!=1:
+            raise ValueError('Preserve drafts and review explicit push URLs first')
+        if not apply:
+            return dict(status='preview',branch=branch,commit=head,anchor=anchor,remote=url)
+        if _remote_tip(checkout,url,branch)!=head:
+            raise ValueError('Remote history differs from local branch. Reconcile before rebinding')
+        if recovery.exists() and not resume:
+            raise ValueError('Review the previous migration intent')
+        current = git(checkout,'remote','get-url','origin')
+        if (current!=url or not resume) and _path(current).resolve()!=origin:
+            raise ValueError('Unexpected intermediate origin')
+        if git(checkout,'rev-parse','HEAD')!=head or git(checkout,'branch','--show-current')!=branch:
+            raise ValueError('Product changed while verifying remote')
+        write(recovery,intent)
+        if current!=url:
+            git(checkout,'remote','set-url','origin',url)
+        if any(git(checkout,'remote','get-url',*options,'--all','origin')!=url
+               for options in ([],['--push'])):
+            raise ValueError('Check effective fetch and push destinations before retry')
+        write(path,planned)
+        verify_local_origin(repository,journal,checkout,observe)
+        return dict(status='bound',commit=head,anchor=anchor)

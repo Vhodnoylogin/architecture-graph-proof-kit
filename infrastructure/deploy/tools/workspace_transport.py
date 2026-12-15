@@ -16,7 +16,9 @@ def _current(native):
         return None
     if len(rows)!=1 or rows[0].get('params',{}).get('git_ref')!=native.transport_ref:
         raise ValueError('Review the existing project ref before changing its origin')
-    return rows[0]['url']
+    url = rows[0]['url']
+    git_remote_url(url)
+    return url
 
 
 def _same(a,b):

@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "id": "test-create-v3",
+  "base": "15beb152f7b4792334cedb9bbec1ee1a796dffa6",
+  "product": "architecture-toolkit",
+  "features": [
+    "derive-test-boundaries",
+    "test-semantic-review",
+    "test-requirement-coverage",
+    "dependent-test-design-workflow"
+  ],
+  "requirements": [
+    "agpk-lead-model-ownership"
+  ],
+  "obligations": [
+    "enumerate-reachable-event-product-and-counterexamples",
+    "account-for-entire-prompt-and-require-independent-interpretation",
+    "delegate-only-frozen-data-to-tool-free-inference",
+    "replay-exact-critic-observations-with-trusted-runner",
+    "exercise-every-feature-and-report-behavioral-gaps"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "agpk-lead-model-ownership",
+        "kind": "requirement"
+      },
+      {
+        "id": "derive-test-boundaries",
+        "kind": "feature"
+      },
+      {
+        "id": "test-semantic-review",
+        "kind": "feature"
+      },
+      {
+        "id": "test-requirement-coverage",
+        "kind": "feature"
+      },
+      {
+        "id": "dependent-test-design-workflow",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-lead-model-ownership",
+        "relation": "specifies",
+        "target_id": "test-semantic-review"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/test_create.py",
+    "docs/development/TestCreate.lean",
+    "infrastructure/deploy/tools/test_campaign.py",
+    "docs/development/campaign.py"
+  ]
+}

@@ -109,4 +109,51 @@ theorem unrelated (needs : List Nat) (s : State) (k j : Nat)
     ¬ complete needs (record s j).seen :=
   missingPrerequisite needs (record s j).seen k required
     (fun h => h.elim diff absent)
+-- One serialized host row per checkout. No takeover by timeout.
+inductive Slot where
+  | idle
+  | held (task : Nat)
+  | recovery (task : Nat)
+  deriving DecidableEq
+
+def claim (t : Nat) : Slot → Slot
+  | .idle => .held t
+  | other => other
+
+def giveBack (t : Nat) (dirty unique : Bool) : Slot → Slot
+  | .held owner => if owner = t then
+      (if dirty || unique then .recovery t else .idle) else .held owner
+  | other => other
+
+theorem singleOwner (slot : Slot) (a b : Nat) (x : slot = .held a)
+    (y : slot = .held b) : a = b := Slot.held.inj (x.symm.trans y)
+theorem noTakeover (a b : Nat) : claim b (.held a) = .held a := rfl
+theorem protectedReturn (t : Nat) (d u : Bool) (risk : d || u) :
+    giveBack t d u (.held t) = .recovery t := by simp [giveBack,risk]
+theorem foreignReturn (a b : Nat) (d u : Bool) (diff : a ≠ b) :
+    giveBack b d u (.held a) = .held a := by simp [giveBack,diff]
+theorem reuseSlot (a b : Nat) :
+    claim b (giveBack a false false (.held a)) = .held b := by simp [giveBack,claim]
+-- A physical address is not a Git or Dolt identity.
+structure Pair where
+  project : Nat
+  git : Nat
+  dolt : Nat
+  deriving DecidableEq
+structure Location where
+  pair : Pair
+  path : Nat
+def rebind (current candidate : Location) :=
+  if current.pair = candidate.pair then candidate else current
+theorem stablePair (a b : Location) : (rebind a b).pair = a.pair := by
+  unfold rebind
+  split
+  · rename_i h
+    exact h.symm
+  · rfl
+def visible (hasCheckpoint : Nat → Prop) (p : Pair) : Prop := hasCheckpoint p.dolt
+theorem missingCheckpoint (has : Nat → Prop) (p : Pair) (h : ¬has p.dolt) :
+    ¬visible has p := h
+theorem pathIndependent (has : Nat → Prop) (a b : Location) :
+    visible has (rebind a b).pair ↔ visible has a.pair := by rw [stablePair]
 end Workspace

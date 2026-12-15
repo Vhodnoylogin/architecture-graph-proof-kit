@@ -196,6 +196,69 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual([x['event'] for x in row['workspace']],['work-without-start','start'])
         self.assertEqual(row['contexts'][0]['product'],'app')
 
+    def managed(self):
+        self.layout.manifest['paths']['worktrees']='Run/checkouts'
+        self.layout.manifest['worktreeLimit']=1
+        self.layout=Layout(self.layout.manifest,self.layout.machine)
+        self.layout.deploy()
+        from workspace_pool import Pool
+        return Pool(self.layout,'app')
+
+    def test_checkout_lifecycle(self):
+        pool = self.managed()
+        a,b = Task(self.layout,'first','a'),Task(self.layout,'second','b')
+        t = a.start(['app'],'isolate',worktree='app')
+        root = Path(t['checkout']['path'])
+        self.assertTrue(root.exists())
+        self.assertEqual(b.start(['app'],'wait',worktree='app')['checkout']['state'],'waiting')
+        (root/'draft').write_bytes(b'unsaved')
+        with self.assertRaisesRegex(ValueError,'uncommitted'):
+            a.end(self.results,apply=True)
+        self.assertEqual((root/'draft').read_bytes(),b'unsaved')
+        (root/'draft').unlink()
+        result=a.end(apply=True)
+        self.assertEqual(result['returned']['state'],'idle')
+        successor=b.resume()
+        self.assertEqual(successor['checkout']['id'],t['checkout']['id'])
+        self.assertEqual(a.end(apply=True),result)
+        self.assertEqual(pool.release(t,t['checkout']['id'])['state'],'idle')
+        self.assertEqual(pool.report()['held'],1)
+        b.end(self.results,apply=True)
+        self.assertEqual(pool.report()['idle'],1)
+
+    def test_checkout_unique_commit(self):
+        pool = self.managed()
+        t = Task(self.layout,'first','a').start(['app'],'test',worktree='app')
+        root = Path(t['checkout']['path'])
+        git(root,'commit','--allow-empty','-m','independent')
+        unique = git(root,'rev-parse','HEAD')
+        with self.assertRaisesRegex(ValueError,'changed-head'):
+            pool.release(t,t['checkout']['id'])
+        self.assertEqual(git(root,'rev-parse','HEAD'),unique)
+        self.assertEqual(pool.report()['held'],1)
+
+    def test_checkout_parallel_and_fifty_handoffs(self):
+        pool = self.managed()
+        t = dict(context=dict(contexts=dict(app=dict(commit=git(self.paths['app'],'rev-parse','HEAD')))),
+                 objective='verification')
+        def task(i):
+            return dict(t,id=str(i),instance=str(i),owner='client-'+str(i))
+        with ThreadPoolExecutor(4) as workers:
+            results=list(workers.map(lambda i:pool.acquire(task(i)),range(4)))
+        first, = [r for r in results if r['state']=='held']
+        self.assertEqual([r['state'] for r in results].count('waiting'),3)
+        saved=task(int(first['instance']))
+        self.assertEqual(pool.acquire(saved),first)
+        with self.assertRaises(ValueError):
+            pool.release(task(99),first['id'])
+        pool.release(saved,first['id'])
+        for i in range(4,54):
+            lease=pool.acquire(task(i))
+            self.assertEqual(lease['id'],first['id'])
+            pool.release(task(i),lease['id'])
+        self.assertEqual(pool.report()['managed'],1)
+        self.assertEqual(pool.report()['registered'],2)
+
     def test_two_tasks(self):
         other = Task(self.layout,'beta','other')
         with ThreadPoolExecutor(2) as pool:

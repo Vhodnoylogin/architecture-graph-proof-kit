@@ -41,6 +41,9 @@ def report(layout,session=None,now=None):
                 if not t.get('receipt'):
                     add(tid,'missing-receipt','Read back the saved result and repair its receipt')
                 continue
+            if t.get('checkout',{}).get('state')=='waiting':
+                add(tid,'checkout-queued','Use resume after another lease ends')
+                continue
             add(tid,'unfinished','Resume the recorded task with its original identity')
             if t['phase']=='cleaning':
                 add(tid,'incomplete-cleanup','Repeat end. For a newer generation run recheck and inspect the updated preview')

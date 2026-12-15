@@ -187,6 +187,7 @@ def checkpoint(task,spec):
             _insert(index['edges'],dict(source=key,relation='references',target='@graph/'+role))
         report = 'knowledge/task-results/'+key+'.json'
         body = _encode(dict(task=task.id,summary=title,products=pins,artifacts=durable,
+                            worktree=t.get('checkout',{}).get('id'),
                             context=t['context'],features=spec['features'],checks=spec.get('checks',[])))
         _insert(index['nodes'],dict(id=key,kind='evidence',title=title,
                 source=dict(path=report,sha256=sha256(body).hexdigest())))

@@ -135,6 +135,10 @@ class Layout:
             raise ValueError('A role cannot be rebound externally')
         self.repos = ['journal', *manifest['products']]
         roles = ['state','tmp','cache','recovery', *self.repos]
+        if 'worktrees' in self.paths:
+            if 'worktrees' not in manifest['paths']:
+                raise ValueError('Use a dedicated managed worktree root')
+            roles.append('worktrees')
         for name in roles:
             if name not in manifest['paths'] or any(
                     other != name and (p.is_relative_to(self.paths[name]) or self.paths[name].is_relative_to(p))

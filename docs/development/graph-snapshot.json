@@ -109,6 +109,7 @@
     {"id": "workspace-deployment", "kind": "feature", "payload": {"title": "Deploy portable storage roles into machine bindings and detect stale entrypoints", "state": "planned"}},
     {"id": "managed-task-lifecycle", "kind": "feature", "payload": {"title": "Track a session from pinned context through durable result readback and scoped recovery", "state": "planned"}},
     {"id": "owned-artifact-cleanup", "kind": "feature", "payload": {"title": "Delete only quiescent reproducible owned bytes after durable verification", "state": "planned"}},
+    {"id": "worktree-leases", "kind": "feature", "payload": {"title": "Reserve an exclusive compatible task checkout by Git common directory. Preserve drafts, independent history and unknown worktrees on recovery.", "state": "planned"}},
     {"id": "host-disk-reservations", "kind": "feature", "payload": {"title": "Reserve free volume space and serialize shared cache changes in the host queue", "state": "planned"}},
     {"id": "release-evidence-retention", "kind": "feature", "payload": {"title": "Group older release evidence while retaining proof inputs and unresolved defects", "state": "planned"}},
     {"id": "multi-product-turn", "kind": "feature", "payload": {"title": "Track every product context and result with independent journal and source revisions", "state": "planned"}}
@@ -408,6 +409,9 @@
     {"source_id": "agpk-recoverable-working-state", "target_id": "managed-task-lifecycle", "relation": "specifies"},
     {"source_id": "owned-artifact-cleanup", "target_id": "architecture-toolkit", "relation": "belongs-to"},
     {"source_id": "agpk-recoverable-working-state", "target_id": "owned-artifact-cleanup", "relation": "specifies"},
+    {"source_id": "worktree-leases", "target_id": "architecture-toolkit", "relation": "belongs-to"},
+    {"source_id": "agpk-recoverable-working-state", "target_id": "worktree-leases", "relation": "specifies"},
+    {"source_id": "worktree-leases", "target_id": "managed-task-lifecycle", "relation": "requires"},
     {"source_id": "host-disk-reservations", "target_id": "architecture-toolkit", "relation": "belongs-to"},
     {"source_id": "agpk-recoverable-working-state", "target_id": "host-disk-reservations", "relation": "specifies"},
     {"source_id": "release-evidence-retention", "target_id": "architecture-toolkit", "relation": "belongs-to"},

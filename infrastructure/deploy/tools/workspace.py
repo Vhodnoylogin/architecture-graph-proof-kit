@@ -57,7 +57,7 @@ def command(args):
     cli.add_argument('--apply',action='store_true')
     cli.add_argument('--input',type=Path)
     cli.add_argument('operation',choices=['deploy','audit','activate','assignment','start','resume','status','register','run','resource','recheck','checkpoint','end',
-                                         'monitor','cache','fold'])
+                                         'monitor','transport','pool','cache','fold'])
     opts = cli.parse_args(args)
     layout = Layout(read(opts.manifest.absolute()),read(opts.machine.absolute()))
     op = opts.operation
@@ -68,6 +68,12 @@ def command(args):
         return layout.audit()
     if op == 'activate':
         return layout.activate(spec) if opts.apply else layout.audit()
+    if op == 'transport':
+        from workspace_transport import reconcile
+        return reconcile(layout.paths['journal'],layout.project,apply=opts.apply,**spec)
+    if op == 'pool':
+        from workspace_pool import Pool
+        return Pool(layout,spec['product']).report()
     if op == 'monitor':
         return report(layout,opts.session)
     if op == 'cache':

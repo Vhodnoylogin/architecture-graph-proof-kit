@@ -96,11 +96,11 @@ class Task:
         t['updated'] = time.time()
         write(self.path,t)
 
-    def start(self,products,objective,plan=None):
+    def start(self,products,objective,plan=None,worktree=None):
         with self.locked():
             if self.path.exists():
                 t = self.load()
-                if (t['products'],t['objective']) != (products,objective):
+                if (t['products'],t['objective'],t.get('worktreeRole')) != (products,objective,worktree):
                     raise ValueError('Task id already used for a different assignment')
                 if t['phase']=='starting':
                     return self._open(t,child(self.layout.paths['tmp'],t['instance']))
@@ -109,6 +109,8 @@ class Task:
                 raise ValueError('Supply objective and product list')
             if not set(products) <= set(self.layout.manifest['products']):
                 raise ValueError('Select enrolled products')
+            if worktree is not None and (worktree not in products or 'worktrees' not in self.layout.paths):
+                raise ValueError('Select one managed product worktree')
             baseline = self.layout.audit(products)
             if baseline['issues']:
                 raise ValueError(baseline['issues'])
@@ -116,7 +118,7 @@ class Task:
             instance = uuid4().hex
             root = child(self.layout.paths['tmp'],instance)
             t = dict(version=1,id=self.id,instance=instance,project=self.layout.project,owner=self.owner,
-                     objective=objective,products=products,plan=plan,planNeeded=not bool(plan),
+                     objective=objective,products=products,worktreeRole=worktree,plan=plan,planNeeded=not bool(plan),
                      policy=self.layout.manifest.get('retention',{}),started=time.time(),phase='starting',
                      binding=fingerprint([self.layout.manifest,self.layout.machine]),baseline=baseline,
                      context=initial,groups={},processes=[],receipts=[],removed=[],resources={})
@@ -128,6 +130,12 @@ class Task:
             root.mkdir(mode=0o700)
         if any(root.iterdir()):
             raise ValueError('Unexpected content in a new task directory')
+        if t.get('worktreeRole'):
+            from workspace_pool import Pool
+            t['checkout'] = Pool(self.layout,t['worktreeRole']).acquire(t)
+            if t['checkout']['state']=='waiting':
+                self.save(t)
+                return t
         t.update(phase='active',directory=folder_id(root),workspace=str(root))
         self.save(t)
         return t
@@ -190,6 +198,8 @@ class Task:
             root = self.root(t)
             env = dict(os.environ, TMP=str(root),TEMP=str(root),TMPDIR=str(root),
                        AGPK_TASK_ROOT=str(root),AGPK_CACHE=str(self.layout.paths['cache']))
+            if t.get('checkout'):
+                env['AGPK_WORKTREE'] = t['checkout']['path']
             request = Resources(**resources,disk_path=str(root))
             t['runner'] = [os.getpid(), process_identity(os.getpid())]
             self.save(t)
@@ -347,6 +357,11 @@ class Task:
         before = shutil.disk_usage(root.parent).free
         if fingerprint(self._check(t)) != plan['guard']:
             raise ValueError('Refresh task evidence with recheck before resuming cleanup')
+        if t.get('checkout') and 'returned' not in t:
+            from workspace_pool import Pool
+            returned = Pool(self.layout,t['worktreeRole']).release(t,t['checkout']['id'])
+            t['returned'] = dict(id=returned['id'],state=returned['state'],released=returned['released'])
+            self.save(t)
         if root.exists():
             self.root(t)
             observed = scan(root)
@@ -389,7 +404,7 @@ class Task:
         # Older task drafts counted unconfirmed names in both lists.
         uncertain = set(t.get('uncertain',[]))
         t['removed'] = [name for name in t['removed'] if name not in uncertain]
-        t.update(phase='done',receipt=dict(task=self.id,instance=t['instance'],guard=plan['guard'],
+        t.update(phase='done',receipt=dict(task=self.id,returned=t.get('returned'),instance=t['instance'],guard=plan['guard'],
                  graph=plan['graph'],results=plan['results'],removed=t['removed'],uncertain=t.get('uncertain',[]),
                  freeBytesDelta=shutil.disk_usage(root.parent).free-before))
         self.save(t)

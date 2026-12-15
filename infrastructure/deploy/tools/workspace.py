@@ -60,7 +60,7 @@ def command(args):
     cli.add_argument('--apply',action='store_true')
     cli.add_argument('--all-sessions',action='store_true')
     cli.add_argument('--input',type=Path)
-    cli.add_argument('operation',choices=['deploy','audit','activate','assignment','start','resume','status','register','run','resource','recheck','checkpoint','end',
+    cli.add_argument('operation',choices=['deploy','audit','activate','stage-upgrade','switch','assignment','start','resume','status','register','run','resource','recheck','checkpoint','end',
                                          'monitor','doctor','review','transport','promote','pool','cache','fold','media','temporary'])
     opts = cli.parse_args(args)
     if opts.all_sessions and (opts.operation!='temporary' or not opts.project):
@@ -82,6 +82,12 @@ def command(args):
         return layout.deploy() if opts.apply else layout.paths
     if op == 'audit':
         return layout.audit()
+    if op == 'stage-upgrade':
+        from workspace_upgrade import stage
+        return stage(layout,apply=opts.apply,**spec)
+    if op == 'switch':
+        from workspace_upgrade import switch
+        return switch(layout,apply=opts.apply,**spec)
     if op == 'activate':
         return layout.activate(spec) if opts.apply else layout.audit()
     if op == 'doctor':

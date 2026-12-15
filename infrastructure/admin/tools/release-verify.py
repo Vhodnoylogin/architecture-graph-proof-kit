@@ -46,7 +46,7 @@ LOCAL_UPGRADE_TESTS = (
     'test_w2_authorization_recheck', 'test_supervisor_recovery', 'test_session_copy_privacy',
     'test_release_verify', 'test_host_toolchains', 'test_project_adapter', 'test_experimental_w2_native',
     'test_project_adapter_response', 'test_w2_native_pin', 'test_update_atomic',
-    'test_upgrade_rehearsal', 'test_upgrade_references',
+    'test_upgrade_rehearsal', 'test_upgrade_references', 'test_workspace_upgrade',
     'test_product_candidate', 'test_formal_verify', 'test_package_save', 'test_layout',
     'test_dependency_graph', 'test_product_development', 'test_evidence_projection', 'test_product_validation',
     'test_experimental_authority_collector',

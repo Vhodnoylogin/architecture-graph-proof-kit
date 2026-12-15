@@ -1,0 +1,426 @@
+"""Explicit switch between two independently restored, rehearsed package roots."""
+from contextlib import ExitStack, contextmanager
+from pathlib import Path
+import os
+import shlex
+import sqlite3
+import cycle_supervisor
+import time
+
+from dolt_project import ProjectStore
+from federated_graph import local_store
+import package_runtime as packages
+from resource_manager import host_state
+from save_lock import SaveLock
+import session_drafts
+import upgrade_rehearsal as trial
+from workspace_layout import Layout, active, child, digest, direct, git, read, write
+from workspace_storage import route_lease
+
+
+@contextmanager
+def _offline():
+    inherited = {k:v for k,v in os.environ.items() if k.upper().startswith('GIT_')}
+    try:
+        for k in inherited:
+            del os.environ[k]
+        os.environ.update(trial.CLEAN_GIT)
+        yield
+    finally:
+        for k in trial.CLEAN_GIT:
+            os.environ.pop(k,None)
+        os.environ.update(inherited)
+
+
+def _idle(layout):
+    for item in direct(layout.paths['state']/'tasks').glob('*.json'):
+        if read(item)['phase']!='done':
+            raise ValueError('Resume or finish open tasks in their original root before switching')
+
+
+def _receipt(path, expected, project):
+    path = direct(Path(path))
+    raw = path.read_bytes()
+    if packages.digest(raw)!=expected:
+        raise ValueError('Review the exact upgrade rehearsal receipt')
+    r = trial.graph.parse(raw)
+    if (r['version']!=1 or r['status']!='rehearsed' or r['project']!=project
+            or r['draftRestoreVerified'] is not True or r['doltDraftReplay']['position']!=r['sourcePosition']
+            or r['gitDraftReplay']['status'] not in ('verified','empty')):
+        raise ValueError('Rehearse the complete Git and Dolt draft recovery first')
+    stages = r['stages']
+    trial._compare(stages['before'],stages['candidate'],stages['rollback'],None,None)
+    source = read(child(path.parent,'drafts/snapshot.json'))
+    if (trial._digest(source)!=r['sourceSnapshotSha256'] or source['head']!=stages['before']['head']
+            or source['dolt']!=r['sourcePosition'] or len(source['changes'])!=r['pendingGitPaths']):
+        raise ValueError('The captured state differs from the rehearsal')
+    trial._verify_drafts(path.parent/'drafts',source)
+    return r, source
+
+
+def _drafts(repo):
+    # Fingerprint index content separately from worktree bytes. The lock is
+    # the sole intended difference between these two journal commits.
+    state = session_drafts._snapshot(repo,None,time.monotonic()+60,[0])
+    index = trial._git(repo,'ls-files','--stage','-z')
+    records = [row for row in index.split(b'\0') if row and row.split(b'\t',1)[1]!=packages.LOCK.encode()]
+    return dict(head=state['head'],changes=state['changes'],index=packages.digest(index),
+                withoutLock=packages.digest(b'\0'.join(records)))
+
+
+def _client_files(repo, pid):
+    """Bind generated entry points as well as checks the project declares."""
+    parent = repo.parent
+    files = {}
+    for name in ('AGENTS.md','.codex/hooks.json','.claude/settings.json','local/codex-adapter.json'):
+        path = child(parent,name)
+        if path.is_file():
+            files[name]=digest(path)
+    cfg = child(parent,'local/paths.json')
+    if cfg.is_file():
+        settings = trial.graph.parse(cfg.read_text(encoding='utf-8-sig'))
+        if settings.get('projectId')!=pid:
+            raise ValueError('Review the local project identity')
+        if settings.get('aiAdapter')=='codex':
+            entry = child(parent,'AGENTS.md')
+            if not entry.is_file() or (repo/'AI.md').as_posix() not in entry.read_text(encoding='utf-8-sig'):
+                raise ValueError('Regenerate the Codex project map in the staged root')
+        adapter = settings.get('aiAdapter')
+        if adapter in ('codex','claude'):
+            location = '.codex/hooks.json' if adapter=='codex' else '.claude/settings.json'
+            if location in files:
+                hooks = trial.graph.parse(child(parent,location).read_text(encoding='utf-8-sig'))['hooks']
+                expected = {}
+                cycle_supervisor.add_client_hooks(expected,repo,pid,adapter,'python')
+                found = set()
+                for event,groups in hooks.items():
+                    for group in groups:
+                        for handler in group['hooks']:
+                            command = handler.get('command','')
+                            if 'cycle-client-hook.py' not in command:
+                                continue
+                            if event in found or event not in expected:
+                                raise ValueError('Regenerate duplicate or stale client hooks for '+event)
+                            template = expected[event][0]
+                            argv = shlex.split(command)
+                            wanted = shlex.split(template['hooks'][0]['command'])
+                            if (argv[1:]!=wanted[1:] or handler.get('type')!='command'
+                                    or not Path(argv[0]).is_absolute() or not Path(argv[0]).is_file()
+                                    or group.get('matcher')!=template.get('matcher')):
+                                raise ValueError('Regenerate duplicate or stale client hooks for '+event)
+                            found.add(event)
+                if found and found!=set(expected):
+                    raise ValueError('Regenerate incomplete client hooks')
+                files['supervised'] = bool(found)
+    return files
+
+
+def _prepare_client(repo, pid, adapter, supervised):
+    """Run the installed adapter only in the fresh destination. Never launch a chat."""
+    import subprocess
+    import sys
+    if adapter not in ('codex','claude',None,''):
+        raise ValueError('Check the selected client adapter')
+    git(repo,'config','extensions.worktreeConfig','true')
+    git(repo,'config','--worktree','core.hooksPath',str(repo/trial.TOOLS/'hooks'))
+    if adapter:
+        code = """import sys, importlib
+from pathlib import Path
+repo = Path(sys.argv[1])
+sys.path.insert(0,str(repo/'infrastructure/deploy/tools'))
+if sys.argv[4]=='yes':
+    import cycle_supervisor
+    cycle_supervisor.enable(repo,sys.argv[3])
+importlib.import_module(sys.argv[2]+'_harness').sync_root(repo.parent,repo,sys.argv[3])
+"""
+        # Do not register the staging root in the active host supervisor.
+        env = dict(os.environ,AGPK_HOST_STATE=str(repo.parent/'local/staging-host'))
+        result = subprocess.run([sys.executable,'-I','-B','-c',code,str(repo),adapter,pid,'yes' if supervised else 'no'],
+                                env=env,cwd=repo,stdin=subprocess.DEVNULL,capture_output=True,
+                                creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),timeout=120)
+        if result.returncode:
+            raise ValueError('Review the staged adapter: '+result.stderr.decode('utf8','replace')[-500:])
+
+
+def _state(layout, stage, pins, source, *, original):
+    _idle(layout)
+    repo, pid = layout.paths['journal'], layout.project
+    audit = layout.audit()
+    if audit['issues']:
+        raise ValueError('Repair the staged deployment or refresh the graph: '+repr(audit['issues']))
+    if (not stage['generation'] or audit['generation']!=stage['generation']
+            or audit['dolt']!=stage['checked']['dolt'] or audit['repos']['journal']['head']!=stage['head']):
+        raise ValueError('Journal, graph or database moved. Repeat the rehearsal')
+    if set(stage['checked']['products'])!=set(layout.manifest['products']):
+        raise ValueError('Restore all product bindings before switching')
+    if packages.package_pins(repo,'HEAD',pid)!=pins:
+        raise ValueError('Package or extension differs from rehearsal')
+    packages.verify_projection(repo,pid)
+    for pin in [packages.LOCK,packages.extension_pin_path(pid)]:
+        if git(repo,'diff','--name-only','HEAD','--',pin) or git(repo,'diff','--cached','--name-only','--',pin):
+            raise ValueError('Preserve pending package changes before switching')
+    store = ProjectStore(repo,pid)
+    if not store.direct or store.native_pending.exists():
+        raise ValueError('Finish native journal recovery before switching')
+    position = store.native.retained_position()
+    if position!=source['dolt'] or bool(store.native._working_changes())!=source['pendingDolt']:
+        raise ValueError('Dolt draft changed. Reconcile the working and staged layers')
+    local = store.local
+    inputs = trial._inputs(local,pid)
+    bindings = {k.as_posix():packages.digest(v) for k,v in inputs.items()}
+    config = direct(local/'paths.json')
+    settings = digest(config) if config.is_file() else None
+    if original and (settings!=source['settings'] or bindings!=source['bindings']):
+        raise ValueError('Original settings or product bindings changed after rehearsal')
+    if not original and source['settings'] and not settings:
+        raise ValueError('Configure project settings in the restored root')
+    bound = trial.graph.parse(inputs.get(Path('graph-bindings')/(pid+'.json'),b'{}').decode('utf-8-sig'))
+    if ({k:direct(Path(v)) for k,v in bound.items()} !=
+            {k:layout.paths[k] for k in layout.manifest['products']}):
+        raise ValueError('Rebind the graph to the restored product checkouts')
+    if packages.journal_transport(repo,optional=True):
+        from workspace_transport import _current, _same
+        from dolt_native import git_remote_url
+        if not _same(_current(store.native),git_remote_url(store.origin)):
+            raise ValueError('Reconcile the Git and Dolt origins for this root')
+    drafts = {role:_drafts(layout.paths[role]) for role in layout.repos}
+    journal = drafts['journal']
+    if (journal['changes']!=source['changes'] or journal['head']!=stage['head']
+            or original and journal['index']!=source['index']):
+        raise ValueError('Journal draft changed. Reconcile both Git layers before switching')
+    return dict(audit=audit,settings=settings,client=_client_files(repo,pid),bindings=bindings,drafts=drafts,position=position,
+                graphToken=list(local_store(repo,pid,layout.paths.get('graph')).refresh_token()))
+
+
+def _pair(old,new,source,target):
+    previous = source['audit']['repos']
+    candidate = target['audit']['repos']
+    if source['client'].get('supervised') and not target['client'].get('supervised'):
+        raise ValueError('Regenerate observation hooks for the new journal')
+    for role in old.repos:
+        a,b = previous[role],candidate[role]
+        if role=='journal' and (Path(b['hooks'])!=new.paths[role]/trial.TOOLS/'hooks' or
+                                'pre-commit' not in b['hookHashes']):
+            raise ValueError('Restore the candidate Git hooks from its own package')
+        if a['common']==b['common'] or a['branch']!=b['branch'] or a['remotes']!=b['remotes']:
+            raise ValueError('Check repository independence, branch and origins for '+role)
+        if Path(b['hooks']).is_relative_to(old.root) or Path(a['hooks']).is_relative_to(new.root):
+            raise ValueError('Rebind repository hooks before switching '+role)
+        before,after = source['drafts'][role],target['drafts'][role]
+        if role=='journal':
+            if (before['withoutLock']!=after['withoutLock'] or
+                    git(new.paths[role],'show','-s','--format=%P',b['head'])!=a['head'] or
+                    git(new.paths[role],'diff','--name-only','--no-renames',a['head'],b['head'])!=packages.LOCK):
+                raise ValueError('Only the rehearsed package lock may change')
+        elif before!=after or before['head']!=a['head'] or after['head']!=b['head']:
+            raise ValueError('Reconcile the exact product checkout and drafts for '+role)
+
+
+def _route(layout,snapshot):
+    return dict(project=layout.project,root=str(layout.root),journal=str(layout.paths['journal']),
+                package=snapshot['package'],pins=snapshot['pins'],
+                manifest=layout.manifest,machine=layout.machine)
+
+
+def _ack(record,route):
+    state = read(record) if record.exists() else {}
+    if state and state['route']!=route:
+        raise ValueError('Check the switch record against the active route')
+    write(record,dict(state,status='activated',route=route))
+
+
+def _publish(registry,layout,snapshot,route,record,verify):
+    # The previous root remains usable until the single registry replacement.
+    write(layout.paths['state']/'activation.json',snapshot)
+    verify()
+    write(registry,route)
+    if read(registry)!=route or active(layout.project).machine!=layout.machine:
+        raise ValueError('Read back the active route before acknowledging the switch')
+    _ack(record,route)
+
+
+def stage(candidate, *, originalMachine, receipt, sha256, apply=False, originalManifest=None):
+    """Restore into a fresh root without network access or activating clients."""
+    from dolt_native import DoltNative, WORK_BRANCH
+    from dolt_runtime import _release
+    from federated_graph import build
+    import shutil
+
+    old = Layout(originalManifest if originalManifest is not None else candidate.manifest,originalMachine)
+    _independent(old,candidate)
+    repo = candidate.paths['journal']
+    local = direct(repo.parent/'local')
+    folder = direct(Path(receipt)).parent
+    pid = candidate.project
+    if any(child(repo.parent,name).exists() for name in ('AGENTS.md','.agents','.claude','.codex')):
+        raise ValueError('Use a new client directory. Preserve existing maps, hooks and settings')
+    if repo.exists() or local.exists() or repo==local:
+        raise ValueError('Use a fresh destination for the journal and its local state')
+    if 'graph' in candidate.paths and candidate.paths['graph'].exists():
+        raise ValueError('Use a fresh graph destination')
+    # Existing product checkouts are inputs. Do not place the local database inside one.
+    if any(local.is_relative_to(candidate.paths[k]) or candidate.paths[k].is_relative_to(local)
+           for k in candidate.manifest['products']):
+        raise ValueError('Separate the local database from product repositories')
+    with route_lease(pid,exclusive=True), _offline():
+        old.require_current()
+        if active(pid) is None:
+            raise ValueError('Select the active original installation')
+        r,source = _receipt(receipt,sha256,pid)
+        before,after = r['stages']['before'],r['stages']['candidate']
+        src = old.paths['journal']
+        journal = child(folder,'candidate/journal')
+        releases,_ = packages.state_release_dir(journal)
+        direct(releases)
+        pins = [r['candidatePackage'],*r['originalPackages'][1:]]
+        if (git(journal,'rev-parse','HEAD')!=after['head'] or
+                git(journal,'show','-s','--format=%P','HEAD')!=source['head'] or
+                git(journal,'diff','--name-only','--no-renames',source['head'],'HEAD')!=packages.LOCK
+                or packages.preflight(journal,'HEAD',pid,releases)!=pins):
+            raise ValueError('Rehearsed Git or package identity changed')
+        if any(d['path'] in (packages.LOCK,packages.extension_pin_path(pid)) for d in source['changes']):
+            raise ValueError('Preserve draft package pins separately')
+        with SaveLock(direct(src.parent/'local/save.lock'),report=False):
+            left = _state(old,before,r['originalPackages'],source,original=True)
+            paths = {k:str(candidate.paths[k]) for k in candidate.manifest['products']}
+            for k in paths:
+                if _drafts(candidate.paths[k])!=left['drafts'][k]:
+                    raise ValueError('Restore the exact product draft layers before staging '+k)
+            result = dict(project=pid,journal=str(repo),dolt=source['dolt'],package=pins[0],
+                          changes=len(source['changes']),activated=False)
+            if not apply:
+                return dict(result,status='preview')
+            repo.parent.mkdir(parents=True,exist_ok=True)
+            local.mkdir(mode=0o700,exist_ok=False)
+            trial._import(journal,repo,pid,after['head'])
+            packages.install_projection(repo,pid,releases)
+            if packages.journal_transport(src,optional=True):
+                git(repo,'remote','add','origin',git(src,'remote','get-url','origin'))
+            for k,v in trial._inputs(src.parent/'local',pid).items():
+                if k.parts[0]=='product-identities':
+                    trial.durable_bytes(child(local,k.as_posix()),v)
+            write(child(local,'graph-bindings/'+pid+'.json'),paths)
+            values = {}
+            cfg = direct(src.parent/'local/paths.json')
+            if cfg.exists():
+                # Leave credentials, old absolute paths and host-specific settings in place.
+                values = trial.graph.parse(cfg.read_text(encoding='utf-8-sig'))
+                write(local/'paths.json',{k:values[k] for k in ('projectId','idPrefix','aiAdapter') if k in values})
+            binary = ProjectStore(src,pid).native.executable
+            _,_,runtime = _release(local)
+            runtime.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(binary,runtime)
+            native = DoltNative(runtime,local,pid)
+            native.repo.parent.mkdir(parents=True,exist_ok=True)
+            native._run('config','--global','--add','init.defaultbranch',WORK_BRANCH,cwd=local)
+            native._run('backup','restore',child(folder,'database').as_uri(),native.repo.name,
+                        cwd=native.repo.parent,timeout=300)
+            if native.retained_position()!=source['dolt']:
+                raise ValueError('Restored Dolt draft differs from the rehearsal')
+            if git(repo,'remote'):
+                native.configure_remote(git(repo,'remote','get-url','origin'))
+            graph = local_store(repo,pid,candidate.paths.get('graph'))
+            if graph.current() is not None:
+                raise ValueError('Preserve the existing graph and stage into a fresh store')
+            rebuilt = build(repo,pid,after['head'],paths,graph)
+            if rebuilt['generation']!=after['generation']:
+                raise ValueError('Restored graph differs from the rehearsed candidate')
+            graph.switch(rebuilt['generation'],None,repo)
+            _prepare_client(repo,pid,values.get('aiAdapter'),cycle_supervisor.enabled(src,pid))
+            trial._apply_drafts(repo,folder/'drafts',source)
+            packages.verify_projection(repo,pid)
+            right = _drafts(repo)
+            if (right['changes']!=source['changes'] or right['head']!=after['head']
+                    or right['withoutLock']!=left['drafts']['journal']['withoutLock']):
+                raise ValueError('Check restored journal drafts before continuing')
+            if left!=_state(old,before,r['originalPackages'],source,original=True):
+                raise ValueError('Source changed while staging. Keep both roots and rehearse again')
+            return dict(result,status='staged',generation=rebuilt['generation'],
+                        next='Review machine settings and client integration before previewing switch')
+
+
+def _independent(old,new):
+    if old.project!=new.project or set(old.repos)!=set(new.repos):
+        raise ValueError('Keep the same project and enrolled products during a package update')
+    if old.root.is_relative_to(new.root) or new.root.is_relative_to(old.root):
+        raise ValueError('Use independent, non-nested workspace roots')
+    if 'graph' in new.paths and not new.paths['graph'].is_relative_to(new.root):
+        raise ValueError('Stage the graph in the independent candidate root')
+    for layout,other in ((old,new),(new,old)):
+        if any(path.is_relative_to(other.root) for path in layout.paths.values()):
+            raise ValueError('Do not share a workspace path across upgrade roots')
+
+
+def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=False, preview=None, originalManifest=None):
+    """Both directions use the original receipt and the same ordered pair of roots."""
+    if direction not in ('upgrade','rollback'):
+        raise ValueError('Select upgrade or rollback')
+    old = Layout(originalManifest if originalManifest is not None else candidate.manifest,originalMachine)
+    _independent(old,candidate)
+    pid = candidate.project
+    start,end = (old,candidate) if direction=='upgrade' else (candidate,old)
+    registry = direct(host_state()/'workspaces'/(pid+'.json'))
+    with route_lease(pid,exclusive=True), _offline(), ExitStack() as locks:
+        live = active(pid)
+        if live is None:
+            raise ValueError('Activate the original project before using a managed switch')
+        current = read(registry)
+        if (apply and preview and current.get('switch')==preview and current.get('direction')==direction
+                and current.get('rehearsal')==sha256 and live.machine==end.machine
+                and live.manifest==end.manifest):
+            record = child(registry.parent,'switches/'+preview+'.json')
+            live.require_current()
+            _ack(record,current)
+            return _observe(end,dict(status='activated',recovered=True,root=str(end.root),
+                                     preview=preview,clientTrust='verify-in-client'))
+        if live.machine!=start.machine or live.manifest!=start.manifest:
+            raise ValueError('Review the active root and the requested direction')
+        start.require_current()
+        for layout in (old,candidate):
+            locks.enter_context(SaveLock(direct(layout.paths['journal'].parent/'local/save.lock'),report=False))
+        r,source = _receipt(receipt,sha256,pid)
+        pins = r['originalPackages']
+        def inspect():
+            left = _state(old,r['stages']['before'],pins,source,original=True)
+            right = _state(candidate,r['stages']['candidate'],[r['candidatePackage'],*pins[1:]],
+                           source,original=False)
+            _pair(old,candidate,left,right)
+            return left,right
+        left,right = inspect()
+        token = trial._digest([direction,sha256,current,old.manifest,old.machine,
+                               candidate.manifest,candidate.machine,left,right])
+        summary = dict(preview=token,root=str(end.root),direction=direction,project=pid,
+                       clientTrust='verify-in-client',
+                       package=end.machine.get('packageDigest') or (right if end is candidate else left)['audit']['package'])
+        if not apply:
+            return dict(summary,status='preview')
+        if token!=preview:
+            raise ValueError('Preview changed. Inspect both roots before applying the new switch')
+        destination = right if end is candidate else left
+        snapshot = dict(destination['audit'],clientFiles=destination['client'])
+        route = dict(_route(end,snapshot),switch=token,direction=direction,rehearsal=sha256)
+        record = child(registry.parent,'switches/'+token+'.json')
+        write(record,dict(status='prepared',previous=current,route=route))
+        def verify():
+            if (inspect()!=(left,right) or read(registry)!=current
+                    or read(end.paths['state']/'activation.json')!=snapshot
+                    or digest(Path(receipt))!=sha256):
+                raise ValueError('Inputs changed during activation. Preserve both roots and preview again')
+        for layout in (old,candidate):
+            graph = local_store(layout.paths['journal'],pid,layout.paths.get('graph'))
+            locks.enter_context(SaveLock(direct(graph.root/'publication.lock'),report=False))
+        _publish(registry,end,snapshot,route,record,verify)
+        return _observe(end,dict(summary,status='activated',recovered=False))
+
+
+def _observe(layout, summary):
+    # Routing has committed. Observation failures remain repairable on replay.
+    try:
+        repo = layout.paths['journal']
+        if _client_files(repo,layout.project).get('supervised'):
+            cycle_supervisor.enable(repo,layout.project)
+        else:
+            cycle_supervisor.upgrade_observation()
+    except (OSError,ValueError,KeyError,sqlite3.Error) as error:
+        summary['observationWarning']=str(error)
+    return summary

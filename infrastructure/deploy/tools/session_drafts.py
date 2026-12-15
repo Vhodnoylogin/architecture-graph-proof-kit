@@ -215,6 +215,9 @@ def _blob(folder, raw, budget):
     if len(raw) > MAX_BLOB or budget[0] + len(raw) > MAX_TOTAL:
         raise ValueError("Pending content exceeds the stop checkpoint byte limit")
     digest = hashlib.sha256(raw).hexdigest()
+    if folder is None:
+        budget[0] += len(raw)
+        return {"sha256":digest, "bytes":len(raw)}
     target = _filesystem_path(folder / "blobs" / digest)
     if target.resolve() != target:
         raise ValueError("Draft blob destination is redirected")

@@ -229,7 +229,6 @@ def _verify_drafts(folder, snapshot):
 
 def _restore_git_drafts(repo, pid, folder, state):
     """Rebuild both layers in an independent checkout of the original commit."""
-    from workspace_layout import child
     if not state['changes']:
         return {'status': 'empty', 'paths': 0}
     for change in state['changes']:
@@ -240,6 +239,29 @@ def _restore_git_drafts(repo, pid, folder, state):
     if dest.exists() or dest.is_symlink():
         raise ValueError('Use a fresh private draft replay directory')
     _import(repo, dest, pid, state['head'])
+
+    _apply_drafts(dest, folder, state)
+    actual = session_drafts._snapshot(dest, folder / 'readback', time.monotonic()+60, [0])
+    if (actual != {k: state[k] for k in ('head','changes')}
+            or packages.digest(_git(dest, 'ls-files', '--stage', '-z')) != state['index']):
+        raise ValueError('Restored Git index or working drafts differ from capture')
+    return dict(status='verified', paths=len(actual['changes']), index=state['index'],
+                snapshot=_digest(actual))
+
+
+def _apply_drafts(dest, folder, state):
+    """Restore only into an independent, freshly imported clean checkout."""
+    from workspace_layout import child
+    if _git(dest, '--no-optional-locks', 'status', '--porcelain', '--untracked-files=all'):
+        raise ValueError('Restore into an empty checkout without additional drafts')
+    for entry in state['changes']:
+        if (entry['working']['kind'] not in ('file','missing') or
+                any(row['stage'] or row['mode'] not in ('100644','100755') for row in entry['index'])):
+            raise ValueError('Preserve indirect or conflicting draft paths for manual recovery')
+        target = child(dest, entry['path'])
+        if target.exists() and (not target.is_file() or target.stat().st_nlink!=1 or
+                not _git(dest,'ls-files','--',entry['path'])):
+            raise ValueError('Do not replace untracked or shared files during draft restore')
 
     def content(entry):
         raw = child(folder, 'blobs/' + entry['sha256']).read_bytes()
@@ -264,12 +286,6 @@ def _restore_git_drafts(repo, pid, folder, state):
         else:
             durable_bytes(target, content(work))
             target.chmod(work['mode'] & 0o777)
-    actual = session_drafts._snapshot(dest, folder / 'readback', time.monotonic()+60, [0])
-    if (actual != {k: state[k] for k in ('head','changes')}
-            or packages.digest(_git(dest, 'ls-files', '--stage', '-z')) != state['index']):
-        raise ValueError('Restored Git index or working drafts differ from capture')
-    return dict(status='verified', paths=len(actual['changes']), index=state['index'],
-                snapshot=_digest(actual))
 
 
 def _restore_native_drafts(folder, backup, executable, pid, expected):

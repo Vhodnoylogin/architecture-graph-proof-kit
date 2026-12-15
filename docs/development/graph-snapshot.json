@@ -65,7 +65,7 @@
     {"id": "worker-journal-snapshot", "kind": "feature", "payload": {"title": "Read worker input under the journal snapshot lock", "state": "implemented"}},
     {"id": "worker-proposal-composition", "kind": "feature", "payload": {"title": "Assemble compatible independently reviewed worker proposals", "state": "implemented"}},
     {"id": "worker-source-slices", "kind": "feature", "payload": {"title": "Bind bounded worker inputs to immutable complete source blobs", "state": "implemented"}},
-    {"id": "managed-project-upgrade", "kind": "feature", "payload": {"title": "P0. Rehearse a pinned upgrade on a copy, preserve the original Git/Dolt pair and project data, activate explicitly and verify rollback", "state": "planned"}},
+    {"id": "managed-project-upgrade", "kind": "feature", "payload": {"title": "Explicitly stage, switch and roll back a rehearsed packaged project with native Dolt, ordinary journal drafts and independently restored products", "state": "implemented"}},
     {"id": "concurrent-journal-checkpoints", "kind": "feature", "payload": {"title": "Save each task independently and resume interrupted synchronization with the selected remote Git and Dolt history", "state": "planned"}},
     {"id": "workflow-liveness-checks", "kind": "feature", "payload": {"title": "Check that preparation, repair, local save and recovery remain reachable during failures and concurrent work", "state": "planned"}},
     {"id": "turn-observation-audit", "kind": "feature", "payload": {"title": "Trace context delivery, inspection, work, result and confirmed persistence per task, including journal-only work", "state": "planned"}},

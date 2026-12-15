@@ -300,3 +300,39 @@ example : clear true false = true := rfl
 example : replace (fun _ => true) 1 2 1 = false := rfl
 example : replace (fun _ => false) 1 2 2 = true := rfl
 end RequirementReview
+
+namespace PackageSwitch
+-- Roots have independent data. The only publication point is one atomic
+-- replacement of the host routing record under a per-project writer lease.
+inductive Route where
+  | original | candidate
+  deriving DecidableEq
+structure Check where
+  requested : Bool
+  rehearsed : Bool
+  sameEvidence : Bool
+  idle : Bool
+  generation : Nat
+  expected : Nat
+def selectRoute (now target : Route) (c : Check) :=
+  if c.requested && c.rehearsed && c.sameEvidence && c.idle &&
+      c.generation == c.expected then target else now
+
+theorem changeNeedsEvidence (now target : Route) (c : Check)
+    (moved : selectRoute now target c ≠ now) :
+    c.requested = true ∧ c.rehearsed = true ∧ c.sameEvidence = true ∧ c.idle = true ∧
+    c.generation = c.expected := by
+  unfold selectRoute at moved
+  split at moved
+  · rename_i h
+    simp only [Bool.and_eq_true, beq_iff_eq] at h
+    exact ⟨h.1.1.1.1,h.1.1.1.2,h.1.1.2,h.1.2,h.2⟩
+  · contradiction
+
+theorem publicationReplay (target : Route) (c : Check) :
+    selectRoute target target c = target := by simp [selectRoute]
+example : selectRoute .original .candidate ⟨true,true,true,true,1,1⟩ = .candidate := rfl
+example : selectRoute .candidate .original ⟨true,true,true,true,2,2⟩ = .original := rfl
+example : selectRoute .original .candidate ⟨true,true,true,true,2,1⟩ = .original := rfl
+example : selectRoute .original .candidate ⟨true,true,true,false,1,1⟩ = .original := rfl
+end PackageSwitch

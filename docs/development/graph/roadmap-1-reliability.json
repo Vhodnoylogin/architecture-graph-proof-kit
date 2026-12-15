@@ -19,6 +19,9 @@
   ],
   "obligations": [
     "priority-zero-rehearse-before-explicit-activation",
+    "publish-only-the-rehearsed-route-after-rechecking-both-roots-under-writer-leases",
+    "retain-both-draft-layers-and-reject-late-changes-on-forward-and-reverse-transitions",
+    "keep-the-old-route-readable-until-single-registry-replacement-and-replay-after-lost-acknowledgement",
     "verify-archive-schema-path-budget-trust-and-routing-before-switch",
     "preserve-source-git-dolt-pins-product-graphs-journal-extensions-index-drafts-settings-and-receipts",
     "detect-late-writes-before-switch-and-preserve-them-on-rollback",
@@ -106,13 +109,23 @@
   },
   "implementationPaths": [
     "docs/development/graph-snapshot.json",
-    "infrastructure/deploy/tools/upgrade_rehearsal.py",
-    "infrastructure/deploy/tools/upgrade_references.py",
-    "infrastructure/deploy/tools/scoped_save.py",
+    "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2",
+    "infrastructure/admin/tools/release-verify.py",
+    "infrastructure/admin/tools/tests/test_workspace_upgrade.py",
+    "infrastructure/admin/tools/workspace_upgrade_selftest.py",
+    "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean",
+    "infrastructure/deploy/knowledge/local-package.md",
+    "infrastructure/deploy/knowledge/workspace.md",
     "infrastructure/deploy/tools/chat_activity.py",
     "infrastructure/deploy/tools/cycle_supervisor.py",
     "infrastructure/deploy/tools/federated_graph.py",
     "infrastructure/deploy/tools/federated_graph_store.py",
-    "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2"
+    "infrastructure/deploy/tools/scoped_save.py",
+    "infrastructure/deploy/tools/session_drafts.py",
+    "infrastructure/deploy/tools/upgrade_references.py",
+    "infrastructure/deploy/tools/upgrade_rehearsal.py",
+    "infrastructure/deploy/tools/workspace.py",
+    "infrastructure/deploy/tools/workspace_layout.py",
+    "infrastructure/deploy/tools/workspace_upgrade.py"
   ]
 }

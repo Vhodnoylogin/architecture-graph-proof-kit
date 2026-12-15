@@ -190,6 +190,7 @@ Keep the original session and a complete backup of all pending work, ignored
 files and local settings. Check client trust, routing and pending work separately.
 An explicit rollout still needs the project's [adoption checks](project-adoption.md).
 The rehearsal has no live switch or publication step.
+For a managed workspace, continue with [staging, switch and rollback](workspace.md#upgrade-relocation-and-rollback).
 
 Run `package_runtime.py update --repo
 <clean-copy> --release-dir <directory> --architecture <new-pin.json> --project <id>`.

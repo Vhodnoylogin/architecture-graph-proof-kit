@@ -90,19 +90,64 @@ Machine example, with placeholders to resolve on the target computer
 
 ## Upgrade, relocation and rollback
 
-For versions follow [architecture development](architecture-development.md) and rehearse
-the exact Git/Dolt pair on a copy. Save the old activation, bindings, archives, complete
-Git history, native database and drafts. Quiesce writers and finish or recover active tasks before switching.
-The source audit must still match the original receipt, including local edits.
-Never use an outdated receipt after an intervening save. Stage a new
-root without moving the original. Restore independent checkouts, common directories
-and local remotes using Git. Recreate the local graph bindings and client installation,
-including hook trust. Recompute check hashes after review. Compare journal and product
-identities, graph and Dolt pins, services and graph readbacks. With the new binding run
-`--input old-activation.json --apply activate`. Reopen the client in the new root.
-Prove a first context and result from each affected chat. For rollback preserve new work,
-reconcile divergence and activate the previous root with the current receipt as input.
-A package from before route awareness may require explicit client reconfiguration.
+A version update uses the [package rehearsal](local-package.md). Keep the original
+root, both releases, local files, ignored data, credentials and a full backup of
+Git and native Dolt. Finish active tasks and pause writers. Confirm the original
+route is active and preserve the rehearsal directory with its receipt hash.
+Use a trusted candidate CLI outside both roots. No step starts periodic observation.
+
+1. Prepare a separate, non-nested root with independent product checkouts, matching
+   refs, draft layers and origins. Leave the journal and its sibling `local` absent.
+   Supply the new policy and machine settings. Recompute hashes for the new tools.
+2. Create a local request object with `originalMachine` and optionally
+   `originalManifest` (the JSON objects themselves), `receipt` (absolute path to
+   the rehearsal receipt) and `sha256` (its reviewed digest).
+3. Preview and stage. The journal receives only the rehearsed lock change. The
+   restore compares regular tracked, staged and untracked drafts, Dolt working
+   and staged roots, and the rebuilt graph. Links and conflicting writes are
+   unsupported. Staging regenerates project bindings and client files. It keeps
+   only project ID, ID prefix and adapter selection from local path settings.
+   Reconcile other local settings, custom hooks and external services explicitly.
+   Ignored work, credentials, other local refs and prior receipts remain in the
+   original root. Keep it available.
+
+```text
+python workspace.py --manifest next.json --machine machine.json --input request.json stage-upgrade
+python workspace.py --manifest next.json --machine machine.json --input request.json --apply stage-upgrade
+python workspace.py --manifest next.json --machine machine.json --apply deploy
+python workspace.py --manifest next.json --machine machine.json audit
+```
+
+4. Add `"direction": "upgrade"` to the request, preview the switch, then add the
+   returned `preview` value to that request and apply it.
+
+```text
+python workspace.py --manifest next.json --machine machine.json --input request.json switch
+python workspace.py --manifest next.json --machine machine.json --input request.json --apply switch
+```
+
+5. Reopen the client at the selected root. Check client trust, first context,
+   product readback and results per chat. The route change checks generated
+   client arguments on disk. Running clients retain their own environment.
+   For rollback use the same ordered roots and receipt with `"direction": "rollback"`
+   and a fresh preview. If either journal advanced, preserve both and reconcile
+   the edits before a fresh rehearsal. Never discard changes to fit an old receipt.
+   After interrupted staging use a fresh destination. After interrupted switching
+   repeat the exact apply request. The host route is authoritative. A committed
+   switch can recover its acknowledgement without reapplying the change.
+   The host keeps the previous and selected routes under `workspaces/switches`.
+
+For relocation with an unchanged package, restore all repositories and data
+independently and verify the graph, Dolt, settings and client bindings. Use
+`--input old-activation.json --apply activate` with the reviewed new binding.
+Pre-routing packages may require manual client reconfiguration during adoption.
+
+From the development repository, run the isolated two-version acceptance with
+a previous route-aware version that supports passive observation.
+
+```text
+python infrastructure/admin/tools/workspace_upgrade_selftest.py --previous-commit OLD --dolt DOLT --z3-python PYTHON --scratch-root SCRATCH --result FRESH_JSON
+```
 
 ## Boundaries
 

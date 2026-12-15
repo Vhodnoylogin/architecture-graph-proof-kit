@@ -325,6 +325,13 @@ def session_issue(repo,project):
     if Path(repo).resolve() != layout.paths['journal']:
         return 'Stale journal. Reopen ' + str(layout.root) + ' and verify the workspace activation.'
     saved = read(layout.paths['state']/'activation.json')
+    if 'clientFiles' in saved:
+        from workspace_upgrade import _client_files
+        try:
+            if _client_files(Path(repo),project)!=saved['clientFiles']:
+                return 'Client bindings changed. Verify project instructions and regenerate client hooks.'
+        except (ValueError,KeyError,TypeError,OSError) as error:
+            return 'Review the client bindings for this journal. '+str(error)
     lock = Path(repo)/'architecture-lock.json'
     if saved['package'] != (digest(lock) if lock.is_file() else None):
         return 'AGPK package changed. Run workspace audit and revalidate this session.'

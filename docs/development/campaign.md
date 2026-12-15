@@ -42,3 +42,16 @@ The 4096-row bound rejects oversize models before enumeration. No inference
 about unbounded data, hidden state, arbitrary natural language or OS isolation
 of a general-purpose agent follows. The host authenticates identities and
 must keep previous tests out of task text. Stored hashes identify content.
+
+## Generator follow-up
+
+Run python -B docs/development/campaign_holdout.py from a clean checkout.
+In the first run 26 tests distinguished 12 of 15 additional generator changes.
+The span tests had checked freeze, whose separate hash check masked a missing
+suffix or a changed quote. The event domains had not mixed integer 1 and
+Boolean true. Direct translation probes and a mixed-type counterexample
+distinguished all 15 on the final 29 tests. This is a targeted repair.
+The last run is not a new blind estimate. It uses module reloads within one
+process and counts suite assertion failures, not precise assertion sites.
+The original and updated graph trial each distinguished eleven controls
+with the new suite and seven with the selected legacy methods. Keep both.

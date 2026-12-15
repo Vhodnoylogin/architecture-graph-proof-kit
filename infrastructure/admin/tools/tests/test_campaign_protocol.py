@@ -37,6 +37,41 @@ def author(status="completed"):
 
 
 class Protocol(unittest.TestCase):
+    def test_uncovered_suffix(self):
+        data = plan()
+        data["prompt"] += " Preserve the order of all observations."
+        with self.assertRaises(ValueError):
+            test_campaign.translation(data)
+
+    def test_quote_whitespace(self):
+        data = plan()
+        second = data["spans"][1]
+        self.assertTrue(second["quote"].startswith(" "))
+        second["quote"] = "\n" + second["quote"][1:]
+        with self.assertRaises(ValueError):
+            test_campaign.translation(data)
+
+    def test_typed_axis(self):
+        model = plan()["models"]["impact"]
+        model["axes"] = {"edge": [1, True]}
+        model["rules"] = [
+            {"from": "dormant", "when": {"edge": 1}, "to": "dormant", "observe": "ignore"},
+            {"from": "dormant", "when": {"edge": True}, "to": "affected", "observe": "reach"},
+            {"from": "affected", "when": {}, "to": "affected", "observe": "retain"},
+        ]
+        model["prior"] = [deepcopy(model["rules"][0])]
+        model["typical"] = [{"edge": 1}, {"edge": True}]
+        try:
+            result = test_campaign.derive(model)
+        except ValueError as exc:
+            self.fail(f"Distinct axis values 1 and True must be accepted: {exc}")
+        rows = [row for row in result["cases"] if row["state"] == "dormant"]
+        self.assertEqual([(type(row["inputs"]["edge"]), row["next"], row["verdict"], row["rule"])
+                          for row in rows],
+                         [(int, "dormant", "ignore", 0), (bool, "affected", "reach", 1)])
+        self.assertEqual(result["typical"], [0, 1])
+        self.assertEqual(result["crossings"], [{"low": 0, "high": 1, "input": "edge"}])
+
     def test_freeze(self):
         self.assertEqual(test_create.freeze(plan()), PACKET)
 

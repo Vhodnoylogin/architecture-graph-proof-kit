@@ -118,11 +118,13 @@ def observe_work(repo,project,client,data):
 def brief(layout,session):
     # Prompt path reads small task metadata only. A full audit is an explicit command.
     owner = session_id(session)
+    hint = (' Register temporary files and directories. Inspect with workspace.py --project '
+            + layout.project + ' temporary. Use --apply temporary only for requested cleanup.')
     notes = []
     for t in _owned(layout,owner):
         notes.append(t['id']+' ('+t['phase']+')')
         if len(notes)==6:
             break
     if notes:
-        return 'AGPK unfinished tasks: '+', '.join(notes)+'. Inspect status, resume or checkpoint and end.'
-    return 'AGPK workspace active. Use workspace.py start before substantive work and end after readback.'
+        return 'AGPK unfinished tasks: '+', '.join(notes)+'. Inspect status, resume or checkpoint and end.' + hint
+    return 'AGPK workspace active. Use workspace.py start before substantive work and end after readback.' + hint

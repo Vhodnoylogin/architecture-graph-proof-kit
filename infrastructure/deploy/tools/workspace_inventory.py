@@ -57,7 +57,7 @@ def inventory(layout,session,*,apply=False,selected=None):
                     if apply:
                         receipt=task.end(apply=True,maintenance=True)
                         if 'removed' in receipt:
-                            row.update(action='finished',removed=len(receipt['removed']),
+                            row.update(action='finished',phase='done',removed=len(receipt['removed']),
                                        uncertain=receipt['uncertain'],freeBytesDelta=receipt['freeBytesDelta'])
                         else:
                             row.update(action='retained',reason='changed-preview')

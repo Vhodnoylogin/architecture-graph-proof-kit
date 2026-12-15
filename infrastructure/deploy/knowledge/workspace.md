@@ -251,6 +251,12 @@ recipe. A directory registration covers its current contents. Re-register after
 a build changes them. Keep unknown files until classified. Do not infer ownership
 from a filename or age. Keep runtime databases, originals and recovery separate.
 
+For an activated project the client can resolve the current binding directly.
+Use the project ID from the journal map and the current client session.
+
+    python infrastructure/deploy/tools/workspace.py --project <id> temporary
+    python infrastructure/deploy/tools/workspace.py --project <id> --apply temporary
+
 When asked to list or clear temporary files, run temporary with the actual session
 and no task filter. It finds task paths, groups, sizes, recipes and unclassified
 files. Preview first. Use --apply temporary to retry deferred end cleanup after

@@ -523,7 +523,11 @@ class WorkspaceTest(unittest.TestCase):
 
     def test_temporary_inventory_identifies_groups_without_claiming_unknowns(self):
         from workspace_inventory import inventory
+        from workspace import command
+        self.layout.activate()
         root=self.start()
+        report=command(['--project','demo','--session','s','temporary'])
+        self.assertEqual(report['tasks'][0]['path'],str(root))
         (root/'build').mkdir()
         (root/'build'/'object').write_bytes(b'abc')
         self.task.register('build','temporary','translation','build')

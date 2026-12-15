@@ -52,8 +52,9 @@ def notify(task, session, operation, result, before):
 def command(args):
     require_local_execution()
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('--manifest',type=Path,required=True)
-    cli.add_argument('--machine',type=Path,required=True)
+    cli.add_argument('--project')
+    cli.add_argument('--manifest',type=Path)
+    cli.add_argument('--machine',type=Path)
     cli.add_argument('--session',default=os.getenv('CODEX_THREAD_ID'))
     cli.add_argument('--task')
     cli.add_argument('--apply',action='store_true')
@@ -61,7 +62,17 @@ def command(args):
     cli.add_argument('operation',choices=['deploy','audit','activate','assignment','start','resume','status','register','run','resource','recheck','checkpoint','end',
                                          'monitor','doctor','review','transport','promote','pool','cache','fold','media','temporary'])
     opts = cli.parse_args(args)
-    layout = Layout(read(opts.manifest.absolute()),read(opts.machine.absolute()))
+    if opts.project:
+        from workspace_layout import active
+        if opts.manifest or opts.machine or opts.operation not in ('temporary','media','monitor'):
+            raise ValueError('Use the active project for inventory, maintenance or monitoring only')
+        layout = active(opts.project)
+        if not layout:
+            raise ValueError('No active workspace. Read the project map and deployment settings')
+    elif opts.manifest and opts.machine:
+        layout = Layout(read(opts.manifest.absolute()),read(opts.machine.absolute()))
+    else:
+        raise ValueError('Use --project for inventory or provide --manifest and --machine')
     op = opts.operation
     spec = read(opts.input.absolute()) if opts.input else {}
     if op == 'deploy':

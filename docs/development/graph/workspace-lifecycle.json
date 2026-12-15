@@ -41,7 +41,8 @@
     "restrict-periodic-observation-to-direct-watch-and-allow-explicit-restart-after-stop",
     "retry-only-failed-critic-on-unchanged-task-source-proposal-and-verified-prefix",
     "keep-failed-attempt-intact-and-distinguish-reused-stages-from-new-inference",
-    "reject-stale-prefix-edits-and-completed-verdict-retries-without-changing-active-review"
+    "reject-stale-prefix-edits-and-completed-verdict-retries-without-changing-active-review",
+    "retire-legacy-periodic-supervision-on-upgrade-and-refuse-unrequested-watch-invocations"
   ],
   "graph": {
     "nodes": [
@@ -238,6 +239,7 @@
     "infrastructure/deploy/components/start.md",
     "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean",
     "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/deploy/knowledge/distributed-graph.md",
     "infrastructure/deploy/knowledge/local-agents.md",
     "infrastructure/deploy/knowledge/project-deployment.md",
     "infrastructure/deploy/knowledge/workspace.md",

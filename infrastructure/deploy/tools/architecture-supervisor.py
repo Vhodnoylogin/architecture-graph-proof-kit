@@ -17,7 +17,9 @@ def main(argv=None):
         command.add_argument('--journal', type=Path, required=True)
         command.add_argument('--project', required=True)
         command.add_argument('--host-state', type=Path)
-    watcher = commands.add_parser('watch', help='Periodic scans only on explicit user request')
+    watcher = commands.add_parser('watch', allow_abbrev=False, help='Periodic scans only on explicit user request')
+    watcher.add_argument('--user-requested', action='store_true', required=True,
+                         help='Confirm the user explicitly requested recurring observation')
     watcher.add_argument('--host-state', type=Path)
     stop = commands.add_parser('stop')
     stop.add_argument('--host-state', type=Path)
@@ -50,7 +52,7 @@ def main(argv=None):
             if args.adapter:
                 monitor.configure_client(args.journal.resolve(), args.project, args.adapter)
         if args.command == 'scan':
-            monitor.service_tick(root, heartbeat=False)
+            monitor.service_tick(root)
         if args.command == 'chat-activity':
             from chat_activity import report
             print(json.dumps(report(args.journal, args.project, root=root), ensure_ascii=True))

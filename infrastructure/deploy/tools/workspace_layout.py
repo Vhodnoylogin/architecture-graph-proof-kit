@@ -291,6 +291,14 @@ class Layout:
             write(registry,dict(project=self.project,root=str(self.root),journal=str(self.paths['journal']),
                                 package=snapshot['package'],pins=snapshot['pins'],
                                 manifest=self.manifest,machine=self.machine))
+            # An older installation may still be polling this host. Do not
+            # invalidate a successful route switch if telemetry is unavailable.
+            import sqlite3
+            import cycle_supervisor
+            try:
+                cycle_supervisor.upgrade_observation()
+            except (OSError, sqlite3.Error) as error:
+                snapshot['observationWarning'] = str(error)
             return snapshot
 
 

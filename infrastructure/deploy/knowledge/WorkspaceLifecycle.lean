@@ -258,4 +258,26 @@ example : retryCritic ⟨1,true,.needsRevision⟩ 1 true true = none := rfl
 example : retryCritic ⟨1,true,.criticFailed⟩ 2 true true = none := rfl
 example : retryCritic ⟨1,true,.criticFailed⟩ 1 false true = none := rfl
 example : retryCritic ⟨1,false,.criticFailed⟩ 1 true true = none := rfl
+-- Registration cannot grant periodic authority. Only a direct request can.
+inductive WatchMode where
+  | idle | legacy | stopping | requested
+  deriving DecidableEq
+inductive WatchAction where
+  | enroll | event | scan | stop | explicitStart
+  deriving DecidableEq
+def watchAfter (mode : WatchMode) : WatchAction → WatchMode
+  | .explicitStart => .requested
+  | .stop => .stopping
+  | .scan => mode
+  | _ => if mode == .legacy then .stopping else mode
+
+theorem watchRequiresRequest (mode : WatchMode) (action : WatchAction)
+    (newWatch : watchAfter mode action = .requested)
+    (fresh : mode ≠ .requested) : action = .explicitStart := by
+  cases mode <;> cases action <;> simp_all [watchAfter]
+example : watchAfter .legacy .enroll = .stopping := rfl
+example : watchAfter .requested .enroll = .requested := rfl
+example : watchAfter .idle .event ≠ .requested := by decide
+example : watchAfter .stopping .scan = .stopping := rfl
+example : watchAfter .idle .explicitStart = .requested := rfl
 end Workspace

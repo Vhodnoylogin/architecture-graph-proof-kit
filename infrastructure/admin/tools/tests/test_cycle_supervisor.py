@@ -170,7 +170,7 @@ class CycleSupervisorTests(unittest.TestCase):
         self.assertNotIn('private', metadata)
         other = self.root / 'other'
         monitor.enable(other, 'other', root=self.host)
-        self.assertEqual('watching', monitor.status(other, 'other', root=self.host)['supervisor'])
+        self.assertEqual('event-driven', monitor.status(other, 'other', root=self.host)['supervisor'])
         self.assertEqual([], monitor.status(other, 'other', root=self.host)['products'])
 
     def test_project_lifecycle_does_not_forward_another_checkouts_finding(self):
@@ -404,7 +404,49 @@ class CycleSupervisorTests(unittest.TestCase):
         self.assertEqual('incompatible', monitor.status(self.journal, 'demo', root=self.host)['supervisor'])
         self.assertFalse(hasattr(monitor, 'ensure_watcher'))
         monitor.service_tick(self.host)
+        self.assertEqual('incompatible', monitor.status(self.journal,'demo',root=self.host)['supervisor'])
+        monitor.begin_explicit_watch(self.host)
         self.assertEqual('watching', monitor.status(self.journal, 'demo', root=self.host)['supervisor'])
+
+    def test_protocol_five_never_counts_as_an_explicit_request(self):
+        from host_resources import process_identity
+        pid = str(os.getpid())
+        with monitor.database(self.host) as db:
+            db.executemany('INSERT INTO state VALUES (?, ?)', (
+                ('pid', pid), ('protocolPid', pid), ('identity', process_identity(os.getpid())),
+                ('heartbeat', '1'), ('protocol', '5')))
+        def health():
+            return monitor.status(self.journal,'demo',root=self.host)['supervisor']
+        self.assertEqual(health(), 'incompatible')
+        monitor.enable(self.journal,'demo',root=self.host)
+        self.assertTrue(monitor.stop_requested(self.host))
+        self.assertEqual(health(), 'stopping')
+        monitor.begin_explicit_watch(self.host)
+        monitor.enable(self.journal,'demo',root=self.host)
+        with patch.object(monitor.time,'time',return_value=10**12):
+            self.assertEqual(health(), 'watching')
+        self.assertFalse(monitor.stop_requested(self.host))
+        with patch('host_resources.process_identity',return_value='other'):
+            self.assertEqual(health(), 'event-driven')
+
+    def test_old_start_arguments_are_not_user_authority(self):
+        spec = importlib.util.spec_from_file_location('cli',Path(monitor.__file__).with_name('architecture-supervisor.py'))
+        cli = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cli)
+        args = ['watch','--host-state',str(self.host)]
+        with patch.object(monitor,'stop_requested',return_value=True), patch.object(sys,'stderr',io.StringIO()):
+            with self.assertRaises(SystemExit) as error:
+                cli.main(args)
+            self.assertEqual(error.exception.code,2)
+            self.assertIsNone(monitor.status(self.journal,'demo',root=self.host)['watcherPid'])
+            self.assertEqual(cli.main(args+['--user-requested']),0)
+
+    def test_pending_legacy_start_is_fenced_on_first_session(self):
+        with monitor.database(self.host) as db:
+            db.executemany('INSERT INTO state VALUES (?, ?)', [('starting','0'),('startingProtocol','5')])
+        self.assertEqual('',monitor.client_event(self.journal,'demo','codex',
+            dict(hook_event_name='SessionStart',session_id='new'),root=self.host))
+        self.assertTrue(monitor.stop_requested(self.host))
 
     def test_scan_does_not_resume_stopped_watch(self):
         monitor.request_stop(self.host)

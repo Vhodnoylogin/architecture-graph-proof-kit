@@ -148,6 +148,17 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(self.task.end(apply=True)['task'],'alpha')
         self.assertFalse(f.exists())
 
+    def test_activation_retires_only_legacy_observation(self):
+        import cycle_supervisor as monitor
+        with monitor.database() as db:
+            db.executemany('INSERT OR REPLACE INTO state VALUES (?, ?)', [
+                ('pid',str(os.getpid())),('protocol','5')])
+        self.layout.activate()
+        self.assertTrue(monitor.stop_requested())
+        monitor.begin_explicit_watch()
+        self.layout.activate()
+        self.assertFalse(monitor.stop_requested())
+
     def test_route_uses_a_matching_activation(self):
         from workspace_layout import active
         self.layout.activate()

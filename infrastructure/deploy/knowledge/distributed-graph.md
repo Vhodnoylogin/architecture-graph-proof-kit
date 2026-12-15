@@ -91,8 +91,8 @@ python $tool rollback $olderGeneration --expect $currentGeneration
 Use the active generation instead of `none` when publishing into an existing store.
 Concurrent builds can share immutable objects. Publication compares the intended
 previous generation and rechecks the journal HEAD. A failed or interrupted build
-leaves the published pointer intact. `refresh` is safe to run on a timer or after a
-product pin changes. The host keeps generations in `local/federated-graphs/<project>/`.
+leaves the published pointer intact. `refresh` runs on request or after a product
+pin changes. Do not schedule it without an explicit user request. The host keeps generations in `local/federated-graphs/<project>/`.
 To rebuild an old generation, retain its Git objects, the pinned Dolt revision and
 the immutable product refs alongside the journal backup.
 

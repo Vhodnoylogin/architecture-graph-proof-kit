@@ -8,16 +8,24 @@ The supervisor uses the same host state location as the [resource manager](resou
 Installing the product gate enrolls its checkout for event-driven observation.
 Sessions, product starts and enable never launch or restart a watcher. Use scan
 for a single inspection. Only an explicit user request for ongoing monitoring
-authorizes starting watch. Stop ends that watch. Installation prepares the dedicated client hooks when the
+authorizes `architecture-supervisor.py watch --user-requested`. Never add this
+flag from installation, chat hooks or recovery. Use `stop` to end a requested watch. Installation prepares the dedicated client hooks when the
 journal has a configured Codex or Claude adapter. Adapter setup also prepares the hooks when restoring
 an enrolled journal. Trust the generated hook definitions in the client and open a fresh chat in the
 managed session root. Verify that a normal shell command runs and that an explicit AGPK
 request responds in the selected client. AGPK reports `requires-client-trust` after the
 install because writing a configuration file cannot establish that a client will load it.
 Status reports event-driven when no live periodic watcher is present.
-If status reports `incompatible`, stop the shared watcher for that host state, wait until the
-reported process exits and use the current package in event-driven mode.
-Only a fresh explicit watch command clears the stop request under the host singleton.
+Protocol 6 records the explicit watch process and its start identity. A one-off
+scan never claims that identity. A request from an older launcher without the
+explicit flag fails before starting the loop. Upgrade all clients sharing the
+host state together. Enrollment or the first enrolled session event asks old
+protocols to stop at the next scan boundary, including pending starts. This is
+a cooperative host-wide stop, never a process kill. Already requested protocol
+6 watches continue. Only a new explicit watch clears stop under the singleton.
+Check status after updating older clients. If a legacy process ignores stop,
+close its old client before retrying. A still-running old installation can
+otherwise issue a fresh launch using its own code.
 
 For an existing checkout, rerun product gate installation with the updated kit to establish
 the observation baseline and refresh the hook definitions.

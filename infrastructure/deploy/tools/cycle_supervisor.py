@@ -22,7 +22,7 @@ COMMIT = re.compile(r'[0-9a-f]{40}|[0-9a-f]{64}')
 ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}')
 INTERVAL = 5
 MAX_COMMITS = 100
-WATCHER_PROTOCOL = '5'
+WATCHER_PROTOCOL = '6'
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS journals (
     repo TEXT, project TEXT, PRIMARY KEY (repo, project)
@@ -138,6 +138,7 @@ def enable(repo, project, *, root=None):
         raise ValueError('A valid journal project ID is required')
     with database(root) as db:
         db.execute('INSERT OR IGNORE INTO journals VALUES (?, ?)', (_path(repo), project))
+        _retire_legacy_watch(db)
 
 
 def enabled(repo, project, *, root=None, timeout=10):
@@ -177,6 +178,7 @@ def restore_verified_target(repo, project, product, checkout, initial, required_
         if other and other['id'] != target:
             raise ValueError('This checkout is already monitored under another product journal')
         db.execute('INSERT OR IGNORE INTO journals VALUES (?, ?)', (_path(repo), project))
+        _retire_legacy_watch(db)
         db.execute('''INSERT INTO targets VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL)
             ON CONFLICT(id) DO UPDATE SET required_test=excluded.required_test''',
             (target, _path(repo), project, product, _path(checkout), initial,
@@ -407,20 +409,11 @@ def evaluate(target, snapshot, events):
     return findings
 
 
-def service_tick(root=None, *, heartbeat=True):
+def service_tick(root=None, *, heartbeat=False):
     with database(root) as db:
         targets = list(db.execute('SELECT * FROM targets ORDER BY id'))
-        if heartbeat:
-            from host_resources import process_identity
-
-            db.executemany("INSERT OR REPLACE INTO state VALUES (?, ?)", (
-                ('heartbeat', str(time.time())),
-                ('pid', str(os.getpid())),
-                ('protocolPid', str(os.getpid())),
-                ('identity', process_identity(os.getpid()) or ''),
-                ('protocol', WATCHER_PROTOCOL),
-            ))
-            db.execute("DELETE FROM state WHERE name IN ('starting', 'startingProtocol')")
+        # Older single-scan callers may still pass heartbeat=False. A scan
+        # never identifies its caller as a recurring watcher.
     for target in targets:
         try:
             snapshot = inspect(target)
@@ -453,15 +446,30 @@ def service_tick(root=None, *, heartbeat=True):
     return len(targets)
 
 
-def _running_watcher(entries, now):
+def _retire_legacy_watch(db):
+    # Protocol 5 could be started implicitly. Fence its pending start too.
+    # The legacy loop reads 'stop' between scans. Never signal a PID.
+    db.execute('''INSERT OR IGNORE INTO state (name,value)
+                  SELECT 'stop','true' WHERE EXISTS (SELECT 1 FROM state WHERE name='starting')
+                   OR (EXISTS (SELECT 1 FROM state WHERE name='pid')
+                       AND NOT EXISTS (SELECT 1 FROM state WHERE name='protocol' AND value=?))''',
+               (WATCHER_PROTOCOL,))
+
+
+def upgrade_observation(root=None):
+    if _database_exists(root):
+        with database(root) as db:
+            _retire_legacy_watch(db)
+
+
+def _running_watcher(entries):
     from host_resources import process_identity
 
-    elapsed = now - float(entries.get('heartbeat', 0))
-    if 'pid' not in entries or not 0 <= elapsed <= 4 * INTERVAL:
+    if 'pid' not in entries:
         return None, None
     pid = int(entries['pid'])
     identity = process_identity(pid)
-    if identity is None:
+    if identity is None or (identity != '?' and entries.get('identity') not in (None, '', '?', identity)):
         return None, None
     protocol = (entries.get('protocol') if entries['pid'] == entries.get('protocolPid')
                 and identity == entries.get('identity') else None)
@@ -475,7 +483,7 @@ def status(repo, project, *, root=None, target=None, include_products=True):
         key = (_path(repo), project)
         active = db.execute('SELECT 1 FROM journals WHERE repo=? AND project=?', key).fetchone()
         state = dict(db.execute('SELECT name, value FROM state'))
-        pid, protocol = _running_watcher(state, time.time())
+        pid, protocol = _running_watcher(state)
         products = []
         rows = ()
         if include_products:
@@ -510,8 +518,15 @@ def status(repo, project, *, root=None, target=None, include_products=True):
 
 def begin_explicit_watch(root=None):
     """Called only from the watch command after acquiring the host singleton."""
+    from host_resources import process_identity
+
+    pid = os.getpid()
     with database(root) as db:
-        db.execute("DELETE FROM state WHERE name IN ('stop','starting','startingProtocol')")
+        db.execute("DELETE FROM state WHERE name IN ('stop','starting','startingProtocol','heartbeat')")
+        db.executemany("INSERT OR REPLACE INTO state VALUES (?, ?)", (
+            ('pid', str(pid)), ('protocolPid', str(pid)),
+            ('identity', process_identity(pid) or ''), ('protocol', WATCHER_PROTOCOL),
+        ))
 
 
 def stop_requested(root=None):
@@ -760,6 +775,8 @@ def client_event(repo, project, client, data, *, root=None):
         db.execute('INSERT OR IGNORE INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?)',
                    (_path(repo), project, client, sha256(session.encode()).hexdigest(),
                     sha256(turn.encode()).hexdigest(), event, time.time()))
+        if enrolled:
+            _retire_legacy_watch(db)
     # Prompt delivery records provenance without waiting for watcher health or restart.
     if prompt:
         return ''
@@ -767,6 +784,4 @@ def client_event(repo, project, client, data, *, root=None):
     if report['supervisor'] == 'incompatible':
         return ('AGPK supervisor is incompatible. Run architecture-supervisor.py stop on the shared host '
                 'state, wait for its process to exit, then enable it again.')
-    if report['supervisor'] == 'stopping':
-        return 'AGPK supervisor is stopping. Wait for its process to exit before enabling it again.'
     return ''

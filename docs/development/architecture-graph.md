@@ -45,3 +45,13 @@ This replaces the intermediate-commit rule recorded at `9140c92`. A graph snapsh
 a directly preceding tested implementation only through the saved manifest and matching
 implementation tree. The explicit range audit remains available. Earlier snapshots retain
 the exact text of superseded obligations.
+
+## Campaign trace repair
+
+The added specifies edges identify the governing requirement, not an acceptance.
+Project scope governs installed components, verifier selection and machine bindings.
+Exact evidence governs approval, composition, tests and map freshness. Recovery
+covers journal drafts, transport and retained workspaces. Provenance includes
+the local evidence chain and publication. The lead owns review decisions.
+The advisory client contract also includes keeping background tools out of the
+interactive console (REQ-AGPK-BACKGROUND-TOOLS-NO-CONSOLE).

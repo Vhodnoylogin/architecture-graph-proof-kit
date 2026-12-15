@@ -147,7 +147,7 @@
         "infrastructure/admin/tools/tests/test_formal_bootstrap.py": "f31d16001ac689f1cb2da56405eb36db597b8bec83a4bce911b7719383cb42f6",
         "infrastructure/admin/tools/tests/test_host_toolchains.py": "40bacd6f1c9755a4c79d8b5282a91f36399743d5ee2464bc721381bd5236613d",
         "infrastructure/admin/tools/tests/test_journal_assignment.py": "1f5bc3d8419c57359b20bef55e75becf574f54bc3489d9f995a437d5be689c31",
-        "infrastructure/admin/tools/tests/test_layout.py": "be419eb3f2d0855580317f18f1bc3c2f8d59fedabe83ceef2bd01efbb7524b21",
+        "infrastructure/admin/tools/tests/test_layout.py": "83ed4c78ef14cb1b5a174fe91c081bc1ac12dbaf69d2780f2b3f41498c8c79d8",
         "infrastructure/admin/tools/tests/test_observed_order.py": "2e5d7a9fafcd77f0a24aeb3d23de8a5e15f90d37bc19c4453ed36d66a441b3da",
         "infrastructure/admin/tools/tests/test_origin_handoff_w4.py": "83d24ae91b388a6a0f4fce90d4792d58f22dcc8da55066264161f20ff6c580c4",
         "infrastructure/admin/tools/tests/test_package_save.py": "17dab2ec3d385dfdafde7abf5fbcbec5d2ce81307c90330f8cef64183c37d3d0",
@@ -319,10 +319,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T23:52:42.878635+00:00",
+      "checkedAt": "2026-12-15T23:56:51.373179+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed descriptor single-read and independent pin tests against repeated binary opens and no-op scope. Shared behavior unchanged."
+        "Reviewed test_layout optimized child. Lazy project extensions still preserve core identity, both layout references remain valid."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -421,7 +421,7 @@
         "infrastructure/admin/tools/tests/test_formal_bootstrap.py": "f31d16001ac689f1cb2da56405eb36db597b8bec83a4bce911b7719383cb42f6",
         "infrastructure/admin/tools/tests/test_host_toolchains.py": "40bacd6f1c9755a4c79d8b5282a91f36399743d5ee2464bc721381bd5236613d",
         "infrastructure/admin/tools/tests/test_journal_assignment.py": "1f5bc3d8419c57359b20bef55e75becf574f54bc3489d9f995a437d5be689c31",
-        "infrastructure/admin/tools/tests/test_layout.py": "be419eb3f2d0855580317f18f1bc3c2f8d59fedabe83ceef2bd01efbb7524b21",
+        "infrastructure/admin/tools/tests/test_layout.py": "83ed4c78ef14cb1b5a174fe91c081bc1ac12dbaf69d2780f2b3f41498c8c79d8",
         "infrastructure/admin/tools/tests/test_observed_order.py": "2e5d7a9fafcd77f0a24aeb3d23de8a5e15f90d37bc19c4453ed36d66a441b3da",
         "infrastructure/admin/tools/tests/test_origin_handoff_w4.py": "83d24ae91b388a6a0f4fce90d4792d58f22dcc8da55066264161f20ff6c580c4",
         "infrastructure/admin/tools/tests/test_package_save.py": "17dab2ec3d385dfdafde7abf5fbcbec5d2ce81307c90330f8cef64183c37d3d0",
@@ -582,10 +582,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T23:52:43.031887+00:00",
+      "checkedAt": "2026-12-15T23:56:51.541354+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed descriptor single-read and independent pin tests against repeated binary opens and no-op scope. Shared behavior unchanged."
+        "Reviewed test_layout optimized child. Lazy project extensions still preserve core identity, both layout references remain valid."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

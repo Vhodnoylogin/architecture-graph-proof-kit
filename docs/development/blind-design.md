@@ -14,7 +14,7 @@ outcomes. Unknown is distinct from false. No claim about the whole toolkit.
   Check endpoints and neighbours, both transitions, no duplicate inputs.
   Midpoint 0 is an additional representative for analysis, outside the required
   neighbour set. Reject inverted, Boolean and unsafe bounds.
-* observation: rejection requires identical bytes. Missing observations cannot
+* observation: rejection requires identical bytes. Missing rejection observations cannot
   pass. Check both acceptance mismatches and missing Boolean verdict.
 * revision: widen [1,3] to [1,4]. 4 changes verdict and 5 is new. Preserve parent.
 
@@ -66,3 +66,11 @@ test_design.export offers an integer proposal and Boolean vectors. Neither
 proves independent authorship or verifies a running application. Require the
 writer to receive a frozen contract, public API and fixture requirements only.
 Preserve a separate reviewer for comparison with prior evidence.
+
+Two independent reviewers repeated the strengthened results at c19bd43.
+The Lean signedCases statement covers support polarity only. Axis independence
+is tested experimentally. Review also found that converting only y into 0/1
+passed both Boolean suites. The writer supplied strict type checks. The int-y
+control is reported separately from the original 19. Federation testing caught
+a missing product node in this experiment's fragment. Restore the declaration
+and verify actual graph assembly in addition to the pure design obligations.

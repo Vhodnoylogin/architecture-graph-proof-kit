@@ -51,6 +51,9 @@ class BlindDesign(unittest.TestCase):
                         [({"x": x, "y": y}, x) for x in (False, True) for y in (False, True)],
                     )
                     for vector in vectors:
+                        for axis in axes:
+                            self.assertIs(type(vector["inputs"][axis]), bool)
+                        self.assertIs(type(vector["expected"]), bool)
                         self.assertIs(vector["expected"], vector["inputs"]["x"])
 
     def test_ambiguity(self):

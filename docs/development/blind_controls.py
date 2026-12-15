@@ -35,6 +35,11 @@ FOLLOWUP = {
 }
 
 
+# Post-review check, excluded from both comparison series.
+FOLLOWUP["int-y"] = ("test_design", "inputs=dict(zip(inputs,bits))",
+                     'inputs={k:int(v) if k=="y" else v for k,v in zip(inputs,bits)}')
+
+
 def run(fault, modules):
     sys.path[:0] = [str(TOOLS), str(TESTS)]
     if fault != "baseline":

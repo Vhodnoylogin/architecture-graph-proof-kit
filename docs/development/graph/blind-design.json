@@ -8,6 +8,7 @@
   "obligations": ["signed-axis","ambiguity","integer-crossings","observation","revision"],
   "graph": {
     "nodes": [
+      {"id":"architecture-toolkit","kind":"product"},
       {"id":"agpk-lead-model-ownership","kind":"requirement"},
       {"id":"test-semantic-review","kind":"feature"},
       {"id":"integer-test-design","kind":"feature"},

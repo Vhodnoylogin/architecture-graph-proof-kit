@@ -963,7 +963,7 @@ def execute(repo, project, session, args):
         scope = target['id'] + (':result:' + details[0] if op == 'result-confirm' else '')
         if op == 'result-confirm':
             confirmed, document = context_delivery.confirm(scope, session_key, *details,
-                                                            persistent=False, include_document=True)
+                                                            include_document=True)
             if not isinstance(document, dict):
                 raise ValueError('Confirmed result metadata is unavailable')
             if document.get('operation') in {'plan', 'experimental-plan'} and document.get('exitCode') == 0:

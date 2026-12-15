@@ -244,8 +244,7 @@ class RecoveryTest(unittest.TestCase):
         result = {'checkout': {'commit': self.head}, 'context': {'complete': True, 'required': {}}}
         output = subprocess.CompletedProcess([], 0, stdout=json.dumps(result).encode(), stderr=b'')
         before = time.monotonic()
-        with self.evidence(), patch.object(bootstrap, '_invoke', return_value=output), \
-                patch.object(bootstrap.context_delivery, 'schedule_sweep'):
+        with self.evidence(), patch.object(bootstrap, '_invoke', return_value=output):
             with ThreadPoolExecutor(max_workers=5) as pool:
                 replies = list(pool.map(lambda i: bootstrap.execute(self.repo, 'demo', f'chat-{i}',
                     ['start', 'billing', str(self.checkout), 'fixture task']), range(5)))

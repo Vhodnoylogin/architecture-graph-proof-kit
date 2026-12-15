@@ -406,8 +406,6 @@ def evaluate(target, snapshot, events):
 
 
 def service_tick(root=None, *, heartbeat=True):
-    import context_delivery
-    context_delivery.schedule_sweep(root)
     with database(root) as db:
         targets = list(db.execute('SELECT * FROM targets ORDER BY id'))
         if heartbeat:
@@ -508,44 +506,10 @@ def status(repo, project, *, root=None, target=None, include_products=True):
             'products': products, 'clientEvents': sessions}
 
 
-def ensure_watcher(root=None):
-    """Request asynchronous startup. Report only a retry after a missed heartbeat."""
-    folder = Path(root).resolve() if root is not None else host_state()
-    now = time.time()
-    with database(folder) as db:
-        db.execute('BEGIN IMMEDIATE')
-        entries = dict(db.execute('SELECT name, value FROM state'))
-        pid, protocol = _running_watcher(entries, now)
-        if pid is not None:
-            if 'stop' in entries:
-                raise ValueError('Wait for the existing AGPK supervisor to stop before restarting it')
-            if protocol != WATCHER_PROTOCOL:
-                raise ValueError('Incompatible AGPK supervisor protocol. Run architecture-supervisor.py stop, '
-                                 'wait for that same host process to exit, then enable the supervisor again')
-            return False
-        pending = now - float(entries.get('starting', 0))
-        if 0 <= pending <= 4 * INTERVAL and 'stop' not in entries:
-            if entries.get('startingProtocol') != WATCHER_PROTOCOL:
-                raise ValueError('An incompatible supervisor is starting. Wait for it and then stop it')
-            return False
-        retry = 'starting' in entries and 'stop' not in entries
-        db.execute("DELETE FROM state WHERE name='stop'")
-        db.execute("INSERT OR REPLACE INTO state VALUES ('starting', ?)", (str(now),))
-        db.execute("INSERT OR REPLACE INTO state VALUES ('startingProtocol', ?)", (WATCHER_PROTOCOL,))
-    options = ({'creationflags': subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
-               if os.name == 'nt' else {'start_new_session': True})
-    try:
-        with (folder / 'cycle-supervisor.log').open('ab') as log:
-            subprocess.Popen([sys.executable, str(Path(__file__).with_name('architecture-supervisor.py')), 'watch',
-                              '--host-state', str(folder)],
-                             stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=folder, **options)
-    except OSError:
-        with database(folder) as db:
-            removed = db.execute("DELETE FROM state WHERE name='starting' AND value=?", (str(now),))
-            if removed.rowcount:
-                db.execute("DELETE FROM state WHERE name='startingProtocol'")
-        raise
-    return retry
+def begin_explicit_watch(root=None):
+    """Called only from the watch command after acquiring the host singleton."""
+    with database(root) as db:
+        db.execute("DELETE FROM state WHERE name IN ('stop','starting','startingProtocol')")
 
 
 def stop_requested(root=None):

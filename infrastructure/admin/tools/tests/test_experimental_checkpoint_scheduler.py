@@ -86,6 +86,14 @@ class SchedulerTest(unittest.TestCase):
         (self.folder/'release').write_text('yes');self.wait_for(lambda:(self.folder/'done').exists())
         self.wait_for(lambda:not pid_alive(second));self.assertFalse((self.folder/'process-claim.json').exists())
 
+    def test_wall_clock_never_retires_a_live_pre_lock_claim(self):
+        claim=self.folder/'process-claim.json'
+        claim.write_text(json.dumps(dict(version=1,pid=os.getpid(),created=1,token='f'*32)))
+        with patch.object(scheduler.subprocess,'Popen') as launch:
+            self.assertFalse(scheduler.spawn(self.folder,self.worker,self.root,dict(os.environ)))
+            launch.assert_not_called()
+        self.assertEqual(json.loads(claim.read_bytes())['pid'],os.getpid())
+
     def test_concurrent_requests_publish_one_claim(self):
         with ThreadPoolExecutor(max_workers=8) as pool:
             results=list(pool.map(lambda _:scheduler.spawn(self.folder,self.worker,self.root,dict(os.environ)),range(8)))

@@ -323,3 +323,9 @@ startup never schedule one. A hold survives elapsed time. Only requested
 maintenance may release a deferred temporary group. The timeouts of running
 commands bound their execution and never start another task. For mixed-version
 updates quiesce older save clients that reclaim a live lock based on its age.
+
+The same rule covers unconfirmed context pages, network availability and worker
+ownership. Elapsed time cannot discard a delivery, restart observation, release
+a live writer or schedule another attempt. A new start supersedes that session's
+previous context. Confirmation releases its text. The optional watch loop is
+entered only from the explicit watch command. A scan never resumes a stopped watch.

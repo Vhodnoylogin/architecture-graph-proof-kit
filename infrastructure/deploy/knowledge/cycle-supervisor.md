@@ -16,7 +16,8 @@ request responds in the selected client. AGPK reports `requires-client-trust` af
 install because writing a configuration file cannot establish that a client will load it.
 Status reports event-driven when no live periodic watcher is present.
 If status reports `incompatible`, stop the shared watcher for that host state, wait until the
-reported process exits, then enable it using the current package.
+reported process exits and use the current package in event-driven mode.
+Only a fresh explicit watch command clears the stop request under the host singleton.
 
 For an existing checkout, rerun product gate installation with the updated kit to establish
 the observation baseline and refresh the hook definitions.
@@ -281,16 +282,12 @@ restart from offset zero. Hidden names remain outside this reader's scope; listi
 permissions are not isolated by these checks.
 
 For retry and continuation, each product/chat delivery is stored separately in local host
-state with a six-hour delivery deadline and a maximum serialized payload of 4 MB. After
-confirmation the page text is removed; the start and plan retain only the small metadata
-needed for admission until a new start or plan replaces it, not a six-hour work limit. Expired entries
-are removed on the chat's next access and by best-effort background cleanup while the local
-supervisor or another start is running. Cleanup is not guaranteed while they are stopped;
-filesystem backups and client conversation logs can retain copies. The same OS account and
-other processes with access to its host state can read or change the data; this is not a
-security boundary against those processes. Each product/chat uses a separate database lock;
-cleanup skips stores that are locked. Cleanup can still overlap briefly with another access,
-and shared disk and operating-system failures can affect all chats.
+state with a maximum serialized payload of 4 MB. An unfinished delivery survives clock
+changes and restarts. Confirmation discards its page text and retains a small receipt for
+retries. A new start replaces the previous start for this product and session. Result
+deliveries have separate tokens. Legacy expiry values are ignored. Neither start nor scan
+opens other sessions' delivery stores. Unconfirmed result pages can remain on disk.
+Backups, client logs and processes with access to the OS account may retain copies.
 
 `agents-doctor` checks the workstation's configured local model roles independently. A
 temporarily unavailable role remains visible without hiding the others; an incomplete doctor

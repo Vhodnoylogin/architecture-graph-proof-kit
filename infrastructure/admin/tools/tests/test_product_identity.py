@@ -146,8 +146,7 @@ class LocalProductIdentityTest(unittest.TestCase):
         with (patch.object(gate.supervisor, 'host_state', return_value=self.root / 'host'),
               patch.object(gate.graph_cli, 'active_project', return_value=('test', {})),
               patch.object(gate, 'saved_graph', return_value=graph_view),
-              patch.object(gate, 'policy_at', return_value={'demo': {'workflow': 2, 'requiredChecks': ['test']}}),
-              patch.object(gate.supervisor, 'ensure_watcher')):
+              patch.object(gate, 'policy_at', return_value={'demo': {'workflow': 2, 'requiredChecks': ['test']}})):
             gate.install(checkout, self.journal, 'demo')
         return checkout
 

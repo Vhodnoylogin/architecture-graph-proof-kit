@@ -63,11 +63,10 @@ def spawn(folder, worker, cwd, env):
             if claim.exists() or claim.is_symlink():
                 try:
                     previous = _read(claim)
-                    age = time.time() - previous['created']
-                    fresh = 0 <= age < 90 and pid_alive(previous['pid'])
+                    claimed = pid_alive(previous['pid'])
                 except (ValueError, OSError, json.JSONDecodeError):
-                    fresh = False
-                if fresh:
+                    claimed = False
+                if claimed:
                     return False
                 try:
                     with _lock(folder/'process.lock'):

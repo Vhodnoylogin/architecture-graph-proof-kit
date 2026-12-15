@@ -44,6 +44,39 @@ class SaveAcknowledgementTests(unittest.TestCase):
                  '-c', 'commit.gpgsign=false', 'commit', '-qm', message, '--allow-empty')
         return self.git(repo, 'rev-parse', 'HEAD').stdout.strip()
 
+    def test_clock_cannot_schedule_or_block_next_transport(self):
+        import save_network
+        mark = self.local/'net-down'
+        mark.write_text('99999999999')
+        stalled = subprocess.CompletedProcess([],124,'','timeout')
+        with patch.object(save_network,'run_net_once',return_value=stalled) as run:
+            self.assertEqual(save_network.run_net([],self.writer,skip=True),stalled)
+            self.assertEqual(mark.read_text(),'99999999999')
+            mark.write_text('offline')
+            with patch('time.time',return_value=10**12):
+                self.assertIn('offline',save_network.run_net([],self.writer,skip=True).stderr)
+            self.assertEqual(run.call_count,1)
+            self.assertEqual(save_network.run_net([],self.writer,skip=False),stalled)
+            self.assertEqual(run.call_count,2)
+            mark.unlink()
+            save_network.run_net([],self.writer,skip=True)
+            self.assertFalse(mark.exists())
+
+    def test_delete_refusal_only_suppresses_retries_within_one_push(self):
+        state = {}
+        failure = subprocess.CompletedProcess([],1,'','denied')
+        with patch.object(save,'git',return_value=failure) as request:
+            self.assertFalse(save.delete_remote('fixture','a'*40,state))
+            self.assertTrue(state['deleteRefused'])
+            calls=request.call_count
+            with patch('time.time',return_value=10**12):
+                self.assertFalse(save.delete_remote('fixture','a'*40,state))
+            self.assertEqual(request.call_count,calls)
+        (self.local/'push-state.json').write_text('{"deleteRefused":99999999999}')
+        with patch.object(save,'sweep_sessions') as sweep:
+            self.assertTrue(save.push(BRANCH))
+            self.assertNotIn('deleteRefused',sweep.call_args.args[1])
+
     def test_recovers_lost_acknowledgement_after_another_writer_advances(self):
         wanted = self.commit(self.writer, 'Original push')
         git = save.git

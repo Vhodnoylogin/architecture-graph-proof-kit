@@ -98,6 +98,18 @@ class StorageTests(unittest.TestCase):
             save.FAILS[:] = before_fails
             save.NOTES[:] = before_notes
 
+    def test_unidentified_legacy_owner_never_expires_by_age(self):
+        path = self.root / 'save.lock'
+        path.write_bytes(b'')
+        os.utime(path,(1,1))
+        lock = SaveLock(path)
+        lock.WAIT_SEC = 0
+        with self.assertRaises(SystemExit):
+            with lock:
+                self.fail('unverified marker was silently reclaimed')
+        self.assertEqual(path.read_bytes(),b'')
+        self.assertEqual(list(self.root.glob('save.lock.*')), [self.root/'save.lock.kernel'])
+
     def test_live_legacy_lock_never_expires_by_age(self):
         path = self.root / "save.lock"
         path.write_text("%d %d" % (os.getpid(), time.time() - 1000), encoding="ascii")

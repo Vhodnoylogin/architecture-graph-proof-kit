@@ -642,7 +642,7 @@ def s_guard(box: Box) -> str:
 
 
 def s_lock(box: Box) -> str:
-    """Recover a dead-process lock; hooks skip Git transport during a network pause."""
+    """Recover a dead-process lock; hooks respect explicit offline selection."""
     lock = box.cl / "local" / "save.lock"
     lock.write_text("999999 %d\n" % time.time(), encoding="utf-8")
     rc, out = box.tool("cl", "save.py", "--auto", "\u043f\u043e\u0441\u043b\u0435 \u043c\u0451\u0440\u0442\u0432\u043e\u0433\u043e \u0437\u0430\u043c\u043a\u0430")
@@ -653,7 +653,7 @@ def s_lock(box: Box) -> str:
     cloud_trace = dict(CL, GIT_TRACE2_EVENT=str(trace))
     command = [PY, box.clone / "infrastructure/deploy/tools/save.py"]
     down = box.cl / "local" / "net-down"
-    down.write_text("%d\n" % (time.time() + 300), encoding="utf-8")
+    down.write_text("offline\n", encoding="utf-8")
     try:
         rc, out = run(command + ["--pull"], box.clone, cloud_trace)
         expect(rc == 0, "offline refresh failed: %s %s" % (rc, out[-250:]))

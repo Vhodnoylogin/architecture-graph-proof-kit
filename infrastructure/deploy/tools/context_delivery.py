@@ -1,12 +1,9 @@
 """Session-bound, restartable delivery of the complete start result."""
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
 import sqlite3
-import threading
-import time
 from contextlib import contextmanager
 from uuid import uuid4
 
@@ -14,9 +11,7 @@ import cycle_supervisor as supervisor
 
 MAX_ESCAPED_PAGE = 4200
 MAX_RESULT = 4_000_000
-LIFETIME_SECONDS = 6 * 60 * 60
-_sweep_guard = threading.Lock()
-_sweeper = None
+# Keep the legacy expires column for in-place upgrades. No clock drives delivery.
 TABLE = '''CREATE TABLE IF NOT EXISTS context_deliveries (
     target TEXT NOT NULL, session TEXT NOT NULL, token TEXT NOT NULL,
     revision TEXT, pages TEXT, digest TEXT, cursor INTEGER NOT NULL, confirmed INTEGER NOT NULL,
@@ -48,50 +43,6 @@ def database(target, session, root=None):
         db.close()
 
 
-def expire(target, session, root=None):
-    """Remove expired payload on this session's next use, without visiting other sessions."""
-    with database(target, session, root) as db:
-        db.execute('DELETE FROM context_deliveries WHERE target=? AND session=? AND expires<=?',
-                   (target, session, time.time()))
-
-
-def sweep_expired(root=None):
-    """Best-effort expiry, no waiting for a chat whose store is in use."""
-    host = Path(root) if root is not None else supervisor.host_state()
-    folder = host.resolve() / 'context-deliveries'
-    if not folder.is_dir() or folder.resolve() != folder or folder.is_symlink():
-        return
-    try:
-        with os.scandir(folder) as entries:
-            for entry in entries:
-                if not re.fullmatch(r'[0-9a-f]{64}\.sqlite', entry.name) or not entry.is_file(follow_symlinks=False):
-                    continue
-                try:
-                    # Recent stores cannot contain a payload older than its full lifetime.
-                    # Avoid even opening active chats' stores during normal cleanup.
-                    if entry.stat(follow_symlinks=False).st_mtime > time.time() - LIFETIME_SECONDS:
-                        continue
-                    db = sqlite3.connect(entry.path, timeout=0)
-                    try:
-                        db.execute('PRAGMA secure_delete=ON')
-                        with db:
-                            db.execute('DELETE FROM context_deliveries WHERE expires<=?', (time.time(),))
-                    finally:
-                        db.close()
-                except (OSError, sqlite3.Error):
-                    continue
-    except OSError:
-        return
-
-
-def schedule_sweep(root=None):
-    global _sweeper
-    with _sweep_guard:
-        if _sweeper is None or not _sweeper.is_alive():
-            _sweeper = threading.Thread(target=sweep_expired, args=(root,), daemon=True)
-            _sweeper.start()
-
-
 def digest(value):
     return hashlib.sha256(value.encode('utf-8')).hexdigest()
 
@@ -117,10 +68,9 @@ def begin(target, session, *, token=None):
     if not re.fullmatch(r'[0-9a-f]{32}', token):
         raise ValueError('Invalid delivery token')
     with database(target, session) as db:
-        db.execute('INSERT OR REPLACE INTO context_deliveries VALUES (?, ?, ?, NULL, NULL, NULL, -1, 0, 0, NULL, NULL, NULL, NULL, ?)',
-                   (target, session, token, time.time() + LIFETIME_SECONDS))
-    # Cleanup never holds the requesting chat on another chat's store.
-    schedule_sweep()
+        db.execute('INSERT OR REPLACE INTO context_deliveries '
+                   '(target,session,token,cursor,confirmed,planned) VALUES (?,?,?,-1,0,0)',
+                   (target, session, token))
     return token
 
 
@@ -131,7 +81,6 @@ def store(target, session, token, revision, document, *, require_context=True):
         raise ValueError('Start did not supply complete mandatory context')
     text = json.dumps(document, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
     pages = split_pages(text)
-    expire(target, session)
     with database(target, session) as db:
         updated = db.execute('UPDATE context_deliveries SET revision=?, pages=?, digest=? '
                              'WHERE target=? AND session=? AND token=? AND pages IS NULL AND confirmed=0',
@@ -144,7 +93,6 @@ def store(target, session, token, revision, document, *, require_context=True):
 def page(target, session, token, number, previous):
     if not isinstance(token, str) or not re.fullmatch(r'[0-9a-f]{32}', token) or type(number) is not int:
         raise ValueError('Use the delivery token and integer page number')
-    expire(target, session)
     with database(target, session) as db:
         db.execute('BEGIN IMMEDIATE')
         row = db.execute('SELECT pages,digest,cursor FROM context_deliveries '
@@ -169,8 +117,7 @@ def page(target, session, token, number, previous):
                      if number + 1 < len(pages) else 'Confirm delivery with this final pageSha256 before plan.')}
 
 
-def confirm(target, session, token, last_hash, *, persistent=True, include_document=False):
-    expire(target, session)
+def confirm(target, session, token, last_hash, *, include_document=False):
     with database(target, session) as db:
         db.execute('BEGIN IMMEDIATE')
         row = db.execute('SELECT pages,cursor,digest,confirmed,last_sha,receipt FROM context_deliveries '
@@ -195,10 +142,9 @@ def confirm(target, session, token, last_hash, *, persistent=True, include_docum
         receipt = ({key: document[key] for key in ('operation', 'exitCode', 'planToken', 'revision',
                                                     'planAttempt', 'planEvidence', 'planId', 'primaryPlan', 'w2Task', 'w2Fixture') if key in document}
                    if isinstance(document, dict) else None)
-        expires = None if persistent else time.time() + LIFETIME_SECONDS
-        db.execute('UPDATE context_deliveries SET confirmed=1,pages=NULL,last_sha=?,receipt=?,expires=? '
+        db.execute('UPDATE context_deliveries SET confirmed=1,pages=NULL,last_sha=?,receipt=?,expires=NULL '
                    'WHERE target=? AND session=? AND token=?',
-                   (last_hash, json.dumps(receipt) if receipt is not None else None, expires, target, session, token))
+                   (last_hash, json.dumps(receipt) if receipt is not None else None, target, session, token))
     result = {'delivery': token, 'status': 'confirmed',
               'note': 'The chat confirmed receipt; this does not establish that it understood the material.'}
     return (result, receipt) if include_document else result
@@ -206,7 +152,6 @@ def confirm(target, session, token, last_hash, *, persistent=True, include_docum
 
 def require_confirmed(target, session, revision, *, root=None, require_plan=False, expected_evidence=None,
                       return_evidence=False):
-    expire(target, session, root)
     with database(target, session, root) as db:
         row = db.execute('SELECT revision,confirmed,pages,digest,token,planned,plan_evidence FROM context_deliveries WHERE target=? AND session=?',
                          (target, session)).fetchone()
@@ -222,7 +167,6 @@ def require_confirmed(target, session, revision, *, root=None, require_plan=Fals
 
 def begin_plan(target, session, token, revision):
     attempt = uuid4().hex
-    expire(target, session)
     with database(target, session) as db:
         db.execute('BEGIN IMMEDIATE')
         changed = db.execute('UPDATE context_deliveries SET planned=0, plan_attempt=?, plan_evidence=NULL '
@@ -236,7 +180,6 @@ def begin_plan(target, session, token, revision):
 @contextmanager
 def plan_guard(target, session, token, revision, attempt):
     """Hold only this chat's lock while publishing its plan receipt and selector."""
-    expire(target, session)
     with database(target, session) as db:
         db.execute('BEGIN IMMEDIATE')
         row = db.execute('SELECT 1 FROM context_deliveries WHERE target=? AND session=? AND token=? '
@@ -250,7 +193,6 @@ def plan_guard(target, session, token, revision, attempt):
 @contextmanager
 def start_guard(target, session, token):
     """Do not let an older start publish a marker after a newer start began."""
-    expire(target, session)
     with database(target, session) as db:
         db.execute('BEGIN IMMEDIATE')
         row = db.execute('SELECT 1 FROM context_deliveries WHERE target=? AND session=? AND token=? '
@@ -263,7 +205,6 @@ def start_guard(target, session, token):
 def mark_plan(target, session, token, revision, attempt, evidence):
     if not isinstance(evidence, str) or not re.fullmatch(r'[0-9a-f]{64}', evidence):
         raise ValueError('A completed plan requires its exact receipt SHA-256')
-    expire(target, session)
     with database(target, session) as db:
         db.execute('BEGIN IMMEDIATE')
         row = db.execute('SELECT pages,digest FROM context_deliveries WHERE target=? AND session=? '

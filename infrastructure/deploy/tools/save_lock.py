@@ -2,6 +2,7 @@
 import json
 import os
 import time
+import tempfile
 
 
 def pid_alive(pid):
@@ -39,24 +40,37 @@ class SaveLock:
         self.path, self.report, self.file = path, report, None
 
     def _claim_marker(self):
+        # Publish the PID as a single no-replace operation while holding the OS lock.
+        # An incomplete legacy marker cannot establish that its owner is dead.
+        marker = tempfile.NamedTemporaryFile(dir=self.path.parent, prefix=self.path.name+'.',
+                                             delete=False, mode='w', encoding='ascii')
+        moved = False
         try:
-            fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with marker:
+                marker.write("%d %.6f\n" % (os.getpid(), time.time()))
+            if os.name == "nt":
+                os.rename(marker.name, self.path)
+                moved = True
+            else:
+                os.link(marker.name, self.path)
+            return
         except FileExistsError:
-            try:
-                text = self.path.read_text(encoding="utf-8")
-                parts = text.split()
-                pid = int(parts[0]) if len(parts) == 2 and parts[0].isdigit() else int(json.loads(text)["pid"])
-            except (ValueError, KeyError, OSError, TypeError):
-                # Старый процесс мог только что создать файл и ещё не записать pid.
-                if self.path.exists() and time.time() - self.path.stat().st_mtime < 2:
-                    raise BlockingIOError("маркер только что создан")
-                pid = 0
-            if pid_alive(pid):
-                raise BlockingIOError("замок удерживает живой процесс")
-            self.path.unlink(missing_ok=True)
-            raise BlockingIOError("мёртвый маркер снят; повторить захват")
-        with os.fdopen(fd, "w", encoding="ascii") as marker:
-            marker.write("%d %.6f\n" % (os.getpid(), time.time()))
+            pass
+        finally:
+            if not moved:
+                os.unlink(marker.name)
+        try:
+            text = self.path.read_text(encoding="utf-8")
+            parts = text.split()
+            pid = int(parts[0]) if len(parts) == 2 and parts[0].isdigit() else int(json.loads(text)["pid"])
+            if not 0 < pid <= 0xffffffff:
+                raise ValueError()
+        except (ValueError, KeyError, OSError, TypeError) as exc:
+            raise BlockingIOError("не удалось проверить владельца маркера") from exc
+        if pid_alive(pid):
+            raise BlockingIOError("замок удерживает живой процесс")
+        self.path.unlink(missing_ok=True)
+        raise BlockingIOError("мёртвый маркер снят; повторить захват")
 
     def _unlock(self, f):
         f.seek(0)
@@ -86,12 +100,14 @@ class SaveLock:
                 self._claim_marker()
                 self.file = f
                 return self
-            except (OSError, BlockingIOError):
+            except OSError as exc:
                 if acquired:
                     self._unlock(f)
                 f.close()
                 if time.monotonic() >= deadline:
                     reason = "замок сохранения занят дольше %d с: %s" % (self.WAIT_SEC, self.path)
+                    if acquired:
+                        reason += " (" + str(exc) + ")"
                     self.on_timeout(reason)
                     raise SystemExit(reason)
                 time.sleep(0.1)

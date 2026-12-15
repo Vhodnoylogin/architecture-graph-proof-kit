@@ -202,4 +202,29 @@ theorem noForeignActiveCleanup (d : Deferred) (busy : ¬ d.idle) :
     ¬ canFinish d := fun h => busy h.2.2
 example : canFinish ⟨some 2,2,true,true⟩ := by simp [canFinish]
 example : ¬ canFinish ⟨some 2,2,false,true⟩ := by simp [canFinish]
+-- No clock event may consume unfinished pages or displace their owner.
+inductive DeliveryEvent where
+  | clock (timestamp : Nat)
+  | confirm (token : Nat)
+  | replace (token : Nat)
+
+def nextPayload (token : Nat) : DeliveryEvent → Option Nat
+  | .clock _ => some token
+  | .confirm t => if t = token then none else some token
+  | .replace t => some t
+
+theorem clockPreservesPayload (token timestamp : Nat) :
+    nextPayload token (.clock timestamp) = some token := rfl
+theorem onlyMatchingConfirmation (token : Nat) (event : DeliveryEvent)
+    (cleared : nextPayload token event = none) : event = .confirm token := by
+  cases event with
+  | clock => contradiction
+  | replace => contradiction
+  | confirm t =>
+    by_cases matchToken : t = token
+    · rw [matchToken]
+    · simp [nextPayload, matchToken] at cleared
+example : nextPayload 1 (.confirm 1) = none := rfl
+example : nextPayload 1 (.confirm 2) ≠ none := by decide
+example : nextPayload 1 (.replace 2) = some 2 := rfl
 end Workspace

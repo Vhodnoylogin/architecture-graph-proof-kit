@@ -55,7 +55,6 @@ class ProductGateTest(unittest.TestCase):
         self.root = Path(self.tmp.name).resolve()
         self.host = self.root / 'host'
         self.enterContext(patch.dict(os.environ, {'AGPK_HOST_STATE': str(self.host)}))
-        self.watcher = self.enterContext(patch.object(gate.supervisor, 'ensure_watcher'))
         self.product = self.root / 'product with spaces'
         self.journal = self.root / 'journal'
         self.disabled = self.root / 'empty-hooks'
@@ -177,7 +176,7 @@ class ProductGateTest(unittest.TestCase):
         with gate.supervisor.database(self.host) as db:
             target = db.execute('SELECT product, required_test FROM targets').fetchone()
             self.assertEqual(tuple(target), (PRODUCT, 1))
-        self.watcher.assert_not_called()
+        self.assertIsNone(gate.supervisor.status(self.journal, PROJECT, root=self.host)['watcherPid'])
         self.file.write_bytes(b'change without plan\n')
         self.commit(self.product, 'local checkpoint')
         self.assertNotEqual(self.checkout.head(), self.baseline)

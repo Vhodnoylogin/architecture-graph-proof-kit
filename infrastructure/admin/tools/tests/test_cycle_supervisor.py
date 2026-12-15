@@ -393,15 +393,19 @@ class CycleSupervisorTests(unittest.TestCase):
                 ('pid', str(os.getpid())), ('heartbeat', str(time.time())),
             ))
         self.assertEqual('incompatible', monitor.status(self.journal, 'demo', root=self.host)['supervisor'])
-        with patch.object(monitor.subprocess, 'Popen') as spawn:
-            with self.assertRaisesRegex(ValueError, 'Incompatible AGPK supervisor protocol'):
-                monitor.ensure_watcher(self.host)
-        spawn.assert_not_called()
+        self.assertFalse(hasattr(monitor, 'ensure_watcher'))
         monitor.service_tick(self.host)
         self.assertEqual('watching', monitor.status(self.journal, 'demo', root=self.host)['supervisor'])
 
+    def test_scan_does_not_resume_stopped_watch(self):
+        monitor.request_stop(self.host)
+        monitor.service_tick(self.host,heartbeat=False)
+        self.assertTrue(monitor.stop_requested(self.host))
+        monitor.begin_explicit_watch(self.host)
+        self.assertFalse(monitor.stop_requested(self.host))
+
     def test_sessions_record_events_without_launching_a_periodic_watcher(self):
-        with patch.object(monitor, 'ensure_watcher') as launch:
+        with patch.object(monitor.subprocess, 'Popen') as launch:
             for sid in ('one','two'):
                 message = monitor.client_event(self.journal,'demo','codex',{
                     'hook_event_name':'SessionStart','session_id':sid},root=self.host)

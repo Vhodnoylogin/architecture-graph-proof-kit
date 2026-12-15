@@ -16,7 +16,6 @@ class ContextDeliveryTests(unittest.TestCase):
     def setUp(self):
         root = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(patch.dict(os.environ, {'AGPK_HOST_STATE': root}))
-        self.enterContext(patch.object(delivery, 'schedule_sweep'))
         self.target, self.session, self.revision = 'target', 'session', 'a' * 40
         self.document = {'context': {'complete': True, 'required': {'maps': [
             {'path': 'AI.md', 'text': 'ограничения 🧭\n' * 900},
@@ -127,7 +126,7 @@ class ContextDeliveryTests(unittest.TestCase):
         with delivery.plan_guard(self.target, self.session, token, self.revision, second):
             pass
 
-    def test_confirmed_admission_survives_payload_expiry_without_retaining_text(self):
+    def test_confirmed_admission_survives_clock_change_without_retaining_text(self):
         page = self.start()
         while page['page'] + 1 < page['pages']:
             page = delivery.page(self.target, self.session, page['delivery'], page['page'] + 1, page['pageSha256'])
@@ -135,10 +134,9 @@ class ContextDeliveryTests(unittest.TestCase):
         token = delivery.require_confirmed(self.target, self.session, self.revision)
         attempt = delivery.begin_plan(self.target, self.session, token, self.revision)
         delivery.mark_plan(self.target, self.session, token, self.revision, attempt, 'c' * 64)
-        with patch.object(delivery.time, 'time', return_value=delivery.time.time() + delivery.LIFETIME_SECONDS + 1):
+        with patch('time.time', return_value=10**12):
             delivery.require_confirmed(self.target, self.session, self.revision, require_plan=True,
                                        expected_evidence='c' * 64)
-            delivery.sweep_expired()
         with delivery.database(self.target, self.session) as db:
             pages, expires = db.execute('SELECT pages,expires FROM context_deliveries').fetchone()
         self.assertIsNone(pages)
@@ -154,13 +152,17 @@ class ContextDeliveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'changed'):
             delivery.page(self.target, self.session, page['delivery'], 0, '')
 
-    def test_expired_payload_is_removed_on_own_next_access(self):
-        page = self.start()
-        with patch.object(delivery.time, 'time', return_value=delivery.time.time() + delivery.LIFETIME_SECONDS + 1):
+    def test_old_deadline_does_not_discard_unconfirmed_delivery(self):
+        with patch('threading.Thread.start', side_effect=AssertionError('background cleanup')):
+            page = self.start()
+            with delivery.database(self.target, self.session) as db:
+                db.execute('UPDATE context_deliveries SET expires=1')
+            for clock in [10**12, -123]:
+                with patch('time.time', return_value=clock):
+                    self.assertEqual(delivery.page(self.target, self.session, page['delivery'], 0, ''), page)
+            self.start()
             with self.assertRaisesRegex(ValueError, 'unavailable'):
                 delivery.page(self.target, self.session, page['delivery'], 0, '')
-        with delivery.database(self.target, self.session) as db:
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM context_deliveries').fetchone()[0], 0)
 
     def test_locked_session_store_does_not_lock_another_session(self):
         self.start()
@@ -170,17 +172,18 @@ class ContextDeliveryTests(unittest.TestCase):
             page = delivery.store(self.target, 'independent-chat', token, self.revision, self.document)
             self.assertEqual(page['page'], 0)
 
-    def test_cleanup_skips_locked_session_and_removes_other_expired_payload(self):
-        self.start()
+    def test_scan_and_new_start_do_not_touch_other_unconfirmed_result(self):
         token = delivery.begin(self.target, 'other')
-        delivery.store(self.target, 'other', token, self.revision, self.document)
-        old = delivery.time.time() - delivery.LIFETIME_SECONDS - 1
-        for path in (Path(os.environ['AGPK_HOST_STATE']) / 'context-deliveries').glob('*.sqlite'):
-            os.utime(path, (old, old))
-        with delivery.database(self.target, self.session) as locked:
-            locked.execute('BEGIN EXCLUSIVE')
-            with patch.object(delivery.time, 'time', return_value=delivery.time.time() + delivery.LIFETIME_SECONDS + 1):
-                delivery.sweep_expired()
-            with delivery.database(self.target, 'other') as db:
-                self.assertEqual(db.execute('SELECT COUNT(*) FROM context_deliveries').fetchone()[0], 0)
-            self.assertEqual(locked.execute('SELECT COUNT(*) FROM context_deliveries').fetchone()[0], 1)
+        page = delivery.store(self.target, 'other', token, self.revision,
+                              {'operation':'test','exitCode':0}, require_context=False)
+        with delivery.database(self.target, 'other') as db:
+            db.execute('UPDATE context_deliveries SET expires=1')
+        with patch('threading.Thread.start', side_effect=AssertionError('background cleanup')):
+            supervisor.service_tick(heartbeat=False)
+            self.start()
+        args = self.target,'other',token,page['pageSha256']
+        result = delivery.confirm(*args,include_document=True)
+        with patch('time.time',return_value=10**12):
+            self.assertEqual(delivery.confirm(*args,include_document=True),result)
+        with delivery.database(self.target, 'other') as db:
+            self.assertEqual(db.execute('SELECT pages,expires FROM context_deliveries').fetchone(),(None,None))

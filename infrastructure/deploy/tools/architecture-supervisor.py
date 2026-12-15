@@ -17,7 +17,7 @@ def main(argv=None):
         command.add_argument('--journal', type=Path, required=True)
         command.add_argument('--project', required=True)
         command.add_argument('--host-state', type=Path)
-    watcher = commands.add_parser('watch')
+    watcher = commands.add_parser('watch', help='Periodic scans only on explicit user request')
     watcher.add_argument('--host-state', type=Path)
     stop = commands.add_parser('stop')
     stop.add_argument('--host-state', type=Path)
@@ -33,6 +33,7 @@ def main(argv=None):
             from resource_manager import singleton
 
             with singleton('cycle-supervisor', root):
+                monitor.begin_explicit_watch(root)
                 while not monitor.stop_requested(root):
                     try:
                         monitor.service_tick(root)

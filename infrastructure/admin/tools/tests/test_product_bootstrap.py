@@ -322,7 +322,6 @@ class ProductBootstrapTests(unittest.TestCase):
             stack.enter_context(patch.object(bootstrap.supervisor, 'protected_targets', return_value=[]))
             stack.enter_context(patch.object(bootstrap, '_product', return_value={'id': 'target'}))
             stack.enter_context(patch.object(bootstrap.supervisor, '_git', return_value=b'a' * 40))
-            stack.enter_context(patch.object(bootstrap.context_delivery, 'schedule_sweep'))
             stack.enter_context(patch.object(bootstrap, '_invoke', return_value=subprocess.CompletedProcess(
                 [], 0, stdout=long_output, stderr=b'')))
             for request in (['record-qualification', 'product', str(self.checkout), 'receipt'],
@@ -355,7 +354,6 @@ class ProductBootstrapTests(unittest.TestCase):
             stack.enter_context(patch.object(bootstrap, '_product', return_value={'id': 'target'}))
             stack.enter_context(patch.object(bootstrap.supervisor, '_git', return_value=revision.encode()))
             stack.enter_context(patch.object(bootstrap.supervisor, 'matching_checkout', return_value={'id': 'target'}))
-            stack.enter_context(patch.object(bootstrap.context_delivery, 'schedule_sweep'))
             stack.enter_context(patch.object(bootstrap, '_invoke', side_effect=invoke))
             args = ['start', 'product', str(self.checkout), 'Describe task']
             output = bootstrap.execute(self.repo, 'demo', 'chat', args)

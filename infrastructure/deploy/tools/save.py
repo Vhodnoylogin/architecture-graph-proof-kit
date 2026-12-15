@@ -87,7 +87,7 @@ from paths import P  # noqa: E402
 from save_lock import SaveLock, pid_alive
 import checkout_setup
 import publication_protocol
-from save_network import NET, NET_STALL, NET_CAP, NET_PAUSE, net_down, run_net
+from save_network import NET, net_down, run_net
 from dolt_project import POINTER as DOLT_POINTER, STORAGE as STORAGE_DESCRIPTOR, activation_marker, descriptor as dolt_enabled
 from storage_io import atomic_write
 from package_runtime import LOCK as PACKAGE_LOCK, journal_git_environment, runtime_active, verify_projection
@@ -103,7 +103,6 @@ from layout import COMMON as LAYOUT_COMMON
 COMMON = list(LAYOUT_COMMON)   # живёт в main
 NEVER = ("local", "dev", "store")                                               # не версионируется никогда
 MR_BRANCH = "requests/"      # + <id>: ветка запроса на слияние с общим набором
-REFUSED_HOURS = 6           # отказ сервера удалять ветки помним столько часов и не повторяем попыток
 # Что не влилось или не ушло (FAILS) и что слияние решило само (NOTES): save-state.json, откуда хук перед
 # запросом берёт одну строку. Раньше сбой отправки видел только local/hooks/autosave.log (П26, 30.09.2026)
 FAILS, NOTES = [], []
@@ -611,6 +610,8 @@ def push(cur, force=False, *, store=None):
         state = json.loads(state_p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         state = {}
+    # An old refusal belongs to its own invocation, regardless of its timestamp.
+    state.pop("deleteRefused", None)
     # ветка проекта - первой: ветке сессии на сервере место, только если доставка не прошла
     targets = [project_branch(), cur] if session_branch(cur) else [cur]
     ok = True
@@ -717,7 +718,7 @@ def send_after_merge(cur, state, force, *, reserved=None):
         if state == "conflict":
             return False
         if NET_SKIP and net_down():
-            FAILS.append("синхронизация Dolt отложена: сервер недавно не отвечал")
+            FAILS.append("синхронизация Dolt отложена по явному выбору offline")
             return False
         anchor = publication_protocol.require_lineage(git, store, reserved) if reserved else None
         commit_dolt_pointer(store.prepare_publication(anchor=anchor))
@@ -780,11 +781,9 @@ def first_line(text):
 def delete_remote(name, expected, state):
     """Удалить ветку на сервере. Возвращает True, если удалена.
 
-    Из облака прокси GitHub удалять ветки не даёт вовсе: отвечает 403 и на свою ветку сессии, и на
-    чужую, хотя обновлять ветки даёт. Это запрет, а не сбой: после первого отказа попыток нет
-    REFUSED_HOURS часов, а ветки убирает save.py на ПК. push.negotiate выключен: с ним git падает
-    на отправке, в которой нет ни одного коммита, - а удаление именно такое."""
-    if time.time() - float(state.get("deleteRefused", 0)) < REFUSED_HOURS * 3600:
+    После отказа прекратить попытки удаления в этой операции. Следующая
+    отправка заново проверяет состояние веток и точный ожидаемый SHA."""
+    if state.get("deleteRefused"):
         return False
     ref = "refs/heads/" + name
     r = git("-c", "push.negotiate=false", "push", "-q", "--force-with-lease=" + ref + ":" + expected,
@@ -795,7 +794,7 @@ def delete_remote(name, expected, state):
     tip = current.stdout.split("\t", 1)[0].strip()
     if current.returncode == 2 or (current.returncode == 0 and tip != expected):
         return False  # Another writer changed the observed ref. Leave its work alone.
-    state["deleteRefused"] = time.time()
+    state["deleteRefused"] = True
     print("удалять ветки с этой машины сервер не даёт (%s): влитые ветки сессий уберёт save.py на ПК"
           % first_line(r.stderr))
     return False
@@ -1128,7 +1127,7 @@ def pull():
     with contextlib.redirect_stdout(buf):
         state, _ = merge_all(cur, store=store, reserved=reserved)
         store = versioned_store()
-        if store is not None and state != "conflict" and not net_down():
+        if store is not None and state != "conflict" and not (NET_SKIP and net_down()):
             anchor = publication_protocol.require_lineage(git, store, reserved) if reserved else None
             store.receive(anchor=anchor)
     out = buf.getvalue().splitlines()

@@ -40,7 +40,6 @@ class W2TaskTests(unittest.TestCase):
         self.history=folder/('rollout-test-'+SESSION+'.jsonl')
         self.history.write_text(json.dumps({'type':'session_meta','payload':{'id':SESSION,'session_id':SESSION}})+'\n',encoding='utf8')
         self.turn('First direct task from the user.', 1)
-        self.enterContext(patch.object(task.context_delivery,'schedule_sweep'))
         session_hash=supervisor._session(SESSION)
         token=task.context_delivery.begin(self.target['id'],session_hash)
         page=task.context_delivery.store(self.target['id'],session_hash,token,self.head,{'context':{'complete':True}})

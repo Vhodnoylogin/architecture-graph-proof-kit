@@ -71,6 +71,10 @@ def execute(key, variant, suite):
 
 
 def main():
+    # Historical writer evidence must use the original cohort, never a new digest.
+    rel = (TESTS/(NEW+'.py')).relative_to(ROOT).as_posix()
+    if (ROOT/rel).read_bytes() != subprocess.check_output(['git','show',PIN+':'+rel],cwd=ROOT):
+        raise ValueError('Replay from the frozen checkout at 80ef6ce, before test consolidation')
     p = packet()
     if p != json.loads((HERE/'campaign-packet.json').read_bytes()):
         raise ValueError('Changed packet')

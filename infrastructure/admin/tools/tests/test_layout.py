@@ -240,9 +240,11 @@ class LayoutTests(unittest.TestCase):
         helper = self.repo / 'projects/demo/tools/paths_ext.py'
         helper.parent.mkdir()
         helper.write_text("def extend(P, cfg):\n    P.project_id = 'other'\n    P.printer = 'demo'\n")
-        code = ("from paths import P; assert P.project_id == 'demo' and not P._extended; "
-                "assert P.printer == 'demo' and P.project_id == 'demo'")
-        subprocess.run([sys.executable, '-B', '-c', code], cwd=tools, check=True)
+        code = ("from paths import P; import json; "
+                "print(json.dumps([P.project_id, P._extended, P.printer, P.project_id]))")
+        result = subprocess.run([sys.executable, '-B', '-O', '-c', code], cwd=tools,
+                                capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(result.stdout), ['demo', False, 'demo', 'demo'])
 
     def test_three_path_resolvers_use_same_nested_journal(self):
         tools = self.repo / 'infrastructure/deploy/tools'

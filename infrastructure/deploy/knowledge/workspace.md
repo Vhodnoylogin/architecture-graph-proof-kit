@@ -186,3 +186,26 @@ and the machine binding. It preserves the stable graph ID and anchor. This is a
 version 2 binding. Old clients need the saved version 1 file and original remote.
 Keep the old repository until other branches, LFS, tags and worktrees have been
 reviewed independently. No branch, history or source directory is removed.
+
+
+## Shared local agents
+
+Install each reviewed runtime and model once per machine, outside Git. The host
+registry can live alongside the shared resource manager. For example, use
+AGPK/local-agents/bindings/host.json under the local application data directory
+and a versioned toolchains/lean directory. Keep absolute paths in machine.agents.host
+and its reviewed digest in machine.agents.sha256. To override the packaged recipe
+provide manifest.agents.recipe relative to the portable project journal and
+manifest.agents.sha256. Roles, tool versions and content hashes are portable.
+Only the machine binding maps them to physical files. Follow local-agents.md.
+
+Use doctor to distinguish availability from execution. For an active task use
+review with a request object following the local-agents.py run task schema.
+Review associates each run with a task, product, immutable baseline and recipe.
+It delegates proposal generation and Lean to the existing agent workflow, including
+its normal checks for selected W4 plans. No generated code is executed. Read the
+returned stage statuses. Repeating the request reads existing receipts and verifies
+their hashes. Set retry to true to start a new attempt without replacing the first.
+Receipts stay under recovery/agent-runs. The checkpoint includes portable digests,
+not weights or private machine paths. Review the exact proposed files independently
+before applying them. A local ready verdict is still pending primary review.

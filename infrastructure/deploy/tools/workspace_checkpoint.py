@@ -188,6 +188,7 @@ def checkpoint(task,spec):
         report = 'knowledge/task-results/'+key+'.json'
         body = _encode(dict(task=task.id,summary=title,products=pins,artifacts=durable,
                             worktree=t.get('checkout',{}).get('id'),
+                            reviews=t.get('reviews',{}),
                             context=t['context'],features=spec['features'],checks=spec.get('checks',[])))
         _insert(index['nodes'],dict(id=key,kind='evidence',title=title,
                 source=dict(path=report,sha256=sha256(body).hexdigest())))

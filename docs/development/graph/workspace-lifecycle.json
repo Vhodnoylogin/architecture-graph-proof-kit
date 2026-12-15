@@ -222,6 +222,7 @@
     "infrastructure/deploy/tools/workspace_layout.py",
     "infrastructure/deploy/tools/workspace_monitor.py",
     "infrastructure/deploy/tools/workspace_pool.py",
+    "infrastructure/deploy/tools/workspace_review.py",
     "infrastructure/deploy/tools/workspace_storage.py",
     "infrastructure/deploy/tools/workspace_task.py",
     "infrastructure/deploy/tools/workspace_transport.py"

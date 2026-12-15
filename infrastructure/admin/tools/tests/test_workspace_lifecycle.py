@@ -259,6 +259,41 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(pool.report()['managed'],1)
         self.assertEqual(pool.report()['registered'],2)
 
+    def test_agent_doctor_does_not_claim_inference(self):
+        import workspace_review as w
+        from unittest.mock import Mock
+        cli = Mock()
+        cli.doctor_report.return_value={'roles':{}}
+        with patch.object(w,'profiles',return_value=(cli,None,None)):
+            status = w.doctor(self.layout)
+            self.assertFalse(status['inference'])
+            cli.run.assert_not_called()
+
+    def test_review_recovery_and_changed_artifact(self):
+        import workspace_review as w
+        from unittest.mock import Mock
+        self.start()
+        request = dict(id='unit',product='app',baseline=git(self.paths['app'],'rev-parse','HEAD'))
+        cli = Mock()
+        def run(args):
+            folder = args.runs/'unit'/'first'
+            write(folder/'diagnostic.json',{'detail':'offline'})
+            write(folder/'receipt.json',dict(id='first',product='app',baseline=request['baseline'],
+                  taskSha256=digest(args.task),status='blocked',stages={'lean':dict(status='not-run')},
+                  artifacts={'diagnostic.json':digest(folder/'diagnostic.json')}))
+        cli.run.side_effect=run
+        with patch.object(w,'profiles',return_value=(cli,None,None)):
+            first=w.review(self.task,request)
+            self.assertEqual(first['status'],'blocked')
+            self.assertEqual(first,w.review(self.task,request))
+            self.assertFalse(first['acceptance'])
+            cli.run.assert_called_once()
+            self.assertIn('local-review-incomplete',[x['code'] for x in report(self.layout,'s')])
+            next(self.paths['recovery'].rglob('diagnostic.json')).write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError,'hash mismatch'):
+                w.review(self.task,request)
+            cli.run.assert_called_once()
+
     def test_two_tasks(self):
         other = Task(self.layout,'beta','other')
         with ThreadPoolExecutor(2) as pool:

@@ -43,6 +43,11 @@ def scope(layout, products):
         if git(layout.paths[product],'rev-parse','HEAD') != pin:
             raise ValueError('Reconcile product graph source pin')
         contexts[product] = dict(commit=pin,**chat_activity._overview(snapshot,nodes,product,''))
+        if 'journalGraph' in full:
+            from journal_assignment import progress
+            assignments = progress(full['journalGraph'],product)
+            contexts[product]['assignments'] = [dict(id=x['id'],ready=x['ready'])
+                                                    for x in assignments if not x['allRecorded']]
     if not products:
         contexts['journal'] = chat_activity._journal_context(snapshot,gen,layout.project)
     dolt = None

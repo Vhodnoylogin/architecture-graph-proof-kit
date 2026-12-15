@@ -57,7 +57,7 @@ def command(args):
     cli.add_argument('--apply',action='store_true')
     cli.add_argument('--input',type=Path)
     cli.add_argument('operation',choices=['deploy','audit','activate','assignment','start','resume','status','register','run','resource','recheck','checkpoint','end',
-                                         'monitor','transport','promote','pool','cache','fold'])
+                                         'monitor','doctor','review','transport','promote','pool','cache','fold'])
     opts = cli.parse_args(args)
     layout = Layout(read(opts.manifest.absolute()),read(opts.machine.absolute()))
     op = opts.operation
@@ -68,6 +68,9 @@ def command(args):
         return layout.audit()
     if op == 'activate':
         return layout.activate(spec) if opts.apply else layout.audit()
+    if op == 'doctor':
+        from workspace_review import doctor
+        return doctor(layout)
     if op == 'promote':
         from product_identity import promote
         role = spec['product']
@@ -104,12 +107,15 @@ def command(args):
     task = Task(layout,opts.task,opts.session)
     before = task.load() if op in ('end','checkpoint') else {}
     result = task_command(task,op,spec,opts)
-    if op in ('start','resume','checkpoint','run') or (op=='end' and opts.apply):
+    if op in ('start','resume','checkpoint','run','review') or (op=='end' and opts.apply):
         notify(task,opts.session,op,result,before)
     return result
 
 
 def task_command(task,op,spec,opts):
+    if op == 'review':
+        from workspace_review import review
+        return review(task,**spec)
     if op == 'assignment':
         from journal_assignment import record
         return record(task,spec,apply=opts.apply)
@@ -140,7 +146,7 @@ if __name__ == '__main__':
     try:
         result = command(sys.argv[1:])
         print(json.dumps(result,default=str))
-        if isinstance(result,dict) and result.get('status')=='pending':
+        if isinstance(result,dict) and result.get('status') in ('pending','starting','unavailable','blocked','interrupted','stale','revision-requested'):
             sys.exit(2)
         if isinstance(result,dict) and result.get('returnCode'):
             sys.exit(result['returnCode'])

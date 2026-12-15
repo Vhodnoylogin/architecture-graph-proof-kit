@@ -37,6 +37,11 @@ def report(layout,session=None,now=None):
             if owner and owner != t['owner']:
                 continue
             tid = t['id']
+            for item in t.get('reviews',{}).values():
+                if item['status']!='pending-review':
+                    add(tid,'local-review-incomplete','Read the retained agent attempt and review or retry')
+                else:
+                    add(tid,'primary-review-needed','Review the exact proposal and qualify its applied bytes')
             if t['phase']=='done':
                 if not t.get('receipt'):
                     add(tid,'missing-receipt','Read back the saved result and repair its receipt')

@@ -220,7 +220,7 @@ def review(packet, receipt, source, critic, findings):
                      findings=findings, acceptance=False))
 
 
-def follow_up(task, operation, request):
+def follow_up(task, operation, request, *, observe=None):
     """Replay the saved graph on return. Never run submitted source here."""
     packet = request['packet']
     check(packet)
@@ -234,7 +234,25 @@ def follow_up(task, operation, request):
     current['sha256'] = packet['sha256']
     if compact(current) != compact(packet):
         raise ValueError('Revisit the changed packet')
+    if operation == 'test-author':
+        from workspace_review import profiles
+        from test_campaign import local_author
+        cli,recipe,host = profiles(task.layout)
+        profile = cli.bindings(recipe,host)[2]['developer']
+        source, evidence = local_author(packet,profile['binding'],effort=profile['effort'],
+            max_tokens=profile['maxTokens'],timeout=profile['timeoutSeconds'])
+        follow_up(task,'test-return',dict(request,source=source,writer=packet['roles']['writer']))
+        return dict(source=source,evidence=evidence,acceptance=False)
     if operation == 'test-return':
         return returned(packet, request['source'], request['writer'])
+    if operation != 'test-review':
+        raise ValueError('Unknown campaign operation')
+    if packet['version']==3:
+        from test_campaign import replay
+        if observe is None:
+            raise ValueError('Re-run through the trusted host adapter with an observation function')
+        report = replay(packet, request['receipt'],request['source'],request['claims'],observe)
+        follow_up(task,'test-return',dict(request,writer=packet['roles']['writer']))
+        return report
     return review(packet, request['receipt'], request['source'],
                   request['critic'], request['findings'])

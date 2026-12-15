@@ -132,6 +132,7 @@ def local_author(packet, binding, **settings):
 def replay(packet, receipt, source, claims, observe):
     """Trusted host re-executes an approved control catalog. Claims supply no commands."""
     check(packet)
+    check(receipt)
     if (packet['version'] != 3 or receipt != returned(packet,source,packet['roles']['writer'])
             or claims['receipt'] != receipt['sha256'] or claims['critic'] != packet['roles']['critic']):
         raise ValueError('Bind review to the exact returned source')
@@ -165,4 +166,6 @@ def replay(packet, receipt, source, claims, observe):
             gaps[key] = 'inconclusive'
         else:
             verified[key] = observations
-    return seal(dict(receipt=receipt['sha256'], claims=claims,verified=verified,gaps=gaps,acceptance=False))
+    # One killed mutant cannot establish complete domain coverage.
+    return seal(dict(receipt=receipt['sha256'], claims=claims,verified=verified,gaps=gaps,
+                     coverage='individual-controls-only',acceptance=False))

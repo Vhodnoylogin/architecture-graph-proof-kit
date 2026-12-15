@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "id": "test-design-integer",
+  "base": "6b6b0b0c8961e61c6764809d284009af8f088283",
+  "product": "architecture-toolkit",
+  "features": [
+    "integer-test-design"
+  ],
+  "requirements": [
+    "agpk-exact-verification-evidence"
+  ],
+  "obligations": [
+    "derive-integer-neighbours-from-a-pinned-inclusive-contract",
+    "require-rejection-without-state-change-independent-of-diagnostic-text",
+    "identify-both-outside-crossings-including-singletons-and-negative-bounds",
+    "keep-earlier-versions-readable-and-distinguish-changed-expectations-from-new-samples",
+    "distinguish-data-export-and-lead-reviewed-implementation-from-observed-execution",
+    "reject-stale-or-incomplete-vectors-and-check-exact-counterexamples-on-an-isolated-fixture"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "integer-test-design",
+        "kind": "feature"
+      },
+      {
+        "id": "derive-test-boundaries",
+        "kind": "feature"
+      },
+      {
+        "id": "journal-assignment-graph",
+        "kind": "feature"
+      },
+      {
+        "id": "test-graph",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-exact-verification-evidence",
+        "kind": "requirement"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "integer-test-design",
+        "relation": "belongs-to",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "source_id": "agpk-exact-verification-evidence",
+        "relation": "specifies",
+        "target_id": "integer-test-design"
+      },
+      {
+        "source_id": "derive-test-boundaries",
+        "relation": "requires",
+        "target_id": "integer-test-design"
+      },
+      {
+        "source_id": "integer-test-design",
+        "relation": "requires",
+        "target_id": "journal-assignment-graph"
+      },
+      {
+        "source_id": "integer-test-design",
+        "relation": "requires",
+        "target_id": "test-graph"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/tools/package_selftest.py",
+    "infrastructure/admin/tools/release-verify.py",
+    "infrastructure/admin/tools/tests/test_interval_design.py",
+    "infrastructure/deploy/knowledge/TestInterval.lean",
+    "infrastructure/deploy/knowledge/workspace.md",
+    "infrastructure/deploy/tools/interval_proof.py",
+    "infrastructure/deploy/tools/journal_assignment.py",
+    "infrastructure/deploy/tools/test_design.py",
+    "infrastructure/deploy/tools/test_interval.py",
+    "infrastructure/deploy/tools/unittest_evidence.py",
+    "infrastructure/deploy/tools/workspace.py",
+    "infrastructure/deploy/tools/workspace_checkpoint.py",
+    "infrastructure/deploy/tools/workspace_task.py"
+  ]
+}

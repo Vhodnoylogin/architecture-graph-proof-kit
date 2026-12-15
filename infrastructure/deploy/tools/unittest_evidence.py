@@ -164,6 +164,22 @@ def check_model(binding, folder):
         decisions.append(f'example : eligible {args} = {truth[design.eligible(*bits)]} := rfl')
     checks += '\n'+test_model.read_text(encoding='utf8')+'\nopen TestDesign TestDesign.Verdict\n'
     checks += '\n'.join(decisions)+'\n'
+    import test_interval as intervals
+    interval_model = model.with_name('TestInterval.lean')
+    concrete = []
+    for lo,hi in ((1,3),(1,4),(-3,-3),(-4,-3),(-100,200)):
+        contract = dict(lower=lo,upper=hi,input='x',source='model',rejection='unchanged')
+        table = intervals.derive(contract)
+        for case in table['cases']:
+            x = case['inputs']['x']
+            args = f'({lo}) ({hi}) ({x})'
+            expected = case['verdict']=='allow'
+            concrete.append(f'example : inside {args} = {truth[expected]} := rfl')
+            for yes,same in product((False,True),repeat=2):
+                result = intervals.compare(expected,yes,b'a',b'a' if same else b'b')
+                concrete.append(f'example : agrees {args} {truth[yes]} {truth[same]} = {truth[result]} := rfl')
+    checks += '\n'+interval_model.read_text(encoding='utf8')+'\nopen TestInterval\n'
+    checks += '\n'.join(concrete)+'\n'
     folder.mkdir()
     runs = []
     for name,code in [('Model',source+checks),('Negative',source+checks+negative+'\n')]:
@@ -180,7 +196,8 @@ def check_model(binding, folder):
         runs.append(record)
     return dict(status='classification-only', combinations=len(examples),
                 executable=spec['sha256'], model=digest(model), runs=runs,
-                designModel=digest(test_model),designCombinations=len(decisions))
+                designModel=digest(test_model),designCombinations=len(decisions),
+                intervalModel=digest(interval_model),intervalExamples=len(concrete))
 
 
 def summarize(cases):

@@ -242,6 +242,7 @@ def _record_result(task,spec):
     body = _encode(dict(task=task.id,summary=title,products=pins,artifacts=durable,
                         worktree=t.get('checkout',{}).get('id'),
                         reviews=t.get('reviews',{}),
+                        **({'testProposals':t['testProposals']} if t.get('testProposals') else {}),
                         context=t['context'],features=spec['features'],checks=spec.get('checks',[])))
     _insert(index['nodes'],dict(id=key,kind='evidence',title=title,
             source=dict(path=report,sha256=sha256(body).hexdigest())))

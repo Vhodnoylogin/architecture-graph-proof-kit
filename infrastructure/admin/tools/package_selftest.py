@@ -333,7 +333,7 @@ class Fixture:
         from hashlib import sha256
         doc = json.loads(raw)
         expect(doc['revision']==commit==summary['revision'] and sha256(raw).hexdigest()==summary['reportSha256']
-               and doc['model']['designCombinations']==36
+               and doc['model']['intervalExamples']==120 and doc['model']['designCombinations']==36
                and doc['model']['combinations']==81 and doc['model']['status']=='classification-only',
                'Assertion observations belong to a different revision or decision model')
         # These controls check the ability to distinguish equivalent edits,

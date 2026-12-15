@@ -456,5 +456,61 @@ data. This replays the child, its parent rules, graph and product commits.
 Check reconsideredBy for alternative revisions before reuse. Export gives
 data only. It neither generates code nor certifies the fixture, a proof or
 a test run. Preserve the digest with the test and report the observations,
-faults detected and limitations to its parent. Integer ranges, correlated
-inputs and sequential behavior require separate models.
+faults detected and limitations to its parent. For integer ranges use the next profile. Correlated inputs and sequential behavior
+require separate models.
+
+### Scalar integer interval
+
+Give the owning assignment an interval instead of reasoning. This first
+profile models a closed interval, a Boolean outcome and preservation of
+observed state on rejection. Bounds and their neighbours must be exact JSON
+integers within ±(2^53 − 1). A singleton is valid. Inverted bounds, floats,
+Booleans and unnamed state behavior cannot determine an oracle here.
+
+```json
+{"id":"attempts","title":"Validate attempt count","origin":"interface contract",
+ "steps":[{"id":"check-limit","title":"Check attempts","products":["app"],
+           "checks":{"observe-limit":"Rejections preserve state"}}],
+ "interval":{"input":"count","lower":1,"upper":3,"rejection":"unchanged",
+             "source":"versioned interface contract, clause 4"}}
+```
+
+After saving the assignment use its returned sourceSha256. Always read the
+saved digest because different writers can reorder JSON object fields.
+
+```json
+{"request":{"id":"attempt-tests","profile":"integer",
+ "parent":{"id":"attempts","sha256":"PARENT_DIGEST"},
+ "setup":"Create a fresh counter for each value",
+ "observe":"Read Boolean acceptance and serialized counter bytes before and after",
+ "restore":"Discard the isolated counter even when an assertion fails"}}
+```
+
+Preview and save via test-design as above. Pass the saved child's assignment
+ID and testDesign.sha256 to test-vectors. The table contains each endpoint
+and its two neighbours, with duplicates removed. It does not enumerate
+the interior of a large interval. Inspect scenario feasibility and the
+independence of the observer. Call test-code with the same inputs for
+a Python unittest proposal. This checks the model on the actual cases using
+the local Lean binding and rejects a deliberately false endpoint claim.
+Read the proof and source digest in the task's testProposals at checkpoint.
+The proposal is returned as data. Test generation never imports a fixture
+or executes the proposed code. A missing Lean binding leaves scenario
+inspection, journal work and ordinary source control available.
+
+The lead must provide an independent interval_fixture.observe(value) that
+isolates and restores each case and returns (accepted, before, after).
+Acceptance must be an actual bool. Rejection requires byte snapshots with
+the same contents. The adapter decides which state matters. The generated
+test makes no claim about diagnostics or state outside those observations.
+Review and run on the actual pinned implementation and negative controls.
+Record the evidence before claiming coverage. A proof or an emitted test
+is not an execution record.
+
+Use a new assignment ID and distinct steps to revise a contract. Include
+`"previous":{"id":"attempts","sha256":"PARENT_DIGEST"}` inside interval.
+This is an explicit replacement for the same products and input. Independent
+experiments omit previous. A replacement retains the old cases in the
+journal, lists changed expectations separately from retired and new samples,
+and marks the old test plan as historical. Select a saved replacement
+explicitly when several exist. No timestamp or branch name chooses one.

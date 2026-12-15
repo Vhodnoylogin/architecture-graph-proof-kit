@@ -24,13 +24,18 @@ def _title(value):
 def prepare(index, plan, products, *, inherited=None, design=None):
     """Build an immutable subgraph before changing the journal or choosing products."""
     from workspace_checkpoint import _encode, _insert
-    if (set(plan)-{'id','title','origin','steps','questions','sideOf','reasoning'} or
+    if (set(plan)-{'id','title','origin','steps','questions','sideOf','reasoning','interval'} or
             not isinstance(plan['origin'],str) or not plan['origin'].strip() or
             not isinstance(plan['steps'],list) or not plan['steps']):
         raise ValueError('Supply assignment source, purpose and steps')
     root = _key(plan['id'])
     path = 'knowledge/assignments/'+root+'.json'
     analysis = {}
+    if 'interval' in plan:
+        import test_interval
+        if 'reasoning' in plan or design is not None:
+            raise ValueError('Keep integer and Boolean contracts in distinct scopes')
+        test_interval.validate(plan['interval'])
     if 'reasoning' in plan:
         import requirement_analysis
         analysis['assessment'] = requirement_analysis.replay(plan['reasoning'],inherited)
@@ -63,6 +68,8 @@ def prepare(index, plan, products, *, inherited=None, design=None):
         _insert(index['edges'],dict(source=src,relation=rel,target=dst))
     add(root,'assignment',plan['title'])
     link(index['project'],'contains',root)
+    if 'interval' in plan:
+        test_interval.project(plan['interval'],root,add,link)
     if design is not None:
         import test_design
         test_design.project(design,add,link)
@@ -98,7 +105,10 @@ def progress(index, subject=None):
     nodes = {n['id']:n for n in index['nodes']}
     links = defaultdict(list)
     designs = defaultdict(list)
+    revisions = defaultdict(list)
     for e in index['edges']:
+        if e['relation']=='revises-interval':
+            revisions[e['target_id']].append(e['source_id'])
         if e['relation']=='tests-assignment':
             designs[e['target_id']].append(e['source_id'])
         links[e['source_id'],e['relation']].append(e['target_id'])
@@ -168,7 +178,13 @@ def progress(index, subject=None):
                                 nodes[k].get('source')==nodes[root].get('source') for k in cases)):
                     status = label
             test_info['testDesign'] = dict(parent=parent,status=status)
-            if status!='specified':
+            if parent and revisions[parent]:
+                test_info['testDesign'].update(historical=True,revisedBy=sorted(revisions[parent]))
+                ready = []
+                for row in rows:
+                    if row['state'] not in ('recorded','unknown'):
+                        row['state']='historical'
+            elif status!='specified':
                 from test_design import _id
                 blocked = {_id(root.removeprefix('@journal/'),step) for step in ('code','review')}
                 for row in rows:
@@ -176,6 +192,10 @@ def progress(index, subject=None):
                         row['state']='needs-analysis'
                         done.discard(row['id'])
                 ready = [k for k in ready if k.removeprefix('@journal/') not in blocked]
+        if revisions[root]:
+            test_info['revisedBy'] = sorted(revisions[root])
+        if links[root,'revises-interval']:
+            test_info['previousIntervals'] = sorted(links[root,'revises-interval'])
         if designs[root]:
             test_info['testAssignments'] = sorted(designs[root])
         result.append(dict(id=root,**test_info,**({'assessment':assessment} if assessment else {}),sideOf=links[root,'side-of'],ready=ready,stages=rows,
@@ -217,11 +237,16 @@ def record(task,plan,*,apply=False, test_request=None, expected=None):
         inherited = requirement_analysis.history(tree,prefix,index,spec)
         path,raw = prepare(index,plan,task.layout.manifest['products'],inherited=inherited,design=design)
         details = {}
+        if 'interval' in plan:
+            import test_interval
+            prior = test_interval.previous(tree,prefix,index,plan)
+            details.update(sourceSha256=sha256(raw).hexdigest(),
+                           interval=test_interval.derive(plan['interval'],prior))
         if spec:
             details = dict(assessment=json.loads(raw)['assessment'],sourceSha256=sha256(raw).hexdigest())
         if design is not None:
             details.update(testDesign=design,sourceSha256=sha256(raw).hexdigest())
-        if (spec or design is not None) and len(_encode(index))>8*1024*1024:
+        if (spec or design is not None or 'interval' in plan) and len(_encode(index))>8*1024*1024:
             raise ValueError('Narrow the assignment to fit the portable journal index')
         if tree.blob(prefix+path,optional=True) not in (None,raw):
             raise ValueError('Preserve the original task. Create a successor with a new identifier')

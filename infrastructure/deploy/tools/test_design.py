@@ -68,7 +68,9 @@ def design(tree, prefix, index, request, products):
     """Derive only from the saved parent's adopted rules. Never include a hypothetical repair."""
     from requirement_analysis import history
     from dependency_graph import parse
-    if not isinstance(request,dict) or set(request)!={'id','parent','inputs','outcome','observe','setup','restore'}:
+    interval = isinstance(request,dict) and request.get('profile')=='integer'
+    fields = {'id','parent','observe','setup','restore'} | ({'profile'} if interval else {'inputs','outcome'})
+    if not isinstance(request,dict) or set(request)!=fields:
         raise ValueError('Specify the parent, scope, fixture, observation and restoration')
     for key in ('id','observe','setup','restore'):
         if not isinstance(request[key],str) or not request[key].strip() or len(request[key])>400:
@@ -76,13 +78,20 @@ def design(tree, prefix, index, request, products):
     if not ID.fullmatch(request['id']):
         raise ValueError('Use a portable assignment ID')
     parent = request['parent']
-    rules = history(tree,prefix,index,dict(parent=parent))
+    if interval:
+        import test_interval
+        saved = test_interval.read_parent(tree,prefix,index,parent)
+        prior = test_interval.previous(tree,prefix,index,saved)
+        facts = test_interval.derive(saved['interval'],prior)
+    else:
+        rules = history(tree,prefix,index,dict(parent=parent))
+        saved = parse(tree.blob(prefix+'knowledge/assignments/'+parent['id']+'.json'))
+        facts = derive(request['inputs'],request['outcome'],rules)
     request = {k:request[k] for k in sorted(request)}
     request['parent'] = dict(id=parent['id'],sha256=parent['sha256'])
     root = request['id']
     if parent['id']==root:
         raise ValueError('Use a distinct test assignment')
-    saved = parse(tree.blob(prefix+'knowledge/assignments/'+parent['id']+'.json'))
     bound = {p for step in saved['steps'] for p in step.get('products',[])}
     if bound!={e['target'][7:] for e in index['edges'] if e['source']==parent['id']
                and e['relation']=='references' and e['target'].startswith('@graph/')}:
@@ -90,8 +99,7 @@ def design(tree, prefix, index, request, products):
     if not bound or not bound<=set(products):
         raise ValueError('Read the parent products in this task before designing their tests')
     pins = {k:products[k] for k in sorted(bound)}
-    body = dict(version=1,contract=request,products=pins,
-                **derive(request['inputs'],request['outcome'],rules))
+    body = dict(version=1,contract=request,products=pins,**facts)
     return dict(body,sha256=sha256(compact(body).encode()).hexdigest())
 
 
@@ -103,8 +111,9 @@ def assignment(spec):
     req = spec['contract']
     root = req['id']
     steps = []
+    domain = 'integer' if spec.get('profile')=='integer' else 'Boolean'
     for key,title,check in [
-        ('boundaries','Review derived Boolean boundaries','Check witnesses, conflicts and missing premises'),
+        ('boundaries',f'Review derived {domain} boundaries','Check witnesses, conflicts and missing premises'),
         ('scenarios','Select concrete scenarios','Check realizability and independence of inputs'),
         ('formal','Verify the test specification','Check the oracle and negative control against the contract'),
         ('code','Implement the specified tests','Bind test source and observations to the specification'),
@@ -126,7 +135,10 @@ def project(spec, add, link):
     link(root,'design-'+spec['status'],ident)
     for i,row in enumerate(spec['cases']):
         case = _id(root,str(i))
-        bits = ''.join(str(int(x)) for x in (row['inputs'][key] for key in req['inputs']))
+        if spec.get('profile')=='integer':
+            bits = str(row['inputs'][spec['interval']['input']])
+        else:
+            bits = ''.join(str(int(row['inputs'][key])) for key in req['inputs'])
         add(case,'test-case',bits+' → '+row['verdict'])
         link(ident,'contains',case)
     for pair in spec['boundaries']:
@@ -137,6 +149,9 @@ def vectors(spec):
     """Return data, never executable code or acceptance. Unresolved designs have no oracle."""
     if spec['status']!='specified':
         return []
+    if spec.get('profile')=='integer':
+        return [dict(inputs=row['inputs'],expected=row['verdict']=='allow',
+                     unchangedOnRejection=row['unchangedOnRejection']) for row in spec['cases']]
     return [dict(inputs=row['inputs'],expected=row['verdict']=='allow') for row in spec['cases']]
 
 
@@ -175,15 +190,16 @@ def verify_saved(tree, prefix, index, root, pins, expected):
     return spec
 
 
-def export(task, assignment, sha256):
-    """Provide only the verified case table to the test author. No side effects."""
+def export(task, assignment, sha256, *, code=False):
+    """Provide the verified table and optionally a checked source proposal."""
     from workspace_task import scope
+    import test_interval
     from workspace_layout import git
     from federated_graph_sources import GitTree
     from dependency_graph import parse
     with task.locked():
         state = task.load()
-        if state['phase']!='active':
+        if state['phase']!='active' or (code and state.get('request')):
             raise ValueError('Resume the selected task')
         current = scope(task.layout,state['products'])
         pins = {p:current['contexts'][p]['commit'] for p in state['products']}
@@ -192,10 +208,32 @@ def export(task, assignment, sha256):
         prefix = 'projects/'+task.layout.project+'/'
         index = parse(tree.blob(prefix+'index/journal-graph.json'))
         spec = verify_saved(tree,prefix,index,assignment,pins,sha256)
-        if git(repo,'rev-parse','HEAD')!=current['journal']:
-            raise ValueError('Read the new journal revision before exporting')
         # A sibling revision may be an alternative. Never silently follow it.
         successors = sorted(e['source'] for e in index['edges'] if
                             e['target']==spec['contract']['parent']['id'] and e['relation']=='reconsiders')
-        return dict(reconsideredBy=successors,contract=spec['contract'],sha256=sha256,products=spec['products'],
-                    vectors=vectors(spec),journal=current['journal'],acceptance=False)
+        replies = dict(reconsideredBy=successors,contract=spec['contract'],sha256=sha256,products=spec['products'],
+                       vectors=vectors(spec),journal=current['journal'],acceptance=False)
+        if spec.get('profile')=='integer':
+            revisions = test_interval.revisions(tree,prefix,index,spec['contract']['parent'])
+            replies.update(interval=spec['interval'],revision=spec.get('revision'),revisedBy=revisions)
+            if revisions:
+                replies.update(historical=True,vectors=[])
+        if code:
+            if replies.get('historical'):
+                raise ValueError('Select the applicable interval revision before generating tests')
+            if spec.get('profile')!='integer':
+                raise ValueError('Use test-vectors for Boolean inputs')
+            import interval_proof
+            proof = interval_proof.for_task(task,state,spec)
+            replies['python'] = test_interval.render(spec,proof)
+            replies['proof'] = proof
+        if (git(repo,'rev-parse','HEAD')!=current['journal'] or
+                any(git(task.layout.paths[k],'rev-parse','HEAD')!=v for k,v in spec['products'].items())):
+            raise ValueError('Read the current journal and products before exporting')
+        if code:
+            from hashlib import sha256 as digest
+            state.setdefault('testProposals',{})[spec['sha256']] = dict(
+                assignment=assignment,products=spec['products'],journal=current['journal'],
+                proof=proof,sourceSha256=digest(replies['python'].encode()).hexdigest())
+            task.save(state)
+        return replies

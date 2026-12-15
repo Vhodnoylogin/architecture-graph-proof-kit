@@ -203,7 +203,7 @@
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
-        "infrastructure/deploy/knowledge/workspace.md": "399722d4c2c50eeace18193c4db3d7206dfc961523c8acbf98dde462d799027d",
+        "infrastructure/deploy/knowledge/workspace.md": "795fc6bbd9639e34f0c6c780008970c9f1df33f598d347e1ffe8a68fe42e477b",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/agent_capture.py": "8cd81852d04272c1bc5018780e3894d6eac806210a3a1eae1bf752dcc88051ae",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -302,11 +302,12 @@
         "infrastructure/deploy/tools/session_control.py": "268f09a765cf1447e786de34721db0f41d0de504ef17dd9315784a156a3a214c",
         "infrastructure/deploy/tools/session_drafts.py": "6ab1ee0175e55e03c207c3ac103c330ecdec1458a264678a3c107941466b75b4",
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
-        "infrastructure/deploy/tools/test_create.py": "f0adbde7ff299cae4d50c689eb72ea870f836a895050c459df253751199c09a4",
-        "infrastructure/deploy/tools/test_design.py": "bb685e4e29d4901b4346d85340575072dec52750d8aa010662826ac956635e5a",
+        "infrastructure/deploy/tools/test_campaign.py": "0004a078319a4dace34951009d1ab6fd92c1d85d9a2f0cb55dd573d2987deab9",
+        "infrastructure/deploy/tools/test_create.py": "b50fd64ee92ca1eeaa651294e72fe80c4ef5016988d2fcaf4489c8adb9f163ae",
+        "infrastructure/deploy/tools/test_design.py": "9f30ae6d9dafd542f26358aa0f887c610a00d89a94e742421d0d89bce3bdc47f",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "9b5d3cf671d3e902cf1b3b55601beff8a785407c6d157a34effc3ba31b97e581",
-        "infrastructure/deploy/tools/workspace.py": "0a7549fd0cc921b7389e0ad0026dbfd78cb175ee4c393b4ba3e786b36e8c773b",
+        "infrastructure/deploy/tools/workspace.py": "a69155c6cd79a9e66882c32540935d1dba3bcec9331cd8fb6e7f97c0d51e6a6b",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "04b7e067be62ba835e91fd264e91a65618054e9fced2e9b866cdb4be03a14a80",
         "infrastructure/deploy/tools/workspace_layout.py": "71b3a0059e68ba27319c8eb4412b218028ec651754e5f360737beb61ce83faca",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
@@ -316,10 +317,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T20:23:49.849603+00:00",
+      "checkedAt": "2026-12-15T21:32:14.644757+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed workspace commands test-create, test-return and test-review, separate host authority and scoped replay."
+        "Reviewed v3 model closure, scoped workspace test-author inference and trusted independent control replay. No automatic acceptance."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -472,7 +473,7 @@
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
         "infrastructure/deploy/knowledge/tool-runtime-placement.md": "5f0c59889682716125bc1672504c6cec2a17d0af410e0458c6872a2731f05125",
-        "infrastructure/deploy/knowledge/workspace.md": "399722d4c2c50eeace18193c4db3d7206dfc961523c8acbf98dde462d799027d",
+        "infrastructure/deploy/knowledge/workspace.md": "795fc6bbd9639e34f0c6c780008970c9f1df33f598d347e1ffe8a68fe42e477b",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/agent_capture.py": "8cd81852d04272c1bc5018780e3894d6eac806210a3a1eae1bf752dcc88051ae",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -562,11 +563,12 @@
         "infrastructure/deploy/tools/session_control.py": "268f09a765cf1447e786de34721db0f41d0de504ef17dd9315784a156a3a214c",
         "infrastructure/deploy/tools/session_drafts.py": "6ab1ee0175e55e03c207c3ac103c330ecdec1458a264678a3c107941466b75b4",
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
-        "infrastructure/deploy/tools/test_create.py": "f0adbde7ff299cae4d50c689eb72ea870f836a895050c459df253751199c09a4",
-        "infrastructure/deploy/tools/test_design.py": "bb685e4e29d4901b4346d85340575072dec52750d8aa010662826ac956635e5a",
+        "infrastructure/deploy/tools/test_campaign.py": "0004a078319a4dace34951009d1ab6fd92c1d85d9a2f0cb55dd573d2987deab9",
+        "infrastructure/deploy/tools/test_create.py": "b50fd64ee92ca1eeaa651294e72fe80c4ef5016988d2fcaf4489c8adb9f163ae",
+        "infrastructure/deploy/tools/test_design.py": "9f30ae6d9dafd542f26358aa0f887c610a00d89a94e742421d0d89bce3bdc47f",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "9b5d3cf671d3e902cf1b3b55601beff8a785407c6d157a34effc3ba31b97e581",
-        "infrastructure/deploy/tools/workspace.py": "0a7549fd0cc921b7389e0ad0026dbfd78cb175ee4c393b4ba3e786b36e8c773b",
+        "infrastructure/deploy/tools/workspace.py": "a69155c6cd79a9e66882c32540935d1dba3bcec9331cd8fb6e7f97c0d51e6a6b",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "04b7e067be62ba835e91fd264e91a65618054e9fced2e9b866cdb4be03a14a80",
         "infrastructure/deploy/tools/workspace_layout.py": "71b3a0059e68ba27319c8eb4412b218028ec651754e5f360737beb61ce83faca",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
@@ -576,10 +578,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T20:23:50.014133+00:00",
+      "checkedAt": "2026-12-15T21:32:14.830752+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed workspace commands test-create, test-return and test-review, separate host authority and scoped replay."
+        "Reviewed v3 model closure, scoped workspace test-author inference and trusted independent control replay. No automatic acceptance."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

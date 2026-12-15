@@ -1,5 +1,4 @@
 """Trusted AGPK-only adapter. Never execute source supplied by a receipt."""
-import hashlib
 import json
 import subprocess
 import sys
@@ -108,6 +107,9 @@ def main():
         return observation(key,variant,execute(key,variant,'new'),findings[key]['test'])
     report = replay(p,receipt,source,claims,observe)
     snapshot = json.loads((HERE/'graph-snapshot.json').read_bytes())
+    for rel in ('docs/development/graph-snapshot.json','infrastructure/admin/tools/tests/test_campaign_blind.py'):
+        if (ROOT/rel).read_bytes()!=subprocess.check_output(['git','show',PIN+':'+rel],cwd=ROOT):
+            raise ValueError('Use the reviewed test and snapshot bytes')
     features = {n['id']:n['payload']['state'] for n in snapshot['nodes'] if n['kind']=='feature'}
     direct = {e['target_id'] for e in snapshot['edges'] if e['relation']=='specifies'}
     payload = dict(snapshot=digest(snapshot),features=features,missingDirect=sorted(features.keys()-direct),

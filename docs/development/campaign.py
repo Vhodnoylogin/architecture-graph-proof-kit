@@ -9,7 +9,7 @@ sys.path.insert(0,str(ROOT/'infrastructure/deploy/tools'))
 from test_create import digest, freeze
 from test_campaign import translation
 
-PIN = '75e3edb12a333be53a422902749ddd80873933d9'
+PIN = 'aad8a69b25ffe21b0af19915ad6c60dcdd1566b7'
 FAULTS = {
     'impact/domain': ('dependency_graph', "'requires', 'uses-test', 'uses-runtime', 'uses-build', 'uses-operations'}:", "'none', 'uses-test', 'uses-runtime', 'uses-build', 'uses-operations'}:"),
     'impact/typical': ('dependency_graph', "if parent is not None]", "if parent is not None and parent['via']==identifier]"),
@@ -62,6 +62,8 @@ one belongs-to edge to product. No implementation inference from feature state.
 dependency_graph.version_matches(version,expression) returns bool on numeric
 versions. Use >=2.3.7,<3.0.0. workspace_media.expiration(uses,policy,keep)
 returns verdict for all media consumers. keep=3, history oldest first.
+Snapshot uses node kind and edge relation. Its product is the top-level product id.
+An empty range includes contradictory constraints. Include 2.3.10 and reverse shared consumers.
 test_campaign.derive(model) returns cases (state, inputs, next, verdict, rule),
 prefixes keyed by state containing shortest list of case indices to it,
 typical index list, crossings (low,high,input) of adjacent values changing
@@ -94,11 +96,12 @@ def packet():
         'Require literal released for each task and hash. A second unapproved use must veto expiry.',
     ]
     plan['assessment'] = dict(critic=plan['critic'],
-        translation='690225aa43c71dc5d9fac1c6f030e282b26ec7e1346007e4d2f99fbbf9939326',
+        translation='d59355f8771f4e6ea31263aad51bc0f252b2a60f7551b95b32f3557c81160851',
         reviews=[dict(index=i,status='aligned',challenge=c) for i,c in enumerate(challenges)])
     return freeze(plan)
 
 
 if __name__=='__main__':
-    assert packet() == json.loads((HERE/'campaign-packet.json').read_bytes())
+    if packet() != json.loads((HERE/'campaign-packet.json').read_bytes()):
+        raise ValueError('Packet changed')
     print(packet()['sha256'])

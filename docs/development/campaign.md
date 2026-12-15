@@ -16,3 +16,29 @@ follow specifies forward then reverse requires. Expose missing direct links.
 Do not equate graph traversal with implementation coverage. Include numeric
 compatibility, retention with shared consumers and simultaneous event inputs.
 Compare targeted mutations against earlier suites after freezing new tests.
+
+## Reproduction and limits
+
+Use Python 3.12 from the checkout root. Run python -B docs/development/campaign.py
+to verify the frozen packet, then python -B docs/development/campaign_controls.py
+on a trusted checkout. Compare its final JSON line to campaign-results.json.
+The experiment uses a fresh Codex writer with explicit read limits, not the local
+inference adapter. The first return at 68df11e had four errors. The packet did
+not explain that the owner is a top-level string. Clarification also distinguished
+an empty mathematical range from an empty input. See 08106b5 for the first
+measurements. The critic independently repeated all 44 runs. The later revision
+binds the review to product and control hashes and uses the repaired graph.
+
+A selected seven legacy methods and 19 new methods see the same eleven changes.
+The comparison measures individual controls at method granularity. A trace hit
+and a failed assertion need not belong to the same subtest. One mutation changes
+two relation names. The controls target impact, compatibility and retention.
+They do not establish the correctness of the whole test generator. The three
+prompts are scoped translations of the experiment. Prior examples illustrate
+the replay contract, not a derivation from earlier releases. Each direction
+in an axis denotes declared adjacency, not an inferred real-world metric.
+Finite closure assumes the next step depends only on the state and event.
+The 4096-row bound rejects oversize models before enumeration. No inference
+about unbounded data, hidden state, arbitrary natural language or OS isolation
+of a general-purpose agent follows. The host authenticates identities and
+must keep previous tests out of task text. Stored hashes identify content.

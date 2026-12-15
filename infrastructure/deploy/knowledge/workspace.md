@@ -578,3 +578,30 @@ toward reported coverage. Both commands reread the scoped assignment.
 Save the review, evidence and uncovered cases to the parent through normal
 journal checkpoint. Commands return JSON and do not grant acceptance.
 The host verifies role identity, isolation, evidence and actual execution.
+
+### Reviewed campaigns (v3)
+
+Use creation.anchor to name the model copied from the saved Boolean or integer
+child. Other models are lead proposals, never silently inherited theorems.
+Set plan.version to 3. The machine profile has states, initial, ordered scalar
+axes, guarded rules (from, when, to, observe), prior constraints in the same
+format, a typical event list and its basis. Group correlated values into one
+axis if some combinations cannot occur. Rejection is an explicit observation.
+List spans in source order with quote, intent and models. An independent critic
+reviews test_campaign.translation(plan) and returns assessment with translation
+digest, critic and indexed reviews (status aligned, challenge). Resolve gaps
+by revising the plan. Controls map each required ID to a trusted fault digest.
+See docs/development/campaign.py in the source repository for a direct example.
+
+Pass creation and the bound packet to test-author. It selects the pinned local
+developer profile and sends only a fixed system instruction and the packet to
+fresh tool-free inference. Inspect the text before running anything. Save the
+source and evidence.receipt. For external writers, test-return records bytes
+only. It does not attest isolation. A v3 review requires a trusted local runner.
+Use test_create.follow_up(task, 'test-review', request, observe=runner) with
+creation, packet, source, receipt and claims. The CLI does not import or run
+a command named in a request. The runner must supply independent observations
+from approved controls and verify its own inputs, without trusting the critic's
+logs. See docs/development/campaign_controls.py for a project adapter. Keep
+the report with the assignment. Missing controls remain open. Neither span
+alignment nor a replayed assertion implies complete behavioral coverage.

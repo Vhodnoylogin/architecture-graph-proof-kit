@@ -178,7 +178,7 @@
         "infrastructure/admin/tools/tests/test_supervisor_recovery.py": "590f4aef7c42cd5a2ccf868319c1420b860f8309eefe8fd7771983eae2968755",
         "infrastructure/admin/tools/tests/test_update_atomic.py": "64488b6eb2dd4d271a1f5f99b6c1b2ecf6dfc997fcca1e5816e9331d764a4db9",
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
-        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "2e77971759fa6c2b302298ef46150948e1c39eed4abc2be8546023a3b05e2428",
+        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "46f2345299c7b215cf4384ec623e5e8643d0e60b1157ef7aae61d20f4015b4b5",
         "infrastructure/admin/tools/tests/test_w2_native_pin.py": "473bdaf510e78ff34939361c773b0af3bafd020d8cc819c56840e3859074e1db",
         "infrastructure/admin/tools/tests/test_w2_registered_procedures.py": "191e997a98bfa2454f10504e3855fe84e9414b5c54c74dc5596a919ba8cc6116",
         "infrastructure/admin/tools/tests/test_w2_w4_plan_routing.py": "b2df5d0626bea06780c4bb74489d75a6c49000c59f3d48223a2899b23625e039",
@@ -197,7 +197,7 @@
         "infrastructure/deploy/knowledge/dolt-storage.md": "c2d0cf09a37d0d3563f2ceab89cc84f8c6d1a90b68e52093d9aeae5db46ff52f",
         "infrastructure/deploy/knowledge/formal-verification.md": "adf81c8164dd4ae701b9c8e236dd161aea2a10d9c8e2868bb07a77e1a8bab738",
         "infrastructure/deploy/knowledge/local-agents.md": "8d07a18436df4929cca8164cdd7039bdd678f440871d86fbc5e07f7549cb6a7e",
-        "infrastructure/deploy/knowledge/local-package.md": "829d98fdff6d4c6ff168c520c8447fde778ca8a64fa7c2469c32ac076051938c",
+        "infrastructure/deploy/knowledge/local-package.md": "87cad261ff4f166174fd805a7ad4d45ddf564f27ee288b7e128881cb68b357f0",
         "infrastructure/deploy/knowledge/product-architecture.md": "b5bbff88cfb735ce4ab5620f8c468d271c39b93d043cf9f7892a5c90a755191e",
         "infrastructure/deploy/knowledge/product-controls.md": "38eb748f513cc6497f6dec0b5f0a22cad3dc59025c39dd2ffd0185a5a301caa4",
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
@@ -303,7 +303,7 @@
         "infrastructure/deploy/tools/session_drafts.py": "96ee23edbcc92bdd993d70de81fcb5bd2a0d93143f3ee0cf264c50d7256ec648",
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "21fb39c09a47f87c7af7821e167ab064f61595cdfabb4175496d7afbfb086d51",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "e3acd9eaab1d346760e00a0e7ae1eb7f182cf35d925eca47d59b5bd092d741d0",
         "infrastructure/deploy/tools/workspace.py": "fbbe7114ec738ff459a796144b8b18e6de436b59fbca5edabb853d9994293ac2",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "4fb0d53ab12d072713059def785bb01647885831e5ce337a7b842d580d3809d8",
         "infrastructure/deploy/tools/workspace_layout.py": "0168bca63d9358e748eec1ad1fc80b2d0221079dd69578cf69d25aa4e47c4bd4",
@@ -314,11 +314,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "cd9167de09b24329d5a80f17ae01439cec7a12a66f05c4255076d62ad71427b9",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T05:30:23+03:00",
-      "actor": "AGPK workspace review",
+      "checkedAt": "2026-12-15T10:11:43+03:00",
+      "actor": "AGPK upgrade review",
       "evidence": [
-        "Reviewed turn attribution, first-tool fallback, explicit graph CLI, task ownership and separation of the portable policy from host paths.",
-        "Checked managed paths, disk reservations, recoverable local checkpoints and retention boundaries. Lean proves the abstract contracts only. Full runtime and package results are tracked separately."
+        "Replayed staged, unstaged, missing and untracked files on a separate Git checkout and rejected an altered index digest. Native drafts remain outside this claim."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -449,7 +448,7 @@
         "infrastructure/admin/tools/tests/test_supervisor_recovery.py": "590f4aef7c42cd5a2ccf868319c1420b860f8309eefe8fd7771983eae2968755",
         "infrastructure/admin/tools/tests/test_update_atomic.py": "64488b6eb2dd4d271a1f5f99b6c1b2ecf6dfc997fcca1e5816e9331d764a4db9",
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
-        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "2e77971759fa6c2b302298ef46150948e1c39eed4abc2be8546023a3b05e2428",
+        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "46f2345299c7b215cf4384ec623e5e8643d0e60b1157ef7aae61d20f4015b4b5",
         "infrastructure/admin/tools/tests/test_w2_native_pin.py": "473bdaf510e78ff34939361c773b0af3bafd020d8cc819c56840e3859074e1db",
         "infrastructure/admin/tools/tests/test_w2_registered_procedures.py": "191e997a98bfa2454f10504e3855fe84e9414b5c54c74dc5596a919ba8cc6116",
         "infrastructure/admin/tools/tests/test_w2_w4_plan_routing.py": "b2df5d0626bea06780c4bb74489d75a6c49000c59f3d48223a2899b23625e039",
@@ -464,7 +463,7 @@
         "infrastructure/deploy/knowledge/cycle-supervisor.md": "660fab95efdfa82579db1f0c9a6a1adfd20b560fc2b93c726a09e33c1a38c526",
         "infrastructure/deploy/knowledge/distributed-graph.md": "3ec99d435bbeeea8df01943fda94c79d5a5f607fb8bd5d1464dbe05ca69b4a37",
         "infrastructure/deploy/knowledge/local-agents.md": "8d07a18436df4929cca8164cdd7039bdd678f440871d86fbc5e07f7549cb6a7e",
-        "infrastructure/deploy/knowledge/local-package.md": "829d98fdff6d4c6ff168c520c8447fde778ca8a64fa7c2469c32ac076051938c",
+        "infrastructure/deploy/knowledge/local-package.md": "87cad261ff4f166174fd805a7ad4d45ddf564f27ee288b7e128881cb68b357f0",
         "infrastructure/deploy/knowledge/product-architecture.md": "b5bbff88cfb735ce4ab5620f8c468d271c39b93d043cf9f7892a5c90a755191e",
         "infrastructure/deploy/knowledge/product-controls.md": "38eb748f513cc6497f6dec0b5f0a22cad3dc59025c39dd2ffd0185a5a301caa4",
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
@@ -562,7 +561,7 @@
         "infrastructure/deploy/tools/session_drafts.py": "96ee23edbcc92bdd993d70de81fcb5bd2a0d93143f3ee0cf264c50d7256ec648",
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "21fb39c09a47f87c7af7821e167ab064f61595cdfabb4175496d7afbfb086d51",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "e3acd9eaab1d346760e00a0e7ae1eb7f182cf35d925eca47d59b5bd092d741d0",
         "infrastructure/deploy/tools/workspace.py": "fbbe7114ec738ff459a796144b8b18e6de436b59fbca5edabb853d9994293ac2",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "4fb0d53ab12d072713059def785bb01647885831e5ce337a7b842d580d3809d8",
         "infrastructure/deploy/tools/workspace_layout.py": "0168bca63d9358e748eec1ad1fc80b2d0221079dd69578cf69d25aa4e47c4bd4",
@@ -573,11 +572,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "cd9167de09b24329d5a80f17ae01439cec7a12a66f05c4255076d62ad71427b9",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T05:30:23+03:00",
-      "actor": "AGPK workspace review",
+      "checkedAt": "2026-12-15T10:11:43+03:00",
+      "actor": "AGPK upgrade review",
       "evidence": [
-        "Reviewed turn attribution, first-tool fallback, explicit graph CLI, task ownership and separation of the portable policy from host paths.",
-        "Checked managed paths, disk reservations, recoverable local checkpoints and retention boundaries. Lean proves the abstract contracts only. Full runtime and package results are tracked separately."
+        "Replayed staged, unstaged, missing and untracked files on a separate Git checkout and rejected an altered index digest. Native drafts remain outside this claim."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {
@@ -1016,20 +1014,19 @@
         "infrastructure/deploy/tools/publication_protocol.py": "560495a367bb9b04dd58c79e607a24e91f6daa53b05f3cb1121c5b4b34263888",
         "infrastructure/deploy/tools/save.py": "43c364beb856df0618efa18c6a2ff8109aeb517a7948ea21c8e9ee8f470c0442",
         "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "21fb39c09a47f87c7af7821e167ab064f61595cdfabb4175496d7afbfb086d51",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "e3acd9eaab1d346760e00a0e7ae1eb7f182cf35d925eca47d59b5bd092d741d0",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
-        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "2e77971759fa6c2b302298ef46150948e1c39eed4abc2be8546023a3b05e2428",
+        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "46f2345299c7b215cf4384ec623e5e8643d0e60b1157ef7aae61d20f4015b4b5",
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
         "infrastructure/admin/tools/tests/test_federated_graph_store.py": "a40cf0dfb57bf1fb49a86860bdda8e45161a8b3ff2b36305c4fa92e6ecc1c96e",
         "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2": "fb3ddfd0831b27febba423d053998d42b6cc7ff9d48cc0b1cff7c16979bbf617",
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "3ec99d435bbeeea8df01943fda94c79d5a5f607fb8bd5d1464dbe05ca69b4a37"
       },
-      "checkedAt": "2026-12-15T03:01:47+03:00",
-      "actor": "AGPK workspace review",
+      "checkedAt": "2026-12-15T10:11:44+03:00",
+      "actor": "AGPK upgrade review",
       "evidence": [
-        "Reviewed turn attribution, first-tool fallback, explicit graph CLI, task ownership and separation of the portable policy from host paths.",
-        "Checked managed paths, disk reservations, recoverable local checkpoints and retention boundaries. Lean proves the abstract contracts only. Full runtime and package results are tracked separately."
+        "Replayed staged, unstaged, missing and untracked files on a separate Git checkout and rejected an altered index digest. Native drafts remain outside this claim."
       ]
     },
     "infrastructure/admin/knowledge/dependency-graph.md": {
@@ -1153,7 +1150,7 @@
       "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
     },
     "infrastructure/deploy/knowledge/local-package.md": {
-      "documentSha256": "829d98fdff6d4c6ff168c520c8447fde778ca8a64fa7c2469c32ac076051938c",
+      "documentSha256": "87cad261ff4f166174fd805a7ad4d45ddf564f27ee288b7e128881cb68b357f0",
       "sources": {
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa",
         "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "35c33011c9145bb98d57fd31420070b1b089fc9ee79db09db09231124a8d1479",
@@ -1172,20 +1169,19 @@
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
         "infrastructure/deploy/tools/save.py": "43c364beb856df0618efa18c6a2ff8109aeb517a7948ea21c8e9ee8f470c0442",
         "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "21fb39c09a47f87c7af7821e167ab064f61595cdfabb4175496d7afbfb086d51",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "e3acd9eaab1d346760e00a0e7ae1eb7f182cf35d925eca47d59b5bd092d741d0",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
-        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "2e77971759fa6c2b302298ef46150948e1c39eed4abc2be8546023a3b05e2428",
+        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "46f2345299c7b215cf4384ec623e5e8643d0e60b1157ef7aae61d20f4015b4b5",
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
         "infrastructure/admin/tools/tests/test_federated_graph_store.py": "a40cf0dfb57bf1fb49a86860bdda8e45161a8b3ff2b36305c4fa92e6ecc1c96e",
         "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2": "fb3ddfd0831b27febba423d053998d42b6cc7ff9d48cc0b1cff7c16979bbf617",
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "3ec99d435bbeeea8df01943fda94c79d5a5f607fb8bd5d1464dbe05ca69b4a37"
       },
-      "checkedAt": "2026-12-15T02:09:11+03:00",
-      "actor": "AGPK workspace review",
+      "checkedAt": "2026-12-15T10:12:06+03:00",
+      "actor": "AGPK upgrade review",
       "evidence": [
-        "Reviewed turn attribution, first-tool fallback, explicit graph CLI, task ownership and separation of the portable policy from host paths.",
-        "Checked managed paths, disk reservations, recoverable local checkpoints and retention boundaries. Lean proves the abstract contracts only. Full runtime and package results are tracked separately."
+        "Replayed staged, unstaged, missing and untracked files on a separate Git checkout and rejected an altered index digest. Native drafts remain outside this claim."
       ]
     },
     "infrastructure/deploy/knowledge/architecture-development.md": {
@@ -1265,20 +1261,19 @@
         "infrastructure/deploy/tools/product_test_run.py": "38790931d98b2c6f2c37d881d04cc9b5cad3f4340e4f995e208ebb1eccd23922",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
         "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "21fb39c09a47f87c7af7821e167ab064f61595cdfabb4175496d7afbfb086d51",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "e3acd9eaab1d346760e00a0e7ae1eb7f182cf35d925eca47d59b5bd092d741d0",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
-        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "2e77971759fa6c2b302298ef46150948e1c39eed4abc2be8546023a3b05e2428",
+        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "46f2345299c7b215cf4384ec623e5e8643d0e60b1157ef7aae61d20f4015b4b5",
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
         "infrastructure/admin/tools/tests/test_federated_graph_store.py": "a40cf0dfb57bf1fb49a86860bdda8e45161a8b3ff2b36305c4fa92e6ecc1c96e",
         "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2": "fb3ddfd0831b27febba423d053998d42b6cc7ff9d48cc0b1cff7c16979bbf617",
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "3ec99d435bbeeea8df01943fda94c79d5a5f607fb8bd5d1464dbe05ca69b4a37"
       },
-      "checkedAt": "2026-12-14T23:20:04+03:00",
+      "checkedAt": "2026-12-15T10:12:06+03:00",
       "actor": "AGPK upgrade review",
       "evidence": [
-        "Verified that each completed change refers to the exact journal and Dolt input before comparing graph facts across versions.",
-        "Reproduced a false mismatch for a completed delivery and ran graph and upgrade tests with controls for stale pins, missing proof and changed product inputs."
+        "Replayed staged, unstaged, missing and untracked files on a separate Git checkout and rejected an altered index digest. Native drafts remain outside this claim."
       ]
     },
     "infrastructure/deploy/knowledge/local-agents.md": {

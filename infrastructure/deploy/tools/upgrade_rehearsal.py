@@ -227,6 +227,51 @@ def _verify_drafts(folder, snapshot):
                     raise ValueError('Captured draft content changed')
 
 
+def _restore_git_drafts(repo, pid, folder, state):
+    """Rebuild both layers in an independent checkout of the original commit."""
+    from workspace_layout import child
+    if not state['changes']:
+        return {'status': 'empty', 'paths': 0}
+    for change in state['changes']:
+        if (change['working']['kind'] not in ('file', 'missing')
+                or any(row['stage'] or row['mode'] == '120000' for row in change['index'])):
+            return {'status': 'manual', 'reason': 'link-or-conflict'}
+    dest = folder / 'replay'
+    if dest.exists() or dest.is_symlink():
+        raise ValueError('Use a fresh private draft replay directory')
+    _import(repo, dest, pid, state['head'])
+
+    def content(entry):
+        raw = child(folder, 'blobs/' + entry['sha256']).read_bytes()
+        if len(raw) != entry['bytes'] or packages.digest(raw) != entry['sha256']:
+            raise ValueError('Captured draft content changed')
+        return raw
+
+    for change in state['changes']:
+        name = change['path']
+        target = child(dest, name)
+        if change['index']:
+            row, = change['index']
+            oid = packages.git(dest, 'hash-object', '-w', '--stdin', data=content(row)).stdout.strip().decode()
+            if oid != row['oid']:
+                raise ValueError('Draft index object mismatch')
+            _git(dest, 'update-index', '--add', '--cacheinfo', row['mode'], oid, name)
+        else:
+            _git(dest, 'update-index', '--force-remove', '--', name)
+        work = change['working']
+        if work['kind'] == 'missing':
+            target.unlink(missing_ok=True)
+        else:
+            durable_bytes(target, content(work))
+            target.chmod(work['mode'] & 0o777)
+    actual = session_drafts._snapshot(dest, folder / 'readback', time.monotonic()+60, [0])
+    if (actual != {k: state[k] for k in ('head','changes')}
+            or packages.digest(_git(dest, 'ls-files', '--stage', '-z')) != state['index']):
+        raise ValueError('Restored Git index or working drafts differ from capture')
+    return dict(status='verified', paths=len(actual['changes']), index=state['index'],
+                snapshot=_digest(actual))
+
+
 def rehearse(repo, pid, pin, release_dir, output, *, archive=None):
     """Materialize before, candidate and rollback. Keep the receipt outside the running project."""
     if {k.upper(): v for k, v in os.environ.items() if k.upper().startswith('GIT_')} != CLEAN_GIT:
@@ -272,10 +317,12 @@ def rehearse(repo, pid, pin, release_dir, output, *, archive=None):
     _verify_drafts(drafts, state)
     if graph.parse((drafts / 'snapshot.json').read_bytes()) != state:
         raise ValueError('The stored draft manifest changed')
+    git_replay = _restore_git_drafts(repo, pid, drafts, state)
     reread, _, _ = _snapshot(repo, pid, drafts)
     _compare(stages['before'], stages['candidate'], stages['rollback'], state, reread)
     result = dict(version=1, status='rehearsed', scope='committed-checkpoint-only',
                   activated=False, activationReady=False, draftRestoreVerified=False,
+                  gitDraftReplay=git_replay,
                   project=pid, stages=stages, pendingDolt=state['pendingDolt'],
                   publishedGenerationMatches=state['generation'] == stages['before']['generation'],
                   originalPackages=original, candidatePackage=pin, sourceSnapshotSha256=_digest(state),

@@ -48,6 +48,39 @@ class RehearsalTest(unittest.TestCase):
         upgrade._git(repo, '-c', 'user.name=Test', '-c', 'user.email=test@local.invalid',
                      'commit', '-qm', 'test')
 
+    def test_restore_separate_staged_working_deleted_and_untracked(self):
+        tracked = self.live / 'gone'
+        tracked.write_bytes(b'old')
+        upgrade._git(self.live, 'add', 'gone')
+        upgrade._git(self.live, '-c', 'user.name=T', '-c', 'user.email=t@example.invalid',
+                     'commit', '--only', '-m', 'add', '--', 'gone')
+        tracked.unlink()
+        staged = self.live / 'new file'
+        staged.write_bytes(b'only in index')
+        upgrade._git(self.live, 'add', 'new file')
+        staged.unlink()
+        snap = upgrade.session_drafts._snapshot(self.live,self.scratch,time.monotonic()+60,[0])
+        snap['index'] = packages.digest(upgrade._git(self.live,'ls-files','--stage','-z'))
+        result = upgrade._restore_git_drafts(self.live,'demo',self.scratch,snap)
+        self.assertEqual(result['status'],'verified')
+        dest = self.scratch / 'replay'
+        self.assertEqual(upgrade._git(dest,'show',':note'),b'staged')
+        self.assertEqual((dest/'note').read_bytes(),b'unsaved')
+        self.assertEqual((dest/'other').read_bytes(),b'untracked')
+        self.assertFalse((dest/'gone').exists())
+        self.assertFalse((dest/'new file').exists())
+        self.assertEqual(upgrade._git(dest,'show',':new file'),b'only in index')
+        self.assertEqual((self.live/'note').read_bytes(),b'unsaved')
+        with self.assertRaisesRegex(ValueError,'fresh private'):
+            upgrade._restore_git_drafts(self.live,'demo',self.scratch,snap)
+
+    def test_draft_replay_rejects_mismatched_index(self):
+        snap = upgrade.session_drafts._snapshot(self.live,self.scratch,time.monotonic()+60,[0])
+        snap['index'] = '0'*64
+        with self.assertRaisesRegex(ValueError,'working drafts differ'):
+            upgrade._restore_git_drafts(self.live,'demo',self.scratch,snap)
+        self.assertEqual(upgrade._git(self.live,'show',':note'),b'staged')
+
     def test_real_copies_change_only_lock_and_leave_drafts(self):
         target = self.scratch / 'candidate/journal'
         upgrade._import(self.live, target, 'demo', self.head)

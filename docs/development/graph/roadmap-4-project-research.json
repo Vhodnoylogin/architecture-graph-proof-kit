@@ -21,6 +21,7 @@
   ],
   "obligations": [
     "p0-rehearse-exact-versions-then-test-atomic-switch-crash-restart-and-rollback-with-a-late-writer",
+    "replay-separate-index-and-working-drafts-in-an-independent-original-checkout",
     "keep-client-trust-settings-private-drafts-and-receipts-across-an-interrupted-upgrade",
     "verify-nine-independent-checkpoints-and-context-deliveries-under-cold-start-contention",
     "include-one-journal-only-task-without-a-product-commit-and-preserve-unrelated-git-and-dolt-drafts",
@@ -106,6 +107,9 @@
     "removeEdges": []
   },
   "implementationPaths": [
-    "docs/development/graph-snapshot.json"
+    "docs/development/graph-snapshot.json",
+    "infrastructure/deploy/tools/upgrade_rehearsal.py",
+    "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py",
+    "infrastructure/deploy/knowledge/local-package.md"
   ]
 }

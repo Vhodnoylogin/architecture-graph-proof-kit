@@ -175,6 +175,14 @@ generation. If the input changes while rehearsing, keep both drafts and repeat
 on the new checkpoint. The trial contains private Git draft bytes under
 `drafts/` and local bindings. Its scope is the committed Git/Dolt pair. It records
 pending native roots without claiming to have restored uncommitted database rows.
+
+For ordinary pending Git paths, inspect gitDraftReplay. A verified result means
+an independent checkout of the original commit reproduced the complete staged
+entry list and the captured working changes, including untracked and deleted
+files. The private copy lives under drafts/replay. A manual result flags links
+or unresolved index stages. Empty means no pending Git paths. This check does
+not restore ignored files, index flags, client settings or pending Dolt rows.
+The combined draftRestoreVerified flag stays false.
 Keep the original session and a complete backup of all pending work, ignored
 files and local settings. Check client trust, routing and pending work separately.
 An explicit rollout still needs the project's [adoption checks](project-adoption.md).

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
@@ -33,12 +33,19 @@ class BlindDesign(unittest.TestCase):
             [(b["input"], b["low"], b["high"]) for b in result["boundaries"]],
             crossings,
         )
+        for edge in result["boundaries"]:
+            for key in ("low", "high"):
+                self.assertIs(type(edge[key]), int)
+        for case in result["cases"]:
+            if "n" in case["inputs"]:
+                self.assertIs(type(case["inputs"]["n"]), int)
         vectors = d.vectors(result)
         self.assertEqual(len(vectors), len(rows))
         for vector, (inputs, verdict) in zip(vectors, rows):
             self.assertEqual(vector["inputs"], inputs)
             self.assertIs(vector["expected"], verdict == "allow")
             if "n" in inputs:
+                self.assertIs(type(vector["inputs"]["n"]), int)
                 self.assertIs(vector["unchangedOnRejection"], verdict == "deny")
             else:
                 for key in inputs:
@@ -69,14 +76,15 @@ class BlindDesign(unittest.TestCase):
             with self.subTest(label=label):
                 result = d.derive(["x", "y"], "ok", policy)
                 self.assertEqual(result["status"], "needs-analysis")
-                try:
-                    vectors = d.vectors(result)
-                except ValueError:
-                    continue
-                self.assertEqual(vectors, [])
+                self.assertEqual(d.vectors(result), [])
+
+    def test_nine_boolean_inputs_exceed_limit(self):
+        with self.assertRaises(ValueError):
+            d.derive(list("xyabcdefg"), "ok", rules())
 
     def test_closed_ranges_and_typical(self):
         for lo, hi, points, middle in [
+            (0, 1, [-1, 0, 1, 2], 0),
             (-9, 9, [-10, -9, -8, 8, 9, 10], 0),
             (-11, -3, [-12, -11, -10, -4, -3, -2], -7),
             (7, 7, [6, 7, 8], 7),
@@ -111,6 +119,12 @@ class BlindDesign(unittest.TestCase):
         self.assertEqual(result["revision"]["staleExpectations"], [4])
         self.assertEqual(result["revision"]["newSamples"], [5])
 
+    def test_narrowing_retires_old_samples(self):
+        old = interval(0, 100)
+        ref = dict(id="prior", sha256=hashlib.sha256(json.dumps(old).encode()).hexdigest())
+        result = i.derive(dict(interval(98, 101), previous=ref), prior=old)
+        self.assertEqual(result["revision"]["retiredSamples"], [-1, 0, 1])
+
     def test_observation_requires_boolean_decisions(self):
         for expected, accepted in [(True, True), (True, False), (False, True), (False, False)]:
             with self.subTest(expected=expected, accepted=accepted):
@@ -130,6 +144,41 @@ class BlindDesign(unittest.TestCase):
             with self.subTest(before=before, after=after):
                 self.assertIsNone(i.compare(False, False, before, after))
 
+    def test_rejection_requires_bytes(self):
+        for value in [bytearray(b"a"), "a"]:
+            for pair in [(value, value), (value, b"a"), (b"a", value)]:
+                with self.subTest(pair=pair):
+                    self.assertIsNone(i.compare(False, False, *pair))
+
+    def test_rendered_rejection_detects_state_change(self):
+        spec = i.derive(interval())
+        raw = json.dumps(spec, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        spec["sha256"] = hashlib.sha256(raw).hexdigest()
+        proof = dict(status="model-checked", design=spec["sha256"], acceptance=False)
+        source = i.render(spec, proof)
+        for corrupt in [False, True]:
+            with self.subTest(corrupt=corrupt):
+                fixture = ModuleType("interval_fixture")
+                generated = ModuleType("generated_interval_test")
+
+                def observe(n):
+                    accepted = -9 <= n <= 9
+                    return accepted, b"a", b"b" if corrupt and not accepted else b"a"
+
+                fixture.observe = observe
+                with patch.dict(sys.modules, {"interval_fixture": fixture}):
+                    exec(source, generated.__dict__)
+                    suite = unittest.TestLoader().loadTestsFromModule(generated)
+                    result = unittest.TestResult()
+                    suite.run(result)
+                self.assertGreater(result.testsRun, 0)
+                self.assertEqual(result.errors, [])
+                self.assertEqual(result.skipped, [])
+                if corrupt:
+                    self.assertTrue(result.failures)
+                else:
+                    self.assertTrue(result.wasSuccessful(), result.failures)
+
     def test_parent_pinned_to_original_bytes(self):
         spec = interval()
         raw = json.dumps(dict(id="prior", interval=spec)).encode()
@@ -146,7 +195,7 @@ class BlindDesign(unittest.TestCase):
         i.project(spec, "prior", add, link)
         tree = Mock()
         tree.blob.return_value = raw
-        self.assertIsInstance(i.read_parent(tree, "projects/demo/", index, ref), dict)
+        self.assertEqual(i.read_parent(tree, "projects/demo/", index, ref), json.loads(raw))
         tree.blob.return_value = raw + b" "
         with self.assertRaises(ValueError):
             i.read_parent(tree, "projects/demo/", index, ref)
@@ -182,7 +231,7 @@ class BlindDesign(unittest.TestCase):
             patch.object(d, "verify_saved", return_value=saved),
             patch.object(i, "revisions", return_value=[]),
             patch("interval_proof.for_task", side_effect=proof) as prove,
-            patch.object(i, "render", return_value="code"),
+            patch.object(i, "render", return_value="code") as render,
             patch("workspace_layout.git", side_effect=lambda path, *args: heads[Path(path)]),
             patch("workspace_checkpoint.writer", return_value=nullcontext()),
         ):
@@ -191,6 +240,8 @@ class BlindDesign(unittest.TestCase):
                 with self.assertRaises(d.StaleTestInputs):
                     d.export(task, "count", digest, code=True)
                 task.save.assert_not_called()
+                render.assert_not_called()
             else:
                 self.assertEqual(d.export(task, "count", digest, code=True)["python"], "code")
+                task.save.assert_called_once()
             prove.assert_called_once()

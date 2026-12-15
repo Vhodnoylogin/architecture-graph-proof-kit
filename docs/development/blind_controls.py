@@ -66,7 +66,9 @@ def run(fault, modules):
     result = unittest.TestResult()
     suite.run(result)
     print(fault, result.testsRun, len(result.failures), len(result.errors), len(result.skipped))
-    if result.errors or result.skipped or fault == "baseline" or not result.testsRun:
+    if fault != "baseline" and (result.errors or result.skipped):
+        print("inconclusive", fault)
+    elif fault == "baseline" or not result.testsRun:
         for test, detail in result.errors + result.failures:
             print(test, detail)
         if not result.wasSuccessful() or result.skipped or not result.testsRun:

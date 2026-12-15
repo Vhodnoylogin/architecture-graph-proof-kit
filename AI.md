@@ -54,3 +54,5 @@ Preserve entity names and original evidence. Read the relevant procedure before 
 Keep `local/` and business repositories in `dev/` beside the checkout. Resolve paths
 with `infrastructure/deploy/tools/paths.*`. Root `AGENTS.md` and `CLAUDE.md` are client
 entrypoints. Adapter sources live in `infrastructure/adapters/`.
+
+For new tests use the [dependent workflow](infrastructure/deploy/knowledge/workspace.md#independent-test-creation). Freeze the contract before delegating to a fresh writer.

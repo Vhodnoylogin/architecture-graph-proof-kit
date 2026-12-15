@@ -541,3 +541,40 @@ A change during export returns the machine-readable code
 `test-inputs-changed` and status `stale` on stderr. Refresh the product and
 journal context, then preview again. There is no need to discard the draft.
 A client should use the code for recovery and display the detail to the lead.
+
+### Independent test creation
+
+Use test-design first. Preserve the prompt as the source of the parent.
+The lead extracts literal goals, reviews scope and prior decisions, and
+records hypotheses separately. For new tests use workspace.py test-create
+with the same task options and input as test-vectors plus creation.plan.
+Keep the JSON packet in the assignment evidence. Inspect it before delegation.
+
+Plan fields are prompt, axioms (goal ID to verbatim excerpt), distinct lead,
+writer and critic IDs, products (IDs to commits), api, fixture, models and
+facets. Use one named model per saved child. Include root (goal ID), profile
+and the parent's interval or Boolean inputs, outcome, adopted rules, typical
+assignment and basis. Integer midpoint is a sampling assumption. Include
+observation, invalid, revision, integrity and concurrency under facets,
+each with check or exclude and its justification. Supply creation.previous
+and plan.parent (prior packet digest) for successors, plus plan.conceptChange
+when roots change. Preserve the old packet and assess invalidated findings.
+For a full example see the source repository docs/development/trial-plan.json
+which exercises both models together via test_create.freeze.
+
+Compare expected output with a counterexample. Specify strict types, error
+effects, which state is observable and which event constitutes publication.
+Keep private material and solution hints out of API and fixture descriptions.
+Delegate the packet alone to the named fresh agent with no prior tests or
+source access. A host can call test_create.dispatch with an isolated writer
+callback. A host without delegation should preserve the pending packet.
+
+Use test-return with creation, packet, writer and source (UTF-8 Python text).
+Save its receipt. Execute trusted tests separately against the exact pins
+and negative controls. Send creation, packet, receipt, source, critic and
+findings to test-review. Findings map required IDs to status, test (Class.method),
+fault, evidence and falsePass. Only detected findings with all fields count
+toward reported coverage. Both commands reread the scoped assignment.
+Save the review, evidence and uncovered cases to the parent through normal
+journal checkpoint. Commands return JSON and do not grant acceptance.
+The host verifies role identity, isolation, evidence and actual execution.

@@ -1,0 +1,519 @@
+{
+  "design": {
+    "test_blind_design.BlindDesign.test_ambiguity": {
+      "failures": [
+        "missing-as-deny",
+        "ignore-conflict",
+        "vacuous"
+      ],
+      "uncertain": []
+    },
+    "test_blind_design.BlindDesign.test_integer_crossings": {
+      "failures": [
+        "exclude-high",
+        "duplicate-sample",
+        "omit-inner",
+        "negative-lower",
+        "float-input"
+      ],
+      "uncertain": []
+    },
+    "test_blind_design.BlindDesign.test_invalid_bounds": {
+      "failures": [
+        "accept-bool",
+        "unsafe-limit"
+      ],
+      "uncertain": []
+    },
+    "test_blind_design.BlindDesign.test_invalid_rejection": {
+      "failures": [
+        "no-rejection-guard"
+      ],
+      "uncertain": []
+    },
+    "test_blind_design.BlindDesign.test_observation": {
+      "failures": [
+        "ignore-state",
+        "allow-missing"
+      ],
+      "uncertain": []
+    },
+    "test_blind_design.BlindDesign.test_signed_axis": {
+      "failures": [
+        "wrong-axis",
+        "drop-last-edge",
+        "invert-vectors",
+        "hide-unused-axis",
+        "int-y"
+      ],
+      "uncertain": []
+    },
+    "test_blind_design.BlindDesign.test_widen": {
+      "failures": [
+        "exclude-high",
+        "discard-history"
+      ],
+      "uncertain": []
+    },
+    "test_boolean_design.BooleanDesign.test_a_new_revision_or_altered_parent_is_not_the_saved_specification": {
+      "failures": [],
+      "uncertain": []
+    },
+    "test_boolean_design.BooleanDesign.test_conflicts_in_other_facts_invalidate_an_apparently_total_rule": {
+      "failures": [
+        "ignore-conflict",
+        "vacuous"
+      ],
+      "uncertain": []
+    },
+    "test_boolean_design.BooleanDesign.test_derived_or_malformed_inputs_are_not_scenarios": {
+      "failures": [
+        "ignore-axis-limit"
+      ],
+      "uncertain": []
+    },
+    "test_boolean_design.BooleanDesign.test_direct_contradiction_is_neither_allow_nor_deny": {
+      "failures": [
+        "ignore-conflict",
+        "vacuous"
+      ],
+      "uncertain": []
+    },
+    "test_boolean_design.BooleanDesign.test_every_loss_changes_one_observation": {
+      "failures": [
+        "wrong-axis",
+        "drop-last-edge",
+        "invert-vectors"
+      ],
+      "uncertain": []
+    },
+    "test_boolean_design.BooleanDesign.test_hypothetical_repair_cannot_supply_a_missing_expectation": {
+      "failures": [
+        "missing-as-deny",
+        "vacuous"
+      ],
+      "uncertain": []
+    },
+    "test_boolean_design.BooleanDesign.test_misleading_graph_links_do_not_survive_replay": {
+      "failures": [],
+      "uncertain": []
+    },
+    "test_boolean_design.BooleanDesign.test_only_opposite_decisive_pairs_are_boolean_boundaries": {
+      "failures": [
+        "missing-conflict-boundary"
+      ],
+      "uncertain": []
+    },
+    "test_boolean_design.BooleanDesign.test_opposite_polarities_and_multiple_boundaries_per_atom": {
+      "failures": [
+        "wrong-axis",
+        "drop-last-edge",
+        "invert-vectors"
+      ],
+      "uncertain": []
+    },
+    "test_boolean_design.BooleanDesign.test_unknown_cycle_and_constant_do_not_generate_oracles": {
+      "failures": [
+        "vacuous"
+      ],
+      "uncertain": []
+    },
+    "test_create_blind.BlindDesign.test_closed_ranges_and_typical": {
+      "failures": [
+        "exclude-high",
+        "duplicate-sample",
+        "omit-inner",
+        "negative-lower",
+        "float-input",
+        "bool-index",
+        "midpoint-hole"
+      ],
+      "uncertain": []
+    },
+    "test_create_blind.BlindDesign.test_export_validates_both_heads_after_proof": {
+      "failures": [
+        "lost-freshness"
+      ],
+      "uncertain": []
+    },
+    "test_create_blind.BlindDesign.test_invalid_contracts": {
+      "failures": [
+        "accept-bool",
+        "unsafe-limit",
+        "no-rejection-guard"
+      ],
+      "uncertain": []
+    },
+    "test_create_blind.BlindDesign.test_narrowing_retires_old_samples": {
+      "failures": [
+        "omit-inner",
+        "drop-retired"
+      ],
+      "uncertain": []
+    },
+    "test_create_blind.BlindDesign.test_nine_boolean_inputs_exceed_limit": {
+      "failures": [
+        "ignore-axis-limit"
+      ],
+      "uncertain": []
+    },
+    "test_create_blind.BlindDesign.test_no_vectors_without_decisive_rule": {
+      "failures": [
+        "missing-as-deny",
+        "ignore-conflict",
+        "vacuous"
+      ],
+      "uncertain": []
+    },
+    "test_create_blind.BlindDesign.test_observation_requires_boolean_decisions": {
+      "failures": [
+        "integer-expected"
+      ],
+      "uncertain": []
+    },
+    "test_create_blind.BlindDesign.test_parent_pinned_to_original_bytes": {
+      "failures": [
+        "no-source-hash",
+        "empty-parent"
+      ],
+      "uncertain": []
+    },
+    "test_create_blind.BlindDesign.test_permission_domain_and_typical": {
+      "failures": [
+        "wrong-axis",
+        "drop-last-edge",
+        "invert-vectors",
+        "hide-unused-axis",
+        "int-y"
+      ],
+      "uncertain": []
+    },
+    "test_create_blind.BlindDesign.test_rejection_preserves_bytes": {
+      "failures": [
+        "ignore-state",
+        "allow-missing"
+      ],
+      "uncertain": []
+    },
+    "test_create_blind.BlindDesign.test_rejection_requires_bytes": {
+      "failures": [
+        "allow-missing"
+      ],
+      "uncertain": []
+    },
+    "test_create_blind.BlindDesign.test_rendered_rejection_detects_state_change": {
+      "failures": [
+        "exclude-high",
+        "negative-lower",
+        "float-input",
+        "render-mutation"
+      ],
+      "uncertain": []
+    },
+    "test_create_blind.BlindDesign.test_widening_revises_expectations": {
+      "failures": [
+        "exclude-high",
+        "discard-history"
+      ],
+      "uncertain": []
+    },
+    "test_interval_design.IntervalDesign.test_change_between_journal_and_product_reads_invalidates_export": {
+      "failures": [
+        "duplicate-sample",
+        "omit-inner",
+        "lost-freshness"
+      ],
+      "uncertain": [
+        "bool-index",
+        "empty-parent"
+      ]
+    },
+    "test_interval_design.IntervalDesign.test_derive_exactly_the_two_crossings": {
+      "failures": [
+        "exclude-high",
+        "duplicate-sample",
+        "negative-lower",
+        "midpoint-hole"
+      ],
+      "uncertain": []
+    },
+    "test_interval_design.IntervalDesign.test_earlier_product_revisions_remain_readable_only_as_history": {
+      "failures": [],
+      "uncertain": [
+        "bool-index",
+        "empty-parent"
+      ]
+    },
+    "test_interval_design.IntervalDesign.test_error_code_does_not_depend_on_wording": {
+      "failures": [
+        "message-based"
+      ],
+      "uncertain": []
+    },
+    "test_interval_design.IntervalDesign.test_generated_code_catches_strict_upper_bound_and_mutating_rejection": {
+      "failures": [
+        "exclude-high",
+        "omit-inner",
+        "render-mutation"
+      ],
+      "uncertain": [
+        "float-input",
+        "empty-parent"
+      ]
+    },
+    "test_interval_design.IntervalDesign.test_lost_replacement_edge_cannot_resurrect_old_expectations": {
+      "failures": [
+        "bool-index"
+      ],
+      "uncertain": [
+        "empty-parent"
+      ]
+    },
+    "test_interval_design.IntervalDesign.test_missing_interval_edge_or_forged_parent_cannot_emit_code": {
+      "failures": [
+        "no-source-hash"
+      ],
+      "uncertain": [
+        "empty-parent"
+      ]
+    },
+    "test_interval_design.IntervalDesign.test_missing_or_corrupt_replacement_cannot_reactivate_an_old_case": {
+      "failures": [
+        "bool-index"
+      ],
+      "uncertain": [
+        "empty-parent"
+      ]
+    },
+    "test_interval_design.IntervalDesign.test_missing_proof_keeps_scenario_access_without_claiming_code": {
+      "failures": [
+        "duplicate-sample",
+        "omit-inner",
+        "bool-index"
+      ],
+      "uncertain": [
+        "empty-parent"
+      ]
+    },
+    "test_interval_design.IntervalDesign.test_no_change_to_common_samples_is_inferred_from_position": {
+      "failures": [
+        "exclude-high",
+        "omit-inner",
+        "discard-history",
+        "drop-retired",
+        "midpoint-hole"
+      ],
+      "uncertain": [
+        "bool-index",
+        "empty-parent"
+      ]
+    },
+    "test_interval_design.IntervalDesign.test_preserve_prior_versions_and_recompute_only_relevant_differences": {
+      "failures": [
+        "exclude-high",
+        "duplicate-sample",
+        "omit-inner",
+        "discard-history"
+      ],
+      "uncertain": [
+        "bool-index",
+        "empty-parent"
+      ]
+    },
+    "test_interval_design.IntervalDesign.test_product_changes_after_proof_before_code_is_released": {
+      "failures": [
+        "lost-freshness"
+      ],
+      "uncertain": [
+        "float-input",
+        "bool-index",
+        "empty-parent"
+      ]
+    },
+    "test_interval_design.IntervalDesign.test_product_moves_during_final_read": {
+      "failures": [
+        "duplicate-sample",
+        "omit-inner",
+        "lost-freshness"
+      ],
+      "uncertain": [
+        "bool-index",
+        "empty-parent"
+      ]
+    },
+    "test_interval_design.IntervalDesign.test_rejected_state_is_observable_and_no_diagnostic_is_needed": {
+      "failures": [
+        "ignore-state",
+        "allow-missing"
+      ],
+      "uncertain": []
+    },
+    "test_interval_design.IntervalDesign.test_unsafe_bounds_and_ambiguous_rejection_are_not_an_oracle": {
+      "failures": [
+        "accept-bool",
+        "unsafe-limit",
+        "no-rejection-guard"
+      ],
+      "uncertain": []
+    }
+  },
+  "generator": {
+    "test_campaign_blind.CampaignBlind.test_derive_impact": {
+      "failures": [
+        3,
+        4
+      ],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_derive_media": {
+      "failures": [
+        3
+      ],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_derive_missing": {
+      "failures": [],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_derive_overlap": {
+      "failures": [
+        0
+      ],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_derive_prior": {
+      "failures": [
+        2
+      ],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_derive_unreachable": {
+      "failures": [
+        1
+      ],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_derive_version": {
+      "failures": [
+        3
+      ],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_impact_domain": {
+      "failures": [],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_impact_typical": {
+      "failures": [
+        5
+      ],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_media_domain": {
+      "failures": [],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_media_typical": {
+      "failures": [
+        5
+      ],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_scope_concurrency": {
+      "failures": [],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_scope_integrity": {
+      "failures": [],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_scope_invalid": {
+      "failures": [],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_scope_observation": {
+      "failures": [],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_scope_revision": {
+      "failures": [],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_shared_current_veto": {
+      "failures": [],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_version_domain": {
+      "failures": [],
+      "uncertain": []
+    },
+    "test_campaign_blind.CampaignBlind.test_version_typical": {
+      "failures": [
+        5
+      ],
+      "uncertain": []
+    },
+    "test_campaign_protocol.Protocol.test_author_incomplete": {
+      "failures": [
+        6
+      ],
+      "uncertain": []
+    },
+    "test_campaign_protocol.Protocol.test_author_input": {
+      "failures": [],
+      "uncertain": []
+    },
+    "test_campaign_protocol.Protocol.test_freeze": {
+      "failures": [
+        3,
+        4,
+        5
+      ],
+      "uncertain": []
+    },
+    "test_campaign_protocol.Protocol.test_quote_whitespace": {
+      "failures": [
+        13
+      ],
+      "uncertain": []
+    },
+    "test_campaign_protocol.Protocol.test_review_binding": {
+      "failures": [
+        10,
+        11
+      ],
+      "uncertain": []
+    },
+    "test_campaign_protocol.Protocol.test_typed_axis": {
+      "failures": [
+        3,
+        5,
+        14
+      ],
+      "uncertain": []
+    },
+    "test_campaign_protocol.Protocol.test_uncovered_suffix": {
+      "failures": [
+        12
+      ],
+      "uncertain": []
+    },
+    "test_campaign_protocol.Replay.test_bound_metadata": {
+      "failures": [
+        9
+      ],
+      "uncertain": []
+    },
+    "test_campaign_protocol.Replay.test_paired_observation": {
+      "failures": [],
+      "uncertain": []
+    },
+    "test_campaign_protocol.Replay.test_unverified": {
+      "failures": [
+        7,
+        8
+      ],
+      "uncertain": []
+    }
+  }
+}

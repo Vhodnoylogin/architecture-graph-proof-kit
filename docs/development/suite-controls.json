@@ -1,0 +1,126 @@
+{
+  "reportSha256": "bc02b5eac64b46fb6ce32f93a752528388ae67518c9892c66dccb037be3c8e53",
+  "revision": "df47915c9877063193337b2e5a45e011f17f026f",
+  "planSha256": "a915e41d446b6e3288352cad130fda796ee065922761c8dc79a4dc99124605af",
+  "graphSha256": "fefe634f253d0e6e31d93b191f7ef1307cbce93215d68c3922695333576e7aa9",
+  "byRequirement": {
+    "agpk-chat-graph-observation": {
+      "detected": 3
+    },
+    "agpk-project-scope": {
+      "detected": 3,
+      "diagnostic": 2,
+      "survived": 1
+    },
+    "agpk-recoverable-working-state": {
+      "detected": 6
+    }
+  },
+  "cases": [
+    {
+      "feature": "managed-project-upgrade",
+      "finding": "diagnostic",
+      "id": "nested-message",
+      "requirement": "agpk-project-scope",
+      "resultSha256": "53d8d035b976bb124fca634c7c3ce07134627dfdae18c17a90659bd36f625534"
+    },
+    {
+      "feature": "managed-project-upgrade",
+      "finding": "detected",
+      "id": "nested-both",
+      "requirement": "agpk-project-scope",
+      "resultSha256": "ffb61d8dd516dd0fda6d8d7379601979779ad3fee95985e3ba05076a9a188609"
+    },
+    {
+      "feature": "managed-project-upgrade",
+      "finding": "detected",
+      "id": "nested-behavior",
+      "requirement": "agpk-project-scope",
+      "resultSha256": "e047792f16a2d097f365ef9eb598491fdb8adfab65baf1fa7a3160dadf904d7c"
+    },
+    {
+      "feature": "managed-project-upgrade",
+      "finding": "diagnostic",
+      "id": "external-message",
+      "requirement": "agpk-project-scope",
+      "resultSha256": "336717506bb787ccec9d398920303a98c46154097d5b3d01fabe19e4d81fad43"
+    },
+    {
+      "feature": "managed-project-upgrade",
+      "finding": "detected",
+      "id": "external-unrelated",
+      "requirement": "agpk-project-scope",
+      "resultSha256": "8f49c52e58ff258fb2c8b97314b7d642db41035510b9f1d2ce4c17f4c506bf32"
+    },
+    {
+      "feature": "managed-project-upgrade",
+      "finding": "detected",
+      "id": "same-status",
+      "requirement": "agpk-recoverable-working-state",
+      "resultSha256": "5e631cf1b1aa46188c6cb5e84341741fa7edd35762043f405e5d1ff4384a0a38"
+    },
+    {
+      "feature": "managed-project-upgrade",
+      "finding": "detected",
+      "id": "late-edits",
+      "requirement": "agpk-recoverable-working-state",
+      "resultSha256": "8244d824b7fb0ead17f41d99eb324cb91513a705d604bdc88ac0878eb959df1e"
+    },
+    {
+      "feature": "managed-project-upgrade",
+      "finding": "detected",
+      "id": "busy",
+      "requirement": "agpk-recoverable-working-state",
+      "resultSha256": "fc11e6fc4b114f58cbaf0406ce3ba00291ea3d99d6e266450b6bae32ba2e0285"
+    },
+    {
+      "feature": "managed-project-upgrade",
+      "finding": "detected",
+      "id": "incomplete",
+      "requirement": "agpk-recoverable-working-state",
+      "resultSha256": "9a41d87ff89744fc0f57cf83f40187924d39b0fd791a8d11a3a6a78368413a9f"
+    },
+    {
+      "feature": "managed-project-upgrade",
+      "finding": "detected",
+      "id": "prior-route",
+      "requirement": "agpk-recoverable-working-state",
+      "resultSha256": "378fc944048fa4deda7ee8e759093a34facec11a63b557c5d236afccf97d70b9"
+    },
+    {
+      "feature": "architecture-cycle-supervision",
+      "finding": "detected",
+      "id": "implicit-watch",
+      "requirement": "agpk-chat-graph-observation",
+      "resultSha256": "90d35274f84daffadaa3c142ab790e764c0fccab743dccf3ae226546314d9865"
+    },
+    {
+      "feature": "architecture-cycle-supervision",
+      "finding": "detected",
+      "id": "stopped-watch",
+      "requirement": "agpk-chat-graph-observation",
+      "resultSha256": "b94310e8b362309138ca20e9d2a1adfb9c5f008985e235ed5196df6d9fc8045a"
+    },
+    {
+      "feature": "managed-project-upgrade",
+      "finding": "survived",
+      "id": "nested-redundancy",
+      "requirement": "agpk-project-scope",
+      "resultSha256": "98d8690558f562ed2d1ef55b1ac7dafff1dd20e3783d3bc7fcc644f0be6b21aa"
+    },
+    {
+      "feature": "architecture-cycle-supervision",
+      "finding": "detected",
+      "id": "explicit-registration",
+      "requirement": "agpk-chat-graph-observation",
+      "resultSha256": "c40bd150c22d1982b0ae5b67c241328d58bbad6e07a1dcf226b896b3bf8a04b8"
+    },
+    {
+      "feature": "managed-project-upgrade",
+      "finding": "detected",
+      "id": "prior-content",
+      "requirement": "agpk-recoverable-working-state",
+      "resultSha256": "dee7f26bfb8d28eb639f07bcbe3260747524677832524e364ea150783080ca1f"
+    }
+  ]
+}

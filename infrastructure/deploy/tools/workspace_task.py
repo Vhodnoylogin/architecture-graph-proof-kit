@@ -94,7 +94,8 @@ class Task:
 
     @contextmanager
     def locked(self):
-        with singleton('task-' + fingerprint(str(self.path))):
+        from workspace_storage import route_lease
+        with route_lease(self.layout.project), singleton('task-' + fingerprint(os.path.normcase(str(self.path)))):
             self.layout.require_current()
             yield
 

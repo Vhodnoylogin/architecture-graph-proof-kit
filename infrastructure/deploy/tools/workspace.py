@@ -73,8 +73,30 @@ def command(args):
     if op == 'doctor':
         from workspace_review import doctor
         return doctor(layout)
-    if opts.apply and op in ('transport','promote'):
-        layout.require_current()
+    if op in ('transport','promote','cache'):
+        from workspace_storage import route_lease
+        with route_lease(layout.project,exclusive=opts.apply and op!='cache'):
+            if opts.apply:
+                layout.require_current()
+            return storage_command(layout,op,spec,opts.apply)
+    if op == 'pool':
+        from workspace_pool import Pool
+        return Pool(layout,spec['product']).report()
+    if op == 'monitor':
+        return report(layout,opts.session)
+    if op == 'fold':
+        project = grouped_history if spec.get('group') else release_view
+        return project(spec['releases'],layout.manifest.get('retention',{}).get('releases',3),
+                            spec.get('protected',[]))
+    task = Task(layout,opts.task,opts.session)
+    before = task.load() if op in ('end','checkpoint') else {}
+    result = task_command(task,op,spec,opts)
+    if op in ('start','resume','checkpoint','run','review') or (op=='end' and opts.apply):
+        notify(task,opts.session,op,result,before)
+    return result
+
+
+def storage_command(layout,op,spec,apply):
     if op == 'promote':
         from product_identity import promote
         role = spec['product']
@@ -92,28 +114,12 @@ def command(args):
         node, = [item for item in snapshot['graph']['nodes'] if item['id']==role and item['kind']=='product']
         if node['payload']['repository']!=spec['repository']:
             raise ValueError('Check the registered product identifier')
-        return promote(spec['repository'],layout.paths['journal'],layout.paths[role],spec['url'],apply=opts.apply)
+        return promote(spec['repository'],layout.paths['journal'],layout.paths[role],spec['url'],apply=apply)
     if op == 'transport':
         from workspace_transport import reconcile
-        return reconcile(layout.paths['journal'],layout.project,apply=opts.apply,**spec)
-    if op == 'pool':
-        from workspace_pool import Pool
-        return Pool(layout,spec['product']).report()
-    if op == 'monitor':
-        return report(layout,opts.session)
+        return reconcile(layout.paths['journal'],layout.project,apply=apply,**spec)
     if op == 'cache':
-        layout.require_current()
-        return trim_cache(layout,apply=opts.apply,**spec)
-    if op == 'fold':
-        project = grouped_history if spec.get('group') else release_view
-        return project(spec['releases'],layout.manifest.get('retention',{}).get('releases',3),
-                            spec.get('protected',[]))
-    task = Task(layout,opts.task,opts.session)
-    before = task.load() if op in ('end','checkpoint') else {}
-    result = task_command(task,op,spec,opts)
-    if op in ('start','resume','checkpoint','run','review') or (op=='end' and opts.apply):
-        notify(task,opts.session,op,result,before)
-    return result
+        return trim_cache(layout,apply=apply,**spec)
 
 
 def task_command(task,op,spec,opts):

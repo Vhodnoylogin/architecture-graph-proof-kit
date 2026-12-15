@@ -87,8 +87,19 @@ def reconcile(repo,project,*,apply=False,anchor=None):
                 raise ValueError('Resolve the interrupted transport migration before retargeting')
             if old['phase']=='changing':
                 current = old['doltOrigin']
-        if git(repo,'rev-parse','HEAD')!=head or git(repo,'remote','get-url','origin')!=store.origin:
-            raise ValueError('Git moved during the independent restore')
+        def stable():
+            if (git(repo,'rev-parse','HEAD')!=head or git(repo,'remote','get-url','origin')!=store.origin
+                    or git(repo,'branch','--show-current')!='projects/'+project
+                    or git(repo,'status','--porcelain') or native.head()!=pin
+                    or store.pending.exists() or store.native_pending.exists()):
+                raise ValueError('Local workspace moved during the independent restore')
+            native.assert_clean()
+            raw = store.git('ls-remote','--exit-code','origin',*refs).stdout
+            if {name:oid for oid,name in (line.split() for line in raw.splitlines())} != refs:
+                raise ValueError('Remote advanced. Review the new target and repeat transport')
+        stable()
+        if _current(native)!=result['doltOrigin']:
+            raise ValueError('Native origin changed during restore')
         if not result['matches']:
             if current:
                 git_remote_url(current)
@@ -100,17 +111,17 @@ def reconcile(repo,project,*,apply=False,anchor=None):
                 native.fetch_checkpoint(remote_pin)
                 if native.head()!=pin or not _same(_current(native),desired):
                     raise ValueError('Recheck native state after relocation')
-                native.assert_clean()
+                stable()
             except BaseException:
                 if _same(_current(native),desired):
                     native._run('remote','remove','origin')
                 if current and not _current(native):
                     native._run('remote','add','--ref',native.transport_ref,'origin',current)
                 raise
-        native.configure_remote(store.origin)
-        native.fetch_checkpoint(remote_pin)
-        if git(repo,'rev-parse','HEAD')!=head or native.head()!=pin:
-            raise ValueError('Local checkpoint changed during origin repair')
+        else:
+            native.configure_remote(store.origin)
+            native.fetch_checkpoint(remote_pin)
+            stable()
         final = dict(result,phase='verified',refs=refs,previous=current,doltOrigin=_current(native),
                      matches=True,checkedDolt=remote_pin)
         if not receipt.exists() or read(receipt).get('phase')!='verified' or not result['matches']:

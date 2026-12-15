@@ -107,14 +107,23 @@ def _windows_delete(target, expected):
             raise c.WinError(c.get_last_error())
 
 
-@contextmanager
 def cache_lease(layout, *, exclusive=False):
     """Kernel releases the lease even after a crash. Independent readers can coexist."""
     from hashlib import sha256
     name = sha256(str(folder_id(layout.paths['cache'])).encode()).hexdigest()
+    return _host_lease('cache',name,exclusive)
+
+
+def route_lease(project, *, exclusive=False):
+    from hashlib import sha256
+    return _host_lease('route',sha256(project.encode()).hexdigest(),exclusive)
+
+
+@contextmanager
+def _host_lease(kind,name,exclusive):
     root = direct(host_state())
     root.mkdir(parents=True,exist_ok=True,mode=0o700)
-    with child(root,'cache-'+name+'.lock').open('a+b') as lock:
+    with child(root,kind+'-'+name+'.lock').open('a+b') as lock:
         if os.name == 'nt':
             import ctypes as c
             from ctypes import wintypes as w
@@ -131,7 +140,7 @@ def cache_lease(layout, *, exclusive=False):
             if not kernel.LockFileEx(handle,3 if exclusive else 1,0,1,0,c.byref(position)):
                 error = c.get_last_error()
                 if error == 33:
-                    raise BlockingIOError('Cache busy. Retry after active readers or eviction finish')
+                    raise BlockingIOError(kind.title()+' busy. Retry after active operations finish')
                 raise c.WinError(error)
             try:
                 yield

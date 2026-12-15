@@ -451,6 +451,23 @@ class WorkspaceTest(unittest.TestCase):
         trim_cache(self.layout,apply=True)
         self.assertFalse(path.exists())
 
+    def test_activation_cannot_overtake_start_or_ignore_lost_route(self):
+        from workspace_storage import route_lease
+        from resource_manager import host_state
+        self.layout.activate()
+        with route_lease('demo'):
+            with self.assertRaises(BlockingIOError):
+                self.layout.activate()
+            self.start()
+        with route_lease('demo',exclusive=True):
+            with self.assertRaises(BlockingIOError):
+                self.task.resume()
+        (host_state()/'workspaces/demo.json').unlink()
+        with self.assertRaisesRegex(ValueError,'Missing host route'):
+            self.task.resume()
+        self.layout.activate()
+        self.assertEqual(self.task.resume()['phase'],'active')
+
     def test_stale_client(self):
         self.layout.activate()
         (self.paths['tools']/'client').write_bytes(b'v2')
@@ -500,6 +517,47 @@ class WorkspaceTest(unittest.TestCase):
         before = identity(repo)
         (nested/'test').write_bytes(b'two')
         self.assertNotEqual(identity(repo)['hookHashes'],before['hookHashes'])
+
+    def test_transport_rechecks_both_refs_and_restores_previous_origin(self):
+        import workspace_transport as wt
+        from contextlib import nullcontext
+        from unittest.mock import Mock
+        repo = self.paths['journal']
+        origin = self.dir/'next.git'
+        origin.mkdir()
+        git(repo,'remote','add','origin',origin.as_uri())
+        anchor = git(repo,'rev-parse','HEAD')
+        ref = 'refs/dolt/projects/demo'
+        refs = {'refs/heads/projects/demo':anchor,ref:'b'*40}
+        old = 'git+'+(self.dir/'previous.git').as_uri()
+        desired = 'git+'+origin.as_uri()
+        remote = [old]
+        def run(*args):
+            if args[:2]==('remote','remove'):
+                remote[0]=None
+            elif args[:2]==('remote','add'):
+                remote[0]=args[-1]
+        fake = Mock(origin=origin.as_uri(),direct=True,local=self.paths['state'])
+        fake.native.assert_clean=Mock()
+        fake.native.transport_ref=ref
+        fake.native.head.return_value=fake.point_at.return_value='d'*32
+        fake.pending.exists.return_value=fake.native_pending.exists.return_value=False
+        fake.native._run.side_effect=run
+        fake.native.configure_remote.side_effect=lambda url:remote.__setitem__(0,'git+'+url)
+        def remote_table(values):
+            return Mock(stdout=''.join(f'{v}\t{k}\n' for k,v in values.items()))
+        with patch.object(wt,'ProjectStore',return_value=fake), patch.object(wt,'_probe',return_value=refs), \
+             patch.object(wt,'_current',side_effect=lambda native:remote[0]), \
+             patch.object(wt,'journal_transport',return_value='file'), patch.object(wt,'restrict_transport'), \
+             patch.object(wt,'journal_git_environment',return_value=nullcontext()):
+            for name in refs:
+                fake.git.side_effect=[Mock(returncode=0),remote_table(refs),remote_table({**refs,name:'0'*40})]
+                with self.assertRaisesRegex(ValueError,'Remote advanced'):
+                    wt.reconcile(repo,'demo',apply=True,anchor=anchor)
+                self.assertEqual(remote[0],old)
+            fake.git.side_effect=[Mock(returncode=0),remote_table(refs),remote_table(refs)]
+            self.assertTrue(wt.reconcile(repo,'demo',apply=True,anchor=anchor)['matches'])
+            self.assertEqual(remote[0],desired)
 
     def test_relocate_and_rollback(self):
         previous = self.layout.activate()

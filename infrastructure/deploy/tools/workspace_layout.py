@@ -8,7 +8,6 @@ import stat
 import subprocess
 
 from durable_file import durable_bytes
-from resource_manager import singleton
 
 
 def key(value):
@@ -99,7 +98,7 @@ def identity(repo):
     common = direct(Path(git(repo, 'rev-parse', '--path-format=absolute', '--git-common-dir')))
     local = direct(Path(git(repo, 'rev-parse', '--absolute-git-dir')))
     hooks = direct(Path(git(repo, 'rev-parse', '--path-format=absolute', '--git-path', 'hooks')))
-    paths = [line[9:] for line in git(repo, 'worktree', 'list', '--porcelain').splitlines()
+    paths = [line[9:] for line in git(repo, 'worktree', 'list', '--porcelain', '-z').split(chr(0))
              if line.startswith('worktree ')]
     if repo not in [Path(p).resolve() for p in paths]:
         raise ValueError('Unregistered checkout')
@@ -152,6 +151,8 @@ class Layout:
     def require_current(self):
         live = active(self.project)
         if live is None:
+            if direct(self.paths['state']/'activation.json').exists():
+                raise ValueError('Missing host route. Audit the selected workspace and repeat activation')
             return
         if live.machine != self.machine or live.manifest != self.manifest:
             raise ValueError('Stale workspace binding. Reopen '+str(live.root)+' and use the activated policy')
@@ -247,7 +248,8 @@ class Layout:
 
     def activate(self, previous=None):
         """Publish a routing receipt after staging. Never rewrite an old checkout."""
-        with singleton('layout-' + self.project):
+        from workspace_storage import route_lease
+        with route_lease(self.project,exclusive=True):
             snapshot = self.audit()
             if snapshot['generation'] is None:
                 raise ValueError('Refresh the project graph before activation')

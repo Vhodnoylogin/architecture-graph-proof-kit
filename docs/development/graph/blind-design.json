@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "id": "blind-design",
+  "base": "e96926238f350249b40b3054787be945f071eee2",
+  "product": "architecture-toolkit",
+  "features": ["boolean-test-design","integer-test-design","test-semantic-review"],
+  "requirements": ["agpk-exact-verification-evidence"],
+  "obligations": ["signed-axis","ambiguity","integer-crossings","observation","revision"],
+  "graph": {
+    "nodes": [
+      {"id":"agpk-exact-verification-evidence","kind":"requirement"},
+      {"id":"test-semantic-review","kind":"feature"},
+      {"id":"integer-test-design","kind":"feature"},
+      {"id":"boolean-test-design","kind":"feature"}
+    ],
+    "edges": [
+      {"source_id":"agpk-exact-verification-evidence","relation":"specifies","target_id":"test-semantic-review"}
+    ],
+    "removeEdges":[]
+  },
+  "implementationPaths":["docs/development/BlindDesign.lean","infrastructure/admin/tools/tests/test_blind_design.py"]
+}

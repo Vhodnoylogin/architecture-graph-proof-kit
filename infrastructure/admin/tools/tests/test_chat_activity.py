@@ -213,6 +213,21 @@ class ChatGraphActivityTest(unittest.TestCase):
         self.assertEqual(current['graphQueries'], 1)
         self.assertNotIn('graph-context-not-observed-before-work', current['findings'])
 
+    def test_transient_busy_on_prompt_retries_without_duplicate(self):
+        from unittest.mock import patch
+        original = chat_activity.supervisor.database
+        error=sqlite3.OperationalError('busy')
+        error.sqlite_errorcode=sqlite3.SQLITE_BUSY
+        with patch.object(chat_activity.supervisor,'database',
+                          side_effect=[error,original(self.host)]) as attempt:
+            self.observe('prompt', result=self.context)
+        self.assertEqual(attempt.call_count,2)
+        self.observe('work')
+        turn, = self.report()
+        self.assertEqual(turn['workEvents'],1)
+        self.assertEqual(len(turn['contexts']),1)
+        self.assertEqual(turn['context']['afterWorkEvents'],0)
+
     def test_parallel_cold_start_retains_each_context_and_work_event(self):
         start = Barrier(9)
 

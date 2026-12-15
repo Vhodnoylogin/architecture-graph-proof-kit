@@ -20,4 +20,3 @@
   },
   "implementationPaths":["docs/development/BlindDesign.lean","infrastructure/admin/tools/tests/test_blind_design.py"]
 }
-

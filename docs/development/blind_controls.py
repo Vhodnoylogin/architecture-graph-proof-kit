@@ -24,10 +24,21 @@ FAULTS = {
 }
 
 
+# Selected after comparison, not part of the blind experiment.
+FOLLOWUP = {
+    "lost-freshness": ("test_design", "            confirm_inputs()\n            if not code:", "            pass\n            if not code:"),
+    "invert-vectors": ("test_design", "expected=row['verdict']=='allow')", "expected=row['verdict']!='allow')"),
+    "negative-lower": ("test_interval", "return contract['lower'] <= value", "return max(0,contract['lower']) <= value"),
+    "no-source-hash": ("test_interval", "if sha256(raw).hexdigest()!=ref['sha256']:", "if False:"),
+    "no-rejection-guard": ("test_interval", "if contract['rejection']!='unchanged':", "if False:"),
+    "hide-unused-axis": ("test_design", "unvaried=sorted(set(inputs)-varied)", "unvaried=sorted(set(inputs)-varied) if len(inputs)==1 else []"),
+}
+
+
 def run(fault, modules):
     sys.path[:0] = [str(TOOLS), str(TESTS)]
     if fault != "baseline":
-        name, before, after = FAULTS[fault]
+        name, before, after = (FAULTS | FOLLOWUP)[fault]
         module = __import__(name)
         path = Path(module.__file__)
         source = path.read_text(encoding="utf-8")
@@ -38,10 +49,10 @@ def run(fault, modules):
     result = unittest.TestResult()
     suite.run(result)
     print(fault, result.testsRun, len(result.failures), len(result.errors), len(result.skipped))
-    if fault == "baseline" or not result.testsRun:
+    if result.errors or result.skipped or fault == "baseline" or not result.testsRun:
         for test, detail in result.errors + result.failures:
             print(test, detail)
-        if not result.wasSuccessful() or not result.testsRun:
+        if not result.wasSuccessful() or result.skipped or not result.testsRun:
             raise SystemExit(1)
     else:
         for test, detail in result.failures + result.errors:
@@ -54,6 +65,5 @@ if __name__ == "__main__":
     else:
         for modules in (["test_blind_design"], ["test_boolean_design", "test_interval_design"]):
             print(modules, flush=True)
-            for fault in ["baseline", *FAULTS]:
+            for fault in ["baseline", *FAULTS, *FOLLOWUP]:
                 subprocess.run([sys.executable, "-B", __file__, fault, *modules], check=True)
-

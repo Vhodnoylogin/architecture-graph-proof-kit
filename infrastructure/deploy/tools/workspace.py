@@ -60,7 +60,7 @@ def command(args):
     cli.add_argument('--apply',action='store_true')
     cli.add_argument('--all-sessions',action='store_true')
     cli.add_argument('--input',type=Path)
-    cli.add_argument('operation',choices=['deploy','audit','activate','stage-upgrade','switch','assignment','test-design','test-create','test-vectors','test-history','test-code','start','resume','status','register','run','resource','recheck','checkpoint','end',
+    cli.add_argument('operation',choices=['deploy','audit','activate','stage-upgrade','switch','assignment','test-design','test-create','test-return','test-review','test-vectors','test-history','test-code','start','resume','status','register','run','resource','recheck','checkpoint','end',
                                          'monitor','doctor','review','transport','promote','pool','cache','fold','media','temporary'])
     opts = cli.parse_args(args)
     if opts.all_sessions and (opts.operation!='temporary' or not opts.project):
@@ -152,6 +152,9 @@ def task_command(task,op,spec,opts):
     if op == 'review':
         from workspace_review import review
         return review(task,**spec)
+    if op in ('test-return','test-review'):
+        from test_create import follow_up
+        return follow_up(task,op,spec)
     if op == 'test-create':
         from test_design import export
         return export(task,spec['assignment'],spec['sha256'],creation=spec['creation'])

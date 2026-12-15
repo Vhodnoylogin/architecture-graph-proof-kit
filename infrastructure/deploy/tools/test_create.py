@@ -1,8 +1,7 @@
 """Freeze a dependent test graph, delegate it and audit returned coverage."""
 import ast
-import json
+from itertools import product
 from hashlib import sha256
-from pathlib import Path
 
 from dependency_graph import COMMIT, ID, compact, parse
 import test_design
@@ -30,13 +29,62 @@ def check(record):
         raise ValueError('Read the original record')
 
 
+def verify_rows(model, result):
+    """Cross-check the oracle with a second finite interpretation."""
+    rows = result['cases']
+    actual = [(compact(r['inputs']), r['verdict']) for r in rows]
+    expected = []
+    if model['profile'] == 'integer':
+        c = model['interval']
+        lo, hi = c['lower'], c['upper']
+        for x in sorted({v+d for v in (lo,hi) for d in (-1,0,1)}):
+            expected.append((compact({c['input']:x}), 'deny' if x < lo or x > hi else 'allow'))
+        edges = [(0,1,c['input']), (len(rows)-2,len(rows)-1,c['input'])]
+    else:
+        active = {}
+        for rule in model['rules']:
+            if 'prior' in rule:
+                del active[rule['prior']]
+            if rule['op'] != 'withdraw':
+                active[rule['id']] = rule
+        axes = model['inputs']
+        for bits in product([False,True],repeat=len(axes)):
+            facts = {a if b else '!'+a for a,b in zip(axes,bits)}
+            while True:
+                extra = {r['then'] for r in active.values() if set(r['when']) <= facts} - facts
+                if not extra:
+                    break
+                facts.update(extra)
+            goal = model['outcome']
+            if any('!'+f in facts for f in facts) or not {goal,'!'+goal} & facts:
+                raise ValueError('Inconsistent or incomplete derivation')
+            expected.append((compact(dict(zip(axes,bits))), 'allow' if goal in facts else 'deny'))
+        edges = []
+        for i,row in enumerate(rows):
+            for j in range(i+1,len(rows)):
+                diff = [a for a in axes if row['inputs'][a] != rows[j]['inputs'][a]]
+                if len(diff)==1 and row['verdict'] != rows[j]['verdict']:
+                    edges.append((i,j,diff[0]))
+    if any(type(e[k]) is not int for e in result['boundaries'] for k in ('low','high')):
+        raise ValueError('Use exact case indices')
+    observed = [(e['low'],e['high'],e['input']) for e in result['boundaries']]
+    if model['profile'] == 'boolean':
+        unused = sorted(set(axes)-{axis for _,_,axis in edges})
+        if unused != result['unvaried']:
+            raise ValueError('Check unchanged axes')
+    elif any(r['unchangedOnRejection'] is not (r['verdict']=='deny') for r in rows):
+        raise ValueError('Check rejection effects')
+    if actual != expected or sorted(observed) != sorted(edges):
+        raise ValueError('Oracle disagrees with independent finite model')
+
+
 def derive(model):
     if model['profile'] == 'integer':
         result = test_interval.derive(model['interval'])
         c = model['interval']
         mid = (c['lower'] + c['upper']) // 2
         typical = {c['input']: mid}
-        if not c['lower'] <= mid <= c['upper']:
+        if not c['lower'] <= mid <= c['upper'] or test_interval.inside(c,mid) is not True:
             raise ValueError('Invalid midpoint')
         reason = 'midpoint sampling assumption'
     elif model['profile'] == 'boolean':
@@ -48,6 +96,7 @@ def derive(model):
             raise ValueError('Resolve missing, conflicting or unrepresentative conditions')
     else:
         raise ValueError('Select integer or boolean')
+    verify_rows(model,result)
     return dict(cases=result['cases'], crossings=result['boundaries'],
                 unvaried=result.get('unvaried', []), typical=typical, basis=reason)
 
@@ -96,7 +145,9 @@ def freeze(plan, previous=None, binding=None):
         add(key+'/typical','obligation',dict(inputs=result['typical'],basis=result['basis']),key)
     if set(roots) != {m['root'] for m in plan['models'].values()}:
         raise ValueError('Cover each root')
-    for name in FACETS:
+    for name in FACETS + tuple(sorted(set(plan['facets'])-set(FACETS))):
+        if not ID.fullmatch(name):
+            raise ValueError('Name each additional concern')
         item = plan['facets'][name]
         if set(item) not in ({'check'}, {'exclude'}):
             raise ValueError('Supply an obligation or justify exclusion')
@@ -114,16 +165,17 @@ def freeze(plan, previous=None, binding=None):
 def dispatch(packet, invoke):
     """Host adapter must launch a fresh writer without tools for reading prior suites."""
     check(packet)
+    writer = packet['roles']['writer']
     raw = compact(packet)
-    source = invoke(packet['roles']['writer'], raw)
-    return returned(parse(raw.encode()), source, packet['roles']['writer'])
+    source = invoke(writer, raw)
+    return source, returned(parse(raw.encode()), source, writer)
 
 
 def returned(packet, source, writer):
     check(packet)
     if writer != packet['roles']['writer']:
         raise ValueError('Use the assigned writer')
-    ast.parse(text(source))
+    compile(text(source), "<writer>", "exec")
     return seal(dict(packet=packet['sha256'], writer=writer,
                      source=sha256(source.encode()).hexdigest()))
 
@@ -148,3 +200,23 @@ def review(packet, receipt, source, critic, findings):
             text(item[field])
     return seal(dict(receipt=receipt['sha256'], critic=critic, gaps=gaps,
                      findings=findings, acceptance=False))
+
+
+def follow_up(task, operation, request):
+    """Replay the saved graph on return. Never run submitted source here."""
+    packet = request['packet']
+    check(packet)
+    ref = packet['binding']
+    if not ref:
+        raise ValueError('Use a journal-bound packet')
+    current = test_design.export(task, ref['assignment'], ref['design'],
+                                 creation=request['creation'])
+    # Unrelated journal activity is normal. Compare contract and scoped pins.
+    current['binding']['journal'] = ref['journal']
+    current['sha256'] = packet['sha256']
+    if compact(current) != compact(packet):
+        raise ValueError('Revisit the changed packet')
+    if operation == 'test-return':
+        return returned(packet, request['source'], request['writer'])
+    return review(packet, request['receipt'], request['source'],
+                  request['critic'], request['findings'])

@@ -40,10 +40,22 @@ FOLLOWUP["int-y"] = ("test_design", "inputs=dict(zip(inputs,bits))",
                      'inputs={k:int(v) if k=="y" else v for k,v in zip(inputs,bits)}')
 
 
+# Fresh probes selected after freezing the second independent suite.
+HOLDOUT = {
+    "float-input": ("test_interval", "inputs={name:x}", "inputs={name:float(x)}"),
+    "bool-index": ("test_interval", "low=i,high=i+1", "low=i if i else False,high=i+1"),
+    "empty-parent": ("test_interval", "    return parent\n", "    return {}\n"),
+    "render-mutation": ("test_interval", "self.assertEqual(before, after)", "self.assertEqual(before, before)"),
+    "drop-retired": ("test_interval", "sorted(older-newer)", "[]"),
+    "midpoint-hole": ("test_interval", "return contract['lower'] <= value", "return value != 0 and contract['lower'] <= value"),
+    "ignore-axis-limit": ("test_design", "len(inputs) <= 8", "len(inputs) <= 9"),
+}
+
+
 def run(fault, modules):
     sys.path[:0] = [str(TOOLS), str(TESTS)]
     if fault != "baseline":
-        name, before, after = (FAULTS | FOLLOWUP)[fault]
+        name, before, after = (FAULTS | FOLLOWUP | HOLDOUT)[fault]
         module = __import__(name)
         path = Path(module.__file__)
         source = path.read_text(encoding="utf-8")
@@ -68,7 +80,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         run(sys.argv[1], sys.argv[2:])
     else:
-        for modules in (["test_blind_design"], ["test_boolean_design", "test_interval_design"]):
+        for modules in (["test_create_blind"], ["test_blind_design"], ["test_boolean_design", "test_interval_design"]):
             print(modules, flush=True)
-            for fault in ["baseline", *FAULTS, *FOLLOWUP]:
+            for fault in ["baseline", *FAULTS, *FOLLOWUP, *HOLDOUT]:
                 subprocess.run([sys.executable, "-B", __file__, fault, *modules], check=True)

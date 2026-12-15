@@ -152,6 +152,8 @@ class BlindDesign(unittest.TestCase):
 
     def test_rendered_rejection_detects_state_change(self):
         spec = i.derive(interval())
+        for case in spec["cases"]:
+            self.assertIs(type(case["inputs"]["n"]), int)
         raw = json.dumps(spec, sort_keys=True, separators=(",", ":")).encode("utf-8")
         spec["sha256"] = hashlib.sha256(raw).hexdigest()
         proof = dict(status="model-checked", design=spec["sha256"], acceptance=False)

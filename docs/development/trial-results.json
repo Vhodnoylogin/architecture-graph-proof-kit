@@ -1,0 +1,98 @@
+{
+  "receipt": {
+    "packet": "44549ecc33dc1e1fd5c934c7052640044b6e34c771171e45a5fbaf933749534e",
+    "sha256": "fd491a5fca6c55dfd18c71ae91ecc0399e5f9245a92edaba247d3ea5f3082506",
+    "source": "bec4023389bfdeec9ac802c4f2f6acfd9bb1ebca9fcce9efd5344c1446a22477",
+    "writer": "fresh-author"
+  },
+  "controls": {
+    "baseline": [],
+    "missing-as-deny": [
+      "test_no_vectors_without_decisive_rule"
+    ],
+    "ignore-conflict": [
+      "test_no_vectors_without_decisive_rule"
+    ],
+    "wrong-axis": [
+      "test_permission_domain_and_typical"
+    ],
+    "drop-last-edge": [
+      "test_permission_domain_and_typical"
+    ],
+    "vacuous": [
+      "test_no_vectors_without_decisive_rule"
+    ],
+    "exclude-high": [
+      "test_closed_ranges_and_typical",
+      "test_rendered_rejection_detects_state_change",
+      "test_widening_revises_expectations"
+    ],
+    "duplicate-sample": [
+      "test_closed_ranges_and_typical"
+    ],
+    "omit-inner": [
+      "test_closed_ranges_and_typical",
+      "test_narrowing_retires_old_samples"
+    ],
+    "accept-bool": [
+      "test_invalid_contracts"
+    ],
+    "unsafe-limit": [
+      "test_invalid_contracts"
+    ],
+    "discard-history": [
+      "test_widening_revises_expectations"
+    ],
+    "ignore-state": [
+      "test_rejection_preserves_bytes"
+    ],
+    "allow-missing": [
+      "test_rejection_preserves_bytes",
+      "test_rejection_requires_bytes"
+    ],
+    "lost-freshness": [
+      "test_export_validates_both_heads_after_proof"
+    ],
+    "invert-vectors": [
+      "test_permission_domain_and_typical"
+    ],
+    "negative-lower": [
+      "test_closed_ranges_and_typical",
+      "test_rendered_rejection_detects_state_change"
+    ],
+    "no-source-hash": [
+      "test_parent_pinned_to_original_bytes"
+    ],
+    "no-rejection-guard": [
+      "test_invalid_contracts"
+    ],
+    "hide-unused-axis": [
+      "test_permission_domain_and_typical"
+    ],
+    "int-y": [
+      "test_permission_domain_and_typical"
+    ],
+    "float-input": [
+      "test_closed_ranges_and_typical",
+      "test_rendered_rejection_detects_state_change"
+    ],
+    "bool-index": [
+      "test_closed_ranges_and_typical"
+    ],
+    "empty-parent": [
+      "test_parent_pinned_to_original_bytes"
+    ],
+    "render-mutation": [
+      "test_rendered_rejection_detects_state_change"
+    ],
+    "drop-retired": [
+      "test_narrowing_retires_old_samples"
+    ],
+    "midpoint-hole": [
+      "test_closed_ranges_and_typical"
+    ],
+    "ignore-axis-limit": [
+      "test_nine_boolean_inputs_exceed_limit"
+    ]
+  }
+}

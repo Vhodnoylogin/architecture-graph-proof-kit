@@ -156,7 +156,7 @@ def freeze(plan, previous=None, binding=None):
             raise ValueError('Supply an obligation or justify exclusion')
         text(next(iter(item.values())))
         add('scope/'+name,'obligation' if 'check' in item else 'exclusion',item)
-        for key in plan['models']:
+        for key in (sorted(plan['models']) if plan.get('version')==3 else plan['models']):
             edges.append([key,'considers','scope/'+name])
     extra = {}
     version = plan.get('version',2)

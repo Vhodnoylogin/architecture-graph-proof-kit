@@ -213,6 +213,56 @@ class ChatGraphActivityTest(unittest.TestCase):
         self.assertEqual(current['graphQueries'], 1)
         self.assertNotIn('graph-context-not-observed-before-work', current['findings'])
 
+    def test_busy_spool_is_private_ordered_and_replay_safe(self):
+        from unittest.mock import patch
+        with patch.object(chat_activity.supervisor,'database',side_effect=sqlite3.OperationalError('busy')):
+            self.observe('prompt',result=self.context)
+            self.observe('work')
+        folder = self.host/'pending-activity'
+        saved = {p:p.read_bytes() for p in folder.glob('*.json')}
+        self.assertEqual(len(saved),2)
+        for raw in saved.values():
+            self.assertNotIn(b'private',raw)
+            self.assertNotIn(b'chat-a',raw)
+        self.observe('work')
+        self.assertFalse(list(folder.glob('*.json')))
+        for p,raw in saved.items():
+            p.write_bytes(raw)
+        turn, = self.report()
+        self.assertEqual(turn['workEvents'],2)
+        self.assertEqual(turn['context']['afterWorkEvents'],0)
+
+    def test_backlog_preserves_order_and_ignores_foreign_names(self):
+        from unittest.mock import patch
+        import json
+        with patch.object(chat_activity.supervisor,'database',side_effect=sqlite3.OperationalError('busy')):
+            self.observe('prompt',result=self.context)
+        folder = self.host/'pending-activity'
+        path, = folder.glob('*.json')
+        event = json.loads(path.read_bytes())
+        for i in range(256):
+            row = dict(event,ns=event['ns']+i+1,id=f'{i:032x}',kind='work',result=None)
+            (folder/f"{row['ns']}-{row['id']}.json").write_text(json.dumps(row))
+        foreign = folder/'0000.json'
+        foreign.write_text('unrelated')
+        self.observe('work')
+        self.assertEqual(len(list(folder.glob('*.json'))),3)
+        turn, = self.report()
+        self.assertEqual(turn['workEvents'],257)
+        self.assertEqual(turn['context']['afterWorkEvents'],0)
+        self.assertEqual(foreign.read_text(),'unrelated')
+
+    def test_corrupt_telemetry_does_not_hide_next_turn(self):
+        folder = self.host/'pending-activity'
+        folder.mkdir(parents=True)
+        path = folder/('1234567891234567890-'+'b'*32+'.json')
+        path.write_bytes(b'{')
+        self.observe('prompt',result=self.context)
+        self.assertEqual(self.report()[0]['context']['product'],'sample')
+        summary=chat_activity.report(self.repo,'demo',root=self.host)
+        self.assertEqual(summary['telemetry']['invalid'],1)
+        self.assertTrue(path.with_suffix('.invalid').is_file())
+
     def test_transient_busy_on_prompt_retries_without_duplicate(self):
         from unittest.mock import patch
         original = chat_activity.supervisor.database

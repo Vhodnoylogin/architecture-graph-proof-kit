@@ -80,114 +80,170 @@ def _identity(repo, project, client, data):
 
 def observe(repo, project, client, data, kind, *, result=None, root=None):
     """Monitoring never alters the observed operation or the client's decision."""
-    # Short, jittered retries prevent a synchronized cold start from losing
-    # the first context. Each failed transaction rolls back before retry.
-    import random
-    deadline = time.monotonic()+1.6
-    while True:
-        try:
-            return _observe_once(repo,project,client,data,kind,result,root)
-        except sqlite3.OperationalError as error:
-            code = getattr(error,'sqlite_errorcode',0) & 255
-            if (code not in (sqlite3.SQLITE_BUSY,sqlite3.SQLITE_LOCKED)
-                    or time.monotonic()>=deadline):
-                return
-            time.sleep(random.uniform(0.01,0.04))
-        except (OSError,ValueError,sqlite3.Error):
-            return
+    with suppress(OSError,ValueError,sqlite3.Error,TypeError,KeyError,AttributeError):
+        _record(repo,project,client,data,kind,result,root)
 
 
-def _observe_once(repo,project,client,data,kind,result,root):
+def _record(repo,project,client,data,kind,result,root):
+    from uuid import uuid4
     key, turn = _identity(repo, project, client, data)
     if key is None:
         return
-    # Allow a short burst of simultaneous writers at first use. A stalled
-    # monitor still times out independently of context delivery.
-    with supervisor.database(root, timeout=0.15) as db:
-        db.execute('BEGIN IMMEDIATE')
-        call = data.get('tool_use_id')
-        call = sha256(call.encode()).hexdigest() if isinstance(call,str) and 0 < len(call) <= 256 else None
-        native_turn = turn is not None
-        if kind == 'prompt':
-            turn = turn or sha256(str(time.time_ns()).encode()).hexdigest()
-        elif turn is None:
-            if call:
-                previous = db.execute('''SELECT turn,ended FROM chat_graph_calls c
-                    JOIN chat_graph_turns t ON t.id=c.turn_id WHERE repo=? AND project=?
-                    AND client=? AND session=? AND call_id=? AND observed>?''',
-                    (*key,call,time.time()-3600)).fetchone()
-                if not previous:
-                    return
-            else:
-                previous = db.execute('SELECT turn, ended FROM chat_graph_turns WHERE repo=? AND project=? '
-                                  'AND client=? AND session=? ORDER BY id DESC LIMIT 1', key).fetchone()
-            if previous is None or previous['ended']:
-                return
-            turn = previous['turn']
-        else:
-            # Reuse a still-open prompt with no native turn identifier, if the
-            # client first supplies the identifier at a later event.
-            db.execute('''UPDATE chat_graph_turns SET turn=?, native=1 WHERE id=(
-                SELECT id FROM chat_graph_turns WHERE repo=? AND project=? AND client=? AND session=?
-                ORDER BY id DESC LIMIT 1) AND ended IS NULL AND native=0
-                AND NOT EXISTS(SELECT 1 FROM chat_graph_turns WHERE repo=? AND project=? AND client=?
-                               AND session=? AND turn=?)''', (turn, *key, *key, turn))
-        key = (*key, turn)
-        if kind != 'stop':
-            db.execute('''INSERT OR IGNORE INTO chat_graph_turns
-                (repo, project, client, session, turn, native, opened) VALUES (?,?,?,?,?,?,?)''',
-                       (*key, int(native_turn), time.time()))
-        target = ' WHERE repo=? AND project=? AND client=? AND session=? AND turn=? AND ended IS NULL'
-        if kind == 'workspace':
-            db.execute("""INSERT INTO chat_workspace_events(turn_id,event,task,after_work)
-                          SELECT id,?,?,work FROM chat_graph_turns""" + target,
-                       (result['event'],result['task'],*key))
+    call = data.get('tool_use_id')
+    call = sha256(call.encode()).hexdigest() if isinstance(call,str) and 0<len(call)<=256 else None
+    fields = ('product','observation','generation','status','persistence','productCommit',
+              'pinnedProductCommit','journalCommit','task','event')
+    event = dict(id=uuid4().hex,ns=time.time_ns(),key=key,turn=turn,call=call,kind=kind,
+                 read=_simple_read(data),result={k:result[k] for k in fields if k in result} if result else None)
+    for attempt in range(2):
+        try:
+            _drain(root,event)
             return
-        if kind in ('prompt', 'context', 'result', 'pre-tool') and result is not None:
-            db.execute("""INSERT INTO chat_graph_events
-                (turn_id,kind,product,reference,after_work,persistence,revision,journal_revision)
-                SELECT id,?,?,?,work,?,?,? FROM chat_graph_turns""" + target,
-                (kind, result['product'], result['observation' if kind == 'result' else 'generation'],
-                 result.get('persistence'), result.get('productCommit', result.get('pinnedProductCommit')),
-                 result.get('journalCommit'), *key))
-        if kind == 'prompt' and result is not None:
-            db.execute('''INSERT OR IGNORE INTO chat_graph_prompt_context
-                (turn_id, product, generation, after_work)
-                SELECT id, ?, ?, work FROM chat_graph_turns''' + target,
-                       (result['product'], result['generation'], *key))
-        elif kind in ('work','direct-query'):
-            if call:
-                db.execute('DELETE FROM chat_graph_calls WHERE observed<?',(time.time()-3600,))
-                db.execute('''INSERT OR IGNORE INTO chat_graph_calls (call_id,turn_id,observed)
-                    SELECT ?,id,? FROM chat_graph_turns''' + target,(call,time.time(),*key))
-            if kind == 'direct-query':
+        except (OSError,ValueError,sqlite3.Error,TypeError,KeyError):
+            if not attempt:
+                time.sleep(0.015)
+    # Only bounded telemetry fields, never commands, prompts or raw session identifiers.
+    with suppress(OSError,ValueError):
+        from workspace_layout import write
+        write(_spool(root)/(str(event['ns'])+'-'+event['id']+'.json'),event)
+
+
+def _spool(root):
+    from pathlib import Path
+    from workspace_layout import direct
+    return direct((Path(root) if root else supervisor.host_state())/'pending-activity')
+
+
+def _drain(root,current=None):
+    """Consume durable fallback events transactionally. A repeated file is harmless."""
+    from workspace_layout import read
+    directory = _spool(root)
+    if not current and not directory.exists():
+        return
+    consumed = []
+    with supervisor.database(root,timeout=0.2) as db:
+        db.execute('BEGIN IMMEDIATE')
+        entries = sorted((path for path in directory.glob('*.json')
+                          if re.fullmatch('[0-9]{16,21}-[0-9a-f]{32}[.]json',path.name)),
+                         key=lambda path: (int(path.stem.split('-')[0]),path.name))
+        for path in entries[:256]:
+            db.execute('SAVEPOINT replay_event')
+            try:
+                if path.stat().st_size>32768:
+                    raise ValueError('Oversized monitor data')
+                event=read(path)
+                if (not isinstance(event,dict) or event.get('id')!=path.stem.split('-')[1]
+                        or event.get('ns')!=int(path.stem.split('-')[0])
+                        or len(event['key'])!=4 or not isinstance(event['key'],list)
+                        or not all(isinstance(k,str) for k in event['key'])):
+                    raise ValueError('Invalid monitor data')
+                cursor=db.execute('INSERT OR IGNORE INTO chat_replayed VALUES (?,?)',(event['id'],time.time()))
+                if cursor.rowcount:
+                    _apply_event(db,event)
+                consumed.append(path)
+            except OSError:
+                db.execute('ROLLBACK TO replay_event')
+            except (ValueError,TypeError,KeyError,AttributeError,OverflowError,sqlite3.ProgrammingError,
+                    sqlite3.IntegrityError):
+                db.execute('ROLLBACK TO replay_event')
+                with suppress(OSError):
+                    path.rename(path.with_suffix('.invalid'))
+            finally:
+                db.execute('RELEASE replay_event')
+        if current and len(entries)<=256:
+            _apply_event(db,current)
+    if current and len(entries)>256:
+        from workspace_layout import write
+        write(directory/(str(current['ns'])+'-'+current['id']+'.json'),current)
+    for path in consumed:
+        with suppress(OSError):
+            path.unlink()
+
+
+def _apply_event(db,event):
+    key,turn,call,kind,result=(event[k] for k in ('key','turn','call','kind','result'))
+    observed=event['ns']/1e9
+    native_turn = turn is not None
+    if kind == 'prompt':
+        turn = turn or sha256(str(event['ns']).encode()).hexdigest()
+    elif turn is None:
+        if call:
+            previous = db.execute('''SELECT turn,ended FROM chat_graph_calls c
+                JOIN chat_graph_turns t ON t.id=c.turn_id WHERE repo=? AND project=?
+                AND client=? AND session=? AND call_id=? AND observed>?''',
+                (*key,call,observed-3600)).fetchone()
+            if not previous:
                 return
-            db.execute('UPDATE chat_graph_turns SET work=work+1' + target, key)
-            if _simple_read(data):
-                # Extend only a contiguous run of inspections after this
-                # turn's result. Any other event leaves a permanent gap until
-                # a new result arrives, including events from older clients.
-                db.execute('''INSERT OR REPLACE INTO chat_graph_readbacks (turn_id, through_work)
-                              SELECT id, work FROM chat_graph_turns''' + target + '''
-                              AND (result_work=work-1 OR EXISTS (
-                                  SELECT 1 FROM chat_graph_readbacks r
-                                  WHERE r.turn_id=chat_graph_turns.id AND r.through_work=work-1))''', key)
-        elif kind == 'context':
-            db.execute('''UPDATE chat_graph_turns SET context_product=?, generation=?, context_work=work
-                ''' + target + ' AND (context_work IS NULL OR work=0)',
-                       (result['product'], result['generation'], *key))
-        if kind in ('context', 'query'):
-            db.execute('UPDATE chat_graph_turns SET queries=queries+1' + target, key)
-        elif kind == 'result':
-            # A saved readback may refer to a row created by a different turn.
-            if result.get('status') in ('working','checkpoint-written'):
-                db.execute('''INSERT OR IGNORE INTO chat_graph_writes (turn_id, product, observation)
-                              SELECT id, ?, ? FROM chat_graph_turns''' + target,
-                           (result['product'], result['observation'], *key))
-            db.execute('''UPDATE chat_graph_turns SET result_product=?, observation=?, persistence=?, result_work=work
-                ''' + target, (result['product'], result['observation'], result['persistence'], *key))
-        elif kind == 'stop':
-            db.execute('UPDATE chat_graph_turns SET ended=?' + target, (time.time(), *key))
+        else:
+            previous = db.execute('SELECT turn, ended FROM chat_graph_turns WHERE repo=? AND project=? '
+                              'AND client=? AND session=? ORDER BY id DESC LIMIT 1', key).fetchone()
+        if previous is None or previous['ended']:
+            return
+        turn = previous['turn']
+    else:
+        # Reuse a still-open prompt with no native turn identifier, if the
+        # client first supplies the identifier at a later event.
+        db.execute('''UPDATE chat_graph_turns SET turn=?, native=1 WHERE id=(
+            SELECT id FROM chat_graph_turns WHERE repo=? AND project=? AND client=? AND session=?
+            ORDER BY id DESC LIMIT 1) AND ended IS NULL AND native=0
+            AND NOT EXISTS(SELECT 1 FROM chat_graph_turns WHERE repo=? AND project=? AND client=?
+                           AND session=? AND turn=?)''', (turn, *key, *key, turn))
+    key = (*key, turn)
+    if kind != 'stop':
+        db.execute('''INSERT OR IGNORE INTO chat_graph_turns
+            (repo, project, client, session, turn, native, opened) VALUES (?,?,?,?,?,?,?)''',
+                   (*key, int(native_turn), observed))
+    target = ' WHERE repo=? AND project=? AND client=? AND session=? AND turn=? AND ended IS NULL'
+    if kind == 'workspace':
+        db.execute("""INSERT INTO chat_workspace_events(turn_id,event,task,after_work)
+                      SELECT id,?,?,work FROM chat_graph_turns""" + target,
+                   (result['event'],result['task'],*key))
+        return
+    if kind in ('prompt', 'context', 'result', 'pre-tool') and result is not None:
+        db.execute("""INSERT INTO chat_graph_events
+            (turn_id,kind,product,reference,after_work,persistence,revision,journal_revision)
+            SELECT id,?,?,?,work,?,?,? FROM chat_graph_turns""" + target,
+            (kind, result['product'], result['observation' if kind == 'result' else 'generation'],
+             result.get('persistence'), result.get('productCommit', result.get('pinnedProductCommit')),
+             result.get('journalCommit'), *key))
+    if kind == 'prompt' and result is not None:
+        db.execute('''INSERT OR IGNORE INTO chat_graph_prompt_context
+            (turn_id, product, generation, after_work)
+            SELECT id, ?, ?, work FROM chat_graph_turns''' + target,
+                   (result['product'], result['generation'], *key))
+    elif kind in ('work','direct-query'):
+        if call:
+            db.execute('DELETE FROM chat_graph_calls WHERE observed<?',(observed-3600,))
+            db.execute('''INSERT OR IGNORE INTO chat_graph_calls (call_id,turn_id,observed)
+                SELECT ?,id,? FROM chat_graph_turns''' + target,(call,observed,*key))
+        if kind == 'direct-query':
+            return
+        db.execute('UPDATE chat_graph_turns SET work=work+1' + target, key)
+        if event['read']:
+            # Extend only a contiguous run of inspections after this
+            # turn's result. Any other event leaves a permanent gap until
+            # a new result arrives, including events from older clients.
+            db.execute('''INSERT OR REPLACE INTO chat_graph_readbacks (turn_id, through_work)
+                          SELECT id, work FROM chat_graph_turns''' + target + '''
+                          AND (result_work=work-1 OR EXISTS (
+                              SELECT 1 FROM chat_graph_readbacks r
+                              WHERE r.turn_id=chat_graph_turns.id AND r.through_work=work-1))''', key)
+    elif kind == 'context':
+        db.execute('''UPDATE chat_graph_turns SET context_product=?, generation=?, context_work=work
+            ''' + target + ' AND (context_work IS NULL OR work=0)',
+                   (result['product'], result['generation'], *key))
+    if kind in ('context', 'query'):
+        db.execute('UPDATE chat_graph_turns SET queries=queries+1' + target, key)
+    elif kind == 'result':
+        # A saved readback may refer to a row created by a different turn.
+        if result.get('status') in ('working','checkpoint-written'):
+            db.execute('''INSERT OR IGNORE INTO chat_graph_writes (turn_id, product, observation)
+                          SELECT id, ?, ? FROM chat_graph_turns''' + target,
+                       (result['product'], result['observation'], *key))
+        db.execute('''UPDATE chat_graph_turns SET result_product=?, observation=?, persistence=?, result_work=work
+            ''' + target, (result['product'], result['observation'], result['persistence'], *key))
+    elif kind == 'stop':
+        db.execute('UPDATE chat_graph_turns SET ended=?' + target, (observed, *key))
 
 
 def _words(text):
@@ -562,6 +618,8 @@ def _turn_report(row, events=()):
 def report(repo, project, *, client=None, data=None, root=None, limit=30):
     if data is not None:
         limit = min(limit, 4)
+    with suppress(sqlite3.Error,OSError,ValueError):
+        _drain(root)
     with supervisor.database(root, timeout=0.12) as db:
         if data is None:
             scope, key = 'repo=? AND project=?', (supervisor._path(repo), project)
@@ -595,5 +653,12 @@ def report(repo, project, *, client=None, data=None, root=None, limit=30):
                 if any(e['event']=='work-without-start' for e in lifecycle):
                     turn['findings'].append('workspace-start-not-observed')
             turns.append(turn)
-    return {'project': project, 'scope': 'project' if data is None else 'chat',
-            'turns': turns}
+    result = {'project': project, 'scope': 'project' if data is None else 'chat', 'turns': turns}
+    if data is None:
+        with suppress(OSError,ValueError):
+            directory = _spool(root)
+            pending = sum(1 for _ in directory.glob('*.json'))
+            invalid = sum(1 for _ in directory.glob('*.invalid'))
+            if pending or invalid:
+                result['telemetry'] = dict(pending=pending,invalid=invalid)
+    return result

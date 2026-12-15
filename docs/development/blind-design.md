@@ -21,3 +21,48 @@ outcomes. Unknown is distinct from false. No claim about the whole toolkit.
 Freeze before authoring. Writer gets this specification and API only.
 Compare against unchanged baseline on the same injected faults. Separate
 assertion failures from errors. Preserve the original suite on any coverage gap.
+
+## Results and limits
+
+The specification and Lean file were frozen at 1a657a5, the first controls at
+81eabe6, the blind tests at dcc4808. The writer received the API and contract
+only. The coordinator read implementation code before choosing mutations.
+This is a manual handoff, not automatic enforcement by AGPK.
+
+Run python -B docs/development/blind_controls.py from repository root.
+Each fault changes one module in a separate interpreter. Counts below use
+assertion failures, not crashes or skips. The script prints tests, failures,
+errors and skips. It reports survivors without treating them as product bugs.
+To reproduce the initial comparison run the script from 4add7cd on that revision.
+
+| Suite | Frozen 13 | Exploratory 6 | Misses |
+| --- | --- | --- | --- |
+| Existing two modules (25) | 13 | 5 | hide-unused-axis |
+| Blind (6) | 13 | 2 | lost-freshness, invert-vectors, no-source-hash, no-rejection-guard |
+| Strengthened (7) | 13 | 4 | lost-freshness, no-source-hash |
+
+The second series was chosen after inspecting coverage. It is not a holdout.
+These results do not establish how earlier authors worked or general superiority.
+Retain both suites. Review formation of the design scope before delegation.
+Require explicit source integrity, version changes during proof, observation
+at export, and policies for invalid configurations as separate obligations.
+Compare full observations rather than presence of a vector. Use different
+contracts for pure logic, persistence, concurrency and generated code.
+
+## Workflow audit
+
+requirement_analysis.replay accepts signed rules manually extracted by a lead.
+It computes a fixed point and distinguishes hypotheses from adopted facts.
+This does not prove completeness of prompt extraction or arbitrary program
+reachability. Preserve owner goals as versioned roots with explicit supersession
+and reasons. Recheck affected conclusions. This remains a design requirement.
+
+test_design.project links assignments, contracts, cases and crossings.
+test_interval.points enumerates neighbours. The midpoint lemma proves membership,
+not frequency or business importance. Choose typical samples from observed use
+or a labelled sampling assumption. Derive transitions from a domain, constraints
+and a definition of adjacency. Record environmental assumptions separately.
+test_design.export offers an integer proposal and Boolean vectors. Neither
+proves independent authorship or verifies a running application. Require the
+writer to receive a frozen contract, public API and fixture requirements only.
+Preserve a separate reviewer for comparison with prior evidence.

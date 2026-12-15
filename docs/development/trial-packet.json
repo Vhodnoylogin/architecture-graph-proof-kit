@@ -1,0 +1,566 @@
+{
+  "acceptance": false,
+  "api": "Import test_design as d, test_interval as i. d.derive(inputs,outcome,rules) -> cases(inputs,verdict),boundaries(input,low,high indices),unvaried,status specified/needs-analysis. d.vectors(result) -> list dict(inputs,expected), integer also unchangedOnRejection. i.validate(interval) raises ValueError. i.derive(interval,prior=None) -> cases and boundaries with unique sorted endpoints and neighbours only (midpoint sample via i.inside(interval,value)), revision.staleExpectations,newSamples if interval.previous={id,sha256} and prior. i.compare(expected,accepted,before,after) bool or None if missing. i.read_parent(tree,prefix,index,ref) -> dict or ValueError. d.export(task,assignment,sha256,code=True) -> dict including python.",
+  "axioms": {
+    "goal": "Derive decisive observable tests from signed rules and closed integer ranges."
+  },
+  "binding": null,
+  "conceptChange": null,
+  "edges": [
+    [
+      "root/goal",
+      "contains",
+      "count"
+    ],
+    [
+      "count",
+      "requires",
+      "count/domain"
+    ],
+    [
+      "count/domain",
+      "contains",
+      "count/0"
+    ],
+    [
+      "count/domain",
+      "contains",
+      "count/1"
+    ],
+    [
+      "count/domain",
+      "contains",
+      "count/2"
+    ],
+    [
+      "count/domain",
+      "contains",
+      "count/3"
+    ],
+    [
+      "count/domain",
+      "contains",
+      "count/4"
+    ],
+    [
+      "count/domain",
+      "contains",
+      "count/5"
+    ],
+    [
+      "count/0",
+      "boundary-with",
+      "count/1"
+    ],
+    [
+      "count/4",
+      "boundary-with",
+      "count/5"
+    ],
+    [
+      "count",
+      "requires",
+      "count/typical"
+    ],
+    [
+      "root/goal",
+      "contains",
+      "permission"
+    ],
+    [
+      "permission",
+      "requires",
+      "permission/domain"
+    ],
+    [
+      "permission/domain",
+      "contains",
+      "permission/0"
+    ],
+    [
+      "permission/domain",
+      "contains",
+      "permission/1"
+    ],
+    [
+      "permission/domain",
+      "contains",
+      "permission/2"
+    ],
+    [
+      "permission/domain",
+      "contains",
+      "permission/3"
+    ],
+    [
+      "permission/0",
+      "boundary-with",
+      "permission/2"
+    ],
+    [
+      "permission/1",
+      "boundary-with",
+      "permission/3"
+    ],
+    [
+      "permission",
+      "requires",
+      "permission/typical"
+    ],
+    [
+      "permission",
+      "considers",
+      "scope/observation"
+    ],
+    [
+      "count",
+      "considers",
+      "scope/observation"
+    ],
+    [
+      "permission",
+      "considers",
+      "scope/invalid"
+    ],
+    [
+      "count",
+      "considers",
+      "scope/invalid"
+    ],
+    [
+      "permission",
+      "considers",
+      "scope/revision"
+    ],
+    [
+      "count",
+      "considers",
+      "scope/revision"
+    ],
+    [
+      "permission",
+      "considers",
+      "scope/integrity"
+    ],
+    [
+      "count",
+      "considers",
+      "scope/integrity"
+    ],
+    [
+      "permission",
+      "considers",
+      "scope/concurrency"
+    ],
+    [
+      "count",
+      "considers",
+      "scope/concurrency"
+    ]
+  ],
+  "fixture": "Use unittest, insert Path(__file__).resolve().parents[3]/'deploy'/'tools' into sys.path. Parent tree.blob(path) raw json bytes {id,interval}. index nodes {id,kind:assignment,source:{path:knowledge/assignments/ID.json,sha256}}, use i.project(interval,id,add,link) where add(id,kind,title) append node same source, link(source,relation,target) append edge. ref={id,sha256}. For export mock task.locked() context manager, load()->{phase:active,products:['app']}, layout.project='demo', layout.paths journal and app. Patch workspace_task.scope -> {journal:J,contexts:{app:{commit:P}}}, federated_graph_sources.GitTree instance.blob -> b'{\"edges\":[]}', d.verify_saved -> i.derive plus contract={parent:ref}, products={app:P}, sha256, test_interval.revisions -> [], interval_proof.for_task(task,state,spec) changes heads, test_interval.render -> 'code', workspace_layout.git(path,*args) reads heads, workspace_checkpoint.writer context manager. Use fresh fixtures.",
+  "nodes": [
+    {
+      "data": "Derive decisive observable tests from signed rules and closed integer ranges.",
+      "id": "root/goal",
+      "kind": "axiom"
+    },
+    {
+      "data": {
+        "interval": {
+          "input": "n",
+          "lower": -9,
+          "rejection": "unchanged",
+          "source": "contract",
+          "upper": 9
+        },
+        "profile": "integer",
+        "root": "goal"
+      },
+      "id": "count",
+      "kind": "feature"
+    },
+    {
+      "data": {
+        "basis": "midpoint sampling assumption",
+        "cases": [
+          {
+            "inputs": {
+              "n": -10
+            },
+            "unchangedOnRejection": true,
+            "verdict": "deny"
+          },
+          {
+            "inputs": {
+              "n": -9
+            },
+            "unchangedOnRejection": false,
+            "verdict": "allow"
+          },
+          {
+            "inputs": {
+              "n": -8
+            },
+            "unchangedOnRejection": false,
+            "verdict": "allow"
+          },
+          {
+            "inputs": {
+              "n": 8
+            },
+            "unchangedOnRejection": false,
+            "verdict": "allow"
+          },
+          {
+            "inputs": {
+              "n": 9
+            },
+            "unchangedOnRejection": false,
+            "verdict": "allow"
+          },
+          {
+            "inputs": {
+              "n": 10
+            },
+            "unchangedOnRejection": true,
+            "verdict": "deny"
+          }
+        ],
+        "crossings": [
+          {
+            "high": 1,
+            "input": "n",
+            "low": 0
+          },
+          {
+            "high": 5,
+            "input": "n",
+            "low": 4
+          }
+        ],
+        "typical": {
+          "n": 0
+        },
+        "unvaried": []
+      },
+      "id": "count/domain",
+      "kind": "obligation"
+    },
+    {
+      "data": {
+        "inputs": {
+          "n": -10
+        },
+        "unchangedOnRejection": true,
+        "verdict": "deny"
+      },
+      "id": "count/0",
+      "kind": "condition"
+    },
+    {
+      "data": {
+        "inputs": {
+          "n": -9
+        },
+        "unchangedOnRejection": false,
+        "verdict": "allow"
+      },
+      "id": "count/1",
+      "kind": "condition"
+    },
+    {
+      "data": {
+        "inputs": {
+          "n": -8
+        },
+        "unchangedOnRejection": false,
+        "verdict": "allow"
+      },
+      "id": "count/2",
+      "kind": "condition"
+    },
+    {
+      "data": {
+        "inputs": {
+          "n": 8
+        },
+        "unchangedOnRejection": false,
+        "verdict": "allow"
+      },
+      "id": "count/3",
+      "kind": "condition"
+    },
+    {
+      "data": {
+        "inputs": {
+          "n": 9
+        },
+        "unchangedOnRejection": false,
+        "verdict": "allow"
+      },
+      "id": "count/4",
+      "kind": "condition"
+    },
+    {
+      "data": {
+        "inputs": {
+          "n": 10
+        },
+        "unchangedOnRejection": true,
+        "verdict": "deny"
+      },
+      "id": "count/5",
+      "kind": "condition"
+    },
+    {
+      "data": {
+        "basis": "midpoint sampling assumption",
+        "inputs": {
+          "n": 0
+        }
+      },
+      "id": "count/typical",
+      "kind": "obligation"
+    },
+    {
+      "data": {
+        "basis": "ordinary permission sample",
+        "inputs": [
+          "x",
+          "y"
+        ],
+        "outcome": "ok",
+        "profile": "boolean",
+        "root": "goal",
+        "rules": [
+          {
+            "id": "yes",
+            "op": "add",
+            "source": "goal",
+            "then": "ok",
+            "when": [
+              "x"
+            ]
+          },
+          {
+            "id": "no",
+            "op": "add",
+            "source": "goal",
+            "then": "!ok",
+            "when": [
+              "!x"
+            ]
+          }
+        ],
+        "typical": {
+          "x": true,
+          "y": false
+        }
+      },
+      "id": "permission",
+      "kind": "feature"
+    },
+    {
+      "data": {
+        "basis": "ordinary permission sample",
+        "cases": [
+          {
+            "conflicts": [],
+            "derivations": {
+              "!ok": "no"
+            },
+            "inputs": {
+              "x": false,
+              "y": false
+            },
+            "verdict": "deny"
+          },
+          {
+            "conflicts": [],
+            "derivations": {
+              "!ok": "no"
+            },
+            "inputs": {
+              "x": false,
+              "y": true
+            },
+            "verdict": "deny"
+          },
+          {
+            "conflicts": [],
+            "derivations": {
+              "ok": "yes"
+            },
+            "inputs": {
+              "x": true,
+              "y": false
+            },
+            "verdict": "allow"
+          },
+          {
+            "conflicts": [],
+            "derivations": {
+              "ok": "yes"
+            },
+            "inputs": {
+              "x": true,
+              "y": true
+            },
+            "verdict": "allow"
+          }
+        ],
+        "crossings": [
+          {
+            "high": 2,
+            "input": "x",
+            "low": 0
+          },
+          {
+            "high": 3,
+            "input": "x",
+            "low": 1
+          }
+        ],
+        "typical": {
+          "x": true,
+          "y": false
+        },
+        "unvaried": [
+          "y"
+        ]
+      },
+      "id": "permission/domain",
+      "kind": "obligation"
+    },
+    {
+      "data": {
+        "conflicts": [],
+        "derivations": {
+          "!ok": "no"
+        },
+        "inputs": {
+          "x": false,
+          "y": false
+        },
+        "verdict": "deny"
+      },
+      "id": "permission/0",
+      "kind": "condition"
+    },
+    {
+      "data": {
+        "conflicts": [],
+        "derivations": {
+          "!ok": "no"
+        },
+        "inputs": {
+          "x": false,
+          "y": true
+        },
+        "verdict": "deny"
+      },
+      "id": "permission/1",
+      "kind": "condition"
+    },
+    {
+      "data": {
+        "conflicts": [],
+        "derivations": {
+          "ok": "yes"
+        },
+        "inputs": {
+          "x": true,
+          "y": false
+        },
+        "verdict": "allow"
+      },
+      "id": "permission/2",
+      "kind": "condition"
+    },
+    {
+      "data": {
+        "conflicts": [],
+        "derivations": {
+          "ok": "yes"
+        },
+        "inputs": {
+          "x": true,
+          "y": true
+        },
+        "verdict": "allow"
+      },
+      "id": "permission/3",
+      "kind": "condition"
+    },
+    {
+      "data": {
+        "basis": "ordinary permission sample",
+        "inputs": {
+          "x": true,
+          "y": false
+        }
+      },
+      "id": "permission/typical",
+      "kind": "obligation"
+    },
+    {
+      "data": {
+        "check": "Strict bool on both axes and expected. Check accepted mismatch, rejection equal/changed/missing bytes."
+      },
+      "id": "scope/observation",
+      "kind": "obligation"
+    },
+    {
+      "data": {
+        "check": "Missing, conflicting and constant cases need analysis, no vectors. Reject inverted, bool, unsafe bounds beyond abs 2**53-2 and unsupported rejection."
+      },
+      "id": "scope/invalid",
+      "kind": "obligation"
+    },
+    {
+      "data": {
+        "check": "Widen [1,3] to [1,4], 4 stale expectation, 5 new sample. Include singleton, negative range."
+      },
+      "id": "scope/revision",
+      "kind": "obligation"
+    },
+    {
+      "data": {
+        "check": "Valid parent and graph with digest of original must fail when only raw bytes change, even added JSON whitespace."
+      },
+      "id": "scope/integrity",
+      "kind": "obligation"
+    },
+    {
+      "data": {
+        "check": "Change journal or product HEAD during proof. No publication or task save, raise StaleTestInputs. Check stable success."
+      },
+      "id": "scope/concurrency",
+      "kind": "obligation"
+    }
+  ],
+  "parent": null,
+  "products": {
+    "architecture-toolkit": "10bceb8b15d7060f5965d87a313f01b4323610f1"
+  },
+  "promptHash": "f3e9ea4930e110955ab5f9a8ca0bdf0b3fc34fa7a2c1ac7891013ab936179a62",
+  "required": [
+    "count/domain",
+    "count/typical",
+    "permission/domain",
+    "permission/typical",
+    "scope/observation",
+    "scope/invalid",
+    "scope/revision",
+    "scope/integrity",
+    "scope/concurrency"
+  ],
+  "roles": {
+    "critic": "independent-review",
+    "lead": "coordinator",
+    "writer": "fresh-author"
+  },
+  "sha256": "3336f9bb8f67231dfa08dec5b2b0370e299ea76425c45d446bf78394d4b09bdf",
+  "version": 2
+}

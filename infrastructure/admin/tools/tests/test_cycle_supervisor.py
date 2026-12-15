@@ -93,6 +93,15 @@ class CycleSupervisorTests(unittest.TestCase):
         self.assertEqual('event-driven', report['supervisor'])
         return {item['code'] for item in report['products'][0]['observation']['findings']}
 
+    def test_reverified_prefix_is_ordered_but_never_substitutes_for_critique(self):
+        for step in ('researcher','lean','developer'):
+            monitor.record_agent('tool', self.checkout, 'retry', step, 'reused', self.base, root=self.host)
+        monitor.record_agent('tool', self.checkout, 'retry', 'critic', 'passed', self.base, root=self.host)
+        self.assertNotIn('worker-stage-out-of-order', self.findings())
+        monitor.record_agent('tool', self.checkout, 'other', 'critic', 'reused', self.base, root=self.host)
+        monitor.record_agent('tool', self.checkout, 'other', 'review', 'passed', self.base, root=self.host)
+        self.assertIn('worker-stage-out-of-order', self.findings())
+
     def test_direct_edit_and_commit_are_observed(self):
         self.assertIn('start and plan from this chat', self.plan_status())
         self.source.write_text('VALUE = True\n', encoding='utf-8')

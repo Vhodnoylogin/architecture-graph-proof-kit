@@ -127,6 +127,99 @@ class CaptureTests(unittest.TestCase):
         }
         return responses[role], facts
 
+    def failed_critic(self):
+        def infer(role, *args):
+            if role == "critic":
+                raise TimeoutError("local timeout")
+            return self.infer(role, *args)
+
+        result = run_task(self.task, self.product, self.root / "runs", {role: role for role in ROLES},
+                          infer, self.verify)
+        self.assertEqual(result["status"], "blocked")
+        self.receipt = Path(result.pop("receiptPath"))
+        self.execution = self.receipt.with_name("execution.json")
+        self.record = result
+        self.save_run()
+        return CLI["sha256"](self.receipt)
+
+    def resume(self, pin, recipe=None):
+        return CLI["critic_input"](self.receipt, pin, self.task, recipe or self.recipe, "d" * 64)
+
+    def test_only_critic_runs_and_reused_evidence_remains_capturable(self):
+        pin = self.failed_critic()
+        prior = self.resume(pin)
+        calls = []
+
+        def critic(role, *args):
+            calls.append(role)
+            return self.infer(role, *args)
+
+        outcome = run_task(self.task, self.product, self.root/"runs", {r:r for r in ROLES},
+                           critic, lambda *_: self.fail("repeated Lean"), retry_critic=prior)
+        self.assertEqual(calls, ["critic"])
+        self.assertEqual(outcome["status"], "pending-review")
+        self.assertEqual(outcome["criticRetry"]["receiptSha256"], pin)
+        self.assertEqual(self.record["artifacts"]["development-proposal.json"],
+                         outcome["artifacts"]["development-proposal.json"])
+        self.assertEqual(CLI["sha256"](self.receipt),pin)
+        self.receipt = Path(outcome.pop("receiptPath"))
+        self.execution = self.receipt.with_name("execution.json")
+        self.record = outcome
+        self.save_run()
+        self.args.receipt = self.receipt
+        self.assertEqual(CLI["capture"](self.args)["status"], "recorded-for-review")
+        with self.assertRaisesRegex(ValueError, "stopped at its critic"):
+            self.resume(CLI["sha256"](self.receipt))
+        self.record["criticRetry"]["prefixSha256"] = "0" * 64
+        self.save_run()
+        with self.assertRaisesRegex(ValueError, "prior stages"):
+            portable_receipt(self.receipt, recipe=self.recipe)
+
+    def test_critic_retry_refuses_receipt_or_artifact_substitution(self):
+        pin = self.failed_critic()
+        with self.assertRaisesRegex(ValueError, "execution receipt"):
+            self.resume("1" * 64)
+        recipe = copy.deepcopy(self.recipe)
+        recipe["roles"]["critic"]["timeoutSeconds"] += 1
+        self.resume(pin, recipe)
+        recipe["roles"]["developer"]["timeoutSeconds"] += 1
+        with self.assertRaisesRegex(ValueError, "recipe"):
+            self.resume(pin, recipe)
+        original = self.task.read_bytes()
+        self.task.write_bytes(original+b" ")
+        with self.assertRaisesRegex(ValueError, "same task"):
+            self.resume(pin)
+        self.task.write_bytes(original)
+        self.receipt.with_name("development-proposal.json").write_bytes(b"{}")
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            self.resume(pin)
+
+    def test_retry_rechecks_immutable_inputs_and_the_original_critic_prompt(self):
+        prior = self.resume(self.failed_critic())
+        def forbidden(*_):
+            self.fail("inference or proof should not run")
+        def run():
+            return run_task(self.task, self.product, self.root/"runs", {r:r for r in ROLES},
+                            forbidden, forbidden, retry_critic=prior)
+        (self.product/"draft").write_bytes(b"unique")
+        self.assertEqual(run()["status"], "stale")
+        (self.product/"draft").unlink()
+        prior[0]["stages"]["critic"]["promptSha256"] = "0"*64
+        result=run()
+        self.assertEqual(result["status"], "blocked")
+        self.assertIn("Changed role input", Path(result["receiptPath"]).with_name("diagnostic.json").read_text())
+
+    def test_critic_retry_preserves_a_negative_verdict(self):
+        prior = self.resume(self.failed_critic())
+        def revise(role, *args):
+            self.assertEqual(role, "critic")
+            _, runtime = self.infer(role, *args)
+            return {"verdict":"revise","findings":[{"severity":"blocking","path":"app.py","detail":"Missing test"}]}, runtime
+        outcome = run_task(self.task, self.product, self.root/"runs", {r:r for r in ROLES},
+                           revise, self.verify, retry_critic=prior)
+        self.assertEqual(outcome["status"], "revision-requested")
+        self.assertEqual(portable_receipt(Path(outcome["receiptPath"]),recipe=self.recipe)["status"], "revision-requested")
+
     def test_capture_persists_identity_and_refuses_overwrite(self):
         result = CLI["capture"](self.args)
         record = CLI["read_object"](Path(result["path"]))

@@ -364,6 +364,81 @@ class WorkspaceTest(unittest.TestCase):
                 w.review(self.task,request)
             cli.run.assert_called_once()
 
+    def test_workspace_critic_retry_uses_own_pinned_attempt_and_rolls_back_setup_errors(self):
+        from unittest.mock import Mock
+        import workspace_review as w
+        self.start()
+        cli=Mock()
+        request=dict(id='trial',product='app',baseline=git(self.paths['app'],'rev-parse','HEAD'))
+        def run(args):
+            if hasattr(args,'retry_critic'):
+                self.assertEqual(args.retry_critic.name,'receipt.json')
+                self.assertEqual(args.receipt_sha256,digest(args.retry_critic))
+                raise ValueError('runtime unavailable')
+            folder=args.runs/'trial'/'original'
+            write(folder/'receipt.json',dict(id='original',product='app',baseline=request['baseline'],
+                taskSha256=digest(args.task),status='blocked',artifacts={},
+                stages={n:dict(status='blocked' if n=='critic' else 'completed')
+                        for n in ('researcher','lean','developer','critic')}))
+        cli.run.side_effect=run
+        with patch.object(w,'profiles',return_value=(cli,None,None)):
+            with self.assertRaisesRegex(ValueError,'No retained'):
+                w.review(self.task,request,retry='critic')
+            first=w.review(self.task,request)
+            self.assertIn('critic',first['repair'])
+            self.assertTrue(any('critic' in row['repair'] for row in report(self.layout,'s')))
+            with self.assertRaisesRegex(ValueError,'boolean'):
+                w.review(self.task,request,retry='false')
+            with self.assertRaisesRegex(ValueError,'runtime unavailable'):
+                w.review(self.task,request,retry='critic')
+            self.assertEqual(w.review(self.task,request),first)
+            self.assertEqual(cli.run.call_count,2)
+            self.assertEqual(self.task.load()['previousReviews'][0]['status'],'unavailable')
+            with self.assertRaisesRegex(ValueError,'No retained'):
+                w.review(self.task,dict(request,objective='new task'),retry='critic')
+            self.assertEqual(cli.run.call_count,2)
+
+    def test_review_resumes_failed_critic_once_and_keeps_original_evidence(self):
+        import workspace_review as w
+        import importlib
+        import json
+        from test_local_agents import CaptureTests
+        cli=importlib.import_module('local-agents')
+        recipe=cli.read_object(cli.RECIPE_FILE)
+        runner=CaptureTests()
+        runner.recipe=recipe
+        calls=[]
+        self.start()
+        request=dict(version=1,id='critic-test',product='app',baseline=git(self.paths['app'],'rev-parse','HEAD'),
+                     objective='Add a file',inputs=['f'],allowedChanges=['app.py'],graphScope={'app':'product'},
+                     lean=dict(version=recipe['lean']['version'],target='True',negativeTarget='False'))
+        def infer(role,**kwargs):
+            calls.append(role)
+            if role=='critic' and calls.count(role)==1:
+                raise TimeoutError('unavailable critic')
+            result,metadata=runner.infer(role)
+            return dict(output=json.dumps(result),provenance=metadata)
+        profiles={role:dict(binding=role,effort='default',maxTokens=200,timeoutSeconds=20)
+                  for role in recipe['roles']}
+        with (patch.object(w,'profiles',return_value=(cli,None,None)),
+              patch.object(cli,'bindings',return_value=(recipe,dict(lean=dict(path='lean',sha256='d'*64)),profiles)),
+              patch.object(cli,'checked_file',return_value=Path('lean')),
+              patch('agent_lean.verify',side_effect=lambda _,policy,term,folder:runner.verify(term,policy,folder)) as lean,
+              patch('agent_runtime.infer',side_effect=infer)):
+            first=w.review(self.task,request)
+            self.assertEqual(first['status'],'blocked')
+            retry=w.review(self.task,request,retry='critic')
+            self.assertEqual(retry['status'],'pending-review')
+            self.assertFalse(retry['acceptance'])
+            self.assertEqual(retry['criticRetry']['receiptSha256'],first['receipt'])
+            self.assertEqual(first,self.task.load()['previousReviews'][0])
+            self.assertEqual(retry,w.review(self.task,request))
+            with self.assertRaisesRegex(ValueError,'stopped at the critic'):
+                w.review(self.task,request,retry='critic')
+            self.assertEqual(calls,['researcher','developer','critic','critic'])
+            lean.assert_called_once()
+            self.assertIn('primary-review-needed',[row['code'] for row in report(self.layout,'s')])
+
     def test_busy_checkpoint_waits_without_replaying_the_body(self):
         from workspace_checkpoint import writer
         from threading import Event

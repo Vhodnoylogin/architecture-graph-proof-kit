@@ -503,7 +503,73 @@ class Attempt:
         return result
 
 
-def run_task(task_path, checkout, runs_root, profiles: Mapping, infer, verify_lean):
+def _context(task, documents):
+    brief = {key: task[key] for key in ("product", "objective", "baseline", "graphScope")}
+    brief.update({key: task[key] for key in ("acceptance", "requiredEdges", "plan") if key in task})
+    return {"task": brief, "source": documents}
+
+
+def _critic_input(checked, development, proposal):
+    if "edits" in development:
+        return {**checked, "proposedEdits": development["edits"],
+                "fileHashes": [{k: item[k] for k in ("path", "beforeSha256", "afterSha256")}
+                               for item in proposal["files"]]}
+    return {**checked, "proposedFiles": proposal["files"]}
+
+
+def _finish_review(attempt, source, prompt, proposal, profiles, infer):
+    source.check()
+    review = attempt.infer("critic", prompt, profiles["critic"], infer)
+    _critique(review, {"", *(item["path"] for item in proposal["files"])})
+    attempt.complete()
+    source.check()
+    needs_review = review["verdict"] == "ready"
+    if needs_review:
+        attempt.observe("review", "running")
+    return attempt.finish("pending-review" if needs_review else "revision-requested")
+
+
+def _resume_critic(attempt, source, task, context, prior, profiles, infer):
+    """Reuse only the verified prefix. A fresh critique never erases a previous verdict."""
+    from agent_capture import prefix_digest
+
+    old, artifacts, receipt_hash = prior
+    if (old["taskSha256"] != attempt.receipt["taskSha256"]
+            or old["roleContractSha256"] != attempt.receipt["roleContractSha256"]
+            or old["inputs"] != attempt.receipt["inputs"]
+            or old["status"] not in ("blocked", "interrupted")
+            or old["stages"]["critic"]["status"] != "blocked"
+            or artifacts["diagnostic.json"].get("stage") != "critic"):
+        raise ValueError("Only an unchanged attempt stopped at the critic can resume")
+    research = artifacts["researcher-response.json"]
+    checked = {**context, "research": research, "leanVerifiedTarget": task["lean"]["target"],
+               "allowedChanges": task["allowedChanges"]}
+    proposal = artifacts["development-proposal.json"]
+    prompt = _critic_input(checked, artifacts["developer-response.json"], proposal)
+    research_input = {**context, "lean": {k: task["lean"][k] for k in ("target", "proofIdentifiers") if k in task["lean"]}}
+    for role, data in (("researcher", research_input), ("developer", checked), ("critic", prompt)):
+        stage = old["stages"][role]
+        if (stage["promptSha256"] != _hash(graph.compact(data))
+                or stage["systemSha256"] != _hash(attempt.systems[role])
+                or stage["schemaSha256"] != _hash(graph.compact(attempt.schemas[role]))):
+            raise ValueError("Changed role input in critic retry: " + role)
+
+    for name in ("researcher-response.json", "lean-receipt.json", "developer-response.json", "development-proposal.json"):
+        attempt.artifact(name, artifacts[name])
+    for role in STAGES[:-1]:
+        attempt.receipt["stages"][role] = old["stages"][role]
+    if prefix_digest(attempt.receipt) != prefix_digest(old):
+        raise ValueError("Changed prior artifacts in critic retry")
+    attempt.receipt["criticRetry"] = {"run": old["id"], "receiptSha256": receipt_hash,
+                                      "prefixSha256": prefix_digest(old), "startedAt": attempt.receipt["startedAt"]}
+    attempt.receipt["startedAt"] = old["startedAt"]
+    attempt.checkpoint()
+    for role in STAGES[:-1]:
+        attempt.observe(role, "reused")
+    return _finish_review(attempt, source, prompt, proposal, profiles, infer)
+
+
+def run_task(task_path, checkout, runs_root, profiles: Mapping, infer, verify_lean, *, retry_critic=None):
     """Run one bounded attempt. It can produce artifacts, but cannot apply or accept edits."""
     if set(profiles) != set(ROLES):
         raise ValueError("Bind the researcher, developer and critic roles explicitly")
@@ -525,9 +591,9 @@ def run_task(task_path, checkout, runs_root, profiles: Mapping, infer, verify_le
             _check_bases(task, inputs, bases)
             _bounded_artifact(bases)
             attempt.artifact("source-blobs.json", bases)
-        brief = {key: task[key] for key in ("product", "objective", "baseline", "graphScope")}
-        brief.update({key: task[key] for key in ("acceptance", "requiredEdges", "plan") if key in task})
-        context = {"task": brief, "source": documents}
+        context = _context(task, documents)
+        if retry_critic is not None:
+            return _resume_critic(attempt, source, task, context, retry_critic, profiles, infer)
         lean = task["lean"]
         research_prompt = {**context, "lean": {key: lean[key] for key in ("target", "proofIdentifiers") if key in lean}}
         result = attempt.infer("researcher", research_prompt, profiles["researcher"], infer)
@@ -556,21 +622,8 @@ def run_task(task_path, checkout, runs_root, profiles: Mapping, infer, verify_le
         attempt.artifact("development-proposal.json", proposal)
         attempt.complete()
 
-        source.check()
-        if slices:
-            review_prompt = {**checked, "proposedEdits": raw_development["edits"],
-                             "fileHashes": [{key: item[key] for key in ("path", "beforeSha256", "afterSha256")}
-                                            for item in proposal["files"]]}
-        else:
-            review_prompt = {**checked, "proposedFiles": proposal["files"]}
-        review = attempt.infer("critic", review_prompt, profiles["critic"], infer)
-        _critique(review, {"", *(item["path"] for item in proposal["files"])})
-        attempt.complete()
-        source.check()
-        needs_review = review["verdict"] == "ready"
-        if needs_review:
-            attempt.observe("review", "running")
-        return attempt.finish("pending-review" if needs_review else "revision-requested")
+        prompt = _critic_input(checked, raw_development, proposal)
+        return _finish_review(attempt, source, prompt, proposal, profiles, infer)
 
     except KeyboardInterrupt as error:
         return attempt.finish("interrupted", error)

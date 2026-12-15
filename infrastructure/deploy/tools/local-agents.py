@@ -200,6 +200,42 @@ def doctor_report(recipe_path, host_path):
     return result
 
 
+def critic_input(receipt, expected, task, recipe, lean_sha):
+    """Read an immutable failed attempt. Capture still requires a journal pair."""
+    from agent_capture import checked_receipt, _artifacts
+    from agent_workflow import STAGES
+    from workspace_layout import direct
+
+    receipt = direct(filesystem_path(Path(receipt).absolute()))
+    execution = read_object(direct(receipt.with_name("execution.json")))
+    shape(execution, ("version", "recipe", "receiptSha256", "toolSha256"))
+    shape(execution["toolSha256"], TOOL_FILES)
+    if (receipt.name != "receipt.json" or not matches(expected, HEX64)
+            or execution["version"] != 1 or execution["receiptSha256"] != expected
+            or sha256(receipt) != expected or not all(matches(v, HEX64) for v in execution["toolSha256"].values())):
+        raise ValueError("Original execution receipt changed")
+    original = portable_recipe(execution["recipe"])
+    # The failed critic produced no accepted verdict. Only its execution
+    # limits may be adjusted without changing the identities of the roles.
+    limits = ("timeoutSeconds", "maxTokens")
+    adjusted = {**original["roles"]["critic"], **{k: recipe["roles"]["critic"][k] for k in limits}}
+    if {**original, "roles": {**original["roles"], "critic": adjusted}} != recipe:
+        raise ValueError("Changed role recipe requires a full run")
+    old = checked_receipt(receipt, recipe=original, require_journal=False)
+    if (old["id"] != receipt.parent.name or old["task"] != receipt.parent.parent.name
+            or old["taskSha256"] != sha256(filesystem_path(task))
+            or old["workflowSha256"] != execution["toolSha256"]["agent_workflow.py"]
+            or old["status"] not in ("blocked", "interrupted")
+            or [old["stages"][name]["status"] for name in STAGES] != ["completed"] * 3 + ["blocked"]):
+        raise ValueError("Retry requires the same task stopped at its critic")
+    retained = _artifacts(receipt.parent, old["artifacts"])
+    if (retained["diagnostic.json"].get("stage") != "critic"
+            or retained["lean-receipt.json"]["leanExecutableSha256"] != lean_sha
+            or sha256(receipt) != expected):
+        raise ValueError("Unverified prior stages or changed Lean binding")
+    return old, retained, expected
+
+
 def run(args):
     import dependency_graph as graph
     from agent_lean import verify
@@ -227,8 +263,12 @@ def run(args):
             raise ValueError("The approved theorem requires the recipe's pinned Lean version")
         return verify(lean, policy, term, directory)
 
-    result = run_task(args.task, args.checkout, args.runs, profiles, complete,
-                      check_lean)
+    previous = getattr(args, "retry_critic", None)
+    expected = getattr(args, "receipt_sha256", None)
+    if (previous is None) != (expected is None):
+        raise ValueError("Provide both --retry-critic and --receipt-sha256")
+    prior = critic_input(previous, expected, args.task, recipe, host["lean"]["sha256"]) if previous else None
+    result = run_task(args.task, args.checkout, args.runs, profiles, complete, check_lean, retry_critic=prior)
     receipt = filesystem_path(Path(result["receiptPath"]))
     atomic_write(receipt.parent / "execution.json", json.dumps({
         "version": 1,
@@ -333,6 +373,8 @@ def add_commands(parser):
     execute.add_argument("--task", type=Path, required=True)
     execute.add_argument("--checkout", type=Path, required=True)
     execute.add_argument("--runs", type=Path, required=True)
+    execute.add_argument("--retry-critic", type=Path, help="Original receipt.json after a failed critique")
+    execute.add_argument("--receipt-sha256", help="Pinned SHA-256 of the failed receipt")
     for command in (describe, prepare, inspect, execute):
         command.add_argument("--recipe", type=Path, default=RECIPE_FILE)
     for command in (inspect, execute):

@@ -227,4 +227,35 @@ theorem onlyMatchingConfirmation (token : Nat) (event : DeliveryEvent)
 example : nextPayload 1 (.confirm 1) = none := rfl
 example : nextPayload 1 (.confirm 2) ≠ none := by decide
 example : nextPayload 1 (.replace 2) = some 2 := rfl
+-- A prefix identifies the exact task, inputs, role evidence and composed proposal.
+-- Validation and collision resistance of identities are implementation assumptions.
+inductive ReviewState where
+  | criticFailed | needsRevision | waitingPrimary | other
+  deriving DecidableEq
+structure ReviewAttempt where
+  prefixId : Nat
+  verified : Bool
+  state : ReviewState
+  deriving DecidableEq
+
+def retryCritic (old : ReviewAttempt) (current : Nat) (explicit ready : Bool) :
+    Option ReviewAttempt :=
+  if explicit && old.verified && old.state == .criticFailed && old.prefixId == current then
+    some {old with state := if ready then .waitingPrimary else .needsRevision}
+  else none
+
+theorem retryKeepsPrefix (a b : ReviewAttempt) (n : Nat) (request ready : Bool)
+    (h : retryCritic a n request ready = some b) :
+    request = true ∧ a.verified = true ∧ a.state = .criticFailed ∧
+    a.prefixId = n ∧ b.prefixId = a.prefixId ∧
+    (b.state = .waitingPrimary ∨ b.state = .needsRevision) := by
+  cases ready <;> simp [retryCritic] at h <;> obtain ⟨⟨⟨⟨q,v⟩,s⟩,p⟩,rfl⟩ := h <;>
+    simp [q,v,s,p]
+
+example : retryCritic ⟨1,true,.criticFailed⟩ 1 true true =
+    some ⟨1,true,.waitingPrimary⟩ := rfl
+example : retryCritic ⟨1,true,.needsRevision⟩ 1 true true = none := rfl
+example : retryCritic ⟨1,true,.criticFailed⟩ 2 true true = none := rfl
+example : retryCritic ⟨1,true,.criticFailed⟩ 1 false true = none := rfl
+example : retryCritic ⟨1,false,.criticFailed⟩ 1 true true = none := rfl
 end Workspace

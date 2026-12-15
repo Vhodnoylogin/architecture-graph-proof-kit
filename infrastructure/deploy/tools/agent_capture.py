@@ -221,15 +221,30 @@ def _check_outputs(artifacts, reached, stages, task, required_edges, inputs, sta
             raise ValueError("Recorded disposition does not agree with the critic")
 
 
+def prefix_digest(receipt):
+    """Bind the exact saved stages, including original runtime identities and times."""
+    names = {"task.json", "source-blobs.json"} | set().union(*(ROLE_OUTPUTS[n] for n in workflow.STAGES[:-1]))
+    return workflow._hash(graph.compact({
+        "inputs": receipt["inputs"],
+        "contract": receipt["roleContractSha256"],
+        "stages": {k: receipt["stages"][k] for k in workflow.STAGES[:-1]},
+        "artifacts": {k: v for k, v in receipt["artifacts"].items() if k in names},
+    }))
+
+
 def portable_receipt(receipt_path, *, recipe):
+    return checked_receipt(receipt_path, recipe=recipe, require_journal=True)
+
+
+def checked_receipt(receipt_path, *, recipe, require_journal):
     """Read recorded evidence and admit only validated, relative and bounded run metadata."""
     receipt_path = filesystem_path(receipt_path)
     receipt = graph.parse(_read(receipt_path))
     workflow._shape(
         receipt,
         ("version", "id", "task", "product", "baseline", "taskSha256", "roleContractSha256", "workflowSha256",
-         "startedAt", "endedAt", "status", "inputs", "artifacts", "stages", "declaredJournal"),
-        ("parentRun", "approvedPlan"),
+         "startedAt", "endedAt", "status", "inputs", "artifacts", "stages"),
+        ("parentRun", "approvedPlan", "declaredJournal", "criticRetry"),
     )
     status = receipt["status"]
     if type(receipt["version"]) is not int or receipt["version"] != 1 or status not in COMPLETED | FAILED:
@@ -247,14 +262,29 @@ def portable_receipt(receipt_path, *, recipe):
     if ("diagnostic.json" in artifacts) != (status in FAILED):
         raise ValueError("The terminal disposition and diagnostic evidence disagree")
     task, task_text, required_edges = workflow._read_task(receipt_path.with_name("task.json"))
+    if (require_journal and "journal" not in task or
+            ("declaredJournal" in receipt) != ("journal" in task) or
+            receipt.get("declaredJournal") != task.get("journal")):
+        raise ValueError("Receipt does not bind the exact task and journal pair")
     if (artifacts["task.json"] != task or receipt["taskSha256"] != workflow._hash(task_text)
             or receipt["taskSha256"] != receipt["artifacts"]["task.json"]
             or any(receipt[name] != task[source] for name, source in (
-                ("task", "id"), ("product", "product"), ("baseline", "baseline"), ("declaredJournal", "journal")))
+                ("task", "id"), ("product", "product"), ("baseline", "baseline")))
             or receipt.get("parentRun") != task.get("parentRun")
             or receipt.get("approvedPlan") != task.get("plan")):
         raise ValueError("Receipt does not bind the exact task and journal pair")
     reached = _stages(receipt["stages"], artifacts, recipe, status=status, start=start, end=end)
+    if "criticRetry" in receipt:
+        link = receipt["criticRetry"]
+        workflow._shape(link, ("run", "receiptSha256", "prefixSha256", "startedAt"))
+        _pattern(link["run"], UUID, "original attempt")
+        _pattern(link["receiptSha256"], graph.DIGEST, "original receipt hash")
+        resumed = _time(link["startedAt"])
+        if (link["run"] == receipt["id"] or tuple(reached[:3]) != workflow.STAGES[:-1]
+                or prefix_digest(receipt) != link["prefixSha256"]
+                or not _time(receipt["stages"]["developer"]["endedAt"]) <= resumed <= end
+                or resumed > _time(receipt["stages"]["critic"].get("startedAt", receipt["endedAt"]))):
+            raise ValueError("Critic retry differs from its recorded prior stages")
     inputs = receipt["inputs"]
     expected = set(task["inputs"] + task["allowedChanges"])
     if not isinstance(inputs, dict) or (bool(inputs) or reached) and inputs.keys() != expected:

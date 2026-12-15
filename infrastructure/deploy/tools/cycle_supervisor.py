@@ -17,7 +17,7 @@ import time
 STEPS = {'start', 'plan', 'source-graph', 'commit-gate', 'test', 'acceptance',
          'graph', 'saved', 'delivery-gate', 'researcher', 'lean', 'developer', 'critic', 'review',
          'test-efficacy', 'primary-critic', 'w2-acceptance-review'}
-OUTCOMES = {'running', 'passed', 'failed', 'pending', 'not-applicable', 'blocked'}
+OUTCOMES = {'running', 'reused', 'passed', 'failed', 'pending', 'not-applicable', 'blocked'}
 COMMIT = re.compile(r'[0-9a-f]{40}|[0-9a-f]{64}')
 ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}')
 INTERVAL = 5
@@ -390,7 +390,9 @@ def evaluate(target, snapshot, events):
                 observed_efficacy.add(event['revision'])
             else:
                 observed_efficacy.discard(event['revision'])
-        if event['actor'] not in {'local-agent', 'primary-agent'} or event['outcome'] != 'passed':
+        reused = (event['actor'] == 'local-agent' and event['outcome'] == 'reused'
+                  and event['step'] in {'researcher','lean','developer'})
+        if event['actor'] not in {'local-agent', 'primary-agent'} or not (reused or event['outcome'] == 'passed'):
             continue
         run = event['run']
         prior = completed.setdefault(run, set())

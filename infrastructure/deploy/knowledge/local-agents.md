@@ -141,6 +141,29 @@ replacements, machine paths, model files and native logs in the local run direct
 approved typed graph changes through the normal product and journal tools under one writer.
 
 
+## Retry a failed critique
+
+For an active workspace use the [review command](workspace.md). For a
+standalone run, pass the original task bytes and retain the SHA-256 from the
+failed run's recorded evidence. The following command uses a new run ID.
+
+    python infrastructure/deploy/tools/local-agents.py run --host <machine-binding> --recipe <recipe> --checkout <source> --runs <runs> --task <task.json> --retry-critic <failed-run>/receipt.json --receipt-sha256 <saved-sha256>
+
+The local runner checks the source revision and blob identities, task, roles,
+Lean receipt and negative control, prompt hashes, proposal bytes and the
+applicable plan. The original agent directory must contain its execution.json
+and recorded artifacts. A compatible recipe may adjust the critic's output
+and execution limits. It must keep the same models and other role settings.
+A new attempt references the earlier receipt via criticRetry. Its first three
+stage timestamps and outputs are retained, with reused events in the monitor.
+The new critic can still request changes. A successful proposal stays pending
+primary review. Journal capture requires the original declared Git/Dolt pair.
+
+If the process died before recording a terminal receipt, preserve its directory
+and use a new full attempt. Changes to source, task or role contract also need
+a fresh run. A receipt hash binds bytes within the trusted local workspace.
+It cannot authenticate an attacker-controlled store.
+
 ## Workflow 4 review
 
 Use the default workstation recipe to run Goedel-Prover for research, Qwen for development,

@@ -203,7 +203,13 @@ Review associates each run with a task, product, immutable baseline and recipe.
 It delegates proposal generation and Lean to the existing agent workflow, including
 its normal checks for selected W4 plans. No generated code is executed. Read the
 returned stage statuses. Repeating the request reads existing receipts and verifies
-their hashes. Set retry to true to start a new attempt without replacing the first.
+their hashes. Use "retry": "critic" next to "request" to resume an interrupted
+or blocked critic with exactly the same task. The monitor shows this remedy
+while the task is open. AGPK selects the recorded receipt in this task's
+recovery area. The original researcher, Lean and developer records remain
+attributed to their original executions. Only the critic runs again.
+Use "retry": true for a new full attempt. A completed review that requests
+changes needs a revised proposal. No retry is scheduled in the background.
 Receipts stay under recovery/agent-runs. The checkpoint includes portable digests,
 not weights or private machine paths. Review the exact proposed files independently
 before applying them. A local ready verdict is still pending primary review.

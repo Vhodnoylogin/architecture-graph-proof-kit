@@ -13,7 +13,8 @@
     "journal-assignment-graph",
     "research-step-dependencies",
     "research-finding-links",
-    "worktree-leases"
+    "worktree-leases",
+    "local-agent-review"
   ],
   "requirements": [
     "agpk-recoverable-working-state",
@@ -37,7 +38,10 @@
     "invalidate-deferred-cleanup-on-resume-and-recheck-under-task-lock",
     "retain-incomplete-delivery-until-explicit-replacement-or-confirmation-without-clock-sweeps",
     "do-not-schedule-network-or-reclaim-live-worker-claims-on-wall-clock-changes",
-    "restrict-periodic-observation-to-direct-watch-and-allow-explicit-restart-after-stop"
+    "restrict-periodic-observation-to-direct-watch-and-allow-explicit-restart-after-stop",
+    "retry-only-failed-critic-on-unchanged-task-source-proposal-and-verified-prefix",
+    "keep-failed-attempt-intact-and-distinguish-reused-stages-from-new-inference",
+    "reject-stale-prefix-edits-and-completed-verdict-retries-without-changing-active-review"
   ],
   "graph": {
     "nodes": [
@@ -103,6 +107,10 @@
       },
       {
         "id": "worktree-leases",
+        "kind": "feature"
+      },
+      {
+        "id": "local-agent-review",
         "kind": "feature"
       }
     ],
@@ -196,6 +204,11 @@
         "source_id": "managed-task-lifecycle",
         "target_id": "multi-product-turn",
         "relation": "requires"
+      },
+      {
+        "source_id": "local-agent-review",
+        "target_id": "architecture-toolkit",
+        "relation": "belongs-to"
       }
     ],
     "removeEdges": []
@@ -214,6 +227,7 @@
     "infrastructure/admin/tools/tests/test_experimental_checkpoint_scheduler.py",
     "infrastructure/admin/tools/tests/test_experimental_w2_task.py",
     "infrastructure/admin/tools/tests/test_journal_assignment.py",
+    "infrastructure/admin/tools/tests/test_local_agents.py",
     "infrastructure/admin/tools/tests/test_product_bootstrap.py",
     "infrastructure/admin/tools/tests/test_product_gate.py",
     "infrastructure/admin/tools/tests/test_product_identity.py",
@@ -224,10 +238,13 @@
     "infrastructure/deploy/components/start.md",
     "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean",
     "infrastructure/deploy/knowledge/cycle-supervisor.md",
+    "infrastructure/deploy/knowledge/local-agents.md",
     "infrastructure/deploy/knowledge/project-deployment.md",
     "infrastructure/deploy/knowledge/workspace.md",
+    "infrastructure/deploy/tools/agent_capture.py",
     "infrastructure/deploy/tools/agent_lean.py",
     "infrastructure/deploy/tools/agent_runtime.py",
+    "infrastructure/deploy/tools/agent_workflow.py",
     "infrastructure/deploy/tools/architecture-supervisor.py",
     "infrastructure/deploy/tools/candidate_runtime.py",
     "infrastructure/deploy/tools/chat_activity.py",
@@ -239,6 +256,7 @@
     "infrastructure/deploy/tools/graph-chat.py",
     "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
     "infrastructure/deploy/tools/journal_assignment.py",
+    "infrastructure/deploy/tools/local-agents.py",
     "infrastructure/deploy/tools/product-development.py",
     "infrastructure/deploy/tools/product-gate.py",
     "infrastructure/deploy/tools/product_bootstrap.py",

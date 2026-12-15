@@ -303,7 +303,7 @@
         "infrastructure/deploy/tools/session_drafts.py": "6ab1ee0175e55e03c207c3ac103c330ecdec1458a264678a3c107941466b75b4",
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
         "infrastructure/deploy/tools/test_campaign.py": "0004a078319a4dace34951009d1ab6fd92c1d85d9a2f0cb55dd573d2987deab9",
-        "infrastructure/deploy/tools/test_create.py": "d7eb7aaefe49febee56a2091b8c829671ca0fd91733fceca8754a6bbbc82f0b7",
+        "infrastructure/deploy/tools/test_create.py": "aeed671d2814a9332f604599332759bff2843bce8330ad9981b206c39f0a6b24",
         "infrastructure/deploy/tools/test_design.py": "9f30ae6d9dafd542f26358aa0f887c610a00d89a94e742421d0d89bce3bdc47f",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "9b5d3cf671d3e902cf1b3b55601beff8a785407c6d157a34effc3ba31b97e581",
@@ -317,7 +317,7 @@
         "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T21:32:32.636521+00:00",
+      "checkedAt": "2026-12-15T21:32:48.663373+00:00",
       "actor": "AGPK lead",
       "evidence": [
         "Reviewed v3 model closure, scoped workspace test-author inference and trusted independent control replay. No automatic acceptance."
@@ -564,7 +564,7 @@
         "infrastructure/deploy/tools/session_drafts.py": "6ab1ee0175e55e03c207c3ac103c330ecdec1458a264678a3c107941466b75b4",
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
         "infrastructure/deploy/tools/test_campaign.py": "0004a078319a4dace34951009d1ab6fd92c1d85d9a2f0cb55dd573d2987deab9",
-        "infrastructure/deploy/tools/test_create.py": "d7eb7aaefe49febee56a2091b8c829671ca0fd91733fceca8754a6bbbc82f0b7",
+        "infrastructure/deploy/tools/test_create.py": "aeed671d2814a9332f604599332759bff2843bce8330ad9981b206c39f0a6b24",
         "infrastructure/deploy/tools/test_design.py": "9f30ae6d9dafd542f26358aa0f887c610a00d89a94e742421d0d89bce3bdc47f",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "9b5d3cf671d3e902cf1b3b55601beff8a785407c6d157a34effc3ba31b97e581",
@@ -578,7 +578,7 @@
         "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T21:32:32.806709+00:00",
+      "checkedAt": "2026-12-15T21:32:48.829350+00:00",
       "actor": "AGPK lead",
       "evidence": [
         "Reviewed v3 model closure, scoped workspace test-author inference and trusted independent control replay. No automatic acceptance."

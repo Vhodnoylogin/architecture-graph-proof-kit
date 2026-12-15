@@ -131,7 +131,7 @@ def freeze(plan, previous=None, binding=None):
             edges.append([parent, 'requires' if kind=='obligation' else 'contains', key])
         if kind == 'obligation':
             required.append(key)
-    for key,goal in roots.items():
+    for key,goal in (sorted(roots.items()) if plan.get('version')==3 else roots.items()):
         add('root/'+key, 'axiom', goal)
     if not plan['models']:
         raise ValueError('Supply a model')

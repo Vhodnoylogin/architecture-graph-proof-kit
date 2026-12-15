@@ -141,6 +141,7 @@ def _record_result(task,spec):
     if 'request' in t and t['request'] != spec:
         old = t['request']
         if (not isinstance(spec,dict) or old.get('summary')!=spec.get('summary')
+                or old.get('captures',[])!=spec.get('captures',[])
                 or old.get('files',[])!=spec.get('files',[]) or old.get('checks',[])!=spec.get('checks',[])
                 or any(old['features'][r]!=spec.get('features',{}).get(r) for r in t.get('applied',{}))):
             raise ValueError('Keep the committed portion and use a follow-up task for replacement')
@@ -156,7 +157,8 @@ def _record_result(task,spec):
         raise ValueError('Every affected product needs an owned feature')
     key = 'task-'+t['instance']
     packets = {role:{} for role in ['journal',*t['products']]}
-    durable = {}
+    from workspace_media import preserve
+    durable = preserve(task,t,spec.get('captures',[]))
     targets = set()
     for file in spec.get('files',[]):
         role,src,dst = file['role'],file['from'],file['to']

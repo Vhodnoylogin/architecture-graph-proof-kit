@@ -521,6 +521,59 @@ class WorkspaceTest(unittest.TestCase):
         rows[-1]['facts'][0]['openIssue'] = True
         self.assertEqual(grouped_history(rows)['groups'],[])
 
+    def test_temporary_inventory_identifies_groups_without_claiming_unknowns(self):
+        from workspace_inventory import inventory
+        root=self.start()
+        (root/'build').mkdir()
+        (root/'build'/'object').write_bytes(b'abc')
+        self.task.register('build','temporary','translation','build')
+        (root/'unique').write_bytes(b'draft')
+        self.assertEqual(inventory(self.layout,'other',apply=True)['tasks'],[])
+        row,=inventory(self.layout,'s',apply=True)['tasks']
+        self.assertEqual(row['unclassified'],['unique'])
+        self.assertEqual(row['groups'][0]['bytes'],3)
+        self.assertEqual(row['action'],'retained')
+        self.assertEqual((root/'unique').read_bytes(),b'draft')
+        self.assertTrue((root/'build'/'object').exists())
+
+    def test_media_retention_shared_release_and_diagnostic(self):
+        from workspace_media import expiration
+        media=dict(category='media',products=['app','lib'],releases={'app':'a','lib':'1'},sha256='sha',task='a')
+        dump=dict(category='diagnostic',sha256='sha',task='b',created=10)
+        policy=dict(releases=dict(app=['a','b','c','d'],lib=['1','2','3']),reviewed={'a':{'sha':'released'}})
+        def state(now=700000):
+            return expiration([media,dump],policy,3,7,now)
+        self.assertEqual(state(),'current-or-unknown-release')
+        policy['releases']['lib'].append('4')
+        self.assertEqual(state(),'review-or-hold')
+        policy['reviewed']['b']={'sha':'released'}
+        self.assertEqual(state(100),'diagnostic-window')
+        self.assertEqual(state(),'expired')
+        self.assertEqual(expiration([],policy,3,7,700000),'unindexed')
+
+    def test_media_is_separate_and_verified(self):
+        from workspace_media import preserve,location
+        self.layout.manifest['paths']['media']='Run/temp/media'
+        with self.assertRaises(ValueError):
+            Layout(self.layout.manifest,self.layout.machine)
+        self.layout.manifest['paths']['media']='Media'
+        self.layout=Layout(self.layout.manifest,self.layout.machine)
+        self.layout.deploy()
+        self.task=Task(self.layout,'alpha','s')
+        root=self.start()
+        for name in ('one.png','two.png'):
+            (root/name).write_bytes(b'picture')
+            self.task.register(name,'media','screen')
+        rows=preserve(self.task,self.task.load(),[{'from':n} for n in ('one.png','two.png')])
+        oid=rows['one.png']['sha256']
+        self.assertEqual(rows['two.png']['sha256'],oid)
+        dest=location(self.layout,oid)
+        self.assertEqual(list(dest.parent.iterdir()),[dest])
+        dest.write_bytes(b'other')
+        with self.assertRaisesRegex(ValueError,'mismatch'):
+            preserve(self.task,self.task.load(),[{'from':'one.png'}])
+        self.assertEqual((root/'one.png').read_bytes(),b'picture')
+
     def test_history(self):
         entry = dict(id='a',status='unknown',availability='missing',sha256='b'*64,
             origin='old',conclusion='pending',versions=['1'],requirements=[],dependencies=[],limits=[],detail='x')

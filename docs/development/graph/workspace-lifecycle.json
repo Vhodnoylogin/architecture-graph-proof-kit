@@ -26,7 +26,11 @@
     "preserve-evidence-and-open-issues-when-grouping-releases",
     "rehearse-relocation-verify-identities-and-reject-stale-hooks",
     "trace-context-and-readback-for-each-consumer",
-    "exclusive-reuse-recovery-and-bounded-growth-across-fifty-owner-changes"
+    "exclusive-reuse-recovery-and-bounded-growth-across-fifty-owner-changes",
+    "deduplicate-project-media-and-retain-all-live-consumers",
+    "expire-reviewed-diagnostics-only-after-durable-summary-and-last-reference",
+    "preview-unknown-data-without-authorizing-removal",
+    "list-session-temporary-groups-and-clean-only-after-reverified-checkpoint"
   ],
   "graph": {
     "nodes": [
@@ -220,7 +224,9 @@
     "infrastructure/deploy/tools/save.py",
     "infrastructure/deploy/tools/workspace.py",
     "infrastructure/deploy/tools/workspace_checkpoint.py",
+    "infrastructure/deploy/tools/workspace_inventory.py",
     "infrastructure/deploy/tools/workspace_layout.py",
+    "infrastructure/deploy/tools/workspace_media.py",
     "infrastructure/deploy/tools/workspace_monitor.py",
     "infrastructure/deploy/tools/workspace_pool.py",
     "infrastructure/deploy/tools/workspace_review.py",

@@ -59,7 +59,7 @@ def command(args):
     cli.add_argument('--apply',action='store_true')
     cli.add_argument('--input',type=Path)
     cli.add_argument('operation',choices=['deploy','audit','activate','assignment','start','resume','status','register','run','resource','recheck','checkpoint','end',
-                                         'monitor','doctor','review','transport','promote','pool','cache','fold'])
+                                         'monitor','doctor','review','transport','promote','pool','cache','fold','media','temporary'])
     opts = cli.parse_args(args)
     layout = Layout(read(opts.manifest.absolute()),read(opts.machine.absolute()))
     op = opts.operation
@@ -79,6 +79,12 @@ def command(args):
             if opts.apply:
                 layout.require_current()
             return storage_command(layout,op,spec,opts.apply)
+    if op == 'temporary':
+        from workspace_inventory import inventory
+        return inventory(layout,opts.session,apply=opts.apply,selected=opts.task)
+    if op == 'media':
+        from workspace_media import maintenance
+        return maintenance(layout,opts.apply)
     if op == 'pool':
         from workspace_pool import Pool
         return Pool(layout,spec['product']).report()

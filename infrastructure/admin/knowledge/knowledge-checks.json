@@ -178,11 +178,11 @@
         "infrastructure/admin/tools/tests/test_supervisor_recovery.py": "590f4aef7c42cd5a2ccf868319c1420b860f8309eefe8fd7771983eae2968755",
         "infrastructure/admin/tools/tests/test_update_atomic.py": "64488b6eb2dd4d271a1f5f99b6c1b2ecf6dfc997fcca1e5816e9331d764a4db9",
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
-        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "46f2345299c7b215cf4384ec623e5e8643d0e60b1157ef7aae61d20f4015b4b5",
+        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "4a6b3c08eeb0def16f6e523c30e1cbb9b051341765f98d75e9d2076580b60941",
         "infrastructure/admin/tools/tests/test_w2_native_pin.py": "473bdaf510e78ff34939361c773b0af3bafd020d8cc819c56840e3859074e1db",
         "infrastructure/admin/tools/tests/test_w2_registered_procedures.py": "191e997a98bfa2454f10504e3855fe84e9414b5c54c74dc5596a919ba8cc6116",
         "infrastructure/admin/tools/tests/test_w2_w4_plan_routing.py": "b2df5d0626bea06780c4bb74489d75a6c49000c59f3d48223a2899b23625e039",
-        "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "16c6798dd4f4e9e220cf2b311079ef8cd70e769bee47b2a38ce491037e94e3d9",
+        "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "a2346209bc3e53d35722e7d4d1a224b113dd72da79fd5b73a4216245c4ac8991",
         "infrastructure/deploy/components/components.json": "c9da7caf9f25eb253177f32e764e7cd653a499858735a784c8f1e91841a195db",
         "infrastructure/deploy/components/core.md": "10dca02d0edf2442bbe28288e815d930ee4d053c0315bd57360feef1c00232ee",
         "infrastructure/deploy/components/recommended.md": "0ab66b2eff19e1d3bd6c2726520521da6e45de44aa3d99343a305cec4238bf68",
@@ -190,7 +190,7 @@
         "infrastructure/deploy/components/start.md": "c71f15efbe3e33e4285b520320b540ecc23893944e3f72a83f6116e5a9ab9450",
         "infrastructure/deploy/examples/product-architecture/gateway-model.json": "af4c727596b98180911c08d30f11813783e8ede4d52aa2a20dbef555d1f3391b",
         "infrastructure/deploy/examples/product-architecture/gateway-proofs.json": "671a9652c5a304a5f968fa80483df98b94ccc8bf8d54cd9da07a6d8e6165e0c7",
-        "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "d593f58f298d917a266c85476c1a6a88b381f6666d4546e181565532a07c3246",
+        "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "eef50d6ee8715dba142ff8812858ea7d64ca8b8362f3a8ce463ac4f6e2508f55",
         "infrastructure/deploy/knowledge/architecture-development.md": "6b2237179d666be3e0f84bfe281c75dabfcf938b19f1f4796be9069d00b271bb",
         "infrastructure/deploy/knowledge/cycle-supervisor.md": "660fab95efdfa82579db1f0c9a6a1adfd20b560fc2b93c726a09e33c1a38c526",
         "infrastructure/deploy/knowledge/distributed-graph.md": "3ec99d435bbeeea8df01943fda94c79d5a5f607fb8bd5d1464dbe05ca69b4a37",
@@ -203,7 +203,7 @@
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
-        "infrastructure/deploy/knowledge/workspace.md": "49185826ebf4e5b1816f04467701c70ddb6335dfc805b7c46a1b90e85b6b0f66",
+        "infrastructure/deploy/knowledge/workspace.md": "9ef20817018b21bb8c2190155fe85f02e7e2bcccb2ab1f8b4bca416425cdcd76",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/agent_capture.py": "7867219323958eeebdd5dfbfa280d61be19512f3538529713ed6fde602276936",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -304,20 +304,20 @@
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "562b70972b201b8eb54210e5bae93f59ef78e7061177f9959bd7fc6c6a8eb86d",
-        "infrastructure/deploy/tools/workspace.py": "fbbe7114ec738ff459a796144b8b18e6de436b59fbca5edabb853d9994293ac2",
-        "infrastructure/deploy/tools/workspace_checkpoint.py": "4fb0d53ab12d072713059def785bb01647885831e5ce337a7b842d580d3809d8",
-        "infrastructure/deploy/tools/workspace_layout.py": "0168bca63d9358e748eec1ad1fc80b2d0221079dd69578cf69d25aa4e47c4bd4",
+        "infrastructure/deploy/tools/workspace.py": "c0820216cc825a8b58c89fdfc97299d3d9f227cdb8c5e164ce9583cfa568f2c0",
+        "infrastructure/deploy/tools/workspace_checkpoint.py": "e7403174b284d5ea827da331b4cfd5571bfc07350e04aadf253dc0dfe56fda81",
+        "infrastructure/deploy/tools/workspace_layout.py": "0cd1b1ec22c7f83976570388e7de5dd1ad212189785a9d35377143b3bdf56876",
         "infrastructure/deploy/tools/workspace_monitor.py": "a007da334e9cc2355dcd1e420e330842c4930baa7eee9fddad3a7bc4ba41c0a3",
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "0d476a419c0af9e75651626aa7e6f0a363076f12257e71f062c45d50907f51b2",
-        "infrastructure/deploy/tools/workspace_storage.py": "848d6c2fd022b522c90d909024078beba22598478dd663d109e825ccdc88c95d",
-        "infrastructure/deploy/tools/workspace_task.py": "cd9167de09b24329d5a80f17ae01439cec7a12a66f05c4255076d62ad71427b9",
+        "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
+        "infrastructure/deploy/tools/workspace_task.py": "f7e3f03659a782aef072754a5b250f781304effa414d15df912a656680932742",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T10:30:09+03:00",
+      "checkedAt": "2026-12-15T10:49:06+03:00",
       "actor": "AGPK local upgrade review",
       "evidence": [
-        "Verified private Dolt backup restore with distinct staged and working versions of one row. A swapped root fails. Git and Dolt replay do not activate a package or migrate a changed schema."
+        "Reviewed scope of session inventory, release retention, shared captures, private backup restore and ordinary end. Unknown or shared content remains protected."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -448,17 +448,17 @@
         "infrastructure/admin/tools/tests/test_supervisor_recovery.py": "590f4aef7c42cd5a2ccf868319c1420b860f8309eefe8fd7771983eae2968755",
         "infrastructure/admin/tools/tests/test_update_atomic.py": "64488b6eb2dd4d271a1f5f99b6c1b2ecf6dfc997fcca1e5816e9331d764a4db9",
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
-        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "46f2345299c7b215cf4384ec623e5e8643d0e60b1157ef7aae61d20f4015b4b5",
+        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "4a6b3c08eeb0def16f6e523c30e1cbb9b051341765f98d75e9d2076580b60941",
         "infrastructure/admin/tools/tests/test_w2_native_pin.py": "473bdaf510e78ff34939361c773b0af3bafd020d8cc819c56840e3859074e1db",
         "infrastructure/admin/tools/tests/test_w2_registered_procedures.py": "191e997a98bfa2454f10504e3855fe84e9414b5c54c74dc5596a919ba8cc6116",
         "infrastructure/admin/tools/tests/test_w2_w4_plan_routing.py": "b2df5d0626bea06780c4bb74489d75a6c49000c59f3d48223a2899b23625e039",
-        "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "16c6798dd4f4e9e220cf2b311079ef8cd70e769bee47b2a38ce491037e94e3d9",
+        "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "a2346209bc3e53d35722e7d4d1a224b113dd72da79fd5b73a4216245c4ac8991",
         "infrastructure/deploy/components/components.json": "c9da7caf9f25eb253177f32e764e7cd653a499858735a784c8f1e91841a195db",
         "infrastructure/deploy/components/core.md": "10dca02d0edf2442bbe28288e815d930ee4d053c0315bd57360feef1c00232ee",
         "infrastructure/deploy/components/start.md": "c71f15efbe3e33e4285b520320b540ecc23893944e3f72a83f6116e5a9ab9450",
         "infrastructure/deploy/examples/product-architecture/gateway-model.json": "af4c727596b98180911c08d30f11813783e8ede4d52aa2a20dbef555d1f3391b",
         "infrastructure/deploy/examples/product-architecture/gateway-proofs.json": "671a9652c5a304a5f968fa80483df98b94ccc8bf8d54cd9da07a6d8e6165e0c7",
-        "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "d593f58f298d917a266c85476c1a6a88b381f6666d4546e181565532a07c3246",
+        "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "eef50d6ee8715dba142ff8812858ea7d64ca8b8362f3a8ce463ac4f6e2508f55",
         "infrastructure/deploy/knowledge/architecture-development.md": "6b2237179d666be3e0f84bfe281c75dabfcf938b19f1f4796be9069d00b271bb",
         "infrastructure/deploy/knowledge/cycle-supervisor.md": "660fab95efdfa82579db1f0c9a6a1adfd20b560fc2b93c726a09e33c1a38c526",
         "infrastructure/deploy/knowledge/distributed-graph.md": "3ec99d435bbeeea8df01943fda94c79d5a5f607fb8bd5d1464dbe05ca69b4a37",
@@ -470,7 +470,7 @@
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
         "infrastructure/deploy/knowledge/tool-runtime-placement.md": "5f0c59889682716125bc1672504c6cec2a17d0af410e0458c6872a2731f05125",
-        "infrastructure/deploy/knowledge/workspace.md": "49185826ebf4e5b1816f04467701c70ddb6335dfc805b7c46a1b90e85b6b0f66",
+        "infrastructure/deploy/knowledge/workspace.md": "9ef20817018b21bb8c2190155fe85f02e7e2bcccb2ab1f8b4bca416425cdcd76",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/agent_capture.py": "7867219323958eeebdd5dfbfa280d61be19512f3538529713ed6fde602276936",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -562,20 +562,20 @@
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "562b70972b201b8eb54210e5bae93f59ef78e7061177f9959bd7fc6c6a8eb86d",
-        "infrastructure/deploy/tools/workspace.py": "fbbe7114ec738ff459a796144b8b18e6de436b59fbca5edabb853d9994293ac2",
-        "infrastructure/deploy/tools/workspace_checkpoint.py": "4fb0d53ab12d072713059def785bb01647885831e5ce337a7b842d580d3809d8",
-        "infrastructure/deploy/tools/workspace_layout.py": "0168bca63d9358e748eec1ad1fc80b2d0221079dd69578cf69d25aa4e47c4bd4",
+        "infrastructure/deploy/tools/workspace.py": "c0820216cc825a8b58c89fdfc97299d3d9f227cdb8c5e164ce9583cfa568f2c0",
+        "infrastructure/deploy/tools/workspace_checkpoint.py": "e7403174b284d5ea827da331b4cfd5571bfc07350e04aadf253dc0dfe56fda81",
+        "infrastructure/deploy/tools/workspace_layout.py": "0cd1b1ec22c7f83976570388e7de5dd1ad212189785a9d35377143b3bdf56876",
         "infrastructure/deploy/tools/workspace_monitor.py": "a007da334e9cc2355dcd1e420e330842c4930baa7eee9fddad3a7bc4ba41c0a3",
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "0d476a419c0af9e75651626aa7e6f0a363076f12257e71f062c45d50907f51b2",
-        "infrastructure/deploy/tools/workspace_storage.py": "848d6c2fd022b522c90d909024078beba22598478dd663d109e825ccdc88c95d",
-        "infrastructure/deploy/tools/workspace_task.py": "cd9167de09b24329d5a80f17ae01439cec7a12a66f05c4255076d62ad71427b9",
+        "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
+        "infrastructure/deploy/tools/workspace_task.py": "f7e3f03659a782aef072754a5b250f781304effa414d15df912a656680932742",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T10:30:09+03:00",
+      "checkedAt": "2026-12-15T10:49:06+03:00",
       "actor": "AGPK local upgrade review",
       "evidence": [
-        "Verified private Dolt backup restore with distinct staged and working versions of one row. A swapped root fails. Git and Dolt replay do not activate a package or migrate a changed schema."
+        "Reviewed scope of session inventory, release retention, shared captures, private backup restore and ordinary end. Unknown or shared content remains protected."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {
@@ -1016,17 +1016,17 @@
         "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "562b70972b201b8eb54210e5bae93f59ef78e7061177f9959bd7fc6c6a8eb86d",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
-        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "46f2345299c7b215cf4384ec623e5e8643d0e60b1157ef7aae61d20f4015b4b5",
+        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "4a6b3c08eeb0def16f6e523c30e1cbb9b051341765f98d75e9d2076580b60941",
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
         "infrastructure/admin/tools/tests/test_federated_graph_store.py": "a40cf0dfb57bf1fb49a86860bdda8e45161a8b3ff2b36305c4fa92e6ecc1c96e",
         "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2": "fb3ddfd0831b27febba423d053998d42b6cc7ff9d48cc0b1cff7c16979bbf617",
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "3ec99d435bbeeea8df01943fda94c79d5a5f607fb8bd5d1464dbe05ca69b4a37"
       },
-      "checkedAt": "2026-12-15T10:30:09+03:00",
+      "checkedAt": "2026-12-15T10:49:07+03:00",
       "actor": "AGPK local upgrade review",
       "evidence": [
-        "Verified private Dolt backup restore with distinct staged and working versions of one row. A swapped root fails. Git and Dolt replay do not activate a package or migrate a changed schema."
+        "Reviewed scope of session inventory, release retention, shared captures, private backup restore and ordinary end. Unknown or shared content remains protected."
       ]
     },
     "infrastructure/admin/knowledge/dependency-graph.md": {
@@ -1171,17 +1171,17 @@
         "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "562b70972b201b8eb54210e5bae93f59ef78e7061177f9959bd7fc6c6a8eb86d",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
-        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "46f2345299c7b215cf4384ec623e5e8643d0e60b1157ef7aae61d20f4015b4b5",
+        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "4a6b3c08eeb0def16f6e523c30e1cbb9b051341765f98d75e9d2076580b60941",
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
         "infrastructure/admin/tools/tests/test_federated_graph_store.py": "a40cf0dfb57bf1fb49a86860bdda8e45161a8b3ff2b36305c4fa92e6ecc1c96e",
         "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2": "fb3ddfd0831b27febba423d053998d42b6cc7ff9d48cc0b1cff7c16979bbf617",
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "3ec99d435bbeeea8df01943fda94c79d5a5f607fb8bd5d1464dbe05ca69b4a37"
       },
-      "checkedAt": "2026-12-15T10:30:10+03:00",
+      "checkedAt": "2026-12-15T10:49:07+03:00",
       "actor": "AGPK local upgrade review",
       "evidence": [
-        "Verified private Dolt backup restore with distinct staged and working versions of one row. A swapped root fails. Git and Dolt replay do not activate a package or migrate a changed schema."
+        "Reviewed scope of session inventory, release retention, shared captures, private backup restore and ordinary end. Unknown or shared content remains protected."
       ]
     },
     "infrastructure/deploy/knowledge/architecture-development.md": {
@@ -1263,17 +1263,17 @@
         "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "562b70972b201b8eb54210e5bae93f59ef78e7061177f9959bd7fc6c6a8eb86d",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
-        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "46f2345299c7b215cf4384ec623e5e8643d0e60b1157ef7aae61d20f4015b4b5",
+        "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "4a6b3c08eeb0def16f6e523c30e1cbb9b051341765f98d75e9d2076580b60941",
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
         "infrastructure/admin/tools/tests/test_federated_graph_store.py": "a40cf0dfb57bf1fb49a86860bdda8e45161a8b3ff2b36305c4fa92e6ecc1c96e",
         "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2": "fb3ddfd0831b27febba423d053998d42b6cc7ff9d48cc0b1cff7c16979bbf617",
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "3ec99d435bbeeea8df01943fda94c79d5a5f607fb8bd5d1464dbe05ca69b4a37"
       },
-      "checkedAt": "2026-12-15T10:30:10+03:00",
+      "checkedAt": "2026-12-15T10:49:07+03:00",
       "actor": "AGPK local upgrade review",
       "evidence": [
-        "Verified private Dolt backup restore with distinct staged and working versions of one row. A swapped root fails. Git and Dolt replay do not activate a package or migrate a changed schema."
+        "Reviewed scope of session inventory, release retention, shared captures, private backup restore and ordinary end. Unknown or shared content remains protected."
       ]
     },
     "infrastructure/deploy/knowledge/local-agents.md": {
@@ -1427,11 +1427,11 @@
         "infrastructure/admin/tools/tests/test_session_copy_privacy.py": "f185877f0a38ee681d0bc91f840de94ed2239866d4af606689c0bbbdca043e35",
         "infrastructure/admin/tools/tests/test_update_atomic.py": "64488b6eb2dd4d271a1f5f99b6c1b2ecf6dfc997fcca1e5816e9331d764a4db9",
         "infrastructure/admin/tools/tests/test_w2_native_pin.py": "473bdaf510e78ff34939361c773b0af3bafd020d8cc819c56840e3859074e1db",
-        "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "16c6798dd4f4e9e220cf2b311079ef8cd70e769bee47b2a38ce491037e94e3d9",
+        "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "a2346209bc3e53d35722e7d4d1a224b113dd72da79fd5b73a4216245c4ac8991",
         "infrastructure/deploy/components/start.md": "c71f15efbe3e33e4285b520320b540ecc23893944e3f72a83f6116e5a9ab9450",
-        "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "d593f58f298d917a266c85476c1a6a88b381f6666d4546e181565532a07c3246",
+        "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "eef50d6ee8715dba142ff8812858ea7d64ca8b8362f3a8ce463ac4f6e2508f55",
         "infrastructure/deploy/knowledge/distributed-graph.md": "3ec99d435bbeeea8df01943fda94c79d5a5f607fb8bd5d1464dbe05ca69b4a37",
-        "infrastructure/deploy/knowledge/workspace.md": "49185826ebf4e5b1816f04467701c70ddb6335dfc805b7c46a1b90e85b6b0f66",
+        "infrastructure/deploy/knowledge/workspace.md": "9ef20817018b21bb8c2190155fe85f02e7e2bcccb2ab1f8b4bca416425cdcd76",
         "infrastructure/deploy/tools/agent_lean.py": "8d16643559f99434d04aa0454e179f7f30089bc1b02178b3e4db9716b3a0065b",
         "infrastructure/deploy/tools/chat_activity.py": "2c3a03b3af85e8d902a8bddf0c4d7d3fe7d1702b32da8e20fd98d97d476785e9",
         "infrastructure/deploy/tools/chat_graph_result.py": "bec9e64519b22ca4bec60942f3c908764c47e2271cbc2553c2e6d7ac340c02d7",
@@ -1457,20 +1457,20 @@
         "infrastructure/deploy/tools/resource_manager.py": "169f1dc5356f4b1b256f71093b68be75d14dd1f2b6f0c6dc6e94e2154dcaca57",
         "infrastructure/deploy/tools/save.py": "43c364beb856df0618efa18c6a2ff8109aeb517a7948ea21c8e9ee8f470c0442",
         "infrastructure/deploy/tools/session_control.py": "268f09a765cf1447e786de34721db0f41d0de504ef17dd9315784a156a3a214c",
-        "infrastructure/deploy/tools/workspace.py": "fbbe7114ec738ff459a796144b8b18e6de436b59fbca5edabb853d9994293ac2",
-        "infrastructure/deploy/tools/workspace_checkpoint.py": "4fb0d53ab12d072713059def785bb01647885831e5ce337a7b842d580d3809d8",
-        "infrastructure/deploy/tools/workspace_layout.py": "0168bca63d9358e748eec1ad1fc80b2d0221079dd69578cf69d25aa4e47c4bd4",
+        "infrastructure/deploy/tools/workspace.py": "c0820216cc825a8b58c89fdfc97299d3d9f227cdb8c5e164ce9583cfa568f2c0",
+        "infrastructure/deploy/tools/workspace_checkpoint.py": "e7403174b284d5ea827da331b4cfd5571bfc07350e04aadf253dc0dfe56fda81",
+        "infrastructure/deploy/tools/workspace_layout.py": "0cd1b1ec22c7f83976570388e7de5dd1ad212189785a9d35377143b3bdf56876",
         "infrastructure/deploy/tools/workspace_monitor.py": "a007da334e9cc2355dcd1e420e330842c4930baa7eee9fddad3a7bc4ba41c0a3",
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "0d476a419c0af9e75651626aa7e6f0a363076f12257e71f062c45d50907f51b2",
-        "infrastructure/deploy/tools/workspace_storage.py": "848d6c2fd022b522c90d909024078beba22598478dd663d109e825ccdc88c95d",
-        "infrastructure/deploy/tools/workspace_task.py": "cd9167de09b24329d5a80f17ae01439cec7a12a66f05c4255076d62ad71427b9",
+        "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
+        "infrastructure/deploy/tools/workspace_task.py": "f7e3f03659a782aef072754a5b250f781304effa414d15df912a656680932742",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T10:30:10+03:00",
+      "checkedAt": "2026-12-15T10:49:07+03:00",
       "actor": "AGPK local upgrade review",
       "evidence": [
-        "Verified private Dolt backup restore with distinct staged and working versions of one row. A swapped root fails. Git and Dolt replay do not activate a package or migrate a changed schema."
+        "Reviewed scope of session inventory, release retention, shared captures, private backup restore and ordinary end. Unknown or shared content remains protected."
       ]
     }
   }

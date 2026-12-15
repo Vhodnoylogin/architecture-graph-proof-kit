@@ -162,6 +162,7 @@ class RehearsalTest(unittest.TestCase):
             return dict(head=upgrade.journal_head(repo), checked={'graph':'shared'}), []
         with patch.object(upgrade, '_snapshot', side_effect=raw), \
                 patch.object(upgrade, '_restore', side_effect=restored), \
+                patch.object(upgrade, '_restore_native_drafts', return_value={'position':state['dolt']}), \
                 self.assertRaisesRegex(ValueError, 'Concurrent'):
             upgrade.rehearse(self.live, 'demo', self.pin, self.releases, self.scratch)
         self.assertFalse((self.scratch/'receipt.json').exists())

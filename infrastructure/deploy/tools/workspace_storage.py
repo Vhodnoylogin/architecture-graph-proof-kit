@@ -13,7 +13,7 @@ from workspace_layout import child, digest, direct, read, write
 PERSISTENT = {'source','asset','knowledge','requirement','decision','test','proof','observation',
               'shared-tool','product-tool','dependency','package','recovery'}
 TRANSIENT = {'build','cache','diagnostic','temporary'}
-CATEGORIES = PERSISTENT | TRANSIENT | {'unknown'}
+CATEGORIES = PERSISTENT | TRANSIENT | {'unknown','media'}
 
 
 def stamp(path):

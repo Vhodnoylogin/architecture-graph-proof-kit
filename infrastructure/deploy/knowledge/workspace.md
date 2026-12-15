@@ -242,3 +242,51 @@ before reading the base revision. Waiting is bounded to seven minutes. Use a
 client timeout that includes the queue and actual work. A timed out caller can
 read status and repeat its original request. The queue never replays an operation
 that failed after acquiring the lease. Projects have independent writer locks.
+
+## Temporary inventory and capture retention
+
+At start use the returned workspace under tmp. Register each created temporary
+file or directory with register, naming its category, purpose and reproducible
+recipe. A directory registration covers its current contents. Re-register after
+a build changes them. Keep unknown files until classified. Do not infer ownership
+from a filename or age. Keep runtime databases, originals and recovery separate.
+
+When asked to list or clear temporary files, run temporary with the actual session
+and no task filter. It finds task paths, groups, sizes, recipes and unclassified
+files. Preview first. Use --apply temporary to retry deferred end cleanup after
+the retention deadline. This only finishes tasks with a verified journal result
+and a prior end request. Resume cancels deferred cleanup. Active work with no end
+request, other sessions, unclassified files and changed inputs are preserved.
+Ordinary end already clears eligible temporary files. Run monitor for orphan
+directories. Never recursively purge tmp, a checkout or an external manager.
+
+For centralized captures add a media path such as Media to the portable paths
+before deployment. Use a private filesystem supporting hard links. The project
+owns media/<project>/objects/<prefix>/<sha256>. Independent tasks reuse identical
+bytes. Keep source textures and authored assets with their product. Register
+screenshots or recordings as media and crash dumps as diagnostic. Include
+captures in the checkpoint or end input, for example
+
+    "captures": [{"from":"frames/result.png","releases":{"app":"1.2"}}]
+
+The journal task report links the digest, filename, products, purpose and
+release labels to the graph. Back up the private store separately. No binary
+is added to Git by this path. Verify it before removing the temporary original.
+For sensitive captures apply local access controls and exclude from publication.
+
+Maintain projects/<project>/knowledge/retention.json in journal Git. Record
+actual published releases oldest first per product. After saving the diagnosis
+and checking open defects, active proofs and all consumers, the lead may record
+a reviewed disposition for that task and digest. Example
+
+    {"releases":{"app":["1.2","1.3","1.4","1.5"]},
+     "reviewed":{"<task instance>":{"<sha256>":"released"}}}
+
+Omit a decision or use hold while needed. Run media at release review and during
+periodic maintenance. Use --apply media for reviewed expired captures after the
+preview. All consumers must be released and outside their own last three releases.
+Diagnostics default to seven days from task start. Configure retention.releases
+and retention.diagnosticDays. Unknown releases, explicit graph references,
+changes, links and incomplete tasks prevent deletion. Keep state/media-history
+receipts. Missing and removed objects have distinct states. Historical reports
+remain immutable. No scheduler is installed by these operations.

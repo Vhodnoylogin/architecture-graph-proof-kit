@@ -172,4 +172,11 @@ theorem retainedLayers (ok : Bool) (a b : DraftRoots) (h : recovered ok a b) :
 example : recovered true ⟨1,2,3⟩ ⟨1,2,3⟩ := ⟨rfl,rfl⟩
 example : ¬ recovered true ⟨1,2,3⟩ ⟨1,3,2⟩ := by simp [recovered]
 example : ¬ recovered false ⟨1,2,3⟩ ⟨1,2,3⟩ := by simp [recovered]
+def retire (saved idle : Bool) (uses : List Bool) : Prop :=
+  saved ∧ idle ∧ uses ≠ [] ∧ ∀ expired ∈ uses, expired = true
+theorem sharedRetention (s i : Bool) (u : List Bool) (h : false ∈ u) :
+    ¬ retire s i u := fun r => Bool.false_ne_true (r.2.2.2 false h)
+example : retire true true [true,true] := by simp [retire]
+example : ¬ retire true true [] := by simp [retire]
+example : ¬ retire false true [true] := by simp [retire]
 end Workspace

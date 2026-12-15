@@ -134,6 +134,8 @@ class Layout:
             raise ValueError('A role cannot be rebound externally')
         self.repos = ['journal', *manifest['products']]
         roles = ['state','tmp','cache','recovery', *self.repos]
+        if 'media' in self.paths:
+            roles.append('media')
         if 'worktrees' in self.paths:
             if 'worktrees' not in manifest['paths']:
                 raise ValueError('Use a dedicated managed worktree root')
@@ -179,7 +181,7 @@ class Layout:
             if not direct(path).exists():
                 issues.append('missing:' + role)
             for name, fact in facts.items():
-                if role in ('tmp','cache','state','recovery'):
+                if role in ('tmp','cache','state','recovery','media'):
                     for other in [fact['common'],fact['gitDir'],*fact['worktrees']]:
                         if Path(other).is_relative_to(path) or path.is_relative_to(Path(other)):
                             issues.append('git-overlap:' + name)

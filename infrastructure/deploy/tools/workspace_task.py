@@ -154,6 +154,8 @@ class Task:
                 return self._open(t,child(self.layout.paths['tmp'],t['instance']))
             if t['phase']=='active':
                 self.root(t)
+                if t.pop('cleanupRequested',False):
+                    self.save(t)
                 if plan and not t.get('request'):
                     t['context'] = scope(self.layout,t['products'])
                 if plan:
@@ -299,7 +301,12 @@ class Task:
                 if files.get(name) != expected:
                     raise ValueError('Changed artifact needs classification: ' + name)
                 copy = t.get('preserved',{}).get(name)
-                if copy:
+                if copy and copy['role']=='media':
+                    from workspace_media import location
+                    if stamp(location(self.layout,copy['sha256']))[-1]!=expected[-1]:
+                        raise ValueError('Central copy changed')
+                    removable[name] = expected
+                elif copy:
                     from workspace_checkpoint import _blob
                     repo = self.layout.paths[copy['role']]
                     raw = _blob(repo,copy['path'])
@@ -332,7 +339,7 @@ class Task:
             self.save(t)
             return plan
 
-    def end(self,results=None,*,apply=False):
+    def end(self,results=None,*,apply=False,maintenance=False):
         from workspace_checkpoint import _record_result,writer
         if results and 'summary' in results and not apply:
             return dict(pending='checkpoint',assigned=results.get('files',[]),deletions=[])
@@ -347,10 +354,15 @@ class Task:
                 results = None
             if t['phase']=='done':
                 return t['receipt']
+            if maintenance and (not t.get('cleanupRequested') or t['phase']!='active'):
+                raise ValueError('Wait for an explicit end request')
             if t['phase']=='starting':
                 raise ValueError('Repeat start to recover the task directory')
             if t['phase']=='active':
                 plan = self._prepare(t,results or t.get('verified',{}))
+                if apply and plan['retained'] and t.get('verified'):
+                    t['cleanupRequested']=True
+                    self.save(t)
                 if not apply or plan['retained']:
                     return plan
                 t.update(phase='cleaning',cleanup=plan)
@@ -397,6 +409,11 @@ class Task:
                 self.save(t)
                 for name in batch:
                     if child(root,name).exists():
+                        copy = t.get('preserved',{}).get(name)
+                        if copy and copy['role']=='media':
+                            from workspace_media import location
+                            if stamp(location(self.layout,copy['sha256']))[-1]!=plan['remove'][name][-1]:
+                                raise ValueError('Restore the central copy before resuming')
                         discard(root,name,plan['remove'][name])
                         t['removed'].append(name)
                     elif name in interrupted:

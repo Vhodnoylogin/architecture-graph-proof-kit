@@ -3,7 +3,6 @@
 from hashlib import sha256
 import json
 from pathlib import Path
-from time import monotonic, sleep
 import re
 import subprocess
 import sys
@@ -229,17 +228,11 @@ def run(fixture, journal, project_id):
     with_checkout(GATE, 'install', PROVIDER, '--check')
     with_checkout(GATE, 'install', PROVIDER)
     supervisor = TOOLS / 'architecture-supervisor.py'
-    watcher = ()
     if architecture:
         observe = ('--journal', journal, '--project', project_id)
-        deadline = monotonic() + 20
-        while monotonic() < deadline:
-            state = cli(supervisor, 'status', *observe)
-            if state['watcherPid']:
-                watcher = state['watcherPid']
-                break
-            sleep(0.2)
-        expect(bool(watcher), 'Workflow 3 did not enable its host supervisor')
+        state = cli(supervisor, 'status', *observe)
+        expect(state['supervisor']=='event-driven' and state['watcherPid'] is None,
+               'Enrollment must observe events without scheduling a watcher')
     expect(with_checkout(GATE, 'audit')['bound'], 'Product hooks are not bound')
     implementation = (
         'import sys\n\n'
@@ -400,7 +393,8 @@ def run(fixture, journal, project_id):
         state = cli(supervisor, 'scan', *observe)
         observed = state['products'][0]
         passed = {entry['step'] for entry in observed['events'] if entry['outcome'] == 'passed'}
-        expect(state['watcherPid'] == watcher and not observed['observation']['findings'],
+        expect(state['watcherPid'] is None and state['supervisor']=='event-driven'
+               and not observed['observation']['findings'],
                f'The supervisor did not confirm the exact completed working copy: {observed}')
         expect({'start', 'plan', 'commit-gate', 'test', 'acceptance', 'graph', 'saved'} <= passed,
                f'The supervisor lost required events: {passed}')

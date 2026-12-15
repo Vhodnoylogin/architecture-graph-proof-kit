@@ -111,7 +111,7 @@
         "infrastructure/admin/tools/context_packet.py": "68d09ec11ade77b3de67317cbba71f0c79ceacf577d194cf27e94a3781930364",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
         "infrastructure/admin/tools/package_selftest.py": "bab8fa01a9c1124e486d8abe95a41f527ed0dfa27d8e186b656f1b8cef5487de",
-        "infrastructure/admin/tools/product_workflow_selftest.py": "43e9de92a8f0a93c08de2b2cbf6d132f48430c7b97e14e038709008d9e7bbc53",
+        "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
         "infrastructure/admin/tools/release-verify.py": "58f6b0566fb1263799c25dc1bfccc738fdf1a4b85359a4772b40a99c6e3fb273",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/selftest.py": "33018b115f1a2f8c83ba3a4957a30938bab8ab8d3e6bb08eeb804c6d8c06e82e",
@@ -314,10 +314,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "f48413c5b67723d5f5a6eee55dfaeda7f9f2647886e99beb35e9f76640e12e8b",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T11:09:52+03:00",
+      "checkedAt": "2026-12-15T11:26:50+03:00",
       "actor": "AGPK local upgrade review",
       "evidence": [
-        "Reviewed event-driven session and product hooks, explicit watch, operation boundaries, kernel locking and held cleanup. No automatic periodic supervisor startup or age-driven disposal."
+        "Check event driven observations at enrollment and after the exact workflow. Require all seven events and a clean one-shot scan with no background watcher."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -378,7 +378,7 @@
         "infrastructure/admin/tools/context_packet.py": "68d09ec11ade77b3de67317cbba71f0c79ceacf577d194cf27e94a3781930364",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
         "infrastructure/admin/tools/package_selftest.py": "bab8fa01a9c1124e486d8abe95a41f527ed0dfa27d8e186b656f1b8cef5487de",
-        "infrastructure/admin/tools/product_workflow_selftest.py": "43e9de92a8f0a93c08de2b2cbf6d132f48430c7b97e14e038709008d9e7bbc53",
+        "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
         "infrastructure/admin/tools/release-verify.py": "58f6b0566fb1263799c25dc1bfccc738fdf1a4b85359a4772b40a99c6e3fb273",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/search_engine.py": "c6eee0fb1e622dafade8b24e8a86bc02ab995cb918959b48d1d7618cf7fffab6",
@@ -572,10 +572,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "f48413c5b67723d5f5a6eee55dfaeda7f9f2647886e99beb35e9f76640e12e8b",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T11:09:53+03:00",
+      "checkedAt": "2026-12-15T11:26:50+03:00",
       "actor": "AGPK local upgrade review",
       "evidence": [
-        "Reviewed event-driven session and product hooks, explicit watch, operation boundaries, kernel locking and held cleanup. No automatic periodic supervisor startup or age-driven disposal."
+        "Check event driven observations at enrollment and after the exact workflow. Require all seven events and a clean one-shot scan with no background watcher."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {
@@ -1206,7 +1206,7 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-stale-retry.cfg": "f69d974afe9b2aafe073da52d9c200f017afb21b736f52e180e23de0936f46fa",
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-status-denied.cfg": "b92bed56a904f2b4873c6c92a4362d6c4e99c48d9e30388272c4938d6592b2d1",
         "infrastructure/admin/tools/package_selftest.py": "bab8fa01a9c1124e486d8abe95a41f527ed0dfa27d8e186b656f1b8cef5487de",
-        "infrastructure/admin/tools/product_workflow_selftest.py": "43e9de92a8f0a93c08de2b2cbf6d132f48430c7b97e14e038709008d9e7bbc53",
+        "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
         "infrastructure/admin/tools/release-verify.py": "58f6b0566fb1263799c25dc1bfccc738fdf1a4b85359a4772b40a99c6e3fb273",
         "infrastructure/admin/tools/tests/test_agent_jobs.py": "29001f0a06322805f00c80d11ddad480fa1614f196a6597125127b9f9b53672b",
         "infrastructure/admin/tools/tests/test_federated_graph_sources.py": "a20616d8ceb1f85698c796c09f3b7b24c0c1b29d3411ab62d4c715f3ba89c731",
@@ -1225,10 +1225,10 @@
         "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d",
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1"
       },
-      "checkedAt": "2026-12-15T11:09:53+03:00",
+      "checkedAt": "2026-12-15T11:26:51+03:00",
       "actor": "AGPK local upgrade review",
       "evidence": [
-        "Reviewed event-driven session and product hooks, explicit watch, operation boundaries, kernel locking and held cleanup. No automatic periodic supervisor startup or age-driven disposal."
+        "Check event driven observations at enrollment and after the exact workflow. Require all seven events and a clean one-shot scan with no background watcher."
       ]
     },
     "infrastructure/deploy/knowledge/project-adoption.md": {
@@ -1236,7 +1236,7 @@
       "sources": {
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa",
         "infrastructure/admin/tools/package_selftest.py": "bab8fa01a9c1124e486d8abe95a41f527ed0dfa27d8e186b656f1b8cef5487de",
-        "infrastructure/admin/tools/product_workflow_selftest.py": "43e9de92a8f0a93c08de2b2cbf6d132f48430c7b97e14e038709008d9e7bbc53",
+        "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
         "infrastructure/admin/tools/tests/test_product_plan.py": "2ae519014449ba07c666d617246ef9195e16dcde3027306f9291633789c6d3bc",
         "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "f55f1fad5934a1bb96346d0dacb3b6fe6c6f8c2c812893136ddc5df4f52ebd0a",
         "infrastructure/admin/tools/tests/test_product_test_run.py": "22b6cda4b27b9f28f03be80dc6e9fef014991baa3d290773d736fddeb7f95b74",
@@ -1269,10 +1269,10 @@
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "3ec99d435bbeeea8df01943fda94c79d5a5f607fb8bd5d1464dbe05ca69b4a37"
       },
-      "checkedAt": "2026-12-15T11:09:53+03:00",
+      "checkedAt": "2026-12-15T11:26:51+03:00",
       "actor": "AGPK local upgrade review",
       "evidence": [
-        "Reviewed event-driven session and product hooks, explicit watch, operation boundaries, kernel locking and held cleanup. No automatic periodic supervisor startup or age-driven disposal."
+        "Check event driven observations at enrollment and after the exact workflow. Require all seven events and a clean one-shot scan with no background watcher."
       ]
     },
     "infrastructure/deploy/knowledge/local-agents.md": {

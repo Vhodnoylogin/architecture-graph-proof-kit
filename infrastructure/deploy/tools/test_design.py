@@ -199,7 +199,7 @@ def verify_saved(tree, prefix, index, root, pins, expected, *, historical=False)
     return spec
 
 
-def export(task, assignment, sha256, *, code=False, history=False):
+def export(task, assignment, sha256, *, code=False, history=False, creation=None):
     """Provide the verified table and optionally a checked source proposal."""
     from workspace_task import scope
     import test_interval
@@ -244,6 +244,24 @@ def export(task, assignment, sha256, *, code=False, history=False):
                     git(repo,'rev-parse','HEAD')!=current['journal']):
                 raise StaleTestInputs('Read the current journal and products before exporting')
 
+        if creation is not None:
+            from test_create import freeze
+            from requirement_analysis import history as inherited
+            if code or history or replies.get('historical') or successors:
+                raise ValueError('Review successor assignments before delegating')
+            plan = creation['plan']
+            model, = plan['models'].values()
+            req = spec['contract']
+            if spec.get('profile') == 'integer':
+                expected = dict(profile='integer', interval=spec['interval'])
+            else:
+                expected = dict(profile='boolean', inputs=req['inputs'], outcome=req['outcome'],
+                                rules=inherited(tree,prefix,index,dict(parent=req['parent'])))
+            if (plan['products'] != spec['products'] or
+                    any(compact(model.get(k)) != compact(v) for k,v in expected.items())):
+                raise ValueError('Match the saved parent rules and products')
+            packet = freeze(plan, creation.get('previous'), dict(assignment=assignment,
+                            design=sha256, journal=current['journal'], contract=req))
         if code:
             if replies.get('historical'):
                 raise ValueError('Select the applicable interval revision before generating tests')
@@ -258,7 +276,7 @@ def export(task, assignment, sha256, *, code=False, history=False):
         with writer(task.layout.project):
             confirm_inputs()
             if not code:
-                return replies
+                return packet if creation is not None else replies
             replies['python'] = test_interval.render(spec,proof)
             replies['proof'] = proof
             from hashlib import sha256 as digest

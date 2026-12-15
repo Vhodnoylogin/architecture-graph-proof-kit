@@ -1,0 +1,714 @@
+{
+  "comparison": {
+    "impact/domain": {
+      "new": {
+        "methods": [
+          "test_campaign_blind.CampaignBlind.test_impact_domain",
+          "test_campaign_blind.CampaignBlind.test_scope_integrity",
+          "test_campaign_blind.CampaignBlind.test_scope_observation"
+        ],
+        "status": "detected",
+        "total": 19
+      },
+      "old": {
+        "methods": [],
+        "status": "unresolved",
+        "total": 7
+      }
+    },
+    "impact/typical": {
+      "new": {
+        "methods": [
+          "test_campaign_blind.CampaignBlind.test_impact_domain",
+          "test_campaign_blind.CampaignBlind.test_impact_typical",
+          "test_campaign_blind.CampaignBlind.test_scope_integrity",
+          "test_campaign_blind.CampaignBlind.test_scope_observation"
+        ],
+        "status": "detected",
+        "total": 19
+      },
+      "old": {
+        "methods": [],
+        "status": "unresolved",
+        "total": 7
+      }
+    },
+    "media/domain": {
+      "new": {
+        "methods": [
+          "test_campaign_blind.CampaignBlind.test_media_domain",
+          "test_campaign_blind.CampaignBlind.test_scope_concurrency"
+        ],
+        "status": "detected",
+        "total": 19
+      },
+      "old": {
+        "methods": [
+          "test_workspace_lifecycle.WorkspaceTest.test_media_retention_shared_release_and_diagnostic"
+        ],
+        "status": "detected",
+        "total": 7
+      }
+    },
+    "media/typical": {
+      "new": {
+        "methods": [
+          "test_campaign_blind.CampaignBlind.test_media_domain",
+          "test_campaign_blind.CampaignBlind.test_media_typical",
+          "test_campaign_blind.CampaignBlind.test_shared_current_veto"
+        ],
+        "status": "detected",
+        "total": 19
+      },
+      "old": {
+        "methods": [
+          "test_workspace_lifecycle.WorkspaceTest.test_media_retention_shared_release_and_diagnostic"
+        ],
+        "status": "detected",
+        "total": 7
+      }
+    },
+    "scope/concurrency": {
+      "new": {
+        "methods": [
+          "test_campaign_blind.CampaignBlind.test_scope_concurrency",
+          "test_campaign_blind.CampaignBlind.test_shared_current_veto"
+        ],
+        "status": "detected",
+        "total": 19
+      },
+      "old": {
+        "methods": [
+          "test_workspace_lifecycle.WorkspaceTest.test_media_retention_shared_release_and_diagnostic"
+        ],
+        "status": "detected",
+        "total": 7
+      }
+    },
+    "scope/integrity": {
+      "new": {
+        "methods": [
+          "test_campaign_blind.CampaignBlind.test_scope_integrity",
+          "test_campaign_blind.CampaignBlind.test_scope_observation"
+        ],
+        "status": "detected",
+        "total": 19
+      },
+      "old": {
+        "methods": [],
+        "status": "unresolved",
+        "total": 7
+      }
+    },
+    "scope/invalid": {
+      "new": {
+        "methods": [
+          "test_campaign_blind.CampaignBlind.test_scope_invalid"
+        ],
+        "status": "detected",
+        "total": 19
+      },
+      "old": {
+        "methods": [
+          "test_dependency_compatibility.CompatibilityTests.test_invalid_ranges_are_rejected_even_before_a_provider_offers_a_version"
+        ],
+        "status": "detected",
+        "total": 7
+      }
+    },
+    "scope/observation": {
+      "new": {
+        "methods": [
+          "test_campaign_blind.CampaignBlind.test_impact_domain",
+          "test_campaign_blind.CampaignBlind.test_impact_typical",
+          "test_campaign_blind.CampaignBlind.test_scope_integrity",
+          "test_campaign_blind.CampaignBlind.test_scope_observation"
+        ],
+        "status": "detected",
+        "total": 19
+      },
+      "old": {
+        "methods": [],
+        "status": "unresolved",
+        "total": 7
+      }
+    },
+    "scope/revision": {
+      "new": {
+        "methods": [
+          "test_campaign_blind.CampaignBlind.test_scope_revision"
+        ],
+        "status": "detected",
+        "total": 19
+      },
+      "old": {
+        "methods": [
+          "test_dependency_compatibility.CompatibilityTests.test_numeric_ranges_are_inclusive_at_the_floor_and_keep_unknown_versions_unknown",
+          "test_dependency_compatibility.CompatibilityTests.test_range_links_only_reach_matching_candidates_without_creating_uses"
+        ],
+        "status": "detected",
+        "total": 7
+      }
+    },
+    "version/domain": {
+      "new": {
+        "methods": [
+          "test_campaign_blind.CampaignBlind.test_scope_revision",
+          "test_campaign_blind.CampaignBlind.test_version_domain"
+        ],
+        "status": "detected",
+        "total": 19
+      },
+      "old": {
+        "methods": [
+          "test_dependency_compatibility.CompatibilityTests.test_numeric_ranges_are_inclusive_at_the_floor_and_keep_unknown_versions_unknown"
+        ],
+        "status": "detected",
+        "total": 7
+      }
+    },
+    "version/typical": {
+      "new": {
+        "methods": [
+          "test_campaign_blind.CampaignBlind.test_version_domain",
+          "test_campaign_blind.CampaignBlind.test_version_typical"
+        ],
+        "status": "detected",
+        "total": 19
+      },
+      "old": {
+        "methods": [
+          "test_dependency_compatibility.CompatibilityTests.test_numeric_ranges_are_inclusive_at_the_floor_and_keep_unknown_versions_unknown"
+        ],
+        "status": "detected",
+        "total": 7
+      }
+    }
+  },
+  "features": {
+    "advisory-client-workflow": "implemented",
+    "agent-role-experiments": "planned",
+    "agpk-agent-entry": "implemented",
+    "agpk-core": "implemented",
+    "agpk-local-product-identity": "implemented",
+    "agpk-project-module": "implemented",
+    "agpk-recommended-components": "implemented",
+    "agpk-required-components": "implemented",
+    "agpk-requirements-approval": "implemented",
+    "architecture-cycle-supervision": "implemented",
+    "archived-assignment-authority": "planned",
+    "async-worker-lifecycle": "implemented",
+    "background-console-launch": "implemented",
+    "boolean-test-design": "implemented",
+    "chat-graph-observation": "implemented",
+    "checked-lean-proposal": "implemented",
+    "claude-advisory-hook": "implemented",
+    "codex-advisory-hook": "implemented",
+    "composed-lean-contracts": "implemented",
+    "composed-python-syntax": "implemented",
+    "concurrent-journal-checkpoints": "planned",
+    "cross-product-change-impact": "planned",
+    "dependency-compatibility": "implemented",
+    "dependency-version-evidence": "planned",
+    "dependent-test-design-workflow": "planned",
+    "derive-test-boundaries": "planned",
+    "design-test-scenarios": "planned",
+    "development-branch-transfer": "implemented",
+    "development-outcome-measurement": "planned",
+    "distributed-graph-publication": "implemented",
+    "established-product-origin-refs": "implemented",
+    "exact-failing-control": "implemented",
+    "exact-package-release": "implemented",
+    "federated-source-navigation": "implemented",
+    "federated-w4-completion": "implemented",
+    "formalize-test-requirements": "planned",
+    "graph-compaction-scheduling": "planned",
+    "graph-metadata-publication": "implemented",
+    "historical-graph-replay": "planned",
+    "host-disk-reservations": "implemented",
+    "implement-specified-tests": "planned",
+    "independent-primary-review": "implemented",
+    "integer-test-design": "implemented",
+    "isolated-product-checkout": "implemented",
+    "journal-assignment-graph": "implemented",
+    "journal-aware-version-migration": "implemented",
+    "journal-evidence-readback": "planned",
+    "journal-graph-projection": "implemented",
+    "journal-protected-folding": "implemented",
+    "journal-session-recovery": "implemented",
+    "local-agent-artifact-paths": "implemented",
+    "local-agent-journal-evidence": "implemented",
+    "local-agent-machine-binding": "implemented",
+    "local-agent-review": "implemented",
+    "local-agent-task-contract": "implemented",
+    "local-git-checkpoints": "implemented",
+    "managed-project-upgrade": "implemented",
+    "managed-task-lifecycle": "implemented",
+    "multi-product-turn": "implemented",
+    "owned-artifact-cleanup": "implemented",
+    "paired-architecture-review": "planned",
+    "pinned-journal-recovery": "implemented",
+    "pinned-product-proof": "implemented",
+    "portable-graph-queries": "implemented",
+    "primary-model-coordination": "declared",
+    "private-session-drafts": "implemented",
+    "private-verifier-dispatch": "implemented",
+    "product-architecture-graph": "implemented",
+    "project-catalog": "implemented",
+    "project-extension-boundary": "implemented",
+    "project-integration-interface": "implemented",
+    "release-evidence-retention": "implemented",
+    "remote-journal-checkpoints": "implemented",
+    "required-knowledge-preflight": "implemented",
+    "requirement-change-analysis": "implemented",
+    "research-finding-links": "planned",
+    "research-step-dependencies": "implemented",
+    "research-summary-view": "planned",
+    "reviewed-graph-view": "implemented",
+    "scoped-journal-save": "implemented",
+    "session-task-preparation": "implemented",
+    "shared-host-toolchains": "implemented",
+    "source-graph-reconciliation": "planned",
+    "test-fault-discrimination": "planned",
+    "test-graph": "implemented",
+    "test-oracle-model-check": "planned",
+    "test-requirement-coverage": "planned",
+    "test-requirement-traceability": "planned",
+    "test-semantic-review": "planned",
+    "tested-product-delivery": "implemented",
+    "turn-observation-audit": "planned",
+    "unittest-assertion-evidence": "implemented",
+    "upgrade-inventory": "planned",
+    "upgrade-recovery-drill": "planned",
+    "upgrade-retention-controls": "planned",
+    "windows-dolt-transport": "implemented",
+    "worker-journal-snapshot": "implemented",
+    "worker-proposal-composition": "implemented",
+    "worker-source-slices": "implemented",
+    "workflow-liveness-checks": "planned",
+    "workspace-deployment": "implemented",
+    "worktree-leases": "implemented"
+  },
+  "missingDirect": [
+    "agpk-agent-entry",
+    "agpk-core",
+    "agpk-recommended-components",
+    "agpk-required-components",
+    "agpk-requirements-approval",
+    "background-console-launch",
+    "composed-lean-contracts",
+    "composed-python-syntax",
+    "established-product-origin-refs",
+    "federated-w4-completion",
+    "graph-metadata-publication",
+    "local-agent-artifact-paths",
+    "local-agent-journal-evidence",
+    "local-agent-machine-binding",
+    "local-agent-review",
+    "private-verifier-dispatch",
+    "required-knowledge-preflight",
+    "scoped-journal-save",
+    "shared-host-toolchains",
+    "test-graph",
+    "windows-dolt-transport",
+    "worker-journal-snapshot",
+    "worker-proposal-composition",
+    "worker-source-slices"
+  ],
+  "receipt": {
+    "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+    "sha256": "890e4b1ec2f4cbb52611cdc1d24c76de8d2b3bc246f841ca4722ff289c14590e",
+    "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+    "writer": "campaign-author"
+  },
+  "replay": {
+    "acceptance": false,
+    "claims": {
+      "critic": "campaign-critic",
+      "findings": {
+        "impact/domain": {
+          "control": "214d1b3e74493290d7e1c185f85e37fd63f568df9b28848ee93669261c6b03f1",
+          "evidence": "6abff642ab4e5b20203b4bd45c1b93dfdad121e68f8b8f71fe94cbda1a4e66c5",
+          "falsePass": "Other paths and equivalent outputs remain outside this paired probe",
+          "test": "test_campaign_blind.CampaignBlind.test_impact_domain"
+        },
+        "impact/typical": {
+          "control": "37a9685f94b7b68e68a5ef33910f35cbb684a38060fbc03f40d5491d33d04cbf",
+          "evidence": "4121934ff8cfb6dd8bcf718777768f6b15085ba8b68133a7d571d103f78f4434",
+          "falsePass": "Other paths and equivalent outputs remain outside this paired probe",
+          "test": "test_campaign_blind.CampaignBlind.test_impact_typical"
+        },
+        "media/domain": {
+          "control": "c3c17bc61f3ab8386479103577b1b0a5a55f92ecf2f1340b6e20c83c6b9ac4df",
+          "evidence": "4a7105ab49f46603c7a337601e786ee7120ea66068dcf7c1957247da7e646191",
+          "falsePass": "Other paths and equivalent outputs remain outside this paired probe",
+          "test": "test_campaign_blind.CampaignBlind.test_media_domain"
+        },
+        "media/typical": {
+          "control": "a59dba020cbeacbac625571e787bf504f2e97f67544a16b1b3e0da73e5f3a09b",
+          "evidence": "af44353838ecfbb7c4887415361998a3d6996a620bee4d7f50a4a08dab99790b",
+          "falsePass": "Other paths and equivalent outputs remain outside this paired probe",
+          "test": "test_campaign_blind.CampaignBlind.test_media_typical"
+        },
+        "scope/concurrency": {
+          "control": "6885959b21d2b5b25f31d731d00d2df17c4a5776a4b3a11f2e30e08c37ec7381",
+          "evidence": "152d4b580e7c2d56e6025b5e630b97552ab73e096cab583eb7e64212727c1be8",
+          "falsePass": "Other paths and equivalent outputs remain outside this paired probe",
+          "test": "test_campaign_blind.CampaignBlind.test_scope_concurrency"
+        },
+        "scope/integrity": {
+          "control": "81b11b63bd6243d810ef189a07a975f5f78b148e9bde34e7e907b4b1eaa03638",
+          "evidence": "18038d3a4ba0422b094c0d8c646a6a8224ff5e1c9e986c0986707d68fbee0912",
+          "falsePass": "Other paths and equivalent outputs remain outside this paired probe",
+          "test": "test_campaign_blind.CampaignBlind.test_scope_integrity"
+        },
+        "scope/invalid": {
+          "control": "e81ba32a53b18308edc76fb4423f2e0083015a2d61a0f53fa4c1ce517c7badc0",
+          "evidence": "63114c3d56c6870e619243d874936454606ed19cdb747891f8a467bdc9172432",
+          "falsePass": "Other paths and equivalent outputs remain outside this paired probe",
+          "test": "test_campaign_blind.CampaignBlind.test_scope_invalid"
+        },
+        "scope/observation": {
+          "control": "14a3191a259e1de13aae1683d6ed06f4093cfda2856fb74f54905807970989c6",
+          "evidence": "5a3904604e636a1b7826530394aa49213feddb10bcf2bd1502faafe1067469fd",
+          "falsePass": "Other paths and equivalent outputs remain outside this paired probe",
+          "test": "test_campaign_blind.CampaignBlind.test_scope_observation"
+        },
+        "scope/revision": {
+          "control": "a4db8a019e01773f3f0706618da820aabdde72b405e53b4ecba9ba97e1561275",
+          "evidence": "245ac6ade3ab15c2b49e06d0c18273a9ca1d44ace7a18883caa260bfbafe494c",
+          "falsePass": "Other paths and equivalent outputs remain outside this paired probe",
+          "test": "test_campaign_blind.CampaignBlind.test_scope_revision"
+        },
+        "version/domain": {
+          "control": "d98e4bef87779d7f182d8bb2305748b098a2cc97037d3f5d1e22f030cf1481db",
+          "evidence": "2beb3c6fda9daa35ef407f9381fc6fc28930317a65311bb11e369d495bc45237",
+          "falsePass": "Other paths and equivalent outputs remain outside this paired probe",
+          "test": "test_campaign_blind.CampaignBlind.test_version_domain"
+        },
+        "version/typical": {
+          "control": "8b819e73ba08c96e236617f2a00022c313b5a5df173ce7234defe5488b36c565",
+          "evidence": "0682f51952615391761a3d655a21bfd8a6893da0717dad43360db45d9b9139e5",
+          "falsePass": "Other paths and equivalent outputs remain outside this paired probe",
+          "test": "test_campaign_blind.CampaignBlind.test_version_typical"
+        }
+      },
+      "receipt": "890e4b1ec2f4cbb52611cdc1d24c76de8d2b3bc246f841ca4722ff289c14590e"
+    },
+    "coverage": "individual-controls-only",
+    "gaps": {},
+    "receipt": "890e4b1ec2f4cbb52611cdc1d24c76de8d2b3bc246f841ca4722ff289c14590e",
+    "sha256": "99c941edc786403f491326d540f59985d726549cb541dab82e1f0e49baba2e95",
+    "verified": {
+      "impact/domain": [
+        {
+          "cleanRun": true,
+          "control": "214d1b3e74493290d7e1c185f85e37fd63f568df9b28848ee93669261c6b03f1",
+          "count": 0,
+          "log": "4a8163984b32b164b19a8ed2b8facf64b80a3db9517d9fdc29d8faa6fa2ca3d1",
+          "obligation": "impact/domain",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "pass",
+          "test": "test_campaign_blind.CampaignBlind.test_impact_domain",
+          "variant": "baseline"
+        },
+        {
+          "cleanRun": true,
+          "control": "214d1b3e74493290d7e1c185f85e37fd63f568df9b28848ee93669261c6b03f1",
+          "count": 61,
+          "log": "fc91cfada0f109e8b2251e3b5b72d681781d34b9700e825dbd54f27a04615df5",
+          "obligation": "impact/domain",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "assertion",
+          "test": "test_campaign_blind.CampaignBlind.test_impact_domain",
+          "variant": "fault"
+        }
+      ],
+      "impact/typical": [
+        {
+          "cleanRun": true,
+          "control": "37a9685f94b7b68e68a5ef33910f35cbb684a38060fbc03f40d5491d33d04cbf",
+          "count": 0,
+          "log": "4a8163984b32b164b19a8ed2b8facf64b80a3db9517d9fdc29d8faa6fa2ca3d1",
+          "obligation": "impact/typical",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "pass",
+          "test": "test_campaign_blind.CampaignBlind.test_impact_typical",
+          "variant": "baseline"
+        },
+        {
+          "cleanRun": true,
+          "control": "37a9685f94b7b68e68a5ef33910f35cbb684a38060fbc03f40d5491d33d04cbf",
+          "count": 1,
+          "log": "80ec884a4abda496ec2223151f241fd1abd273a435a2991306bfc043f66e38ed",
+          "obligation": "impact/typical",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "assertion",
+          "test": "test_campaign_blind.CampaignBlind.test_impact_typical",
+          "variant": "fault"
+        }
+      ],
+      "media/domain": [
+        {
+          "cleanRun": true,
+          "control": "c3c17bc61f3ab8386479103577b1b0a5a55f92ecf2f1340b6e20c83c6b9ac4df",
+          "count": 0,
+          "log": "3ca59080d41a9679cc3abba95cf3f67c75c7d4116802b3b5914c35bbf3bb22b0",
+          "obligation": "media/domain",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "pass",
+          "test": "test_campaign_blind.CampaignBlind.test_media_domain",
+          "variant": "baseline"
+        },
+        {
+          "cleanRun": true,
+          "control": "c3c17bc61f3ab8386479103577b1b0a5a55f92ecf2f1340b6e20c83c6b9ac4df",
+          "count": 8,
+          "log": "0fcec7f21297761a31721f28035ba2edc59a8134fa7aea3bee2fe42f2d5ff8c7",
+          "obligation": "media/domain",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "assertion",
+          "test": "test_campaign_blind.CampaignBlind.test_media_domain",
+          "variant": "fault"
+        }
+      ],
+      "media/typical": [
+        {
+          "cleanRun": true,
+          "control": "a59dba020cbeacbac625571e787bf504f2e97f67544a16b1b3e0da73e5f3a09b",
+          "count": 0,
+          "log": "3ca59080d41a9679cc3abba95cf3f67c75c7d4116802b3b5914c35bbf3bb22b0",
+          "obligation": "media/typical",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "pass",
+          "test": "test_campaign_blind.CampaignBlind.test_media_typical",
+          "variant": "baseline"
+        },
+        {
+          "cleanRun": true,
+          "control": "a59dba020cbeacbac625571e787bf504f2e97f67544a16b1b3e0da73e5f3a09b",
+          "count": 1,
+          "log": "3e6b018d32192e43ec8321331ea527381e299837f5ab13592fccb7162eb7e6c3",
+          "obligation": "media/typical",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "assertion",
+          "test": "test_campaign_blind.CampaignBlind.test_media_typical",
+          "variant": "fault"
+        }
+      ],
+      "scope/concurrency": [
+        {
+          "cleanRun": true,
+          "control": "6885959b21d2b5b25f31d731d00d2df17c4a5776a4b3a11f2e30e08c37ec7381",
+          "count": 0,
+          "log": "3ca59080d41a9679cc3abba95cf3f67c75c7d4116802b3b5914c35bbf3bb22b0",
+          "obligation": "scope/concurrency",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "pass",
+          "test": "test_campaign_blind.CampaignBlind.test_scope_concurrency",
+          "variant": "baseline"
+        },
+        {
+          "cleanRun": true,
+          "control": "6885959b21d2b5b25f31d731d00d2df17c4a5776a4b3a11f2e30e08c37ec7381",
+          "count": 1,
+          "log": "d2058534e2fa148225cd00c2c9162b98ee886dbe6b58fafa4b54b31ccd87e8b2",
+          "obligation": "scope/concurrency",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "assertion",
+          "test": "test_campaign_blind.CampaignBlind.test_scope_concurrency",
+          "variant": "fault"
+        }
+      ],
+      "scope/integrity": [
+        {
+          "cleanRun": true,
+          "control": "81b11b63bd6243d810ef189a07a975f5f78b148e9bde34e7e907b4b1eaa03638",
+          "count": 0,
+          "log": "4a8163984b32b164b19a8ed2b8facf64b80a3db9517d9fdc29d8faa6fa2ca3d1",
+          "obligation": "scope/integrity",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "pass",
+          "test": "test_campaign_blind.CampaignBlind.test_scope_integrity",
+          "variant": "baseline"
+        },
+        {
+          "cleanRun": true,
+          "control": "81b11b63bd6243d810ef189a07a975f5f78b148e9bde34e7e907b4b1eaa03638",
+          "count": 10,
+          "log": "a7a80fdacc7031554a85800b7d36fac6ed9955ced226fabe26ca70a3f9daf16f",
+          "obligation": "scope/integrity",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "assertion",
+          "test": "test_campaign_blind.CampaignBlind.test_scope_integrity",
+          "variant": "fault"
+        }
+      ],
+      "scope/invalid": [
+        {
+          "cleanRun": true,
+          "control": "e81ba32a53b18308edc76fb4423f2e0083015a2d61a0f53fa4c1ce517c7badc0",
+          "count": 0,
+          "log": "2c975b4fb474a5529f7fbc9e3a851401aa652d614630465267ca988e7d1168b9",
+          "obligation": "scope/invalid",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "pass",
+          "test": "test_campaign_blind.CampaignBlind.test_scope_invalid",
+          "variant": "baseline"
+        },
+        {
+          "cleanRun": true,
+          "control": "e81ba32a53b18308edc76fb4423f2e0083015a2d61a0f53fa4c1ce517c7badc0",
+          "count": 1,
+          "log": "c37911fe2ad2dbc10f9d5544e2297d45e13e1853834f31cc22c57ed5ec3b0bdb",
+          "obligation": "scope/invalid",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "assertion",
+          "test": "test_campaign_blind.CampaignBlind.test_scope_invalid",
+          "variant": "fault"
+        }
+      ],
+      "scope/observation": [
+        {
+          "cleanRun": true,
+          "control": "14a3191a259e1de13aae1683d6ed06f4093cfda2856fb74f54905807970989c6",
+          "count": 0,
+          "log": "4a8163984b32b164b19a8ed2b8facf64b80a3db9517d9fdc29d8faa6fa2ca3d1",
+          "obligation": "scope/observation",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "pass",
+          "test": "test_campaign_blind.CampaignBlind.test_scope_observation",
+          "variant": "baseline"
+        },
+        {
+          "cleanRun": true,
+          "control": "14a3191a259e1de13aae1683d6ed06f4093cfda2856fb74f54905807970989c6",
+          "count": 71,
+          "log": "ab87f788c3b4036838b2fb2f5ca0d42607df4549410f9e207c2fad51746a91af",
+          "obligation": "scope/observation",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "assertion",
+          "test": "test_campaign_blind.CampaignBlind.test_scope_observation",
+          "variant": "fault"
+        }
+      ],
+      "scope/revision": [
+        {
+          "cleanRun": true,
+          "control": "a4db8a019e01773f3f0706618da820aabdde72b405e53b4ecba9ba97e1561275",
+          "count": 0,
+          "log": "53b0e9800dffb4ddf4727a569e2f0344b11b527efba8df6c2791c85d2e549995",
+          "obligation": "scope/revision",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "pass",
+          "test": "test_campaign_blind.CampaignBlind.test_scope_revision",
+          "variant": "baseline"
+        },
+        {
+          "cleanRun": true,
+          "control": "a4db8a019e01773f3f0706618da820aabdde72b405e53b4ecba9ba97e1561275",
+          "count": 3,
+          "log": "d97332082e5f8985f09043a0b4ce9ae5c669feeb2366a06e73c91df3145eb3a9",
+          "obligation": "scope/revision",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "assertion",
+          "test": "test_campaign_blind.CampaignBlind.test_scope_revision",
+          "variant": "fault"
+        }
+      ],
+      "version/domain": [
+        {
+          "cleanRun": true,
+          "control": "d98e4bef87779d7f182d8bb2305748b098a2cc97037d3f5d1e22f030cf1481db",
+          "count": 0,
+          "log": "53b0e9800dffb4ddf4727a569e2f0344b11b527efba8df6c2791c85d2e549995",
+          "obligation": "version/domain",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "pass",
+          "test": "test_campaign_blind.CampaignBlind.test_version_domain",
+          "variant": "baseline"
+        },
+        {
+          "cleanRun": true,
+          "control": "d98e4bef87779d7f182d8bb2305748b098a2cc97037d3f5d1e22f030cf1481db",
+          "count": 1,
+          "log": "ab7c02d8f633f966719cf8301a0a2d2bb2316a322f320d81949cbd9a46044671",
+          "obligation": "version/domain",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "assertion",
+          "test": "test_campaign_blind.CampaignBlind.test_version_domain",
+          "variant": "fault"
+        }
+      ],
+      "version/typical": [
+        {
+          "cleanRun": true,
+          "control": "8b819e73ba08c96e236617f2a00022c313b5a5df173ce7234defe5488b36c565",
+          "count": 0,
+          "log": "53b0e9800dffb4ddf4727a569e2f0344b11b527efba8df6c2791c85d2e549995",
+          "obligation": "version/typical",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "pass",
+          "test": "test_campaign_blind.CampaignBlind.test_version_typical",
+          "variant": "baseline"
+        },
+        {
+          "cleanRun": true,
+          "control": "8b819e73ba08c96e236617f2a00022c313b5a5df173ce7234defe5488b36c565",
+          "count": 1,
+          "log": "5b3211b7d1ebd679c040ac4cddf1822f326edc43c4213b6446bccac1b9e076be",
+          "obligation": "version/typical",
+          "packet": "07acf06f394fb95ff07b50819807c8a276b749f232481df820f8a232527ae4b9",
+          "reached": true,
+          "source": "aee712ef5be344b681ae3a5cd2d75b8bca9ee1acba51779cd5cfde7a37b04811",
+          "status": "assertion",
+          "test": "test_campaign_blind.CampaignBlind.test_version_typical",
+          "variant": "fault"
+        }
+      ]
+    }
+  },
+  "snapshot": "14ceec85e4e5eac760851d4752221186ce798b445840ff52f38e9d203d23d3fb"
+}

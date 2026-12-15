@@ -1,0 +1,91 @@
+{
+  "prompt": "Derive decisive observable tests from signed rules and closed integer ranges.",
+  "axioms": {
+    "goal": "Derive decisive observable tests from signed rules and closed integer ranges."
+  },
+  "lead": "coordinator",
+  "writer": "fresh-author",
+  "critic": "independent-review",
+  "products": {
+    "architecture-toolkit": "10bceb8b15d7060f5965d87a313f01b4323610f1"
+  },
+  "models": {
+    "permission": {
+      "root": "goal",
+      "profile": "boolean",
+      "inputs": [
+        "x",
+        "y"
+      ],
+      "outcome": "ok",
+      "typical": {
+        "x": true,
+        "y": false
+      },
+      "basis": "ordinary permission sample",
+      "rules": [
+        {
+          "id": "yes",
+          "op": "add",
+          "source": "goal",
+          "when": [
+            "x"
+          ],
+          "then": "ok"
+        },
+        {
+          "id": "no",
+          "op": "add",
+          "source": "goal",
+          "when": [
+            "!x"
+          ],
+          "then": "!ok"
+        }
+      ]
+    },
+    "count": {
+      "root": "goal",
+      "profile": "integer",
+      "interval": {
+        "input": "n",
+        "lower": -9,
+        "upper": 9,
+        "rejection": "unchanged",
+        "source": "contract"
+      }
+    }
+  },
+  "facets": {
+    "observation": {
+      "check": "Strict bool on both axes and expected. Check accepted mismatch, rejection equal/changed/missing bytes. Missing verdict returns None."
+    },
+    "invalid": {
+      "check": "Missing, conflicting and constant cases need analysis, no vectors. Reject inverted, bool, unsafe bounds beyond abs 2**53-2 and unsupported rejection. Unresolved vectors return an empty list."
+    },
+    "revision": {
+      "check": "Widen [1,3] to [1,4], 4 stale expectation, 5 new sample. Include singleton, negative range."
+    },
+    "integrity": {
+      "check": "Valid parent and graph with digest of original must fail when only raw bytes change, even added JSON whitespace. Compare complete parent JSON."
+    },
+    "concurrency": {
+      "check": "Change journal or product HEAD during proof. No publication or task save, raise StaleTestInputs. Check stable success. No stale rendering. Stable publication saves once. Writer is a mutex."
+    },
+    "types": {
+      "check": "Exact integer coordinates and indices. Non-bytes are missing."
+    },
+    "generated": {
+      "check": "Generated Python must reject changed bytes on refusal. Include positive control."
+    },
+    "limits": {
+      "check": "Nine Boolean axes are invalid."
+    },
+    "retirement": {
+      "check": "Moving from [0,100] to [98,101] retires -1,0,1."
+    }
+  },
+  "api": "Import test_design as d, test_interval as i. d.derive(inputs,outcome,rules) -> cases(inputs,verdict),boundaries(input,low,high indices),unvaried,status specified/needs-analysis. d.vectors(result) -> list dict(inputs,expected), integer also unchangedOnRejection. i.validate(interval) raises ValueError. i.derive(interval,prior=None) -> cases and boundaries with unique sorted endpoints and neighbours only (midpoint sample via i.inside(interval,value)), revision.staleExpectations,newSamples if interval.previous={id,sha256} and prior. i.compare(expected,accepted,before,after) bool or None if missing. i.read_parent(tree,prefix,index,ref) -> dict or ValueError. d.export(task,assignment,sha256,code=True) -> dict including python.",
+  "fixture": "Use unittest, insert Path(__file__).resolve().parents[3]/'deploy'/'tools' into sys.path. Parent tree.blob(path) raw json bytes {id,interval}. index nodes {id,kind:assignment,source:{path:knowledge/assignments/ID.json,sha256}}, use i.project(interval,id,add,link) where add(id,kind,title) append node same source, link(source,relation,target) append edge. ref={id,sha256}. For export mock task.locked() context manager, load()->{phase:active,products:['app']}, layout.project='demo', layout.paths journal and app. Patch workspace_task.scope -> {journal:J,contexts:{app:{commit:P}}}, federated_graph_sources.GitTree instance.blob -> b'{\"edges\":[]}', d.verify_saved -> i.derive plus contract={parent:ref}, products={app:P}, sha256, test_interval.revisions -> [], interval_proof.for_task(task,state,spec) changes heads, test_interval.render -> 'code', workspace_layout.git(path,*args) reads heads, workspace_checkpoint.writer context manager. Use fresh fixtures.",
+  "parent": "3336f9bb8f67231dfa08dec5b2b0370e299ea76425c45d446bf78394d4b09bdf"
+}

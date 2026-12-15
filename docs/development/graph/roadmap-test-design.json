@@ -1,0 +1,328 @@
+{
+  "version": 1,
+  "id": "roadmap-test-design",
+  "product": "architecture-toolkit",
+  "base": "6158dbaae5bd053adf01995f7be6d72dcfeca68a",
+  "features": [
+    "test-requirement-traceability",
+    "test-semantic-review",
+    "test-fault-discrimination",
+    "test-oracle-model-check",
+    "test-requirement-coverage",
+    "derive-test-boundaries",
+    "design-test-scenarios",
+    "formalize-test-requirements",
+    "implement-specified-tests",
+    "dependent-test-design-workflow"
+  ],
+  "requirements": [
+    "agpk-exact-verification-evidence",
+    "agpk-lead-model-ownership"
+  ],
+  "obligations": [
+    "enumerate-existing-tests-including-unmapped-skipped-and-duplicated-cases",
+    "invalidate-only-affected-links-when-contracts-or-code-change",
+    "review-assumptions-observation-independence-and-false-positives",
+    "reject-constant-self-comparisons-and-contradictory-oracles-with-counterexamples",
+    "detect-missing-explicit-observation-registration-even-on-successful-return",
+    "detect-loss-of-prior-activation-by-content-readback-after-acknowledgement",
+    "separate-semantic-detection-diagnostics-equivalent-faults-survivors-and-unresolved-runs",
+    "replay-critical-faults-on-isolated-pinned-inputs-and-verify-the-assertion-site",
+    "prove-nonvacuity-and-expected-observation-from-the-requirement",
+    "reject-an-inverted-or-constant-oracle-and-record-unmodeled-assumptions",
+    "include-untested-requirements-in-the-denominator-without-counting-duplicate-tests",
+    "keep-execution-review-model-and-implementation-claims-distinct",
+    "derive-witnesses-and-counterexamples-from-pinned-domains-invariants-and-state-transitions",
+    "mark-impossible-or-underdetermined-boundaries-with-reasons-and-return-to-analysis",
+    "associate-scenarios-with-target-boundaries-and-include-neighboring-and-interaction-cases",
+    "separate-test-specification-from-implementation-and-owner-instructions",
+    "validate-oracle-independently-of-code-and-resolve-conflicts-before-generation",
+    "bind-generated-tests-to-the-checked-specification-and-replay-on-baseline-and-controls",
+    "invalidate-a-stale-test-plan-without-losing-existing-drafts-or-evidence",
+    "preserve-parent-and-child-graph-identity-across-resume-and-revision",
+    "keep-audit-of-existing-tests-independent-of-code-generation",
+    "never-block-research-recovery-or-local-saves-on-a-missing-test-design"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "agpk-exact-verification-evidence",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-lead-model-ownership",
+        "kind": "requirement"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "checked-lean-proposal",
+        "kind": "feature"
+      },
+      {
+        "id": "dependent-test-design-workflow",
+        "kind": "feature"
+      },
+      {
+        "id": "derive-test-boundaries",
+        "kind": "feature"
+      },
+      {
+        "id": "design-test-scenarios",
+        "kind": "feature"
+      },
+      {
+        "id": "exact-failing-control",
+        "kind": "feature"
+      },
+      {
+        "id": "formalize-test-requirements",
+        "kind": "feature"
+      },
+      {
+        "id": "implement-specified-tests",
+        "kind": "feature"
+      },
+      {
+        "id": "independent-primary-review",
+        "kind": "feature"
+      },
+      {
+        "id": "requirement-change-analysis",
+        "kind": "feature"
+      },
+      {
+        "id": "test-fault-discrimination",
+        "kind": "feature"
+      },
+      {
+        "id": "test-graph",
+        "kind": "feature"
+      },
+      {
+        "id": "test-oracle-model-check",
+        "kind": "feature"
+      },
+      {
+        "id": "test-requirement-coverage",
+        "kind": "feature"
+      },
+      {
+        "id": "test-requirement-traceability",
+        "kind": "feature"
+      },
+      {
+        "id": "test-semantic-review",
+        "kind": "feature"
+      },
+      {
+        "id": "unittest-assertion-evidence",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "test-requirement-traceability",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "test-requirement-traceability"
+      },
+      {
+        "relation": "requires",
+        "source_id": "test-requirement-traceability",
+        "target_id": "test-graph"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "test-semantic-review",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-lead-model-ownership",
+        "target_id": "test-semantic-review"
+      },
+      {
+        "relation": "requires",
+        "source_id": "test-semantic-review",
+        "target_id": "test-requirement-traceability"
+      },
+      {
+        "relation": "requires",
+        "source_id": "test-semantic-review",
+        "target_id": "independent-primary-review"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "test-fault-discrimination",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "test-fault-discrimination"
+      },
+      {
+        "relation": "requires",
+        "source_id": "test-fault-discrimination",
+        "target_id": "test-requirement-traceability"
+      },
+      {
+        "relation": "requires",
+        "source_id": "test-fault-discrimination",
+        "target_id": "exact-failing-control"
+      },
+      {
+        "relation": "requires",
+        "source_id": "test-fault-discrimination",
+        "target_id": "unittest-assertion-evidence"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "test-oracle-model-check",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "test-oracle-model-check"
+      },
+      {
+        "relation": "requires",
+        "source_id": "test-oracle-model-check",
+        "target_id": "test-requirement-traceability"
+      },
+      {
+        "relation": "requires",
+        "source_id": "test-oracle-model-check",
+        "target_id": "checked-lean-proposal"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "test-requirement-coverage",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "test-requirement-coverage"
+      },
+      {
+        "relation": "requires",
+        "source_id": "test-requirement-coverage",
+        "target_id": "test-requirement-traceability"
+      },
+      {
+        "relation": "requires",
+        "source_id": "test-requirement-coverage",
+        "target_id": "test-semantic-review"
+      },
+      {
+        "relation": "requires",
+        "source_id": "test-requirement-coverage",
+        "target_id": "test-fault-discrimination"
+      },
+      {
+        "relation": "requires",
+        "source_id": "test-requirement-coverage",
+        "target_id": "test-oracle-model-check"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "derive-test-boundaries",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "derive-test-boundaries"
+      },
+      {
+        "relation": "requires",
+        "source_id": "derive-test-boundaries",
+        "target_id": "requirement-change-analysis"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "design-test-scenarios",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-lead-model-ownership",
+        "target_id": "design-test-scenarios"
+      },
+      {
+        "relation": "requires",
+        "source_id": "design-test-scenarios",
+        "target_id": "derive-test-boundaries"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "formalize-test-requirements",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "formalize-test-requirements"
+      },
+      {
+        "relation": "requires",
+        "source_id": "formalize-test-requirements",
+        "target_id": "design-test-scenarios"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "implement-specified-tests",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-lead-model-ownership",
+        "target_id": "implement-specified-tests"
+      },
+      {
+        "relation": "requires",
+        "source_id": "implement-specified-tests",
+        "target_id": "formalize-test-requirements"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "dependent-test-design-workflow",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-lead-model-ownership",
+        "target_id": "dependent-test-design-workflow"
+      },
+      {
+        "relation": "requires",
+        "source_id": "dependent-test-design-workflow",
+        "target_id": "implement-specified-tests"
+      },
+      {
+        "relation": "requires",
+        "source_id": "dependent-test-design-workflow",
+        "target_id": "test-requirement-coverage"
+      },
+      {
+        "relation": "motivates",
+        "source_id": "unittest-assertion-evidence",
+        "target_id": "test-fault-discrimination"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/test-design-backlog.ru.md",
+    "docs/development/graph-snapshot.json"
+  ]
+}

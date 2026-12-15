@@ -156,4 +156,20 @@ theorem missingCheckpoint (has : Nat → Prop) (p : Pair) (h : ¬has p.dolt) :
     ¬visible has p := h
 theorem pathIndependent (has : Nat → Prop) (a b : Location) :
     visible has (rebind a b).pair ↔ visible has a.pair := by rw [stablePair]
+structure DraftRoots where
+  base : Nat
+  staged : Nat
+  working : Nat
+  deriving DecidableEq
+
+def recovered (gitOk : Bool) (expected replay : DraftRoots) : Prop :=
+  gitOk ∧ expected = replay
+
+theorem retainedLayers (ok : Bool) (a b : DraftRoots) (h : recovered ok a b) :
+    ok ∧ a.base = b.base ∧ a.staged = b.staged ∧ a.working = b.working := by
+  obtain ⟨g, rfl⟩ := h
+  exact ⟨g, rfl, rfl, rfl⟩
+example : recovered true ⟨1,2,3⟩ ⟨1,2,3⟩ := ⟨rfl,rfl⟩
+example : ¬ recovered true ⟨1,2,3⟩ ⟨1,3,2⟩ := by simp [recovered]
+example : ¬ recovered false ⟨1,2,3⟩ ⟨1,2,3⟩ := by simp [recovered]
 end Workspace

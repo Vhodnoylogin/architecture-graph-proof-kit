@@ -112,6 +112,38 @@ class ChatGraphResultTests(unittest.TestCase):
         self.assertEqual(graph.links(edges, first['observation'], 'observed-on'), ['feature'])
         self.assertEqual(len(rows), 3)
 
+    def test_upgrade_recovers_distinct_native_draft_layers(self):
+        from upgrade_rehearsal import _restore_native_drafts
+        from dolt_native import DoltNative
+        source = self.store.native
+        def change(title):
+            payload = graph.compact({'title': title, 'state': 'idea'})
+            source._run('sql', script=f"UPDATE dependency_nodes SET payload = '{payload}' WHERE id = 'feature';")
+        change('prepared')
+        source._run('add', 'dependency_nodes')
+        change('unsaved')
+        before = source.retained_position()
+        self.assertNotEqual(before['working'], before['staged'])
+        backup = self.root / 'private backup'
+        backup.mkdir()
+        source._run('backup', 'sync-url', backup.as_uri())
+        other = dict(before, staged=before['working'])
+        with self.assertRaisesRegex(ValueError, 'differs from capture'):
+            _restore_native_drafts(self.root, backup, source.executable, 'demo', other)
+        fresh = self.root / 'retry'
+        fresh.mkdir()
+        report = _restore_native_drafts(fresh, backup, source.executable, 'demo', before)
+        self.assertEqual(report['position'], before)
+        replay = DoltNative(source.executable, fresh / 'native-replay', 'demo')
+        prepared, working = replay._queries([
+            "SELECT payload FROM dependency_nodes AS OF 'STAGED' WHERE id='feature'",
+            "SELECT payload FROM dependency_nodes WHERE id='feature'"])
+        self.assertIn('prepared', str(prepared))
+        self.assertIn('unsaved', str(working))
+        self.assertEqual(source.retained_position(), before)
+        with self.assertRaises(FileExistsError):
+            _restore_native_drafts(fresh, backup, source.executable, 'demo', before)
+
     def test_manifest_save_preserves_real_git_and_dolt_draft_layers(self):
         def git(*args, check=True):
             return subprocess.run(['git', '-C', str(self.repo), '-c', 'user.name=Fixture',

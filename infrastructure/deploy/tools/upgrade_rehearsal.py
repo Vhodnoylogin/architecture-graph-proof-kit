@@ -272,6 +272,25 @@ def _restore_git_drafts(repo, pid, folder, state):
                 snapshot=_digest(actual))
 
 
+def _restore_native_drafts(folder, backup, executable, pid, expected):
+    """Check the actual saved working set independently of committed graph readers."""
+    from dolt_native import DoltNative, WORK_BRANCH
+    from workspace_layout import direct
+    local = direct(folder / 'native-replay')
+    local.mkdir(mode=0o700, exist_ok=False)
+    native = DoltNative(executable, local, pid)
+    native.repo.parent.mkdir(parents=True)
+    # The CLI selects the default branch during restore. Only configure the
+    # new DoltNative instance's private DOLT_ROOT_PATH.
+    native._run('config', '--global', '--add', 'init.defaultbranch', WORK_BRANCH, cwd=local)
+    native._run('backup', 'restore', direct(backup).as_uri(), native.repo.name,
+                cwd=native.repo.parent, timeout=300)
+    actual = native.retained_position()
+    if actual != expected:
+        raise ValueError('Recovered Dolt base, staged or working root differs from capture')
+    return dict(status='verified', position=actual)
+
+
 def rehearse(repo, pid, pin, release_dir, output, *, archive=None):
     """Materialize before, candidate and rollback. Keep the receipt outside the running project."""
     if {k.upper(): v for k, v in os.environ.items() if k.upper().startswith('GIT_')} != CLEAN_GIT:
@@ -318,10 +337,14 @@ def rehearse(repo, pid, pin, release_dir, output, *, archive=None):
     if graph.parse((drafts / 'snapshot.json').read_bytes()) != state:
         raise ValueError('The stored draft manifest changed')
     git_replay = _restore_git_drafts(repo, pid, drafts, state)
+    native_replay = _restore_native_drafts(drafts, backup, native.executable, pid, state['dolt'])
     reread, _, _ = _snapshot(repo, pid, drafts)
     _compare(stages['before'], stages['candidate'], stages['rollback'], state, reread)
     result = dict(version=1, status='rehearsed', scope='committed-checkpoint-only',
-                  activated=False, activationReady=False, draftRestoreVerified=False,
+                  activated=False, activationReady=False,
+                  draftRestoreVerified=(git_replay['status'] in ('verified', 'empty')
+                                        and native_replay['position'] == state['dolt']),
+                  doltDraftReplay=native_replay,
                   gitDraftReplay=git_replay,
                   project=pid, stages=stages, pendingDolt=state['pendingDolt'],
                   publishedGenerationMatches=state['generation'] == stages['before']['generation'],

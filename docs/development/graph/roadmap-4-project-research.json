@@ -21,6 +21,7 @@
   ],
   "obligations": [
     "p0-rehearse-exact-versions-then-test-atomic-switch-crash-restart-and-rollback-with-a-late-writer",
+    "restore-native-backup-and-compare-base-staged-and-working-roots-before-claiming-draft-recovery",
     "replay-separate-index-and-working-drafts-in-an-independent-original-checkout",
     "keep-client-trust-settings-private-drafts-and-receipts-across-an-interrupted-upgrade",
     "verify-nine-independent-checkpoints-and-context-deliveries-under-cold-start-contention",
@@ -110,6 +111,7 @@
     "docs/development/graph-snapshot.json",
     "infrastructure/deploy/tools/upgrade_rehearsal.py",
     "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py",
+    "infrastructure/admin/tools/tests/test_chat_graph_result.py",
     "infrastructure/deploy/knowledge/local-package.md"
   ]
 }

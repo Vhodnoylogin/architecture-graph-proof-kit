@@ -94,8 +94,11 @@ def derive(model):
         if result['status'] != 'specified' or not any(
                 compact(row['inputs']) == compact(typical) for row in result['cases']):
             raise ValueError('Resolve missing, conflicting or unrepresentative conditions')
+    elif model['profile'] == 'machine':
+        from test_campaign import derive as machine
+        return machine(model)
     else:
-        raise ValueError('Select integer or boolean')
+        raise ValueError('Select integer, boolean or machine')
     verify_rows(model,result)
     return dict(cases=result['cases'], crossings=result['boundaries'],
                 unvaried=result.get('unvaried', []), typical=typical, basis=reason)
@@ -155,7 +158,20 @@ def freeze(plan, previous=None, binding=None):
         add('scope/'+name,'obligation' if 'check' in item else 'exclusion',item)
         for key in plan['models']:
             edges.append([key,'considers','scope/'+name])
-    return seal(dict(version=2, roles=roles, axioms=roots, promptHash=digest(prompt),
+    extra = {}
+    version = plan.get('version',2)
+    if type(version) is not int or version not in (2,3):
+        raise ValueError('Unknown campaign version')
+    if version == 3:
+        from test_campaign import assess
+        from dependency_graph import DIGEST
+        controls = plan['controls']
+        if set(controls) != set(required) or not all(DIGEST.fullmatch(c) for c in controls.values()):
+            raise ValueError('Pin one control per obligation')
+        extra = dict(assessment=assess(plan,plan['assessment']),controls=controls)
+    elif any(m['profile']=='machine' for m in plan['models'].values()) or previous and previous['version']==3:
+        raise ValueError('Use a reviewed v3 campaign')
+    return seal(dict(version=version, **extra, roles=roles, axioms=roots, promptHash=digest(prompt),
                      parent=plan.get('parent'), conceptChange=plan.get('conceptChange'),
                      products=products, binding=binding, api=text(plan['api']),
                      fixture=text(plan['fixture']), nodes=nodes, edges=edges,
@@ -181,6 +197,8 @@ def returned(packet, source, writer):
 
 
 def review(packet, receipt, source, critic, findings):
+    if packet['version']==3:
+        raise ValueError('Use test_campaign.replay with an independent host')
     check(receipt)
     if receipt != returned(packet,source,receipt['writer']) or critic != packet['roles']['critic']:
         raise ValueError('Check critic and exact writer output')

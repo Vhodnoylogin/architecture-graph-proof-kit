@@ -250,7 +250,10 @@ def export(task, assignment, sha256, *, code=False, history=False, creation=None
             if code or history or replies.get('historical') or successors:
                 raise ValueError('Review successor assignments before delegating')
             plan = creation['plan']
-            model, = plan['models'].values()
+            if plan.get('version') == 3:
+                model = plan['models'][creation['anchor']]
+            else:
+                model, = plan['models'].values()
             req = spec['contract']
             if spec.get('profile') == 'integer':
                 expected = dict(profile='integer', interval=spec['interval'])

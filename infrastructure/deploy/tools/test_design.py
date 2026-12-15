@@ -231,19 +231,31 @@ def export(task, assignment, sha256, *, code=False, history=False):
         if history:
             replies.update(historical=True,vectors=[],savedCases=spec['cases'],
                            changedProducts=sorted(p for p,v in spec['products'].items() if pins.get(p)!=v))
+        def confirm_inputs():
+            # Read the journal on both sides of the product observations.
+            # Commits are immutable, matching tips do not promise future freshness.
+            if (git(repo,'rev-parse','HEAD')!=current['journal'] or
+                    any(git(task.layout.paths[k],'rev-parse','HEAD')!=pins[k] for k in spec['products']) or
+                    git(repo,'rev-parse','HEAD')!=current['journal']):
+                raise ValueError('Read the current journal and products before exporting')
+
         if code:
             if replies.get('historical'):
                 raise ValueError('Select the applicable interval revision before generating tests')
             if spec.get('profile')!='integer':
                 raise ValueError('Use test-vectors for Boolean inputs')
             import interval_proof
+            confirm_inputs()
             proof = interval_proof.for_task(task,state,spec)
+        # Hold the project writer only for final validation and publication.
+        # Model execution must not monopolize the journal while it runs.
+        from workspace_checkpoint import writer
+        with writer(task.layout.project):
+            confirm_inputs()
+            if not code:
+                return replies
             replies['python'] = test_interval.render(spec,proof)
             replies['proof'] = proof
-        if (git(repo,'rev-parse','HEAD')!=current['journal'] or
-                any(git(task.layout.paths[k],'rev-parse','HEAD')!=pins[k] for k in spec['products'])):
-            raise ValueError('Read the current journal and products before exporting')
-        if code:
             from hashlib import sha256 as digest
             proposals = state.setdefault('testProposals',{})
             prior = proposals.get(spec['sha256'])

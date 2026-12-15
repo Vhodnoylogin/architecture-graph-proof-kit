@@ -530,3 +530,9 @@ A boundary sample cannot establish all possible outcomes. For example a
 test of [1, 3] near the endpoints can miss an implementation accepting 5.
 Calibrate the adapter separately with a deliberate write during rejection.
 An observer which reports constant bytes can conceal actual state changes.
+
+The export operation checks the journal before and after reading the scoped
+product tips. A short project writer lease covers publication of the proposal.
+The Lean process runs outside this lease. Re-read after an intervening change.
+Results identify immutable revisions. An external writer can still change a
+working tree after a successful check. Check the pins again before execution.

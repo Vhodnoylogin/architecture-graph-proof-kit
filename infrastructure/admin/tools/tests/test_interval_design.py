@@ -52,14 +52,17 @@ class IntervalDesign(unittest.TestCase):
         self.save(designs.assignment(spec),design=spec)
         return spec
 
-    def export(self,spec,*,code=False,history=False):
+    def export(self,spec,*,code=False,history=False,advance=None):
         self.files['index/journal-graph.json'] = json.dumps(self.graph).encode()
         view = dict(journal='b'*40,contexts={k:dict(commit=v) for k,v in self.pins.items()})
         layout = SimpleNamespace(project='demo',machine={},paths=dict(journal='book',app='app'))
         task = SimpleNamespace(layout=layout,locked=nullcontext,save=lambda state:None,
                                load=lambda:dict(products=['app'],phase='active'))
+        tips = dict(self.pins,book=view['journal'])
         def tip(name,*args):
-            return view['journal'] if name=='book' else self.pins[name]
+            if advance:
+                advance(name,tips)
+            return tips[name]
         with (patch('workspace_task.scope',return_value=view),
               patch('workspace_layout.git',side_effect=tip),
               patch('federated_graph_sources.GitTree',return_value=self)):
@@ -122,6 +125,37 @@ class IntervalDesign(unittest.TestCase):
         view = progress(load(self,'demo',self.pins),'app')
         self.assertEqual(len(view),4)
         self.assertTrue(all(row['ready']==[] and row['revisionIssue'] for row in view))
+
+    def test_missing_or_corrupt_replacement_cannot_reactivate_an_old_case(self):
+        old = self.child(contract())
+        self.child(contract(hi=4,previous=old['contract']['parent']),'next')
+        path = 'knowledge/assignments/next.json'
+        del self.files[path]
+        for raw in (None,b'{',b'{}'):
+            if raw is not None:
+                self.files[path] = raw
+            with self.assertRaisesRegex(ValueError,'revision links'):
+                self.export(old,code=True)
+
+    def test_change_between_journal_and_product_reads_invalidates_export(self):
+        spec = self.child(contract())
+        def advance(role,tips):
+            if role=='app':
+                tips['book']='c'*40
+        for code in (False,True):
+            with self.assertRaisesRegex(ValueError,'current journal'):
+                self.export(spec,advance=advance,code=code)
+
+        self.assertEqual(len(self.export(spec)['vectors']),5)
+
+    def test_product_moves_during_final_read(self):
+        spec = self.child(contract())
+        def advance(role,tips):
+            if role=='app':
+                tips['app']='c'*40
+        with self.assertRaisesRegex(ValueError,'current journal'):
+            self.export(spec,advance=advance)
+        self.assertEqual(len(self.export(spec)['vectors']),5)
 
     def test_earlier_product_revisions_remain_readable_only_as_history(self):
         old = self.child(contract())

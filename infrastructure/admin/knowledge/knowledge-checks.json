@@ -203,7 +203,7 @@
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
-        "infrastructure/deploy/knowledge/workspace.md": "038cad2d6971ca9fb78c310b4615d2ca7aafd56cd45bee49c99c47165327026c",
+        "infrastructure/deploy/knowledge/workspace.md": "0dd886b98c0add6508baff438e3275a5ed8df9c4c7d7e91d08fa477423509a51",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/agent_capture.py": "8cd81852d04272c1bc5018780e3894d6eac806210a3a1eae1bf752dcc88051ae",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -314,10 +314,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T16:46:05+03:00",
+      "checkedAt": "2026-12-15T17:12:31+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed test-history readback, graph revision diagnostics and child proposal records. Reproduced lost successor link on the previous commit. Verified both polarities and invalid snapshot rejection on the updated copy."
+        "Reviewed test export ordering and short writer lease. Real Git fixture verified stable readback and rejected journal and product advancement separately. Missing or corrupt successor coverage is explicit."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -470,7 +470,7 @@
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
         "infrastructure/deploy/knowledge/tool-runtime-placement.md": "5f0c59889682716125bc1672504c6cec2a17d0af410e0458c6872a2731f05125",
-        "infrastructure/deploy/knowledge/workspace.md": "038cad2d6971ca9fb78c310b4615d2ca7aafd56cd45bee49c99c47165327026c",
+        "infrastructure/deploy/knowledge/workspace.md": "0dd886b98c0add6508baff438e3275a5ed8df9c4c7d7e91d08fa477423509a51",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/agent_capture.py": "8cd81852d04272c1bc5018780e3894d6eac806210a3a1eae1bf752dcc88051ae",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -572,10 +572,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T16:46:06+03:00",
+      "checkedAt": "2026-12-15T17:12:31+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed test-history readback, graph revision diagnostics and child proposal records. Reproduced lost successor link on the previous commit. Verified both polarities and invalid snapshot rejection on the updated copy."
+        "Reviewed test export ordering and short writer lease. Real Git fixture verified stable readback and rejected journal and product advancement separately. Missing or corrupt successor coverage is explicit."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {
@@ -1426,7 +1426,7 @@
         "infrastructure/deploy/components/start.md": "c71f15efbe3e33e4285b520320b540ecc23893944e3f72a83f6116e5a9ab9450",
         "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "06af23942578195317efa55cde47804513e4248c80e731dac762291b8312ff75",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368",
-        "infrastructure/deploy/knowledge/workspace.md": "038cad2d6971ca9fb78c310b4615d2ca7aafd56cd45bee49c99c47165327026c",
+        "infrastructure/deploy/knowledge/workspace.md": "0dd886b98c0add6508baff438e3275a5ed8df9c4c7d7e91d08fa477423509a51",
         "infrastructure/deploy/tools/agent_lean.py": "8d16643559f99434d04aa0454e179f7f30089bc1b02178b3e4db9716b3a0065b",
         "infrastructure/deploy/tools/chat_activity.py": "e277cdb94e5a8139e255f80092fdef73ddb1d451264963d645615f3a83582cca",
         "infrastructure/deploy/tools/chat_graph_result.py": "bec9e64519b22ca4bec60942f3c908764c47e2271cbc2553c2e6d7ac340c02d7",
@@ -1462,10 +1462,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T16:46:06+03:00",
+      "checkedAt": "2026-12-15T17:12:32+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed test-history readback, graph revision diagnostics and child proposal records. Reproduced lost successor link on the previous commit. Verified both polarities and invalid snapshot rejection on the updated copy."
+        "Reviewed test export ordering and short writer lease. Real Git fixture verified stable readback and rejected journal and product advancement separately. Missing or corrupt successor coverage is explicit."
       ]
     }
   }

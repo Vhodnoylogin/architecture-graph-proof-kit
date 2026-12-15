@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "id": "test-create-v2",
+  "base": "78a1ef08d78c6ae3dbeefd3c4b4577187cfab729",
+  "product": "architecture-toolkit",
+  "features": [
+    "boolean-test-design",
+    "integer-test-design",
+    "test-semantic-review"
+  ],
+  "requirements": [
+    "agpk-lead-model-ownership"
+  ],
+  "obligations": [
+    "axiom-revision",
+    "typical-and-boundary",
+    "independent-author",
+    "source-integrity",
+    "concurrent-export",
+    "semantic-review"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "agpk-lead-model-ownership",
+        "kind": "requirement"
+      },
+      {
+        "id": "test-semantic-review",
+        "kind": "feature"
+      },
+      {
+        "id": "integer-test-design",
+        "kind": "feature"
+      },
+      {
+        "id": "boolean-test-design",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-lead-model-ownership",
+        "relation": "specifies",
+        "target_id": "test-semantic-review"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/test_create.py",
+    "docs/development/TestCreate.lean"
+  ]
+}

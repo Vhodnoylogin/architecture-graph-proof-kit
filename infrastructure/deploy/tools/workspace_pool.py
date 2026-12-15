@@ -3,6 +3,7 @@ from contextlib import closing
 from hashlib import sha256
 import json
 import os
+import subprocess
 from pathlib import Path
 import time
 from uuid import uuid4
@@ -126,8 +127,24 @@ class Pool:
             rows = self._rows(db)
             for row in rows:
                 if row['instance']==lease['instance'] and row['state']!='idle':
-                    if row['owner']!=t['owner'] or row['state']!='held' or row['base']!=base:
+                    if (row['owner']!=t['owner'] or row['task']!=t['id']
+                            or row['project']!=self.project or row['role']!=self.role
+                            or row['base']!=base):
                         raise ValueError('Check the original lease and preserve the checkout')
+                    if row['state'] in ('creating','recovery') and 'folder' in row:
+                        # The task mutex serializes retries. Only the previously
+                        # captured folder can be recovered after a lost response.
+                        if not self._problem(row,actual):
+                            row.update(state='held',acquired=time.time(),reason='verified-resume')
+                            self._save(db,row)
+                            return row
+                        if ('previousBase' in row and
+                                not self._problem(dict(row,base=row['previousBase']),actual)):
+                            row.update(state='idle',base=row.pop('previousBase'),reason='advance-retry')
+                            self._save(db,row)
+                            continue
+                    if row['state']!='held':
+                        raise ValueError('Inspect the interrupted checkout and preserve its contents')
                     if self._problem(row,actual):
                         raise ValueError('Revalidate the interrupted worktree before continuing')
                     return row
@@ -139,24 +156,54 @@ class Pool:
                     row.update(state='recovery',reason=problem)
                     self._save(db,row)
                     continue
+                row.pop('previousBase',None)
                 row.update(**lease,state='held',reason='compatible-idle',acquired=time.time())
                 self._save(db,row)
                 return row
-            if len(rows)>=self.limit:
-                return dict(state='waiting',reason='capacity',role=self.role)
-            uid = uuid4().hex
-            dest = child(self.root,'agpk-'+uid+'/'+self.role)
-            if dest.exists() or dest in actual:
-                raise ValueError('Unowned checkout collision')
-            reason = 'no-compatible-tree' if not rows else 'parallel-or-different-base'
-            row = dict(lease,id=uid,base=base,path=str(dest),created=time.time(),state='creating',
-                       branch='detached',reason=reason)
-            self._save(db,row)
+            # A released slot can follow its product forward. Reserve it
+            # before changing any file, and never force a switch.
+            advance = None
+            for row in rows:
+                if (row['state']!='idle' or row['project']!=self.project
+                        or row['role']!=self.role or row['base']==base):
+                    continue
+                problem = self._problem(row,actual)
+                if problem:
+                    row.update(state='recovery',reason=problem)
+                    self._save(db,row)
+                    continue
+                try:
+                    git(self.repo,'merge-base','--is-ancestor',row['base'],base)
+                except subprocess.CalledProcessError as error:
+                    if error.returncode!=1:
+                        raise
+                    continue
+                advance = dict(row)
+                dest = Path(row['path'])
+                row.update(**lease,state='creating',reason='advance',previousBase=row['base'],base=base)
+                self._save(db,row)
+                break
+            if advance is None:
+                if len(rows)>=self.limit:
+                    return dict(state='waiting',reason='capacity',role=self.role)
+                uid = uuid4().hex
+                dest = child(self.root,'agpk-'+uid+'/'+self.role)
+                if dest.exists() or dest in actual:
+                    raise ValueError('Unowned checkout collision')
+                reason = 'no-compatible-tree' if not rows else 'parallel-or-different-base'
+                row = dict(lease,id=uid,base=base,path=str(dest),created=time.time(),state='creating',
+                           branch='detached',reason=reason)
+                self._save(db,row)
         # Do not hold the global resource database during checkout or filesystem I/O.
         try:
-            dest.parent.mkdir(mode=0o700)
-            git(self.repo,'worktree','add','--detach','--',str(dest),base)
-            row.update(folder=folder_id(dest))
+            if advance:
+                if self._problem(advance,inventory(self.repo)) or git(self.repo,'rev-parse','HEAD')!=base:
+                    raise ValueError('Recheck changed idle checkout or source')
+                git(dest,'switch','--detach','--no-overwrite-ignore',base)
+            else:
+                dest.parent.mkdir(mode=0o700)
+                git(self.repo,'worktree','add','--detach','--',str(dest),base)
+                row.update(folder=folder_id(dest))
             if self._problem(row,inventory(self.repo)):
                 raise ValueError('Verify the new detached checkout')
             row.update(state='held',acquired=time.time())

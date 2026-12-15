@@ -28,6 +28,8 @@ def notify(task, session, operation, result, before):
         def event(kind,**values):
             chat_activity.observe(journal,project,'codex',data,kind,result=values)
         state = task.load()
+        if state['phase']=='starting':
+            return
         event('workspace',task=task.id,event=operation if operation!='end' or state['phase']=='done' else 'retained')
         if operation in ('start','resume') and state['phase']=='active':
             context = state['context']
@@ -71,6 +73,8 @@ def command(args):
     if op == 'doctor':
         from workspace_review import doctor
         return doctor(layout)
+    if opts.apply and op in ('transport','promote'):
+        layout.require_current()
     if op == 'promote':
         from product_identity import promote
         role = spec['product']
@@ -119,12 +123,13 @@ def task_command(task,op,spec,opts):
     if op == 'assignment':
         from journal_assignment import record
         return record(task,spec,apply=opts.apply)
-    if op == 'start':
-        return task.start(**spec)
+    if op in ('start','resume'):
+        state = task.start(**spec) if op=='start' else task.resume(**spec)
+        if state['phase']=='starting':
+            return dict(state,status='starting',repair='Inspect pool, then resume after a compatible checkout is available')
+        return state
     if op == 'recheck':
         return task.recheck()
-    if op == 'resume':
-        return task.resume(**spec)
     if op == 'status':
         return task.load()
     if op == 'register':

@@ -94,6 +94,21 @@ def _insert(entries,row):
     entries.append(row)
 
 
+def _verify_child(repo,parent,revision,updates):
+    if git(repo,'show','-s','--format=%P',revision)!=parent:
+        raise ValueError('Unexpected intervening product revision')
+    changed = set(git(repo,'diff','--no-renames','--name-only','-z',parent,revision).split(chr(0))[:-1])
+    records = git(repo,'diff','--no-renames','--raw','-z',parent,revision).split(chr(0))
+    for record in records[:-1:2]:
+        old,new = record[1:].split()[:2]
+        if (old!='000000' and old!=new) or (old=='000000' and new!='100644'):
+            raise ValueError('Unexpected mode change in product checkpoint')
+    tree = GitTree(repo,revision)
+    if not changed or not changed<=updates.keys() or any(
+            tree.blob(k,optional=True)!=data for k,data in updates.items()):
+        raise ValueError('Product revision differs from checkpoint intent')
+
+
 def checkpoint(task,spec):
     """The model supplies the meaning, scope, exact outputs and applicable product features."""
     with task.locked(), singleton('checkpoint-'+task.layout.project):
@@ -119,6 +134,7 @@ def checkpoint(task,spec):
         key = 'task-'+t['instance']
         packets = {role:{} for role in ['journal',*t['products']]}
         durable = {}
+        targets = set()
         for file in spec.get('files',[]):
             role,src,dst = file['role'],file['from'],file['to']
             group, = [g for g in t['groups'].values() if src in g['files']]
@@ -135,10 +151,14 @@ def checkpoint(task,spec):
                 raise ValueError('Source changed during read')
             name = (prefix if role=='journal' else '')+dst
             target = child(paths[role],name)
-            if name in packets[role] or name in (SNAPSHOT,prefix+MANIFEST,prefix+'index/journal-graph.json'):
+            reserved = (SNAPSHOT,prefix+MANIFEST,prefix+'index/journal-graph.json',
+                        prefix+'knowledge/task-results/'+key+'.json')
+            if (src in durable or target in targets or
+                    name.casefold() in {k.casefold() for k in reserved}):
                 raise ValueError('Duplicate or reserved output')
             if target.exists() and target.read_bytes()!=data:
                 raise ValueError('Refusing to replace existing output')
+            targets.add(target)
             packets[role][name] = data
             durable[src] = dict(role=role,path=name,sha256=sha256(data).hexdigest())
         bases = {r:git(paths[r],'rev-parse','HEAD') for r in packets}
@@ -149,6 +169,8 @@ def checkpoint(task,spec):
             from journal_assignment import attach
             attach(index,t,spec['checks'],key)
         for role, feature in spec['features'].items():
+            if role in t.get('applied',{}) and t['applied'][role]!=bases[role]:
+                raise ValueError('Product advanced after checkpoint. Reconcile the saved result before retry')
             item, = [r for r in manifest['products'] if r['id']==role]
             if item['mode']!='snapshot' or item['commit'] not in (bases[role],t.get('base',bases)[role]):
                 raise ValueError('Reconcile the graph pin for '+role)
@@ -174,7 +196,13 @@ def checkpoint(task,spec):
             task.save(t)
         pins = {}
         for role in spec['features']:
+            if t['base'][role]!=bases[role] and role not in t.get('applied',{}):
+                # Recovery between Git commit and task-state persistence. Only
+                # accept the exact single child with the requested writes.
+                _verify_child(paths[role],t['base'][role],bases[role],packets[role])
             pins[role] = _checkpoint(task,role,packets[role],bases[role])
+            if pins[role]!=bases[role]:
+                _verify_child(paths[role],bases[role],pins[role],packets[role])
             t.setdefault('applied',{})[role] = pins[role]
             task.save(t)
         for role,pin in pins.items():

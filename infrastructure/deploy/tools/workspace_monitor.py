@@ -66,7 +66,7 @@ def report(layout,session=None,now=None):
                         process_identity(t['runner'][0])==t['runner'][1]):
                     add(tid,'orphan-process' if process_identity(p['pid']) == p['start'] else 'interrupted-run',
                         'Inspect the process identity and queue before resume')
-            if session:
+            if session and t['phase']=='active':
                 task = Task(layout,tid,session)
                 root = task.root(task.load())
                 pending = set(scan(root)) - {k for g in t['groups'].values() for k in g['files']}
@@ -79,9 +79,23 @@ def report(layout,session=None,now=None):
         for entry in direct(layout.paths['tmp']).iterdir():
             if entry.name not in known:
                 add(None,'orphan-workspace','Inspect ownership and preserve '+entry.name)
-    elif not any(r['task'] for r in rows):
+    elif not any(t['phase']=='active' for t in _owned(layout,owner)):
         add(None,'no-active-task','Use start before substantive work')
     return rows
+
+
+def _owned(layout,owner):
+    # A corrupt record remains visible to the operator. It cannot obscure
+    # a different task's context or prevent a new prompt from being read.
+    for path in direct(layout.paths['state']/'tasks').glob('*.json'):
+        try:
+            item = read(path)
+            if (isinstance(item,dict) and item.get('owner')==owner
+                    and isinstance(item.get('id'),str)
+                    and item.get('phase') in ('starting','active','cleaning')):
+                yield item
+        except (OSError,ValueError,TypeError):
+            continue
 
 
 def observe_work(repo,project,client,data):
@@ -93,9 +107,8 @@ def observe_work(repo,project,client,data):
     if not layout or layout.paths['journal'] != Path(repo).resolve():
         return
     owner = session_id(data.get('session_id'))
-    for path in direct(layout.paths['state']/'tasks').glob('*.json'):
-        entry = read(path)
-        if entry.get('owner')==owner and entry['phase'] in ('active','cleaning'):
+    for entry in _owned(layout,owner):
+        if entry['phase']=='active':
             return
     chat_activity.observe(repo,project,client,data,'workspace',
                           result=dict(task='',event='work-without-start'))
@@ -106,10 +119,7 @@ def brief(layout,session):
     # Prompt path reads small task metadata only. A full audit is an explicit command.
     owner = session_id(session)
     notes = []
-    for path in direct(layout.paths['state']/'tasks').glob('*.json'):
-        t = read(path)
-        if t.get('owner') != owner or t.get('phase')=='done':
-            continue
+    for t in _owned(layout,owner):
         notes.append(t['id']+' ('+t['phase']+')')
         if len(notes)==6:
             break

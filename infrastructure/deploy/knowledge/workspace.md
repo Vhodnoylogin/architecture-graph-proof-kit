@@ -209,3 +209,30 @@ their hashes. Set retry to true to start a new attempt without replacing the fir
 Receipts stay under recovery/agent-runs. The checkpoint includes portable digests,
 not weights or private machine paths. Review the exact proposed files independently
 before applying them. A local ready verdict is still pending primary review.
+
+
+## Recovery checks for concurrent work
+
+An occupied pool returns starting and a repair hint. Inspect pool and resume the
+same task when a lease becomes available. A released, unchanged detached checkout
+can follow a descendant of its recorded commit using a normal Git switch.
+The old base must be reachable and the task must own the reservation. Dirty,
+ignored, hidden, locked or unrelated checkouts remain untouched. Recovery checks
+the captured folder identity and revision before retrying an interrupted switch.
+A new checkout interrupted before identity capture still needs inspection.
+
+Use a fresh graph view after another writer saves. If Git committed a product
+while the task receipt was being written, recovery verifies the immediate parent,
+changed paths, file modes and expected bytes. Reconcile divergent work explicitly.
+Keep the task workspace and all receipts until readback succeeds. Git and Dolt
+checkpoints are separate writes. No claim of a distributed transaction is made.
+
+During SQLite contention the host can temporarily save monitor events in
+pending-activity. The recording excludes command lines, prompts and raw session
+IDs. Each replay transaction consumes up to 256 eligible entries. Duplicate IDs
+are ignored. A malformed record is retained with the .invalid suffix. Inspect
+the project monitor's telemetry counts, verify free space and access to host
+state, then repeat the read. Counts describe the shared host queue. If neither
+the database nor the fallback folder can be written, monitoring can miss events.
+A recorded context shows delivery. Only the work and its evidence can establish
+whether an agent used that context correctly.

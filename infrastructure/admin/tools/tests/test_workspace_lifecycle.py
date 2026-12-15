@@ -177,6 +177,19 @@ class WorkspaceTest(unittest.TestCase):
         project_module.lay_journal(project,detached=True)
         self.assertEqual(read(path),graph)
 
+    def test_unreadable_foreign_record_does_not_hide_own_task(self):
+        from workspace_monitor import observe_work,brief
+        self.layout.activate()
+        folder = self.paths['state']/'tasks'
+        folder.mkdir(exist_ok=True)
+        (folder/'bad.json').write_bytes(b'{')
+        self.start()
+        self.assertIn('alpha',brief(self.layout,'s'))
+        self.assertNotIn('alpha',brief(self.layout,'unrelated'))
+        self.assertIsNone(observe_work(self.paths['journal'],'demo','codex',dict(session_id='s')))
+        self.assertIn('inventory-unavailable',[r['code'] for r in report(self.layout)])
+        self.assertNotIn('inventory-unavailable',[r['code'] for r in report(self.layout,'s')])
+
     def test_advisory_scoped_to_owner(self):
         import workspace
         from workspace_monitor import observe_work
@@ -211,6 +224,10 @@ class WorkspaceTest(unittest.TestCase):
         root = Path(t['checkout']['path'])
         self.assertTrue(root.exists())
         self.assertEqual(b.start(['app'],'wait',worktree='app')['checkout']['state'],'waiting')
+        from workspace import task_command
+        queued = task_command(b,'resume',{},None)
+        self.assertEqual(queued['status'],'starting')
+        self.assertIn('resume',queued['repair'])
         (root/'draft').write_bytes(b'unsaved')
         with self.assertRaisesRegex(ValueError,'uncommitted'):
             a.end(self.results,apply=True)
@@ -225,6 +242,59 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(pool.report()['held'],1)
         b.end(self.results,apply=True)
         self.assertEqual(pool.report()['idle'],1)
+
+    def test_detached_slot_follows_descendants_and_preserves_late_drafts(self):
+        pool = self.managed()
+        repo = self.paths['app']
+        def task(i):
+            return dict(context=dict(contexts=dict(app=dict(commit=git(repo,'rev-parse','HEAD')))),
+                        objective='test revision',id=str(i),instance=str(i),owner='client-'+str(i))
+        a = task(1)
+        first = pool.acquire(a)
+        dest = Path(first['path'])
+        pool.release(a,first['id'])
+        (repo/'feature').write_bytes(b'first')
+        git(repo,'add','feature')
+        git(repo,'commit','-m','next')
+        b = task(2)
+        second = pool.acquire(b)
+        self.assertEqual(second['id'],first['id'])
+        self.assertEqual(second['previousBase'],first['base'])
+        self.assertEqual((dest/'feature').read_bytes(),b'first')
+        pool.release(b,second['id'])
+        (dest/'feature').write_bytes(b'late draft')
+        (repo/'feature').write_bytes(b'second')
+        git(repo,'commit','-am','next')
+        self.assertEqual(pool.acquire(task(3))['state'],'waiting')
+        self.assertEqual((dest/'feature').read_bytes(),b'late draft')
+        self.assertEqual(pool.report()['recovery'],1)
+
+    def test_resume_before_and_after_detached_switch(self):
+        pool = self.managed()
+        repo = self.paths['app']
+        def task(i):
+            return dict(context=dict(contexts=dict(app=dict(commit=git(repo,'rev-parse','HEAD')))),
+                        objective='test interruption',id=str(i),instance=str(i),owner='client-'+str(i))
+        a = task(1)
+        first = pool.acquire(a)
+        pool.release(a,first['id'])
+        for i in (2,3):
+            git(repo,'commit','--allow-empty','-m','advance')
+            active = task(i)
+            def interrupt(path,*args):
+                if args[0]=='switch':
+                    if i==3:
+                        git(path,*args)
+                    raise RuntimeError('interrupted')
+                return git(path,*args)
+            with patch('workspace_pool.git',side_effect=interrupt):
+                with self.assertRaisesRegex(RuntimeError,'interrupted'):
+                    pool.acquire(active)
+            self.assertEqual(pool.report()['recovery'],1)
+            held = pool.acquire(active)
+            self.assertEqual(held['id'],first['id'])
+            self.assertEqual(held['state'],'held')
+            pool.release(active,held['id'])
 
     def test_checkout_unique_commit(self):
         pool = self.managed()
@@ -387,6 +457,15 @@ class WorkspaceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'stale'):
             self.layout.activate()
 
+    def test_stale_session_cannot_rebind_origin(self):
+        import workspace
+        self.layout.activate()
+        (self.paths['tools']/'client').write_bytes(b'v2')
+        for op in ('transport','promote'):
+            with patch.object(workspace,'Layout',return_value=self.layout), patch.object(workspace,'read',return_value={}):
+                with self.assertRaisesRegex(ValueError,'binding changed'):
+                    workspace.command([op,'--manifest','manifest','--machine','machine','--apply'])
+
     def test_grouped_history_keeps_individual_verdicts(self):
         from workspace_storage import grouped_history
         rows = [dict(release=str(i),facts=[dict(id='issue',conclusion='result',origin='source',
@@ -442,6 +521,25 @@ class WorkspaceTest(unittest.TestCase):
         candidate.machine['entrypoints'].append('previous')
         with self.assertRaisesRegex(ValueError,'entrypoint'):
             candidate.activate(previous)
+
+    def test_checkpoint_cannot_claim_unrelated_revision_after_crash(self):
+        from workspace_checkpoint import _verify_child
+        repo = self.paths['app']
+        base = git(repo,'rev-parse','HEAD')
+        (repo/'f').write_bytes(b'saved')
+        git(repo,'commit','-am','checkpoint')
+        saved = git(repo,'rev-parse','HEAD')
+        _verify_child(repo,base,saved,{'f':b'saved'})
+        with self.assertRaisesRegex(ValueError,'intent'):
+            _verify_child(repo,base,saved,{'f':b'other'})
+        (repo/'g').write_bytes(b'unrelated')
+        git(repo,'add','g')
+        git(repo,'commit','-m','another change')
+        head = git(repo,'rev-parse','HEAD')
+        with self.assertRaisesRegex(ValueError,'intervening'):
+            _verify_child(repo,base,head,{'f':b'saved','g':b'unrelated'})
+        with self.assertRaisesRegex(ValueError,'intent'):
+            _verify_child(repo,saved,head,{'f':b'saved'})
 
     def test_resume_checkpoint_on_real_git_and_federation(self):
         import workspace_checkpoint as cp

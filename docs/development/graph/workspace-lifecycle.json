@@ -191,6 +191,7 @@
   },
   "implementationPaths": [
     "docs/development/graph-snapshot.json",
+    "docs/development/workspace-review.ru.md",
     "infrastructure/adapters/codex/AGENTS.md",
     "infrastructure/admin/tools/tests/test_agent_lean.py",
     "infrastructure/admin/tools/tests/test_chat_activity.py",

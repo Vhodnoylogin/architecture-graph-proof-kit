@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "suite-links",
+  "base": "80ef6ce002e7b49c0204697a698cb81e490309b7",
+  "product": "architecture-toolkit",
+  "features": [
+    "test-semantic-review",
+    "test-requirement-coverage"
+  ],
+  "obligations": [
+    "every-discovered-id-has-observed-property",
+    "reject-falsifying-observation",
+    "separate-oracle-from-implementation-evidence",
+    "preserve-distinct-inputs-and-historical-replay"
+  ],
+  "requirements": [
+    "agpk-lead-model-ownership"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "agpk-lead-model-ownership",
+        "kind": "requirement"
+      },
+      {
+        "id": "test-semantic-review",
+        "kind": "feature"
+      },
+      {
+        "id": "test-requirement-coverage",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-lead-model-ownership",
+        "relation": "specifies",
+        "target_id": "test-semantic-review"
+      },
+      {
+        "source_id": "agpk-lead-model-ownership",
+        "relation": "specifies",
+        "target_id": "test-requirement-coverage"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/Oracle.lean",
+    "docs/development/oracle_probe.py",
+    "docs/development/oracle_links.py"
+  ]
+}

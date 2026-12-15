@@ -45,6 +45,8 @@ def install(path):
             else:
                 current['lines'].setdefault(name, set()).add(number)
 
+    monitor.register_callback(tool, monitor.events.LINE, line)
+
     def start(result, test):
         nonlocal current
         before(result, test)

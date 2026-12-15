@@ -13,5 +13,40 @@
     "challenge-overlaps-with-faults",
     "preserve-unresolved-tests"
   ],
-  "policy": "Equal line sets cannot establish equivalent oracles. Explicitly bound redundancy to observed contracts and faults."
+  "requirements": [
+    "agpk-lead-model-ownership"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "agpk-lead-model-ownership",
+        "kind": "requirement"
+      },
+      {
+        "id": "test-semantic-review",
+        "kind": "feature"
+      },
+      {
+        "id": "test-requirement-coverage",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-lead-model-ownership",
+        "relation": "specifies",
+        "target_id": "test-semantic-review"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/TestAudit.lean",
+    "docs/development/suite_probe.py",
+    "docs/development/suite_audit.py"
+  ]
 }

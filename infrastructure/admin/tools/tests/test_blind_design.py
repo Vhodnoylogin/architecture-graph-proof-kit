@@ -45,7 +45,13 @@ class BlindDesign(unittest.TestCase):
                         ("x", (False, True), (True, True)),
                     ])
                     self.assertEqual(result["unvaried"], ["y"])
-                    self.assertTrue(test_design.vectors(result))
+                    vectors = test_design.vectors(result)
+                    self.assertCountEqual(
+                        [(v["inputs"], v["expected"]) for v in vectors],
+                        [({"x": x, "y": y}, x) for x in (False, True) for y in (False, True)],
+                    )
+                    for vector in vectors:
+                        self.assertIs(vector["expected"], vector["inputs"]["x"])
 
     def test_ambiguity(self):
         positive = rule("positive", "x", "permit")
@@ -79,9 +85,19 @@ class BlindDesign(unittest.TestCase):
                     n = case["inputs"]["n"]
                     self.assertIs(type(n), int)
                     self.assertEqual(case["verdict"], "allow" if lo <= n <= hi else "deny")
+                vectors = test_design.vectors(result)
+                self.assertCountEqual([v["inputs"]["n"] for v in vectors], samples)
+                for vector in vectors:
+                    accepted = lo <= vector["inputs"]["n"] <= hi
+                    self.assertIs(vector["expected"], accepted)
+                    self.assertIs(vector["unchangedOnRejection"], not accepted)
                 self.assertCountEqual(self.crossings(result, ["n"]), [
                     ("n", (lo - 1,), (lo,)), ("n", (hi,), (hi + 1,)),
                 ])
+
+    def test_invalid_rejection(self):
+        with self.assertRaises(ValueError):
+            test_interval.derive(dict(interval(1, 3), rejection="mutate"))
 
     def test_invalid_bounds(self):
         unsafe = 2**53 - 1

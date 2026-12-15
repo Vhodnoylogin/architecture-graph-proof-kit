@@ -536,3 +536,8 @@ product tips. A short project writer lease covers publication of the proposal.
 The Lean process runs outside this lease. Re-read after an intervening change.
 Results identify immutable revisions. An external writer can still change a
 working tree after a successful check. Check the pins again before execution.
+
+A change during export returns the machine-readable code
+`test-inputs-changed` and status `stale` on stderr. Refresh the product and
+journal context, then preview again. There is no need to discard the draft.
+A client should use the code for recovery and display the detail to the lead.

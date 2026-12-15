@@ -187,6 +187,14 @@ def task_command(task,op,spec,opts):
     return outcome
 
 
+def error_report(exc):
+    from test_design import StaleTestInputs
+    if isinstance(exc,StaleTestInputs):
+        return dict(status='stale',detail=str(exc),code='test-inputs-changed',
+                    repair='Refresh graph context and repeat the preview')
+    return dict(status='pending',detail=str(exc))
+
+
 if __name__ == '__main__':
     try:
         result = command(sys.argv[1:])
@@ -196,5 +204,5 @@ if __name__ == '__main__':
         if isinstance(result,dict) and result.get('returnCode'):
             sys.exit(result['returnCode'])
     except (OSError,ValueError,RuntimeError,TypeError,KeyError,subprocess.SubprocessError) as exc:
-        print(json.dumps(dict(status='pending',detail=str(exc))),file=sys.stderr)
+        print(json.dumps(error_report(exc)),file=sys.stderr)
         sys.exit(1)

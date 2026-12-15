@@ -143,7 +143,7 @@ class IntervalDesign(unittest.TestCase):
             if role=='app':
                 tips['book']='c'*40
         for code in (False,True):
-            with self.assertRaisesRegex(ValueError,'current journal'):
+            with self.assertRaises(designs.StaleTestInputs):
                 self.export(spec,advance=advance,code=code)
 
         self.assertEqual(len(self.export(spec)['vectors']),5)
@@ -153,9 +153,39 @@ class IntervalDesign(unittest.TestCase):
         def advance(role,tips):
             if role=='app':
                 tips['app']='c'*40
-        with self.assertRaisesRegex(ValueError,'current journal'):
+        with self.assertRaises(designs.StaleTestInputs):
             self.export(spec,advance=advance)
         self.assertEqual(len(self.export(spec)['vectors']),5)
+
+    def test_error_code_does_not_depend_on_wording(self):
+        from workspace import error_report
+        for text in ('Re-read', 'A different message'):
+            error = error_report(designs.StaleTestInputs(text))
+            self.assertEqual((error['status'],error['code']),('stale','test-inputs-changed'))
+            self.assertEqual(error['detail'],text)
+            self.assertTrue(error['repair'])
+            self.assertEqual(error_report(ValueError(text)),dict(status='pending',detail=text))
+
+    def test_product_changes_after_proof_before_code_is_released(self):
+        spec = self.child(contract())
+        calls = []
+        def advance(role,tips):
+            if role=='app':
+                calls.append(role)
+                if calls.count('app')==2:
+                    tips['app']='c'*40
+        def proof(*args):
+            calls.append('proof')
+            return dict(status='model-checked',design=spec['sha256'],acceptance=False)
+        with (patch('interval_proof.for_task',side_effect=proof),
+              patch('test_interval.render',wraps=intervals.render) as render):
+            with self.assertRaises(designs.StaleTestInputs):
+                self.export(spec,advance=advance,code=True)
+            self.assertEqual(calls,['app','proof','app'])
+            render.assert_not_called()
+            proposal=self.export(spec,code=True)
+            self.assertIn(spec['sha256'],proposal['python'])
+            self.assertFalse(proposal['acceptance'])
 
     def test_earlier_product_revisions_remain_readable_only_as_history(self):
         old = self.child(contract())

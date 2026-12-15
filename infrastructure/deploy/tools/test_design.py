@@ -1,9 +1,13 @@
-"""Derive Boolean boundary witnesses from a pinned assignment before writing tests."""
+"""Derive boundary witnesses from a pinned assignment before writing tests."""
 from hashlib import sha256
 from itertools import product
 
 from dependency_graph import ID, compact
 from requirement_analysis import replay
+
+
+class StaleTestInputs(ValueError):
+    """A scoped commit moved while exporting a saved specification."""
 
 
 def verdict(yes, no):
@@ -231,13 +235,14 @@ def export(task, assignment, sha256, *, code=False, history=False):
         if history:
             replies.update(historical=True,vectors=[],savedCases=spec['cases'],
                            changedProducts=sorted(p for p,v in spec['products'].items() if pins.get(p)!=v))
+
         def confirm_inputs():
             # Read the journal on both sides of the product observations.
             # Commits are immutable, matching tips do not promise future freshness.
             if (git(repo,'rev-parse','HEAD')!=current['journal'] or
                     any(git(task.layout.paths[k],'rev-parse','HEAD')!=pins[k] for k in spec['products']) or
                     git(repo,'rev-parse','HEAD')!=current['journal']):
-                raise ValueError('Read the current journal and products before exporting')
+                raise StaleTestInputs('Read the current journal and products before exporting')
 
         if code:
             if replies.get('historical'):

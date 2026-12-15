@@ -31,7 +31,10 @@
     "expire-reviewed-diagnostics-only-after-durable-summary-and-last-reference",
     "preview-unknown-data-without-authorizing-removal",
     "list-session-temporary-groups-and-clean-only-after-reverified-checkpoint",
-    "observe-events-without-scheduled-work-and-never-expire-task-data-by-age"
+    "observe-events-without-scheduled-work-and-never-expire-task-data-by-age",
+    "project-inventory-redacts-foreign-work-and-retains-unowned-directories",
+    "require-sealed-owner-end-and-current-journal-evidence-before-cross-session-cleanup",
+    "invalidate-deferred-cleanup-on-resume-and-recheck-under-task-lock"
   ],
   "graph": {
     "nodes": [

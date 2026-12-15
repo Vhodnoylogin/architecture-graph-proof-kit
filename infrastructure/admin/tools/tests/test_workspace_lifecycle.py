@@ -540,6 +540,49 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual((root/'unique').read_bytes(),b'draft')
         self.assertTrue((root/'build'/'object').exists())
 
+    def test_project_inventory_never_takes_active_or_unclaimed_work(self):
+        from workspace import command
+        from workspace_inventory import inventory
+        self.layout.activate()
+        root=self.start()
+        (root/'private.log').write_bytes(b'abc')
+        self.task.register('private.log','temporary','sensitive','secret command',hold=True)
+        unowned=self.paths['tmp']/'legacy'
+        unowned.mkdir()
+        (unowned/'important').write_bytes(b'only copy')
+        args=['--project','demo','--session','maintainer','--all-sessions','--apply','temporary']
+        result=command(args)
+        self.assertEqual(result['unowned'],[str(unowned)])
+        row,=result['tasks']
+        self.assertEqual(row['action'],'retained')
+        self.assertEqual(row['registeredBytes'],3)
+        for private in ['secret command','private.log','sensitive','inspect']:
+            self.assertNotIn(private,str(result))
+        self.assertTrue((root/'private.log').exists())
+        self.assertTrue((unowned/'important').exists())
+        with self.assertRaises(ValueError):
+            Task(self.layout,'alpha','maintainer').register('private.log','temporary','unapproved','x')
+        self.assertEqual(inventory(self.layout,'maintainer',apply=True)['tasks'],[])
+
+    def test_owner_resume_invalidates_a_pending_project_preview(self):
+        from workspace_task import cleanup_digest
+        self.layout.activate()
+        f=self.output()
+        t=self.task.load()
+        self.task.save(t,defer=True)
+        old=t['cleanupRequested']
+        self.assertEqual(old,cleanup_digest(t))
+        self.task.resume()
+        self.assertNotIn('cleanupRequested',self.task.load())
+        other=Task(self.layout,'alpha','another')
+        with self.assertRaisesRegex(ValueError,'changed'):
+            other.end(apply=True,maintenance=True,project_request=old)
+        self.assertTrue(f.exists())
+        self.task.save(t,defer=True)
+        self.task.register(f.name,'temporary','new use','rebuild')
+        self.assertNotIn('cleanupRequested',self.task.load())
+        self.assertTrue(f.exists())
+
     def test_media_retention_shared_release_and_diagnostic(self):
         from workspace_media import expiration
         media=dict(category='media',products=['app','lib'],releases={'app':'a','lib':'1'},sha256='sha',task='a')
@@ -678,6 +721,12 @@ class WorkspaceTest(unittest.TestCase):
             _verify_child(repo,saved,head,{'f':b'saved'})
 
     def test_resume_checkpoint_on_real_git_and_federation(self):
+        self._checkpoint_recovery(False)
+
+    def test_project_cleanup_requires_exact_report_and_unchanged_group(self):
+        self._checkpoint_recovery(True)
+
+    def _checkpoint_recovery(self, deferred):
         import workspace_checkpoint as cp
         import federated_graph_sources as sources
         from federated_graph import build
@@ -704,6 +753,10 @@ class WorkspaceTest(unittest.TestCase):
         f = self.start()/'test.txt'
         f.write_bytes(b'unique test')
         self.task.register(f.name,'test','regression')
+        if deferred:
+            scratch=f.parent/'trace.bin'
+            scratch.write_bytes(b'rebuildable')
+            self.task.register(scratch.name,'temporary','private purpose','private recipe',hold=True)
         raw = dict(features={'app':'feature'},summary='Test coverage added',
                    files=[{'role':'app','from':'test.txt','to':'tests/example.txt'}])
         original = cp._checkpoint
@@ -726,6 +779,32 @@ class WorkspaceTest(unittest.TestCase):
             saved = git(app,'rev-parse','HEAD')
             self.assertTrue(f.exists())
             result = self.task.end(raw,apply=True)
+            if deferred:
+                from workspace_inventory import inventory
+                self.assertEqual(result['retained'],['trace.bin'])
+                def inspect(apply=False):
+                    return inventory(self.layout,'operator',project=True,apply=apply)['tasks'][0]
+                self.assertEqual(inspect()['action'],'eligible')
+                self.assertTrue(scratch.exists())
+                t=self.task.load()
+                changed=dict(t,savedJournal=git(book,'rev-parse','HEAD^'))
+                self.task.save(changed,defer=True)
+                self.assertEqual(inspect(True)['action'],'retained')
+                self.assertTrue(scratch.exists())
+                self.task.save(t,defer=True)
+                scratch.write_bytes(b'late draft')
+                self.assertEqual(inspect(True)['reason'],'changed-files')
+                self.assertEqual(scratch.read_bytes(),b'late draft')
+                self.task.register(scratch.name,'temporary','reviewed','recreate',hold=True)
+                self.assertEqual(inspect(True)['action'],'retained')
+                self.task.end(apply=True)
+                row=inspect(True)
+                self.assertEqual(row['action'],'finished')
+                self.assertFalse(scratch.exists())
+                self.assertNotIn('private',str(row))
+                result=self.task.end(apply=True)
+                self.assertEqual(result['maintenance']['scope'],'project')
+                self.assertEqual(inventory(self.layout,'operator',project=True,apply=True)['tasks'],[])
             self.assertEqual(git(app,'rev-parse','HEAD'),saved)
             self.assertFalse(f.exists())
             self.assertEqual((app/'tests/example.txt').read_bytes(),b'unique test')

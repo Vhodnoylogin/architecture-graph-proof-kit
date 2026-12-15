@@ -260,6 +260,26 @@ and no task filter. It finds task paths, groups, sizes, recipes and unclassified
 files. Preview first. Use --apply temporary to retry deferred end cleanup on explicit request. This only finishes tasks with a verified journal result
 and a prior end request. Resume cancels deferred cleanup. Active work with no end
 request, other sessions, unclassified files and changed inputs are preserved.
+
+For an explicit request covering the whole chat project, add --all-sessions.
+Use the active project ID and current session. The client does not need other
+session IDs. Never schedule maintenance from this command.
+
+    python infrastructure/deploy/tools/workspace.py --project <id> --all-sessions temporary
+    python infrastructure/deploy/tools/workspace.py --project <id> --all-sessions --apply temporary
+
+The project preview lists task directories, group categories and registered
+sizes. A live foreign task is counted from metadata only. Its command lines,
+objectives and filenames stay private. Unowned entries are reported separately
+and are never cleanup targets. An operator can consume only a deferred end
+request bound to the exact task state. A previous boolean cleanup flag needs
+a fresh end from its owner. Starting again, resuming or saving new state
+invalidates the request. The worker checks the original report in Git against
+the current graph, checks the owner's files and leases again under lock and
+records the requesting operator digest separately from the owner. A busy or
+unverifiable task is retained without holding up other tasks. A failed cleanup
+already in progress is resumed by its original owner using recheck and end.
+The local state directory and client identity are assumed trusted.
 Ordinary end already clears eligible temporary files. Run monitor for orphan
 directories. Never recursively purge tmp, a checkout or an external manager.
 

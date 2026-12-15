@@ -179,4 +179,27 @@ theorem sharedRetention (s i : Bool) (u : List Bool) (h : false ∈ u) :
 example : retire true true [true,true] := by simp [retire]
 example : ¬ retire true true [] := by simp [retire]
 example : ¬ retire false true [true] := by simp [retire]
+-- The project operator consumes a specific owner's end request.
+-- "seal" abstracts a digest of the task identity, captured groups and result.
+structure Deferred where
+  requestDigest : Option Nat
+  current : Nat
+  reportValid : Bool
+  idle : Bool
+
+def canFinish (d : Deferred) : Prop :=
+  d.requestDigest = some d.current ∧ d.reportValid ∧ d.idle
+
+def reopen (d : Deferred) := { d with requestDigest := none }
+
+theorem resumeCancels (d : Deferred) : ¬ canFinish (reopen d) := by
+  simp [canFinish,reopen]
+theorem changedState (d : Deferred) (n : Nat) (h : d.requestDigest = some n)
+    (changed : n ≠ d.current) : ¬ canFinish d := by
+  intro ok
+  exact changed (Option.some.inj (h.symm.trans ok.1))
+theorem noForeignActiveCleanup (d : Deferred) (busy : ¬ d.idle) :
+    ¬ canFinish d := fun h => busy h.2.2
+example : canFinish ⟨some 2,2,true,true⟩ := by simp [canFinish]
+example : ¬ canFinish ⟨some 2,2,false,true⟩ := by simp [canFinish]
 end Workspace

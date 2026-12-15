@@ -69,6 +69,11 @@ def session_id(value):
     return sha256(value.encode()).hexdigest()
 
 
+def cleanup_digest(t):
+    # Any mutation of the task after the end request invalidates the release.
+    return fingerprint({k:v for k,v in t.items() if k not in ('updated','cleanupRequested')})
+
+
 class Task:
     def __init__(self, layout, identifier, session):
         self.layout = layout
@@ -77,9 +82,15 @@ class Task:
         self.path = child(layout.paths['state'],'tasks/'+self.id+'.json')
 
     def load(self):
-        task = read(self.path)
-        if (task['id'],task['owner'],task['project']) != (self.id,self.owner,self.layout.project):
+        task = self._bound_record()
+        if task['owner'] != self.owner:
             raise ValueError('Different task owner')
+        return task
+
+    def _bound_record(self):
+        task = read(self.path)
+        if (task['id'],task['project']) != (self.id,self.layout.project):
+            raise ValueError('Different project or task')
         if task['binding'] != fingerprint([self.layout.manifest,self.layout.machine]):
             raise ValueError('Restore original machine binding or revalidate the task')
         if task['instance'] != key(task['instance']) or len(task['instance']) != 32:
@@ -99,7 +110,10 @@ class Task:
             self.layout.require_current()
             yield
 
-    def save(self,t):
+    def save(self,t,*,defer=False):
+        t.pop('cleanupRequested',None)
+        if defer:
+            t['cleanupRequested']=cleanup_digest(t)
         t['updated'] = time.time()
         write(self.path,t)
 
@@ -109,6 +123,8 @@ class Task:
                 t = self.load()
                 if (t['products'],t['objective'],t.get('worktreeRole')) != (products,objective,worktree):
                     raise ValueError('Task id already used for a different assignment')
+                if t.get('cleanupRequested'):
+                    self.save(t)
                 if t['phase']=='starting':
                     return self._open(t,child(self.layout.paths['tmp'],t['instance']))
                 return t
@@ -338,14 +354,35 @@ class Task:
             self.save(t)
             return plan
 
-    def end(self,results=None,*,apply=False,maintenance=False):
+    def _verify_deferred(self,t,plan):
+        from federated_graph_sources import GitTree
+        if t['phase']!='active' or t.get('cleanupRequested')!=cleanup_digest(t):
+            raise ValueError('Obtain a fresh end request from the task owner')
+        key = 'task-'+t['instance']
+        source = plan['evidence']['source']
+        name = 'knowledge/task-results/'+key+'.json'
+        if t['verified']['journal']!='@journal/'+key or source['path']!=name:
+            raise ValueError('Task report identity mismatch')
+        repo = self.layout.paths['journal']
+        tree = GitTree(repo,t['savedJournal'])
+        tree.run('merge-base','--is-ancestor',t['savedJournal'],plan['graph']['journal'])
+        report = tree.blob('projects/'+self.layout.project+'/'+name)
+        if sha256(report).hexdigest()!=source['sha256'] or json.loads(report)['task']!=self.id:
+            raise ValueError('Original task report no longer matches the graph')
+
+    def end(self,results=None,*,apply=False,maintenance=False,project_request=None):
         from workspace_checkpoint import _record_result,writer
+        if project_request is not None and (not maintenance or results is not None):
+            raise ValueError('Project maintenance cannot submit a result')
         if results and 'summary' in results and not apply:
             return dict(pending='checkpoint',assigned=results.get('files',[]),deletions=[])
         # Keep the graph stable across the transition from publication to
         # cleanup. A concurrent journal writer waits before reading its base.
         with self.locked(), writer(self.layout.project):
-            t = self.load()
+            t = self.load() if project_request is None else self._bound_record()
+            if project_request is not None and (not isinstance(project_request,str)
+                    or project_request!=t.get('cleanupRequested') or project_request!=cleanup_digest(t)):
+                raise ValueError('Deferred request changed. Inspect again')
             if results and 'summary' in results:
                 if t['phase']=='active':
                     _record_result(self,results)
@@ -359,11 +396,15 @@ class Task:
                 raise ValueError('Repeat start to recover the task directory')
             if t['phase']=='active':
                 plan = self._prepare(t,results or t.get('verified',{}),maintenance=maintenance)
-                if apply and plan['retained'] and t.get('verified'):
-                    t['cleanupRequested']=True
-                    self.save(t)
+                if maintenance:
+                    self._verify_deferred(t,plan)
+                if apply and not maintenance and plan['retained'] and t.get('verified'):
+                    self.save(t,defer=True)
                 if not apply or plan['retained']:
                     return plan
+                if maintenance:
+                    t['maintenance']=dict(request=t['cleanupRequested'],operator=self.owner,
+                                          scope='project' if project_request else 'session')
                 t.update(phase='cleaning',cleanup=plan)
                 self.save(t)
             if not apply:
@@ -434,5 +475,7 @@ class Task:
         t.update(phase='done',receipt=dict(task=self.id,returned=t.get('returned'),instance=t['instance'],guard=plan['guard'],
                  graph=plan['graph'],results=plan['results'],removed=t['removed'],uncertain=t.get('uncertain',[]),
                  freeBytesDelta=shutil.disk_usage(root.parent).free-before))
+        if 'maintenance' in t:
+            t['receipt']['maintenance']=t['maintenance']
         self.save(t)
         return t['receipt']

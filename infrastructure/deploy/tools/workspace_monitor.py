@@ -114,7 +114,7 @@ def brief(layout,session):
     # Prompt path reads small task metadata only. A full audit is an explicit command.
     owner = session_id(session)
     hint = (' Register temporary files and directories. Inspect with workspace.py --project '
-            + layout.project + ' temporary. Use --apply temporary only for requested cleanup.')
+            + layout.project + ' temporary. Add --all-sessions for project scope. Use --apply only for requested cleanup.')
     notes = []
     for t in _owned(layout,owner):
         notes.append(t['id']+' ('+t['phase']+')')

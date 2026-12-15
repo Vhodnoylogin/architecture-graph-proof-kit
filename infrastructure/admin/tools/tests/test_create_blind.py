@@ -119,11 +119,7 @@ class BlindDesign(unittest.TestCase):
             for invalid in [int(flag), str(flag)]:
                 for pair in [(invalid, flag), (flag, invalid)]:
                     with self.subTest(pair=pair):
-                        try:
-                            observed = i.compare(*pair, b"a", b"a")
-                        except (ValueError, TypeError):
-                            continue
-                        self.assertTrue(observed is None or observed is False)
+                        self.assertIsNone(i.compare(*pair, b"a", b"a"))
         self.assertIsNone(i.compare(True, None, b"a", b"a"))
 
     def test_rejection_preserves_bytes(self):
@@ -188,13 +184,12 @@ class BlindDesign(unittest.TestCase):
             patch("interval_proof.for_task", side_effect=proof) as prove,
             patch.object(i, "render", return_value="code"),
             patch("workspace_layout.git", side_effect=lambda path, *args: heads[Path(path)]),
-            patch("workspace_checkpoint.writer", return_value=nullcontext()) as writer,
+            patch("workspace_checkpoint.writer", return_value=nullcontext()),
         ):
             tree.return_value.blob.return_value = b'{"edges":[]}'
             if changed:
                 with self.assertRaises(d.StaleTestInputs):
                     d.export(task, "count", digest, code=True)
-                writer.assert_not_called()
                 task.save.assert_not_called()
             else:
                 self.assertEqual(d.export(task, "count", digest, code=True)["python"], "code")

@@ -38,14 +38,7 @@ def graph():
     raw = fixture("graph-snapshot.json")
     nodes = {n["id"]: n for n in raw["nodes"]}
     edges = raw["edges"]
-    # Identify the discriminator columns from the fixture vocabulary.
-    kind, = [k for k in next(iter(nodes.values()))
-             if {"feature", "product", "requirement"} <=
-             {n.get(k) for n in nodes.values() if isinstance(n.get(k), str)}]
-    relation, = [k for k in next(iter(edges))
-                 if {"requires", "specifies", "belongs-to"} <=
-                 {e.get(k) for e in edges if isinstance(e.get(k), str)}]
-    return nodes, edges, kind, relation
+    return nodes, edges, "kind", "relation", raw["product"]
 
 
 def distances(edges, relation, seed):
@@ -79,18 +72,17 @@ class CampaignBlind(unittest.TestCase):
             self.assertEqual(depth[a] + 1, depth[b])
 
     def test_impact_domain(self):
-        nodes, edges, kind, relation = graph()
+        nodes, edges, kind, relation, product = graph()
         for seed, node in nodes.items():
             if node[kind] == "feature":
                 with self.subTest(seed=seed):
                     owners = [e["target_id"] for e in edges
                               if e["source_id"] == seed and e[relation] == "belongs-to"]
-                    self.assertEqual(len(owners), 1)
-                    self.assertEqual(nodes[owners[0]][kind], "product")
+                    self.assertEqual(owners, [product])
                     self.check_impact(nodes, edges, relation, seed)
 
     def network(self, triples):
-        nodes, edges, kind, relation = graph()
+        nodes, edges, kind, relation, _ = graph()
         template = next(n for n in nodes.values() if n[kind] == "feature")
         small = {i: dict(template, id=i) for i in "abcdef"}
         links = [{relation: label, "source_id": a, "target_id": b}
@@ -102,7 +94,7 @@ class CampaignBlind(unittest.TestCase):
         self.check_typical("impact", [1, 4])
 
     def test_scope_integrity(self):
-        nodes, edges, kind, relation = graph()
+        nodes, edges, kind, relation, _ = graph()
         for seed, node in nodes.items():
             if node[kind] == "requirement":
                 with self.subTest(seed=seed):
@@ -112,7 +104,7 @@ class CampaignBlind(unittest.TestCase):
                       ("a", "requires", "f"), ("f", "specifies", "a")])
 
     def test_scope_observation(self):
-        nodes, edges, kind, relation = graph()
+        nodes, edges, kind, relation, _ = graph()
         for seed, node in nodes.items():
             if node[kind] in ("feature", "requirement"):
                 with self.subTest(seed=seed):
@@ -133,8 +125,9 @@ class CampaignBlind(unittest.TestCase):
         self.check_typical("version", [2])
 
     def test_scope_invalid(self):
-        with self.assertRaises(ValueError):
-            dependency_graph.version_matches("2.3.8", "")
+        for expression in ("", ">=3.0.0,<3.0.0"):
+            with self.subTest(expression=expression), self.assertRaises(ValueError):
+                dependency_graph.version_matches("2.3.8", expression)
 
     def test_scope_revision(self):
         for v, ok in [("2.3.6", False), ("2.3.7", True), ("3.0.0", True), ("10.0.0", True)]:

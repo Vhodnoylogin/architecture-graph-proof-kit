@@ -52,7 +52,7 @@ class IntervalDesign(unittest.TestCase):
         self.save(designs.assignment(spec),design=spec)
         return spec
 
-    def export(self,spec,*,code=False):
+    def export(self,spec,*,code=False,history=False):
         self.files['index/journal-graph.json'] = json.dumps(self.graph).encode()
         view = dict(journal='b'*40,contexts={k:dict(commit=v) for k,v in self.pins.items()})
         layout = SimpleNamespace(project='demo',machine={},paths=dict(journal='book',app='app'))
@@ -63,7 +63,7 @@ class IntervalDesign(unittest.TestCase):
         with (patch('workspace_task.scope',return_value=view),
               patch('workspace_layout.git',side_effect=tip),
               patch('federated_graph_sources.GitTree',return_value=self)):
-            return designs.export(task,spec['contract']['id'],spec['sha256'],code=code)
+            return designs.export(task,spec['contract']['id'],spec['sha256'],code=code,history=history)
 
     def test_derive_exactly_the_two_crossings(self):
         for lo in range(-4,4):
@@ -105,10 +105,37 @@ class IntervalDesign(unittest.TestCase):
         self.assertEqual(replay['revision']['retiredSamples'],[])
         self.assertEqual([v['expected'] for v in replay['vectors']],[False,True,True,True,True,False])
         view = {row['id']:row for row in progress(load(self,'demo',self.pins),'app')}
+        self.assertEqual(view['@journal/attempts']['ready'],[])
         self.assertEqual(view['@journal/attempts-tests']['ready'],[])
         self.assertEqual(view['@journal/attempts-tests']['testDesign']['revisedBy'],['@journal/amendment'])
         self.assertEqual(view['@journal/amendment']['previousIntervals'],['@journal/attempts'])
         self.assertEqual(len(view['@journal/amendment-tests']['ready']),1)
+
+    def test_lost_replacement_edge_cannot_resurrect_old_expectations(self):
+        old = self.child(contract())
+        new = self.child(contract(hi=4,previous=old['contract']['parent']),'replacement')
+        self.graph['edges']=[e for e in self.graph['edges'] if e['relation']!='revises-interval']
+        for spec in old,new:
+            with self.assertRaisesRegex(ValueError,'source links'):
+                self.export(spec)
+
+        view = progress(load(self,'demo',self.pins),'app')
+        self.assertEqual(len(view),4)
+        self.assertTrue(all(row['ready']==[] and row['revisionIssue'] for row in view))
+
+    def test_earlier_product_revisions_remain_readable_only_as_history(self):
+        old = self.child(contract())
+        self.pins['app']='b'*40
+        with self.assertRaisesRegex(ValueError,'complete design'):
+            self.export(old)
+        history = self.export(old,history=True)
+        self.assertEqual(history['vectors'],[])
+        self.assertEqual(history['changedProducts'],['app'])
+        self.assertEqual(history['savedCases'],old['cases'])
+        self.assertEqual(history['products'],{'app':'a'*40})
+        self.assertFalse(history['acceptance'])
+        with self.assertRaisesRegex(ValueError,'Historical'):
+            self.export(old,history=True,code=True)
 
     def test_no_change_to_common_samples_is_inferred_from_position(self):
         old = self.child(contract(0,100))
@@ -163,6 +190,8 @@ class IntervalDesign(unittest.TestCase):
             folder = Path(tmp)
             (folder/'test_cases.py').write_bytes(code.encode())
             for variant,failed in [(source,[]),(source.replace('invalid','rejected'),[]),
+                    (source.replace("b'","'"),[0,4]),
+                    (source.replace("else b'initial'","else None"),[0,4]),
                     (source.replace('1,2,3','1,2'),[3]),
                     (source.replace("else b'initial'","else b'changed'"),[0,4]),
                     (source.replace('return valid,','return int(valid),'),[0,1,2,3,4])]:

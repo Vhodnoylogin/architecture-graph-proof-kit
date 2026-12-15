@@ -18,7 +18,7 @@ PREFIX = '@journal/'
 REFERENCE = '@graph/'
 
 
-def _report(tree, prefix, path):
+def _report(tree, prefix, path, intervals):
     # Never open paths on the workstation, including symlinks or other journals.
     parts = _path(path).split('/')
     if any(part.endswith((' ', '.')) or re.search(r'[<>:"|?*\x7f]', part)
@@ -31,6 +31,17 @@ def _report(tree, prefix, path):
         return None, None, 'unavailable'
     if raw is None:
         return None, None, 'missing'
+    if path.startswith('knowledge/assignments/') and path.endswith('.json'):
+        try:
+            plan = graph.parse(raw)
+            root = plan['id']
+            if path=='knowledge/assignments/'+root+'.json' and 'interval' in plan:
+                from test_interval import validate
+                validate(plan['interval'])
+                intervals[root] = plan['interval'].get('previous')
+        except (KeyError,TypeError,ValueError,RecursionError):
+            # Unrelated historical formats must not prevent loading a journal.
+            pass
     return tree.entry(prefix + path)[2], graph.digest(raw), 'verified'
 
 
@@ -48,6 +59,7 @@ def load(tree, project, native_ids):
         raise ValueError('Wrong journal graph project, schema or version')
 
     nodes, reports, issues = {}, {}, []
+    intervals = {}
     for node in doc['nodes']:
         _shape(node, ('id', 'kind', 'title', 'source'))
         key = _match(node['id'], graph.ID, 'journal node ID')
@@ -59,7 +71,7 @@ def load(tree, project, native_ids):
         name = _path(ref['path'])
         sha = _match(ref['sha256'], re.compile('[0-9a-fA-F]{64}'), 'journal SHA-256')
         if name not in reports:
-            reports[name] = _report(tree, prefix, name)
+            reports[name] = _report(tree, prefix, name, intervals)
         blob, observed, status = reports[name]
         if observed is not None and observed != sha.lower():
             status = 'stale'
@@ -93,6 +105,15 @@ def load(tree, project, native_ids):
                 dependencies.add(src, target)
         edges.append(dict(source_id=PREFIX + src, relation=rel,
                           target_id=target if external else PREFIX + target))
+    for root,ref in intervals.items():
+        if not ref:
+            continue
+        prior = ref['id']
+        if ((root,'revises-interval',prior) not in seen or
+                nodes.get(prior,{}).get('source',{}).get('sha256')!=ref['sha256']):
+            for subject in (root,prior):
+                issues.append(dict(code='interval-revision-mismatch',source=PREFIX+subject,
+                                   previous=PREFIX+prior,replacement=PREFIX+root))
     try:
         dependencies.prepare()
     except CycleError as error:

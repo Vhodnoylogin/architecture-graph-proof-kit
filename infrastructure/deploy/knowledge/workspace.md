@@ -494,6 +494,7 @@ independence of the observer. Call test-code with the same inputs for
 a Python unittest proposal. This checks the model on the actual cases using
 the local Lean binding and rejects a deliberately false endpoint claim.
 Read the proof and source digest in the task's testProposals at checkpoint.
+Repeated generation retains changed proposal receipts in previousTestProposals.
 The proposal is returned as data. Test generation never imports a fixture
 or executes the proposed code. A missing Lean binding leaves scenario
 inspection, journal work and ordinary source control available.
@@ -514,3 +515,18 @@ experiments omit previous. A replacement retains the old cases in the
 journal, lists changed expectations separately from retired and new samples,
 and marks the old test plan as historical. Select a saved replacement
 explicitly when several exist. No timestamp or branch name chooses one.
+
+Run test-history with the same ID and digest to inspect a saved table when
+product commits have advanced. Compare changedProducts with the recorded
+products before planning a successor. History verifies the source and
+case graph using the original recorded inputs, returns savedCases and
+never issues runnable vectors. It makes no claim that the product objects
+are still available. An inconsistent revision link is reported against
+the affected assignments. Restore the link from the saved previous field,
+save the journal and refresh the graph. Do not infer the active range
+from a title or a modification time.
+
+A boundary sample cannot establish all possible outcomes. For example a
+test of [1, 3] near the endpoints can miss an implementation accepting 5.
+Calibrate the adapter separately with a deliberate write during rejection.
+An observer which reports constant bytes can conceal actual state changes.

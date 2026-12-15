@@ -155,7 +155,7 @@ def vectors(spec):
     return [dict(inputs=row['inputs'],expected=row['verdict']=='allow') for row in spec['cases']]
 
 
-def verify_saved(tree, prefix, index, root, pins, expected):
+def verify_saved(tree, prefix, index, root, pins, expected, *, historical=False):
     """Re-derive from the authoritative parent and current product pins before export."""
     from dependency_graph import parse
     if not isinstance(root,str) or not ID.fullmatch(root):
@@ -168,7 +168,12 @@ def verify_saved(tree, prefix, index, root, pins, expected):
     saved = parse(raw)
     if saved.get('id')!=root or 'testDesign' not in saved:
         raise ValueError('Select a test design')
-    spec = design(tree,prefix,index,saved['testDesign']['contract'],pins)
+    original = saved['testDesign']
+    if historical:
+        if not set(original['products'])<=pins.keys():
+            raise ValueError('Read the original products before inspecting a saved test')
+        pins = original['products']
+    spec = design(tree,prefix,index,original['contract'],pins)
     if (compact(spec)!=compact(saved['testDesign']) or spec['sha256']!=expected or spec['contract']['id']!=root
             or spec['status']!='specified'):
         raise ValueError('Revisit the requirements and preview a current, complete design')
@@ -190,7 +195,7 @@ def verify_saved(tree, prefix, index, root, pins, expected):
     return spec
 
 
-def export(task, assignment, sha256, *, code=False):
+def export(task, assignment, sha256, *, code=False, history=False):
     """Provide the verified table and optionally a checked source proposal."""
     from workspace_task import scope
     import test_interval
@@ -207,17 +212,25 @@ def export(task, assignment, sha256, *, code=False):
         tree = GitTree(repo,current['journal'])
         prefix = 'projects/'+task.layout.project+'/'
         index = parse(tree.blob(prefix+'index/journal-graph.json'))
-        spec = verify_saved(tree,prefix,index,assignment,pins,sha256)
+        if history and code:
+            raise ValueError('Historical inspection cannot generate code')
+        spec = verify_saved(tree,prefix,index,assignment,pins,sha256,historical=history)
         # A sibling revision may be an alternative. Never silently follow it.
         successors = sorted(e['source'] for e in index['edges'] if
                             e['target']==spec['contract']['parent']['id'] and e['relation']=='reconsiders')
         replies = dict(reconsideredBy=successors,contract=spec['contract'],sha256=sha256,products=spec['products'],
                        vectors=vectors(spec),journal=current['journal'],acceptance=False)
         if spec.get('profile')=='integer':
-            revisions = test_interval.revisions(tree,prefix,index,spec['contract']['parent'])
+            parent = spec['contract']['parent']
+            if '@journal/'+parent['id'] in current.get('intervalRevisionIssues',[]):
+                raise ValueError('Repair interval revision links against saved assignments')
+            revisions = test_interval.revisions(tree,prefix,index,parent)
             replies.update(interval=spec['interval'],revision=spec.get('revision'),revisedBy=revisions)
             if revisions:
                 replies.update(historical=True,vectors=[])
+        if history:
+            replies.update(historical=True,vectors=[],savedCases=spec['cases'],
+                           changedProducts=sorted(p for p,v in spec['products'].items() if pins.get(p)!=v))
         if code:
             if replies.get('historical'):
                 raise ValueError('Select the applicable interval revision before generating tests')
@@ -228,12 +241,21 @@ def export(task, assignment, sha256, *, code=False):
             replies['python'] = test_interval.render(spec,proof)
             replies['proof'] = proof
         if (git(repo,'rev-parse','HEAD')!=current['journal'] or
-                any(git(task.layout.paths[k],'rev-parse','HEAD')!=v for k,v in spec['products'].items())):
+                any(git(task.layout.paths[k],'rev-parse','HEAD')!=pins[k] for k in spec['products'])):
             raise ValueError('Read the current journal and products before exporting')
         if code:
             from hashlib import sha256 as digest
-            state.setdefault('testProposals',{})[spec['sha256']] = dict(
+            proposals = state.setdefault('testProposals',{})
+            prior = proposals.get(spec['sha256'])
+            record = dict(
                 assignment=assignment,products=spec['products'],journal=current['journal'],
                 proof=proof,sourceSha256=digest(replies['python'].encode()).hexdigest())
+            if prior and prior!=record:
+                # Preserve different observations without treating log timestamps
+                # or paths as additional specification coverage.
+                previous = state.setdefault('previousTestProposals',[])
+                if prior not in previous:
+                    previous.append(prior)
+            proposals[spec['sha256']] = record
             task.save(state)
         return replies

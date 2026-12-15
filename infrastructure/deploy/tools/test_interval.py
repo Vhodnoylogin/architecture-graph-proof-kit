@@ -122,17 +122,31 @@ def derive(contract, prior=None):
 def revisions(tree,prefix,index,ref):
     # Only explicit revisions make an interval historical. Do not infer a
     # replacement from timestamps, branch position or a similar title.
-    found = []
-    nodes = {n['id']:n for n in index['nodes']}
-    for e in index['edges']:
-        if e['relation']!='revises-interval' or e['target']!=ref['id']:
+    indexed = {e['source'] for e in index['edges'] if e['relation']=='revises-interval'
+               and e['target']==ref['id']}
+    found = set()
+    # Read only the assignment blobs that declare an interval. The assignment
+    # and its interval node both carry the same source path and digest.
+    roots = {n['id'] for n in index['nodes'] if n['kind']=='assignment'}
+    sources = {n['source']['path']:n['source'] for n in index['nodes']
+               if n['kind']=='integer-interval'}
+    for path,source in sources.items():
+        root = path.removeprefix('knowledge/assignments/').removesuffix('.json')
+        if root not in roots or path!='knowledge/assignments/'+root+'.json':
             continue
-        root = e['source']
-        candidate = read_parent(tree,prefix,index,dict(id=root,sha256=nodes[root]['source']['sha256']))
-        if candidate['interval'].get('previous')!=ref:
-            raise ValueError('Unverified revision of this interval')
+        try:
+            raw = tree.blob(prefix+path)
+            plan = parse(raw)
+        except (KeyError,ValueError,RecursionError):
+            continue
+        contract = plan.get('interval') if isinstance(plan,dict) else None
+        if not isinstance(contract,dict) or contract.get('previous')!=ref:
+            continue
+        candidate = read_parent(tree,prefix,index,dict(id=root,sha256=source['sha256']))
         previous(tree,prefix,index,candidate)
-        found.append(root)
+        found.add(root)
+    if indexed!=found:
+        raise ValueError('Check interval revision links against saved assignments')
     return sorted(found)
 
 

@@ -444,9 +444,11 @@ def graph_context(repo, project, values, *, product=None, automatic=False, promp
         assignments = progress(full['journalGraph'],requested)
         if assignments:
             context['assignments'] = [
-                dict(id=r['id'],ready=r['ready'][:3],**({'assessment':r['assessment']} if 'assessment' in r else {}),remaining=sum(
+                dict(id=r['id'],ready=r['ready'][:3],
+                     **{k:r[k] for k in ('assessment','testDesign','testAssignments','revisedBy','previousIntervals','revisionIssue') if k in r},
+                     remaining=sum(
                     item['state']!='recorded' for item in r['stages']))
-                for r in assignments if not r['allRecorded']][:4]
+                for r in assignments if not r['allRecorded'] and not r.get('revisedBy') and not r.get('testDesign',{}).get('historical')][:4]
         edges = full['journalGraph']['edges']
         refs = {e['source_id'] for e in edges if e['target_id'] == requested}
         chats = {n['id'] for n in full['journalGraph']['nodes'] if n['kind'] == 'chat'}

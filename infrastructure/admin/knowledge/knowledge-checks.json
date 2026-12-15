@@ -203,7 +203,7 @@
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
-        "infrastructure/deploy/knowledge/workspace.md": "f3a37b82e7c10b5a970ebb51609ab93f5ef6699ec48576134abd0a34fd67bd2f",
+        "infrastructure/deploy/knowledge/workspace.md": "038cad2d6971ca9fb78c310b4615d2ca7aafd56cd45bee49c99c47165327026c",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/agent_capture.py": "8cd81852d04272c1bc5018780e3894d6eac806210a3a1eae1bf752dcc88051ae",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -215,7 +215,7 @@
         "infrastructure/deploy/tools/architecture-model.py": "e004805b3656f242817cc282d8ca212d14eefb6e43b33667d4c1e5812aecc6ff",
         "infrastructure/deploy/tools/assignment_source.py": "5ff6934fccc7eba682a5a94ed2cddca4935346b5f17338a642396a4dfd4d1cb8",
         "infrastructure/deploy/tools/candidate_runtime.py": "c56fad46020f920f1c51d0c0d9ae790218898f21b731b9895d5e780dbc37af83",
-        "infrastructure/deploy/tools/chat_activity.py": "2039ed6720127a5e3fba4d9d4b96ae38053c14d56e02a23ae926484dff83590a",
+        "infrastructure/deploy/tools/chat_activity.py": "e277cdb94e5a8139e255f80092fdef73ddb1d451264963d645615f3a83582cca",
         "infrastructure/deploy/tools/chat_graph_result.py": "bec9e64519b22ca4bec60942f3c908764c47e2271cbc2553c2e6d7ac340c02d7",
         "infrastructure/deploy/tools/checkout_setup.py": "8493d4f86a36022671d461ac7bc29e4a094af6dd69abe0ee7169758cc8c6d24b",
         "infrastructure/deploy/tools/claude_harness.py": "cecf4d9654d090eed528902940214d18a0394d9bd29180c875e526f38c98ee17",
@@ -248,7 +248,7 @@
         "infrastructure/deploy/tools/federated_graph_store.py": "b86acf1f1a4adb7ac092abb93082474bcb2e1187895436a3ee0ababd4bb7a2ed",
         "infrastructure/deploy/tools/federated_graph_structure.py": "9c670cfcc33d55f97458f39d65e4040253607d319ae4d41d6a744a590ba41700",
         "infrastructure/deploy/tools/federated_graph_view.py": "17cb670718a02ecdd991b0e85cd85d81e147d6159977319baa23fa5845aaa36d",
-        "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
+        "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686",
         "infrastructure/deploy/tools/formal-install.py": "1078f575953214207866593621c71257f58ef412854729109212fff79fbf6f05",
         "infrastructure/deploy/tools/formal-requirements.txt": "7d72fbf8951ff6f22ed28e6a4abaa5594546b66c959f5179be685e6a2070312a",
         "infrastructure/deploy/tools/formal-verify.py": "7de3536118c5ba5da2fde822a47471ae779752790f6c91f0da5b74a45eb5524e",
@@ -260,7 +260,7 @@
         "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "f94fa6e456eca366f59c2b83f25d409b4f54fd80d08bd02c7f167445f64c526c",
         "infrastructure/deploy/tools/host_resources.py": "78c0a08c9d41f0ee8e736a3ceda0fd8a17a3727fe2223ccef36623837663f0d4",
         "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
-        "infrastructure/deploy/tools/journal_assignment.py": "e1c752d7488abea4f9d3e9b32397dde535a8092805754621e678cf494d18c964",
+        "infrastructure/deploy/tools/journal_assignment.py": "eac6aaa4ce2f7c418c58ae13c2bbec9fc82524546d03dc206e6449a53e04ec18",
         "infrastructure/deploy/tools/layout.py": "bba4d4e5cf03d5a01de18f6f591494b95ed0b4988945bcae0a58ee88297ac618",
         "infrastructure/deploy/tools/local-agents.py": "079b116562f373da20e343e1e507c8b9e0496870c0eb60f4f18293c631603a07",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
@@ -304,20 +304,20 @@
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "9b5d3cf671d3e902cf1b3b55601beff8a785407c6d157a34effc3ba31b97e581",
-        "infrastructure/deploy/tools/workspace.py": "8df7fe138a37159a0cbcf4d43560db52846e57c0404b3fa84d58e097349c9233",
-        "infrastructure/deploy/tools/workspace_checkpoint.py": "0b2f108be4f559464859685d19c39593a3bf04e36283fcd79307ad07ba9d9b27",
+        "infrastructure/deploy/tools/workspace.py": "7029c51b05ab0586e04b3903b71a27c299d2e3e6f274cc65eb505bd39e5c7489",
+        "infrastructure/deploy/tools/workspace_checkpoint.py": "04b7e067be62ba835e91fd264e91a65618054e9fced2e9b866cdb4be03a14a80",
         "infrastructure/deploy/tools/workspace_layout.py": "71b3a0059e68ba27319c8eb4412b218028ec651754e5f360737beb61ce83faca",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
-        "infrastructure/deploy/tools/workspace_task.py": "14ae5e820c262fb55e374368eadee3ce968e4d5b7ea6ab9dc902fb82f47cc23c",
+        "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T16:16:15+03:00",
+      "checkedAt": "2026-12-15T16:46:05+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed explicit interval assignments, immutable revisions, Lean-checked test proposals and checkpoint provenance. Verified 120 interval examples plus scoped strict-bound, state and diagnostic controls."
+        "Reviewed test-history readback, graph revision diagnostics and child proposal records. Reproduced lost successor link on the previous commit. Verified both polarities and invalid snapshot rejection on the updated copy."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -470,7 +470,7 @@
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
         "infrastructure/deploy/knowledge/tool-runtime-placement.md": "5f0c59889682716125bc1672504c6cec2a17d0af410e0458c6872a2731f05125",
-        "infrastructure/deploy/knowledge/workspace.md": "f3a37b82e7c10b5a970ebb51609ab93f5ef6699ec48576134abd0a34fd67bd2f",
+        "infrastructure/deploy/knowledge/workspace.md": "038cad2d6971ca9fb78c310b4615d2ca7aafd56cd45bee49c99c47165327026c",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/agent_capture.py": "8cd81852d04272c1bc5018780e3894d6eac806210a3a1eae1bf752dcc88051ae",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -482,7 +482,7 @@
         "infrastructure/deploy/tools/architecture-model.py": "e004805b3656f242817cc282d8ca212d14eefb6e43b33667d4c1e5812aecc6ff",
         "infrastructure/deploy/tools/assignment_source.py": "5ff6934fccc7eba682a5a94ed2cddca4935346b5f17338a642396a4dfd4d1cb8",
         "infrastructure/deploy/tools/candidate_runtime.py": "c56fad46020f920f1c51d0c0d9ae790218898f21b731b9895d5e780dbc37af83",
-        "infrastructure/deploy/tools/chat_activity.py": "2039ed6720127a5e3fba4d9d4b96ae38053c14d56e02a23ae926484dff83590a",
+        "infrastructure/deploy/tools/chat_activity.py": "e277cdb94e5a8139e255f80092fdef73ddb1d451264963d645615f3a83582cca",
         "infrastructure/deploy/tools/chat_graph_result.py": "bec9e64519b22ca4bec60942f3c908764c47e2271cbc2553c2e6d7ac340c02d7",
         "infrastructure/deploy/tools/checkout_setup.py": "8493d4f86a36022671d461ac7bc29e4a094af6dd69abe0ee7169758cc8c6d24b",
         "infrastructure/deploy/tools/claude_harness.py": "cecf4d9654d090eed528902940214d18a0394d9bd29180c875e526f38c98ee17",
@@ -512,7 +512,7 @@
         "infrastructure/deploy/tools/federated_graph_store.py": "b86acf1f1a4adb7ac092abb93082474bcb2e1187895436a3ee0ababd4bb7a2ed",
         "infrastructure/deploy/tools/federated_graph_structure.py": "9c670cfcc33d55f97458f39d65e4040253607d319ae4d41d6a744a590ba41700",
         "infrastructure/deploy/tools/federated_graph_view.py": "17cb670718a02ecdd991b0e85cd85d81e147d6159977319baa23fa5845aaa36d",
-        "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
+        "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686",
         "infrastructure/deploy/tools/formal_runtime.py": "1fabd911280d2b628a6ace20bcadd5a052721c5e8d701b7855cbf6c46cf6e491",
         "infrastructure/deploy/tools/graph-chat.py": "9dd6e6836d634fee33e3fa58b30daf6a104d903ad9302e2a735396ca792133c3",
         "infrastructure/deploy/tools/guard_commit.py": "02c22f9797b92ef71a8af19669bf97150385c0aa0d5bce134202c03515675bf5",
@@ -520,7 +520,7 @@
         "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "f94fa6e456eca366f59c2b83f25d409b4f54fd80d08bd02c7f167445f64c526c",
         "infrastructure/deploy/tools/host_resources.py": "78c0a08c9d41f0ee8e736a3ceda0fd8a17a3727fe2223ccef36623837663f0d4",
         "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
-        "infrastructure/deploy/tools/journal_assignment.py": "e1c752d7488abea4f9d3e9b32397dde535a8092805754621e678cf494d18c964",
+        "infrastructure/deploy/tools/journal_assignment.py": "eac6aaa4ce2f7c418c58ae13c2bbec9fc82524546d03dc206e6449a53e04ec18",
         "infrastructure/deploy/tools/layout.py": "bba4d4e5cf03d5a01de18f6f591494b95ed0b4988945bcae0a58ee88297ac618",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
         "infrastructure/deploy/tools/managed_checkout.py": "e4bb14578e7de1ab01abed1db78a9ae9d3993a7804eaacf976c8599d6c6d4c58",
@@ -562,20 +562,20 @@
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "9b5d3cf671d3e902cf1b3b55601beff8a785407c6d157a34effc3ba31b97e581",
-        "infrastructure/deploy/tools/workspace.py": "8df7fe138a37159a0cbcf4d43560db52846e57c0404b3fa84d58e097349c9233",
-        "infrastructure/deploy/tools/workspace_checkpoint.py": "0b2f108be4f559464859685d19c39593a3bf04e36283fcd79307ad07ba9d9b27",
+        "infrastructure/deploy/tools/workspace.py": "7029c51b05ab0586e04b3903b71a27c299d2e3e6f274cc65eb505bd39e5c7489",
+        "infrastructure/deploy/tools/workspace_checkpoint.py": "04b7e067be62ba835e91fd264e91a65618054e9fced2e9b866cdb4be03a14a80",
         "infrastructure/deploy/tools/workspace_layout.py": "71b3a0059e68ba27319c8eb4412b218028ec651754e5f360737beb61ce83faca",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
-        "infrastructure/deploy/tools/workspace_task.py": "14ae5e820c262fb55e374368eadee3ce968e4d5b7ea6ab9dc902fb82f47cc23c",
+        "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T16:16:15+03:00",
+      "checkedAt": "2026-12-15T16:46:06+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed explicit interval assignments, immutable revisions, Lean-checked test proposals and checkpoint provenance. Verified 120 interval examples plus scoped strict-bound, state and diagnostic controls."
+        "Reviewed test-history readback, graph revision diagnostics and child proposal records. Reproduced lost successor link on the previous commit. Verified both polarities and invalid snapshot rejection on the updated copy."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {
@@ -1018,13 +1018,13 @@
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
         "infrastructure/admin/tools/tests/test_federated_graph_store.py": "a40cf0dfb57bf1fb49a86860bdda8e45161a8b3ff2b36305c4fa92e6ecc1c96e",
         "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2": "fb3ddfd0831b27febba423d053998d42b6cc7ff9d48cc0b1cff7c16979bbf617",
-        "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
+        "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368"
       },
-      "checkedAt": "2026-12-15T16:16:16+03:00",
+      "checkedAt": "2026-12-15T16:46:06+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed explicit interval assignments, immutable revisions, Lean-checked test proposals and checkpoint provenance. Verified 120 interval examples plus scoped strict-bound, state and diagnostic controls."
+        "Reviewed test-history readback, graph revision diagnostics and child proposal records. Reproduced lost successor link on the previous commit. Verified both polarities and invalid snapshot rejection on the updated copy."
       ]
     },
     "infrastructure/admin/knowledge/dependency-graph.md": {
@@ -1173,13 +1173,13 @@
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
         "infrastructure/admin/tools/tests/test_federated_graph_store.py": "a40cf0dfb57bf1fb49a86860bdda8e45161a8b3ff2b36305c4fa92e6ecc1c96e",
         "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2": "fb3ddfd0831b27febba423d053998d42b6cc7ff9d48cc0b1cff7c16979bbf617",
-        "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
+        "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368"
       },
-      "checkedAt": "2026-12-15T16:16:16+03:00",
+      "checkedAt": "2026-12-15T16:46:06+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed explicit interval assignments, immutable revisions, Lean-checked test proposals and checkpoint provenance. Verified 120 interval examples plus scoped strict-bound, state and diagnostic controls."
+        "Reviewed test-history readback, graph revision diagnostics and child proposal records. Reproduced lost successor link on the previous commit. Verified both polarities and invalid snapshot rejection on the updated copy."
       ]
     },
     "infrastructure/deploy/knowledge/architecture-development.md": {
@@ -1221,12 +1221,12 @@
         "infrastructure/deploy/tools/federated_graph_view.py": "17cb670718a02ecdd991b0e85cd85d81e147d6159977319baa23fa5845aaa36d",
         "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "f94fa6e456eca366f59c2b83f25d409b4f54fd80d08bd02c7f167445f64c526c",
         "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d",
-        "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1"
+        "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686"
       },
-      "checkedAt": "2026-12-15T16:16:16+03:00",
+      "checkedAt": "2026-12-15T16:46:06+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed explicit interval assignments, immutable revisions, Lean-checked test proposals and checkpoint provenance. Verified 120 interval examples plus scoped strict-bound, state and diagnostic controls."
+        "Reviewed test-history readback, graph revision diagnostics and child proposal records. Reproduced lost successor link on the previous commit. Verified both polarities and invalid snapshot rejection on the updated copy."
       ]
     },
     "infrastructure/deploy/knowledge/project-adoption.md": {
@@ -1264,13 +1264,13 @@
         "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
         "infrastructure/admin/tools/tests/test_federated_graph_store.py": "a40cf0dfb57bf1fb49a86860bdda8e45161a8b3ff2b36305c4fa92e6ecc1c96e",
         "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2": "fb3ddfd0831b27febba423d053998d42b6cc7ff9d48cc0b1cff7c16979bbf617",
-        "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
+        "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368"
       },
-      "checkedAt": "2026-12-15T16:16:16+03:00",
+      "checkedAt": "2026-12-15T16:46:06+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed explicit interval assignments, immutable revisions, Lean-checked test proposals and checkpoint provenance. Verified 120 interval examples plus scoped strict-bound, state and diagnostic controls."
+        "Reviewed test-history readback, graph revision diagnostics and child proposal records. Reproduced lost successor link on the previous commit. Verified both polarities and invalid snapshot rejection on the updated copy."
       ]
     },
     "infrastructure/deploy/knowledge/local-agents.md": {
@@ -1351,12 +1351,12 @@
         "infrastructure/deploy/tools/product_plan.py": "db0adb8fa8517b0c0dd98b9172d8040ed6bb6de0f659ad8cbed06a2687ad8b4b",
         "infrastructure/deploy/tools/product_source_graph.py": "ca8adcdd442c173ac07b72b2c977b11d3c5a80a9c2851c03a32ef901153360c7",
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
-        "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1"
+        "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686"
       },
-      "checkedAt": "2026-12-15T16:16:16+03:00",
+      "checkedAt": "2026-12-15T16:46:06+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed explicit interval assignments, immutable revisions, Lean-checked test proposals and checkpoint provenance. Verified 120 interval examples plus scoped strict-bound, state and diagnostic controls."
+        "Reviewed test-history readback, graph revision diagnostics and child proposal records. Reproduced lost successor link on the previous commit. Verified both polarities and invalid snapshot rejection on the updated copy."
       ]
     },
     "infrastructure/deploy/knowledge/product-controls.md": {
@@ -1426,9 +1426,9 @@
         "infrastructure/deploy/components/start.md": "c71f15efbe3e33e4285b520320b540ecc23893944e3f72a83f6116e5a9ab9450",
         "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "06af23942578195317efa55cde47804513e4248c80e731dac762291b8312ff75",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368",
-        "infrastructure/deploy/knowledge/workspace.md": "f3a37b82e7c10b5a970ebb51609ab93f5ef6699ec48576134abd0a34fd67bd2f",
+        "infrastructure/deploy/knowledge/workspace.md": "038cad2d6971ca9fb78c310b4615d2ca7aafd56cd45bee49c99c47165327026c",
         "infrastructure/deploy/tools/agent_lean.py": "8d16643559f99434d04aa0454e179f7f30089bc1b02178b3e4db9716b3a0065b",
-        "infrastructure/deploy/tools/chat_activity.py": "2039ed6720127a5e3fba4d9d4b96ae38053c14d56e02a23ae926484dff83590a",
+        "infrastructure/deploy/tools/chat_activity.py": "e277cdb94e5a8139e255f80092fdef73ddb1d451264963d645615f3a83582cca",
         "infrastructure/deploy/tools/chat_graph_result.py": "bec9e64519b22ca4bec60942f3c908764c47e2271cbc2553c2e6d7ac340c02d7",
         "infrastructure/deploy/tools/cycle_supervisor.py": "6297dfbfbc13a0966a8dc176061f709af6ebbc644429e504ea1d2c377e297645",
         "infrastructure/deploy/tools/experimental_primary_operations.py": "7e3e8e623c8c93948c44117fc145e47f1c71d56e4464dfbdd8a8750bdc14af3e",
@@ -1436,12 +1436,12 @@
         "infrastructure/deploy/tools/experimental_session_router.py": "9a71bd3a85c69eee680dcfe8354a7a7496e05e94bb8cc08526a45d0efc336000",
         "infrastructure/deploy/tools/federated_graph.py": "dd6f8cb9d93578806c35a65c9f69a9a2698a0375501f119ecd19591581f2675b",
         "infrastructure/deploy/tools/federated_graph_store.py": "b86acf1f1a4adb7ac092abb93082474bcb2e1187895436a3ee0ababd4bb7a2ed",
-        "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
+        "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686",
         "infrastructure/deploy/tools/graph-chat.py": "9dd6e6836d634fee33e3fa58b30daf6a104d903ad9302e2a735396ca792133c3",
         "infrastructure/deploy/tools/hooks/codex_autosave.py": "1d3af992915f75303e113782bcca0906b53a8bc525a8d67e3683680347ed40f5",
         "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "f94fa6e456eca366f59c2b83f25d409b4f54fd80d08bd02c7f167445f64c526c",
         "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
-        "infrastructure/deploy/tools/journal_assignment.py": "e1c752d7488abea4f9d3e9b32397dde535a8092805754621e678cf494d18c964",
+        "infrastructure/deploy/tools/journal_assignment.py": "eac6aaa4ce2f7c418c58ae13c2bbec9fc82524546d03dc206e6449a53e04ec18",
         "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d",
         "infrastructure/deploy/tools/product-gate.py": "c63dc53b5651e77ffc0849c2a447d4d33c169fc6538a9457de6aed2d4981fbda",
         "infrastructure/deploy/tools/product_bootstrap.py": "f61c1f7977175e4815f6c8ce6e0daa76a34962dc46a54361d61caa53e784164e",
@@ -1452,20 +1452,20 @@
         "infrastructure/deploy/tools/resource_manager.py": "169f1dc5356f4b1b256f71093b68be75d14dd1f2b6f0c6dc6e94e2154dcaca57",
         "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
         "infrastructure/deploy/tools/session_control.py": "268f09a765cf1447e786de34721db0f41d0de504ef17dd9315784a156a3a214c",
-        "infrastructure/deploy/tools/workspace.py": "8df7fe138a37159a0cbcf4d43560db52846e57c0404b3fa84d58e097349c9233",
-        "infrastructure/deploy/tools/workspace_checkpoint.py": "0b2f108be4f559464859685d19c39593a3bf04e36283fcd79307ad07ba9d9b27",
+        "infrastructure/deploy/tools/workspace.py": "7029c51b05ab0586e04b3903b71a27c299d2e3e6f274cc65eb505bd39e5c7489",
+        "infrastructure/deploy/tools/workspace_checkpoint.py": "04b7e067be62ba835e91fd264e91a65618054e9fced2e9b866cdb4be03a14a80",
         "infrastructure/deploy/tools/workspace_layout.py": "71b3a0059e68ba27319c8eb4412b218028ec651754e5f360737beb61ce83faca",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
-        "infrastructure/deploy/tools/workspace_task.py": "14ae5e820c262fb55e374368eadee3ce968e4d5b7ea6ab9dc902fb82f47cc23c",
+        "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T16:16:16+03:00",
+      "checkedAt": "2026-12-15T16:46:06+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed explicit interval assignments, immutable revisions, Lean-checked test proposals and checkpoint provenance. Verified 120 interval examples plus scoped strict-bound, state and diagnostic controls."
+        "Reviewed test-history readback, graph revision diagnostics and child proposal records. Reproduced lost successor link on the previous commit. Verified both polarities and invalid snapshot rejection on the updated copy."
       ]
     }
   }

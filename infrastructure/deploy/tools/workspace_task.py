@@ -46,7 +46,7 @@ def scope(layout, products):
         if 'journalGraph' in full:
             from journal_assignment import progress
             assignments = progress(full['journalGraph'],product)
-            contexts[product]['assignments'] = [{k:x[k] for k in ('id','ready','assessment','testAssignments','testDesign','revisedBy','previousIntervals') if k in x}
+            contexts[product]['assignments'] = [{k:x[k] for k in ('id','ready','assessment','testAssignments','testDesign','revisedBy','previousIntervals','revisionIssue') if k in x}
                                                 for x in assignments if not x['allRecorded']]
     if not products:
         contexts['journal'] = chat_activity._journal_context(snapshot,gen,layout.project)
@@ -60,7 +60,12 @@ def scope(layout, products):
             raise ValueError('Reconcile journal and Dolt checkpoints')
         if not database.direct:
             raise ValueError('Expected a pinned native graph')
-    return dict(generation=gen,serial=serial,journal=head,dolt=dolt,contexts=contexts)
+    context = dict(generation=gen,serial=serial,journal=head,dolt=dolt,contexts=contexts)
+    uncertain = sorted({i['source'] for i in full.get('journalGraph',{}).get('issues',[])
+                        if i.get('code')=='interval-revision-mismatch'})
+    if uncertain:
+        context['intervalRevisionIssues'] = uncertain
+    return context
 
 
 def session_id(value):

@@ -79,6 +79,8 @@
     "infrastructure/admin/tools/tests/test_interval_design.py",
     "infrastructure/deploy/knowledge/TestInterval.lean",
     "infrastructure/deploy/knowledge/workspace.md",
+    "infrastructure/deploy/tools/chat_activity.py",
+    "infrastructure/deploy/tools/federated_journal.py",
     "infrastructure/deploy/tools/interval_proof.py",
     "infrastructure/deploy/tools/journal_assignment.py",
     "infrastructure/deploy/tools/test_design.py",

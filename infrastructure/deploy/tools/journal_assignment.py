@@ -116,6 +116,7 @@ def progress(index, subject=None):
         node = nodes.get(k,{})
         return node.get('kind')==kind and node.get('sourceStatus')=='verified'
     issues = {r.get('source',r.get('node')) for r in index.get('issues',[])}
+    uncertain = {r['source'] for r in index.get('issues',[]) if r.get('code')=='interval-revision-mismatch'}
     result = []
     for root in sorted(nodes):
         if nodes[root]['kind']!='assignment':
@@ -180,10 +181,6 @@ def progress(index, subject=None):
             test_info['testDesign'] = dict(parent=parent,status=status)
             if parent and revisions[parent]:
                 test_info['testDesign'].update(historical=True,revisedBy=sorted(revisions[parent]))
-                ready = []
-                for row in rows:
-                    if row['state'] not in ('recorded','unknown'):
-                        row['state']='historical'
             elif status!='specified':
                 from test_design import _id
                 blocked = {_id(root.removeprefix('@journal/'),step) for step in ('code','review')}
@@ -192,6 +189,17 @@ def progress(index, subject=None):
                         row['state']='needs-analysis'
                         done.discard(row['id'])
                 ready = [k for k in ready if k.removeprefix('@journal/') not in blocked]
+        if revisions[root] or test_info.get('testDesign',{}).get('historical'):
+            ready = []
+            for row in rows:
+                if row['state'] not in ('recorded','unknown'):
+                    row['state']='historical'
+        if root in uncertain or any(k in uncertain for k in parents):
+            test_info['revisionIssue'] = 'Check the saved interval source and revision links'
+            ready = []
+            for row in rows:
+                if row['state']!='recorded':
+                    row['state']='unknown'
         if revisions[root]:
             test_info['revisedBy'] = sorted(revisions[root])
         if links[root,'revises-interval']:

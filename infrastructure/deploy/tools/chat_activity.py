@@ -385,7 +385,18 @@ def graph_context(repo, project, values, *, product=None, automatic=False, promp
                   and n['kind'] not in ('project', 'chat') and n['sourceStatus'] == 'verified']
         if linked:
             # Expose direct decisions even if the product is owned by a different chat.
-            linked.sort(key=lambda n: (n['kind'] not in ('assignment', 'decision'), n['id']))
+            # Keep one verified report visible even in a journal with many stages.
+            # An explicit ID can retrieve any linked report beyond the short preview.
+            rank = {'assignment':0,'decision':1,'evidence':2,'stage':4}
+            linked.sort(key=lambda n:(rank.get(n['kind'],3),n['id']))
+            chosen = next((n for n in linked if n['id']==query),None)
+            report = next((n for n in linked if n['kind']=='evidence'),None)
+            if report and report not in linked[:OVERVIEW_SIZE]:
+                linked.remove(report)
+                linked.insert(1,report)
+            if chosen:
+                linked.remove(chosen)
+                linked.insert(0,chosen)
             context['journalLinks'] = [n['id'] for n in linked[:OVERVIEW_SIZE]]
             context['journalLinkCount'] = len(linked)
     if pinned:

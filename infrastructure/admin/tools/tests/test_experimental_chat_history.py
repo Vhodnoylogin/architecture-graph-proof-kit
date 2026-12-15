@@ -33,6 +33,29 @@ class ChatHistoryTests(unittest.TestCase):
     def flush(self):
         self.file.write_text(''.join(json.dumps(row) + '\n' for row in self.rows), encoding='utf8')
 
+    def test_intake_without_private_checkout_or_owner_pin(self):
+        import experimental_primary_operations as ops
+        root = self.root/'machine'
+        repo = root/'journal'
+        repo.mkdir(parents=True)
+        sessions = (root/'.codex/sessions')
+        sessions.mkdir(parents=True)
+        import shutil
+        shutil.copytree(self.file.parent,sessions/'2026/12/10')
+        args = [repo,'demo',SESSION,'app',root/'product','decision']
+        details = ['step','Review task','Do the task']
+        with patch.object(Path,'home',return_value=root), patch.object(ops,'verify_projection'), \
+             patch('workspace_layout.git',return_value='a'*40), patch.object(ops.decision_task,'record') as formal:
+            result = ops.execute(*args,details)
+            self.assertEqual(result,ops.execute(*args,details))
+            self.assertFalse(result['admission'])
+            self.assertNotIn('ownerCommit',result)
+            self.assertEqual(result['status'],'assignment-recorded')
+            self.assertEqual(len(list((root/'local/assignment-intake/demo').glob('*.request.json'))),1)
+            with self.assertRaisesRegex(ValueError,'absent or ambiguous'):
+                ops.execute(*args,details[:2]+['Invented quote'])
+            formal.assert_not_called()
+
     def test_later_user_input_invalidates_live_snapshot_but_historical_prefix_replays(self):
         first = history.snapshot(self.root, SESSION)
         self.rows[1]['payload']['content'][1]['image_url'] = 'other attachment'

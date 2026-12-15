@@ -29,7 +29,44 @@ def enabled(repo, project):
             and value == {'version': 1, 'project': project, 'mode': 'non-admitting-primary-plan'})
 
 
+def save_assignment(repo, project, session, product, checkout, details):
+    """Preserve a verified instruction locally without claiming a formal decision."""
+    from assignment_source import bind_task
+    from workspace_layout import git
+    if len(details)!=3:
+        raise ValueError('Supply the plan ID, task text and exact direct user quotation')
+    task_id,task_text,quote = details
+    sessions = Path.home()/'.codex/sessions'
+    verify_projection(repo,project)
+    src = history.find_direct_quote(sessions,session,quote)
+    revision = git(checkout,'rev-parse','HEAD')
+    binding = bind_task(sessions,thread=src['thread'],message=src['message'],quote=quote,
+                        session=session,project=project,product=product,checkout=str(checkout),
+                        task_id=task_id,task_text=task_text,product_commit=revision)
+    intents = Path(repo).parent/'local'/'assignment-intake'/project
+    decision_task._store_task_intent(intents,binding)
+    from workspace_layout import read,child,write
+    token = binding['bindingSha256']
+    path = child(intents,token+'.request.json')
+    draft = dict(version=1,task=task_id,text=task_text,product=product,
+                 source=binding['source'],binding=token,productCommit=revision)
+    if path.exists() and read(path)!=draft:
+        raise ValueError('Review conflicting local assignment')
+    write(path,draft)
+    return dict(status='assignment-recorded',scope='local',binding=token,
+                decision='not-established',admission=False,productCommit=revision,
+                next='Use workspace.py assignment for the journal graph. Review release authority separately.')
+
+
+def intake_only(repo, project):
+    from product_authority import configured
+    return (not (Path(repo).parent/'intent.json').is_file()
+            or configured(repo,project)=={'version':1})
+
+
 def execute(repo, project, session, product, checkout, op, details):
+    if op=='decision' and intake_only(repo,project):
+        return save_assignment(repo,project,session,product,checkout,details)
     if op in {'decision', 'prepare-graph'}:
         import primary_model_plan
         primary_model_plan.require_workspace(repo, project, session, product, checkout)

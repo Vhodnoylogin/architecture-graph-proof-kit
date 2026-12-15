@@ -198,7 +198,9 @@ def checkpoint(task,spec):
         generation = doc['generation']
         from chat_activity import graph_context
         for role in pins:
-            view = graph_context(paths['journal'],project,['graph-context',role])
+            view = graph_context(paths['journal'],project,['graph-context',role,'@journal/'+key])
+            if '@journal/'+key not in view.get('journalLinks',[]):
+                raise ValueError('The receiving product cannot resolve this exact result')
             if view['generation']!=generation or view['pinnedProductCommit']!=pins[role]:
                 raise ValueError('Reconcile the recipient graph and retry')
         from federated_graph import local_store

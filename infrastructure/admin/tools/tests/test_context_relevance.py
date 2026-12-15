@@ -235,3 +235,20 @@ class ContextRelevance(unittest.TestCase):
         self.assertEqual(self.prompt('')['journalLinks'],value['journalLinks'])
         with self.assertRaises(ValueError):
             cli.execute(self.repo,'demo',['graph-context','unknown'],'session','turn')
+
+
+    def test_stages_do_not_hide_result(self):
+        self.full['journalGraph'] = dict(nodes=[],edges=[])
+        index = self.full['journalGraph']
+        for kind,number in [('decision',10),('stage',7),('evidence',20)]:
+            for i in range(number):
+                name = '@journal/'+kind+str(i)
+                index['nodes'].append(dict(id=name,kind=kind,sourceStatus='verified'))
+                index['edges'].append(edge('references',name,'app'))
+        self.publish()
+        from chat_activity import graph_context
+        visible = graph_context(self.repo,'demo',['graph-context','app'])
+        self.assertEqual(visible['journalLinkCount'],37)
+        self.assertIn('@journal/evidence0',visible['journalLinks'])
+        exact = graph_context(self.repo,'demo',['graph-context','app','@journal/evidence9'])
+        self.assertEqual(exact['journalLinks'][0],'@journal/evidence9')

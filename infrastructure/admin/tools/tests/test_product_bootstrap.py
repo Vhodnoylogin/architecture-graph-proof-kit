@@ -67,9 +67,12 @@ class ProductBootstrapTests(unittest.TestCase):
                 patch.object(bootstrap.supervisor, '_git', return_value=b'baseline'), \
                 patch.object(bootstrap.context_delivery, 'require_confirmed', return_value='confirmed'), \
                 patch.object(experimental_decision_task, 'record') as record:
-            with self.assertRaisesRegex(ValueError, 'Run AGPK isolate'):
-                bootstrap.execute(self.repo, 'demo', 'client-a',
-                                  ['decision', 'billing', str(self.checkout), 'plan-id', 'task', 'quote'])
+            with patch('experimental_primary_operations.save_assignment',return_value={
+                    'status':'assignment-recorded','admission':False}) as intake:
+                reply=bootstrap.execute(self.repo,'demo','client-a',
+                                        ['decision','billing',str(self.checkout),'plan-id','task','quote'])
+            intake.assert_called_once()
+            self.assertFalse(json.loads(reply)['admission'])
         record.assert_not_called()
 
     def test_synthetic_checkpoint_after_save_reports_pending_without_losing_save_result(self):

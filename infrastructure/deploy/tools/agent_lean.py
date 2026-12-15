@@ -17,7 +17,10 @@ from storage_io import filesystem_path
 THEOREM = "agpkVerifiedProof"
 IDENTIFIER = r"[A-Za-z_][A-Za-z_0-9']*"
 NAME = re.compile(rf"{IDENTIFIER}(?:\.{IDENTIFIER})*")
-PROOF_TOKEN = re.compile(rf"[ \n\r\t]+|{NAME.pattern}|[0-9]+|=>|[(),⟨⟩]")
+# Lean permits decimal subscripts on local binder names. Keep qualified
+# constants and the policy vocabulary unchanged and preserve proof bytes.
+LOCAL_NAME = IDENTIFIER + r"[₀-₉]*"
+PROOF_TOKEN = re.compile(rf"[ \n\r\t]+|{NAME.pattern}[₀-₉]*|[0-9]+|=>|[(),⟨⟩]")
 TARGET_CHARS = re.compile(r"[a-zA-Z0-9_.' \n\t(),:{}\[\]∀∃→↔∧∨¬=≠≤≥<>+\-*/^%∈∉∅]+")
 RESERVED = frozenset("""
     admit axiom by by_elab calc class command do elab else end example false
@@ -74,7 +77,7 @@ def _names(policy: dict, key: str) -> set[str]:
 
 def _binders(tokens: list[str]) -> set[str]:
     if not tokens or any(
-        not re.fullmatch(IDENTIFIER, token)
+        not re.fullmatch(LOCAL_NAME, token)
         or token in RESERVED
         or token in TACTICS
         for token in tokens

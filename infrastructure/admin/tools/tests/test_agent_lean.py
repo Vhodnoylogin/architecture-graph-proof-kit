@@ -139,5 +139,14 @@ class LeanAgentTests(unittest.TestCase):
                 self.assertEqual(commands, 0)
 
 
+class LocalNames(unittest.TestCase):
+    def test_indexed_local_names_only(self):
+        term = 'fun a b h₁ h₂ => And.intro h₁ h₂'
+        self.assertEqual(lean._check_proof(term,{'And.intro'}),term)
+        for bad in ('fun a h₁ => h₃','fun a => bad₁','fun a => And.intro₁','fun ₁ => ₁'):
+            with self.assertRaises(ValueError):
+                lean._check_proof(bad,{'And.intro'})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1004,6 +1004,9 @@ def execute(repo, project, session, args):
     if op in {'decision', 'prepare-graph', 'experimental-decision', 'experimental-graph',
               'experimental-plan', 'experimental-rebind'}:
         import experimental_primary_operations
+        if op=='decision' and experimental_primary_operations.intake_only(repo,project):
+            return json.dumps(experimental_primary_operations.save_assignment(
+                repo,project,session,product,checkout,details),ensure_ascii=False)
         if op != 'experimental-rebind':
             revision = supervisor._git(str(checkout), 'rev-parse', 'HEAD').decode('ascii').strip()
             plan_token = context_delivery.require_confirmed(target['id'], session_key, revision)

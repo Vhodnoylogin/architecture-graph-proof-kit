@@ -60,7 +60,7 @@ def command(args):
     cli.add_argument('--apply',action='store_true')
     cli.add_argument('--all-sessions',action='store_true')
     cli.add_argument('--input',type=Path)
-    cli.add_argument('operation',choices=['deploy','audit','activate','stage-upgrade','switch','assignment','start','resume','status','register','run','resource','recheck','checkpoint','end',
+    cli.add_argument('operation',choices=['deploy','audit','activate','stage-upgrade','switch','assignment','test-design','test-vectors','start','resume','status','register','run','resource','recheck','checkpoint','end',
                                          'monitor','doctor','review','transport','promote','pool','cache','fold','media','temporary'])
     opts = cli.parse_args(args)
     if opts.all_sessions and (opts.operation!='temporary' or not opts.project):
@@ -152,6 +152,12 @@ def task_command(task,op,spec,opts):
     if op == 'review':
         from workspace_review import review
         return review(task,**spec)
+    if op == 'test-design':
+        from journal_assignment import record
+        return record(task,None,apply=opts.apply,test_request=spec.get('request',{}),expected=spec.get('sha256'))
+    if op == 'test-vectors':
+        from test_design import export
+        return export(task,**spec)
     if op == 'assignment':
         from journal_assignment import record
         return record(task,spec,apply=opts.apply)

@@ -21,7 +21,7 @@ def _title(value):
     return value
 
 
-def prepare(index, plan, products, *, inherited=None):
+def prepare(index, plan, products, *, inherited=None, design=None):
     """Build an immutable subgraph before changing the journal or choosing products."""
     from workspace_checkpoint import _encode, _insert
     if (set(plan)-{'id','title','origin','steps','questions','sideOf','reasoning'} or
@@ -34,6 +34,8 @@ def prepare(index, plan, products, *, inherited=None):
     if 'reasoning' in plan:
         import requirement_analysis
         analysis['assessment'] = requirement_analysis.replay(plan['reasoning'],inherited)
+    if design is not None:
+        analysis['testDesign'] = design
     raw = _encode(dict(plan,**analysis))
     if analysis and len(raw)>8*1024*1024:
         raise ValueError('Narrow the reasoning scope before saving a large assessment')
@@ -61,7 +63,10 @@ def prepare(index, plan, products, *, inherited=None):
         _insert(index['edges'],dict(source=src,relation=rel,target=dst))
     add(root,'assignment',plan['title'])
     link(index['project'],'contains',root)
-    if analysis:
+    if design is not None:
+        import test_design
+        test_design.project(design,add,link)
+    if 'reasoning' in plan:
         requirement_analysis.project(plan['reasoning'],analysis['assessment'],root,add,link)
     if 'sideOf' in plan:
         parent = _key(plan['sideOf'])
@@ -92,7 +97,10 @@ def progress(index, subject=None):
     """Evaluate only verified journal sources, retaining independent side branches."""
     nodes = {n['id']:n for n in index['nodes']}
     links = defaultdict(list)
+    designs = defaultdict(list)
     for e in index['edges']:
+        if e['relation']=='tests-assignment':
+            designs[e['target_id']].append(e['source_id'])
         links[e['source_id'],e['relation']].append(e['target_id'])
     def valid(k,kind):
         node = nodes.get(k,{})
@@ -136,6 +144,7 @@ def progress(index, subject=None):
                 break
             seen.add(current)
             ancestors.extend(links[current,'reconsiders'])
+            ancestors.extend(links[current,'tests-assignment'])
         assessment = {}
         for case in ('before','proposed','hypothetical'):
             for node in links[root,'analysis-'+case]:
@@ -143,12 +152,38 @@ def progress(index, subject=None):
                 ok = (sound and valid(node,kind) and kind.startswith('analysis-')
                       and nodes[node].get('source')==nodes[root].get('source') and node not in issues)
                 assessment[case] = kind[9:] if ok else 'unknown'
-        result.append(dict(id=root,**({'assessment':assessment} if assessment else {}),sideOf=links[root,'side-of'],ready=ready,stages=rows,
+        test_info = {}
+        parents = links[root,'tests-assignment']
+        contracts = [(label,n) for label in ('specified','needs-analysis')
+                     for n in links[root,'design-'+label]]
+        if parents or contracts:
+            parent = parents[0] if len(parents)==1 else None
+            status = 'unknown'
+            if sound and parent and len(contracts)==1:
+                label,contract = contracts[0]
+                cases = links[contract,'contains']
+                if (valid(contract,'test-contract') and cases and contract not in issues
+                        and nodes[contract].get('source')==nodes[root].get('source')
+                        and all(valid(k,'test-case') and k not in issues and
+                                nodes[k].get('source')==nodes[root].get('source') for k in cases)):
+                    status = label
+            test_info['testDesign'] = dict(parent=parent,status=status)
+            if status!='specified':
+                from test_design import _id
+                blocked = {_id(root.removeprefix('@journal/'),step) for step in ('code','review')}
+                for row in rows:
+                    if row['id'].removeprefix('@journal/') in blocked:
+                        row['state']='needs-analysis'
+                        done.discard(row['id'])
+                ready = [k for k in ready if k.removeprefix('@journal/') not in blocked]
+        if designs[root]:
+            test_info['testAssignments'] = sorted(designs[root])
+        result.append(dict(id=root,**test_info,**({'assessment':assessment} if assessment else {}),sideOf=links[root,'side-of'],ready=ready,stages=rows,
                            allRecorded=len(done)==len(stages)))
     return sorted(result,key=lambda r:bool(r['sideOf']))
 
 
-def record(task,plan,*,apply=False):
+def record(task,plan,*,apply=False, test_request=None, expected=None):
     from workspace_checkpoint import _checkpoint, _encode, refresh
     from federated_graph_sources import GitTree
     from workspace_checkpoint import writer
@@ -164,16 +199,29 @@ def record(task,plan,*,apply=False):
         base = git(journal,'rev-parse','HEAD')
         tree = GitTree(journal,base)
         index = json.loads(tree.blob(name))
+        design = None
+        if test_request is not None:
+            import test_design
+            current = scope(task.layout,t['products'])
+            if current['journal']!=base:
+                raise ValueError('Refresh journal context before designing tests')
+            pins = {p:current['contexts'][p]['commit'] for p in t['products']}
+            design = test_design.design(tree,prefix,index,test_request,pins)
+            if apply and expected!=design['sha256']:
+                raise ValueError('Preview the current design before saving it')
+            plan = test_design.assignment(design)
         import requirement_analysis
         spec = plan.get('reasoning',{})
         if not isinstance(spec,dict):
             raise ValueError('Expected a reasoning object')
         inherited = requirement_analysis.history(tree,prefix,index,spec)
-        path,raw = prepare(index,plan,task.layout.manifest['products'],inherited=inherited)
+        path,raw = prepare(index,plan,task.layout.manifest['products'],inherited=inherited,design=design)
         details = {}
         if spec:
             details = dict(assessment=json.loads(raw)['assessment'],sourceSha256=sha256(raw).hexdigest())
-        if spec and len(_encode(index))>8*1024*1024:
+        if design is not None:
+            details.update(testDesign=design,sourceSha256=sha256(raw).hexdigest())
+        if (spec or design is not None) and len(_encode(index))>8*1024*1024:
             raise ValueError('Narrow the assignment to fit the portable journal index')
         if tree.blob(prefix+path,optional=True) not in (None,raw):
             raise ValueError('Preserve the original task. Create a successor with a new identifier')

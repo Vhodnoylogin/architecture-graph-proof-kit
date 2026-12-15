@@ -150,6 +150,20 @@ def check_model(binding, folder):
     checks = '\nopen AssertionEvidence AssertionEvidence.Observation AssertionEvidence.Finding\n'
     checks += '\n'.join(examples)+'\n'
     negative = 'example : classify passed targeted passed passed = detected := rfl'
+    import test_design as design
+    test_model = model.with_name('TestDesign.lean')
+    truth = ('false','true')
+    decisions = []
+    for a,b in product(range(2), repeat=2):
+        actual = design.verdict(bool(a),bool(b))
+        decisions.append(f'example : verdict {truth[a]} {truth[b]} = {actual} := rfl')
+    for a,b in product(('allow','deny','missing','conflict'),repeat=2):
+        decisions.append(f'example : boundary {a} {b} = {truth[design.boundary(a,b)]} := rfl')
+    for bits in product((False,True),repeat=4):
+        args = ' '.join(truth[b] for b in bits)
+        decisions.append(f'example : eligible {args} = {truth[design.eligible(*bits)]} := rfl')
+    checks += '\n'+test_model.read_text(encoding='utf8')+'\nopen TestDesign TestDesign.Verdict\n'
+    checks += '\n'.join(decisions)+'\n'
     folder.mkdir()
     runs = []
     for name,code in [('Model',source+checks),('Negative',source+checks+negative+'\n')]:
@@ -165,7 +179,8 @@ def check_model(binding, folder):
             raise ValueError('Review Lean output for '+name+' in '+str(folder))
         runs.append(record)
     return dict(status='classification-only', combinations=len(examples),
-                executable=spec['sha256'], model=digest(model), runs=runs)
+                executable=spec['sha256'], model=digest(model), runs=runs,
+                designModel=digest(test_model),designCombinations=len(decisions))
 
 
 def summarize(cases):

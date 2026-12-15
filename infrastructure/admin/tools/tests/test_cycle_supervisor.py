@@ -439,7 +439,12 @@ class CycleSupervisorTests(unittest.TestCase):
                 cli.main(args)
             self.assertEqual(error.exception.code,2)
             self.assertIsNone(monitor.status(self.journal,'demo',root=self.host)['watcherPid'])
-            self.assertEqual(cli.main(args+['--user-requested']),0)
+            with patch.object(monitor,'service_tick',side_effect=AssertionError('unexpected scan')):
+                self.assertEqual(cli.main(args+['--user-requested']),0)
+            observed = monitor.status(self.journal,'demo',root=self.host)
+            self.assertEqual(observed['watcherPid'],os.getpid())
+            self.assertEqual(observed['watcherProtocol'],monitor.WATCHER_PROTOCOL)
+            self.assertEqual(observed['supervisor'],'watching')
 
     def test_pending_legacy_start_is_fenced_on_first_session(self):
         with monitor.database(self.host) as db:

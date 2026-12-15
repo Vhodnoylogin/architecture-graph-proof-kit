@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "id": "test-design-boolean",
+  "product": "architecture-toolkit",
+  "base": "4468d2d819ed5ae78cae1a43b59e109138f7445a",
+  "features": [
+    "boolean-test-design"
+  ],
+  "requirements": [
+    "agpk-exact-verification-evidence",
+    "agpk-chat-graph-observation",
+    "agpk-recoverable-working-state"
+  ],
+  "obligations": [
+    "derive-opposite-verdicts-on-adjacent-boolean-inputs-from-pinned-parent-rules",
+    "leave-missing-conflicting-or-vacuous-observations-open",
+    "check-reachable-examples-and-reject-stale-scenario-digests-before-generating-code",
+    "preserve-child-design-provenance-and-reload-it-through-the-journal",
+    "detect-missing-explicit-observation-registration-even-on-successful-return",
+    "detect-loss-of-prior-activation-by-content-readback-after-acknowledgement"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "boolean-test-design",
+        "kind": "feature"
+      },
+      {
+        "id": "derive-test-boundaries",
+        "kind": "feature"
+      },
+      {
+        "id": "requirement-change-analysis",
+        "kind": "feature"
+      },
+      {
+        "id": "test-graph",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-exact-verification-evidence",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-chat-graph-observation",
+        "kind": "requirement"
+      },
+      {
+        "id": "agpk-recoverable-working-state",
+        "kind": "requirement"
+      }
+    ],
+    "edges": [
+      {
+        "relation": "belongs-to",
+        "source_id": "boolean-test-design",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "relation": "specifies",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "boolean-test-design"
+      },
+      {
+        "relation": "requires",
+        "source_id": "derive-test-boundaries",
+        "target_id": "boolean-test-design"
+      },
+      {
+        "relation": "requires",
+        "source_id": "boolean-test-design",
+        "target_id": "requirement-change-analysis"
+      },
+      {
+        "relation": "requires",
+        "source_id": "boolean-test-design",
+        "target_id": "test-graph"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/knowledge/assertion-cases.json",
+    "infrastructure/admin/tools/package_selftest.py",
+    "infrastructure/admin/tools/release-verify.py",
+    "infrastructure/admin/tools/tests/test_boolean_design.py",
+    "infrastructure/admin/tools/tests/test_cycle_supervisor.py",
+    "infrastructure/admin/tools/tests/test_workspace_upgrade.py",
+    "infrastructure/admin/tools/workspace_upgrade_selftest.py",
+    "infrastructure/deploy/knowledge/TestDesign.lean",
+    "infrastructure/deploy/knowledge/workspace.md",
+    "infrastructure/deploy/tools/journal_assignment.py",
+    "infrastructure/deploy/tools/test_design.py",
+    "infrastructure/deploy/tools/unittest_evidence.py",
+    "infrastructure/deploy/tools/workspace.py",
+    "infrastructure/deploy/tools/workspace_task.py"
+  ]
+}

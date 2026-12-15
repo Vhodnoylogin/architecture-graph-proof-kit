@@ -420,3 +420,41 @@ ownership. Elapsed time cannot discard a delivery, restart observation, release
 a live writer or schedule another attempt. A new start supersedes that session's
 previous context. Confirmation releases its text. The optional watch loop is
 entered only from the explicit watch command. A scan never resumes a stopped watch.
+
+## Dependent test design for Boolean requirements
+
+Start a task with the relevant products. Save an assignment with product
+references and reasoning as above. For example, let the two adopted rules
+derive registered from explicit and !registered from !explicit. Neither
+rule may derive explicit. Take the parent's sourceSha256 from the response.
+Pass this input to workspace.py test-design with the usual task options.
+
+```json
+{"request":{"id":"registration-check","parent":{"id":"registration","sha256":"PARENT_DIGEST"},
+"inputs":["explicit"],"outcome":"registered","setup":"Isolated host without a watcher",
+"observe":"Read the watcher identity before any scan","restore":"Close the isolated host"}}
+```
+
+Compare the preview with the source and add its testDesign.sha256 to the
+input as a top-level sha256. Use --apply to save the child in the journal.
+The child becomes the task's working assignment. The parent keeps its
+identity. Read graph-context @journal/registration and the child separately.
+A later task can select either saved plan.
+
+The lead chooses one to eight independent Boolean inputs, their experimental
+meaning and one outcome. The tool enumerates signed inputs. A boundary joins
+opposite decisive outcomes one input apart. It lists unused inputs, unknown
+cases, contradictions and each case's rule support. A speculative repair
+cannot supply a premise. Missing, contradictory or constant results leave
+the design open. Correct the scope or save a successor with its own ID.
+
+Review realizability, setup and isolation, the independent oracle, restoration
+and a negative example before writing tests. Record each check with evidence.
+Use workspace.py test-vectors with input
+`{"assignment":"registration-check","sha256":"DESIGN_DIGEST"}` for the formal
+data. This replays the child, its parent rules, graph and product commits.
+Check reconsideredBy for alternative revisions before reuse. Export gives
+data only. It neither generates code nor certifies the fixture, a proof or
+a test run. Preserve the digest with the test and report the observations,
+faults detected and limitations to its parent. Integer ranges, correlated
+inputs and sequential behavior require separate models.

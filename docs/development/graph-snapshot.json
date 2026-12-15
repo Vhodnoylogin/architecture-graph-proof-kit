@@ -2,6 +2,7 @@
   "version": 1,
   "product": "architecture-toolkit",
   "nodes": [
+    {"id": "boolean-test-design", "kind": "feature", "payload": {"title": "Derive and check Boolean test boundaries as child assignments of pinned requirements", "state": "implemented"}},
     {"id": "test-requirement-traceability", "kind": "feature", "payload": {"title": "Index existing and new assertions by requirement revision, contract, implementation and evidence", "state": "planned"}},
     {"id": "test-semantic-review", "kind": "feature", "payload": {"title": "Independently check whether each test can refute the claim it is meant to verify", "state": "planned"}},
     {"id": "test-fault-discrimination", "kind": "feature", "payload": {"title": "Measure whether targeted faults are distinguished from diagnostics and equivalent behavior", "state": "planned"}},
@@ -126,6 +127,11 @@
     {"id": "multi-product-turn", "kind": "feature", "payload": {"title": "Track every product context and result with independent journal and source revisions", "state": "implemented"}}
   ],
   "edges": [
+    {"relation": "belongs-to", "source_id": "boolean-test-design", "target_id": "architecture-toolkit"},
+    {"relation": "specifies", "source_id": "agpk-exact-verification-evidence", "target_id": "boolean-test-design"},
+    {"relation": "requires", "source_id": "derive-test-boundaries", "target_id": "boolean-test-design"},
+    {"relation": "requires", "source_id": "boolean-test-design", "target_id": "requirement-change-analysis"},
+    {"relation": "requires", "source_id": "boolean-test-design", "target_id": "test-graph"},
     {"relation": "belongs-to", "source_id": "test-requirement-traceability", "target_id": "architecture-toolkit"},
     {"relation": "specifies", "source_id": "agpk-exact-verification-evidence", "target_id": "test-requirement-traceability"},
     {"relation": "requires", "source_id": "test-requirement-traceability", "target_id": "test-graph"},

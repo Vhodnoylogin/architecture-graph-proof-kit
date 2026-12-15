@@ -110,9 +110,9 @@
         "infrastructure/admin/tools/catalog.py": "312faba4ac03c2b4f360c9950bed70cd0de8f15c4310417c92b1faf6919663b0",
         "infrastructure/admin/tools/context_packet.py": "68d09ec11ade77b3de67317cbba71f0c79ceacf577d194cf27e94a3781930364",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
-        "infrastructure/admin/tools/package_selftest.py": "e48bcab7f07e4722849805bd1985866fb32a8438c63727e1a5c63b24b5fed793",
+        "infrastructure/admin/tools/package_selftest.py": "861848b19ee21da59edaad7101421f6b9392a09a496697944d49710ac27d4f09",
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
-        "infrastructure/admin/tools/release-verify.py": "930687fb434b1bb0a8589afb9424c01f44b1b5a824889864b42e967acbdf6f3c",
+        "infrastructure/admin/tools/release-verify.py": "4dc7800de057e04050777c80b3e9e75e1bbb67eb5c9e365ca31a1e83db9c353e",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/selftest.py": "28bebc6c92d4f3753e8d1f59839e11c21f45eabb4a95f729f9a603a84ecc435b",
         "infrastructure/admin/tools/tests/temp_support.py": "0b9006d93bf4208e87418c99725459502d6ee61df4a88e77e62e227a7b315ca5",
@@ -125,7 +125,7 @@
         "infrastructure/admin/tools/tests/test_chat_activity.py": "768fb8fd963f9d0e179abbde12eb03bf351e05534bb5026e375cbdf34c013dcb",
         "infrastructure/admin/tools/tests/test_context_delivery.py": "8a3d2365a7bed0e8c353729d2ee2a6787309abe7b36c364e956d15c54f8a0a11",
         "infrastructure/admin/tools/tests/test_context_relevance.py": "46ba07d459321346a693750616a0a00c2d53f1cfd01e8ac110f0378badbd38df",
-        "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "cb8fb2f752b37b46ef8776fdd61412100948801daf0b78e36a574c80760f37cc",
+        "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "fe859bc936fb74ee80ba4f578244d0d1c28aa1aaf447f626392fa1fba9485017",
         "infrastructure/admin/tools/tests/test_dependency_compatibility.py": "a8850416985dcafb0719c4bf4a73fbd1dedbf11e81c3bda6f72c35a5d57bb729",
         "infrastructure/admin/tools/tests/test_dependency_graph.py": "57df20b38479b386cdef68f42673c98c3ccd3356894b187f42a06966b779e143",
         "infrastructure/admin/tools/tests/test_discovery_recovery.py": "da726657dd41303bfd076fdf6791111a155b11ddf89b77539d55e88c57b35890",
@@ -203,7 +203,7 @@
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
-        "infrastructure/deploy/knowledge/workspace.md": "6a985a6d6d6ebf2b67973898852643b6e017b4c552648322967a8f96af083fcc",
+        "infrastructure/deploy/knowledge/workspace.md": "5019b0af57b0b392098abc6ca31609a65aafe5d6c63cb93803426d68feca3191",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/agent_capture.py": "8cd81852d04272c1bc5018780e3894d6eac806210a3a1eae1bf752dcc88051ae",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -260,7 +260,7 @@
         "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "f94fa6e456eca366f59c2b83f25d409b4f54fd80d08bd02c7f167445f64c526c",
         "infrastructure/deploy/tools/host_resources.py": "78c0a08c9d41f0ee8e736a3ceda0fd8a17a3727fe2223ccef36623837663f0d4",
         "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
-        "infrastructure/deploy/tools/journal_assignment.py": "271dc1b3ce6fe5389ede39ce75e8b75b98bfdbe79808f2757b324af9b98e8669",
+        "infrastructure/deploy/tools/journal_assignment.py": "9c08b8800dcf823612af3fb7accdadfc892d4521809f0c1f156487070ed20e91",
         "infrastructure/deploy/tools/layout.py": "bba4d4e5cf03d5a01de18f6f591494b95ed0b4988945bcae0a58ee88297ac618",
         "infrastructure/deploy/tools/local-agents.py": "079b116562f373da20e343e1e507c8b9e0496870c0eb60f4f18293c631603a07",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
@@ -304,20 +304,20 @@
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "9b5d3cf671d3e902cf1b3b55601beff8a785407c6d157a34effc3ba31b97e581",
-        "infrastructure/deploy/tools/workspace.py": "133c53e4a9f0a16a491bd95bbeb4ce3824c99fb53993f1d716be98b40fd442ac",
+        "infrastructure/deploy/tools/workspace.py": "4c35ff1021c3a7d068ab42c3f773ca300861046491ed5358ea4739c5c42ae0bf",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "e7403174b284d5ea827da331b4cfd5571bfc07350e04aadf253dc0dfe56fda81",
         "infrastructure/deploy/tools/workspace_layout.py": "71b3a0059e68ba27319c8eb4412b218028ec651754e5f360737beb61ce83faca",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
-        "infrastructure/deploy/tools/workspace_task.py": "78c43ea4f3d15425c6a3dff07b40c14bc7a14a514fb00cd450a81d6458933a0f",
+        "infrastructure/deploy/tools/workspace_task.py": "db70fb90b2545ecfc0782cfd4b30fc9b6decca32322e29c08a494702802ea437",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T14:47:39+03:00",
+      "checkedAt": "2026-12-15T15:29:00+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
+        "Reviewed child assignments, replay against saved sources, graph projection, explicit registration and recovery checks. Lean checked 81 classification and 36 design decisions. Four targeted faults detected."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -377,9 +377,9 @@
         "infrastructure/admin/tools/catalog.py": "312faba4ac03c2b4f360c9950bed70cd0de8f15c4310417c92b1faf6919663b0",
         "infrastructure/admin/tools/context_packet.py": "68d09ec11ade77b3de67317cbba71f0c79ceacf577d194cf27e94a3781930364",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
-        "infrastructure/admin/tools/package_selftest.py": "e48bcab7f07e4722849805bd1985866fb32a8438c63727e1a5c63b24b5fed793",
+        "infrastructure/admin/tools/package_selftest.py": "861848b19ee21da59edaad7101421f6b9392a09a496697944d49710ac27d4f09",
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
-        "infrastructure/admin/tools/release-verify.py": "930687fb434b1bb0a8589afb9424c01f44b1b5a824889864b42e967acbdf6f3c",
+        "infrastructure/admin/tools/release-verify.py": "4dc7800de057e04050777c80b3e9e75e1bbb67eb5c9e365ca31a1e83db9c353e",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/search_engine.py": "c6eee0fb1e622dafade8b24e8a86bc02ab995cb918959b48d1d7618cf7fffab6",
         "infrastructure/admin/tools/selftest.py": "28bebc6c92d4f3753e8d1f59839e11c21f45eabb4a95f729f9a603a84ecc435b",
@@ -395,7 +395,7 @@
         "infrastructure/admin/tools/tests/test_chat_activity.py": "768fb8fd963f9d0e179abbde12eb03bf351e05534bb5026e375cbdf34c013dcb",
         "infrastructure/admin/tools/tests/test_context_delivery.py": "8a3d2365a7bed0e8c353729d2ee2a6787309abe7b36c364e956d15c54f8a0a11",
         "infrastructure/admin/tools/tests/test_context_relevance.py": "46ba07d459321346a693750616a0a00c2d53f1cfd01e8ac110f0378badbd38df",
-        "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "cb8fb2f752b37b46ef8776fdd61412100948801daf0b78e36a574c80760f37cc",
+        "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "fe859bc936fb74ee80ba4f578244d0d1c28aa1aaf447f626392fa1fba9485017",
         "infrastructure/admin/tools/tests/test_dependency_compatibility.py": "a8850416985dcafb0719c4bf4a73fbd1dedbf11e81c3bda6f72c35a5d57bb729",
         "infrastructure/admin/tools/tests/test_dependency_graph.py": "57df20b38479b386cdef68f42673c98c3ccd3356894b187f42a06966b779e143",
         "infrastructure/admin/tools/tests/test_discovery_recovery.py": "da726657dd41303bfd076fdf6791111a155b11ddf89b77539d55e88c57b35890",
@@ -470,7 +470,7 @@
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
         "infrastructure/deploy/knowledge/tool-runtime-placement.md": "5f0c59889682716125bc1672504c6cec2a17d0af410e0458c6872a2731f05125",
-        "infrastructure/deploy/knowledge/workspace.md": "6a985a6d6d6ebf2b67973898852643b6e017b4c552648322967a8f96af083fcc",
+        "infrastructure/deploy/knowledge/workspace.md": "5019b0af57b0b392098abc6ca31609a65aafe5d6c63cb93803426d68feca3191",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/agent_capture.py": "8cd81852d04272c1bc5018780e3894d6eac806210a3a1eae1bf752dcc88051ae",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -520,7 +520,7 @@
         "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "f94fa6e456eca366f59c2b83f25d409b4f54fd80d08bd02c7f167445f64c526c",
         "infrastructure/deploy/tools/host_resources.py": "78c0a08c9d41f0ee8e736a3ceda0fd8a17a3727fe2223ccef36623837663f0d4",
         "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
-        "infrastructure/deploy/tools/journal_assignment.py": "271dc1b3ce6fe5389ede39ce75e8b75b98bfdbe79808f2757b324af9b98e8669",
+        "infrastructure/deploy/tools/journal_assignment.py": "9c08b8800dcf823612af3fb7accdadfc892d4521809f0c1f156487070ed20e91",
         "infrastructure/deploy/tools/layout.py": "bba4d4e5cf03d5a01de18f6f591494b95ed0b4988945bcae0a58ee88297ac618",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
         "infrastructure/deploy/tools/managed_checkout.py": "e4bb14578e7de1ab01abed1db78a9ae9d3993a7804eaacf976c8599d6c6d4c58",
@@ -562,20 +562,20 @@
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "9b5d3cf671d3e902cf1b3b55601beff8a785407c6d157a34effc3ba31b97e581",
-        "infrastructure/deploy/tools/workspace.py": "133c53e4a9f0a16a491bd95bbeb4ce3824c99fb53993f1d716be98b40fd442ac",
+        "infrastructure/deploy/tools/workspace.py": "4c35ff1021c3a7d068ab42c3f773ca300861046491ed5358ea4739c5c42ae0bf",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "e7403174b284d5ea827da331b4cfd5571bfc07350e04aadf253dc0dfe56fda81",
         "infrastructure/deploy/tools/workspace_layout.py": "71b3a0059e68ba27319c8eb4412b218028ec651754e5f360737beb61ce83faca",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
-        "infrastructure/deploy/tools/workspace_task.py": "78c43ea4f3d15425c6a3dff07b40c14bc7a14a514fb00cd450a81d6458933a0f",
+        "infrastructure/deploy/tools/workspace_task.py": "db70fb90b2545ecfc0782cfd4b30fc9b6decca32322e29c08a494702802ea437",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T14:47:40+03:00",
+      "checkedAt": "2026-12-15T15:29:01+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
+        "Reviewed child assignments, replay against saved sources, graph projection, explicit registration and recovery checks. Lean checked 81 classification and 36 design decisions. Four targeted faults detected."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {
@@ -875,7 +875,7 @@
       "sources": {
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa",
         "infrastructure/admin/tools/dolt_selftest.py": "7112b694b24750f87812902f15a6ec1c1f54990d332bd867f6e3e78fef19d992",
-        "infrastructure/admin/tools/release-verify.py": "930687fb434b1bb0a8589afb9424c01f44b1b5a824889864b42e967acbdf6f3c",
+        "infrastructure/admin/tools/release-verify.py": "4dc7800de057e04050777c80b3e9e75e1bbb67eb5c9e365ca31a1e83db9c353e",
         "infrastructure/admin/tools/tests/test_dolt_native.py": "1f7b1b36acd96c56d64c2c9c70464c031bbfbe9935bbfdc2e7a99bcf5902ed16",
         "infrastructure/admin/tools/tests/test_dolt_publication.py": "01075fcda5a192e34c028e0964b0508b9fc839a7faeb7bc550dbf7b4685979b8",
         "infrastructure/admin/tools/tests/test_dolt_subject.py": "cd3350f0ec028dc90713913fd2e579af2148552a6beb8299f4a3b218ecbd26be",
@@ -902,10 +902,10 @@
         "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
         "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2"
       },
-      "checkedAt": "2026-12-15T14:47:40+03:00",
+      "checkedAt": "2026-12-15T15:29:02+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
+        "Reviewed child assignments, replay against saved sources, graph projection, explicit registration and recovery checks. Lean checked 81 classification and 36 design decisions. Four targeted faults detected."
       ]
     },
     "infrastructure/admin/knowledge/functional-specification.md": {
@@ -985,8 +985,8 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/safe.cfg": "6fe2b91e46d65fe91c8d29a93d002bb2abead34303d4c860f229dd7bbfdd2c75",
         "infrastructure/admin/knowledge/formal/unified-architecture/tool-placement.smt2": "1e9b686f288c65f47b3a4aed7c8d7d90b09da5b2aaaa9098efd7edd1c732735f",
         "infrastructure/admin/knowledge/unified-architecture.md": "06314900af0c64eed8ec3ec7df267a4d91b8ae7ecb0c4f234b52d86ebefb8f89",
-        "infrastructure/admin/tools/package_selftest.py": "e48bcab7f07e4722849805bd1985866fb32a8438c63727e1a5c63b24b5fed793",
-        "infrastructure/admin/tools/release-verify.py": "930687fb434b1bb0a8589afb9424c01f44b1b5a824889864b42e967acbdf6f3c",
+        "infrastructure/admin/tools/package_selftest.py": "861848b19ee21da59edaad7101421f6b9392a09a496697944d49710ac27d4f09",
+        "infrastructure/admin/tools/release-verify.py": "4dc7800de057e04050777c80b3e9e75e1bbb67eb5c9e365ca31a1e83db9c353e",
         "infrastructure/admin/tools/tests/test_dolt_publication.py": "01075fcda5a192e34c028e0964b0508b9fc839a7faeb7bc550dbf7b4685979b8",
         "infrastructure/admin/tools/tests/test_dolt_subject.py": "cd3350f0ec028dc90713913fd2e579af2148552a6beb8299f4a3b218ecbd26be",
         "infrastructure/admin/tools/tests/test_product_validation.py": "cbe0c76847057d49dacf925c8b4477dd3df42adec0f5c2aeed6776afef90de26",
@@ -1021,10 +1021,10 @@
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368"
       },
-      "checkedAt": "2026-12-15T14:47:40+03:00",
+      "checkedAt": "2026-12-15T15:29:02+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
+        "Reviewed child assignments, replay against saved sources, graph projection, explicit registration and recovery checks. Lean checked 81 classification and 36 design decisions. Four targeted faults detected."
       ]
     },
     "infrastructure/admin/knowledge/dependency-graph.md": {
@@ -1152,8 +1152,8 @@
       "sources": {
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa",
         "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "35c33011c9145bb98d57fd31420070b1b089fc9ee79db09db09231124a8d1479",
-        "infrastructure/admin/tools/package_selftest.py": "e48bcab7f07e4722849805bd1985866fb32a8438c63727e1a5c63b24b5fed793",
-        "infrastructure/admin/tools/release-verify.py": "930687fb434b1bb0a8589afb9424c01f44b1b5a824889864b42e967acbdf6f3c",
+        "infrastructure/admin/tools/package_selftest.py": "861848b19ee21da59edaad7101421f6b9392a09a496697944d49710ac27d4f09",
+        "infrastructure/admin/tools/release-verify.py": "4dc7800de057e04050777c80b3e9e75e1bbb67eb5c9e365ca31a1e83db9c353e",
         "infrastructure/admin/tools/tests/test_product_validation.py": "cbe0c76847057d49dacf925c8b4477dd3df42adec0f5c2aeed6776afef90de26",
         "infrastructure/admin/tools/tests/test_scoped_save.py": "584c9dd8274121e4c46ceafe615aed0f055fb9c122db04264badf1aa14662a04",
         "infrastructure/deploy/knowledge/architecture-development.md": "5fdd836ff34a3864d1e72529d9e9884c2588653ab21c5dae4c09d1925d554bd9",
@@ -1176,10 +1176,10 @@
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368"
       },
-      "checkedAt": "2026-12-15T14:47:40+03:00",
+      "checkedAt": "2026-12-15T15:29:02+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
+        "Reviewed child assignments, replay against saved sources, graph projection, explicit registration and recovery checks. Lean checked 81 classification and 36 design decisions. Four targeted faults detected."
       ]
     },
     "infrastructure/deploy/knowledge/architecture-development.md": {
@@ -1203,9 +1203,9 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-safe.cfg": "01c7ac99f133a346ea7d87bea361da275dba76279fb50a276e862cd1fcf5322f",
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-stale-retry.cfg": "f69d974afe9b2aafe073da52d9c200f017afb21b736f52e180e23de0936f46fa",
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-status-denied.cfg": "b92bed56a904f2b4873c6c92a4362d6c4e99c48d9e30388272c4938d6592b2d1",
-        "infrastructure/admin/tools/package_selftest.py": "e48bcab7f07e4722849805bd1985866fb32a8438c63727e1a5c63b24b5fed793",
+        "infrastructure/admin/tools/package_selftest.py": "861848b19ee21da59edaad7101421f6b9392a09a496697944d49710ac27d4f09",
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
-        "infrastructure/admin/tools/release-verify.py": "930687fb434b1bb0a8589afb9424c01f44b1b5a824889864b42e967acbdf6f3c",
+        "infrastructure/admin/tools/release-verify.py": "4dc7800de057e04050777c80b3e9e75e1bbb67eb5c9e365ca31a1e83db9c353e",
         "infrastructure/admin/tools/tests/test_agent_jobs.py": "29001f0a06322805f00c80d11ddad480fa1614f196a6597125127b9f9b53672b",
         "infrastructure/admin/tools/tests/test_federated_graph_sources.py": "a20616d8ceb1f85698c796c09f3b7b24c0c1b29d3411ab62d4c715f3ba89c731",
         "infrastructure/admin/tools/tests/test_federated_graph_structure.py": "98e93712d7377c0c8620669066aa593e554114bce7f6193a878827666227f7b9",
@@ -1223,17 +1223,17 @@
         "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d",
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1"
       },
-      "checkedAt": "2026-12-15T14:47:40+03:00",
+      "checkedAt": "2026-12-15T15:29:02+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
+        "Reviewed child assignments, replay against saved sources, graph projection, explicit registration and recovery checks. Lean checked 81 classification and 36 design decisions. Four targeted faults detected."
       ]
     },
     "infrastructure/deploy/knowledge/project-adoption.md": {
       "documentSha256": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
       "sources": {
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa",
-        "infrastructure/admin/tools/package_selftest.py": "e48bcab7f07e4722849805bd1985866fb32a8438c63727e1a5c63b24b5fed793",
+        "infrastructure/admin/tools/package_selftest.py": "861848b19ee21da59edaad7101421f6b9392a09a496697944d49710ac27d4f09",
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
         "infrastructure/admin/tools/tests/test_product_plan.py": "2ae519014449ba07c666d617246ef9195e16dcde3027306f9291633789c6d3bc",
         "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "f55f1fad5934a1bb96346d0dacb3b6fe6c6f8c2c812893136ddc5df4f52ebd0a",
@@ -1267,10 +1267,10 @@
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368"
       },
-      "checkedAt": "2026-12-15T14:47:40+03:00",
+      "checkedAt": "2026-12-15T15:29:02+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
+        "Reviewed child assignments, replay against saved sources, graph projection, explicit registration and recovery checks. Lean checked 81 classification and 36 design decisions. Four targeted faults detected."
       ]
     },
     "infrastructure/deploy/knowledge/local-agents.md": {
@@ -1300,7 +1300,7 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-safe.cfg": "01c7ac99f133a346ea7d87bea361da275dba76279fb50a276e862cd1fcf5322f",
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-stale-retry.cfg": "f69d974afe9b2aafe073da52d9c200f017afb21b736f52e180e23de0936f46fa",
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-status-denied.cfg": "b92bed56a904f2b4873c6c92a4362d6c4e99c48d9e30388272c4938d6592b2d1",
-        "infrastructure/admin/tools/release-verify.py": "930687fb434b1bb0a8589afb9424c01f44b1b5a824889864b42e967acbdf6f3c",
+        "infrastructure/admin/tools/release-verify.py": "4dc7800de057e04050777c80b3e9e75e1bbb67eb5c9e365ca31a1e83db9c353e",
         "infrastructure/admin/tools/tests/test_agent_composition.py": "9bea0bb9b7c9a4c1108b6dd98c5d9b1a137c21f26e1fa2945c7edcca94588969",
         "infrastructure/admin/tools/tests/test_agent_jobs.py": "29001f0a06322805f00c80d11ddad480fa1614f196a6597125127b9f9b53672b",
         "infrastructure/admin/tools/tests/test_agent_plan_admission.py": "6cdde3a065a07a1cb098417d35b18aeec6cc4505029a288ee822004238c517b1",
@@ -1353,10 +1353,10 @@
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
         "infrastructure/deploy/tools/federated_journal.py": "9485a769bd0f6e0dd2d2f203eccd7f96b14b00197506896849161c18a801f2f1"
       },
-      "checkedAt": "2026-12-15T14:47:40+03:00",
+      "checkedAt": "2026-12-15T15:29:02+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
+        "Reviewed child assignments, replay against saved sources, graph projection, explicit registration and recovery checks. Lean checked 81 classification and 36 design decisions. Four targeted faults detected."
       ]
     },
     "infrastructure/deploy/knowledge/product-controls.md": {
@@ -1398,7 +1398,7 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/draft-recovery.smt2": "dfff76c8590ccd3acfafe43c414855bde9b4f6e90d64a08b552f65c11a20252f",
         "infrastructure/admin/knowledge/formal/unified-architecture/project-adapter.smt2": "066e73fd9c952d0031fda5aee3cf9069f0bef4cd5e59c5cd3201de4d8be0fe86",
         "infrastructure/admin/knowledge/formal/unified-architecture/session-copy-isolation.smt2": "09ae78725c6b8986e9ecd538adddb9bc14b1179629edacd41fe497eae3a9ce60",
-        "infrastructure/admin/tools/package_selftest.py": "e48bcab7f07e4722849805bd1985866fb32a8438c63727e1a5c63b24b5fed793",
+        "infrastructure/admin/tools/package_selftest.py": "861848b19ee21da59edaad7101421f6b9392a09a496697944d49710ac27d4f09",
         "infrastructure/admin/tools/tests/test_agent_lean.py": "9ba56b0e0821bfee1a1c6f4392ebe5dfb0dfaf3a34c5a946b061c58113df12a6",
         "infrastructure/admin/tools/tests/test_chat_activity.py": "768fb8fd963f9d0e179abbde12eb03bf351e05534bb5026e375cbdf34c013dcb",
         "infrastructure/admin/tools/tests/test_context_relevance.py": "46ba07d459321346a693750616a0a00c2d53f1cfd01e8ac110f0378badbd38df",
@@ -1426,7 +1426,7 @@
         "infrastructure/deploy/components/start.md": "c71f15efbe3e33e4285b520320b540ecc23893944e3f72a83f6116e5a9ab9450",
         "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "06af23942578195317efa55cde47804513e4248c80e731dac762291b8312ff75",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368",
-        "infrastructure/deploy/knowledge/workspace.md": "6a985a6d6d6ebf2b67973898852643b6e017b4c552648322967a8f96af083fcc",
+        "infrastructure/deploy/knowledge/workspace.md": "5019b0af57b0b392098abc6ca31609a65aafe5d6c63cb93803426d68feca3191",
         "infrastructure/deploy/tools/agent_lean.py": "8d16643559f99434d04aa0454e179f7f30089bc1b02178b3e4db9716b3a0065b",
         "infrastructure/deploy/tools/chat_activity.py": "2039ed6720127a5e3fba4d9d4b96ae38053c14d56e02a23ae926484dff83590a",
         "infrastructure/deploy/tools/chat_graph_result.py": "bec9e64519b22ca4bec60942f3c908764c47e2271cbc2553c2e6d7ac340c02d7",
@@ -1441,7 +1441,7 @@
         "infrastructure/deploy/tools/hooks/codex_autosave.py": "1d3af992915f75303e113782bcca0906b53a8bc525a8d67e3683680347ed40f5",
         "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "f94fa6e456eca366f59c2b83f25d409b4f54fd80d08bd02c7f167445f64c526c",
         "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
-        "infrastructure/deploy/tools/journal_assignment.py": "271dc1b3ce6fe5389ede39ce75e8b75b98bfdbe79808f2757b324af9b98e8669",
+        "infrastructure/deploy/tools/journal_assignment.py": "9c08b8800dcf823612af3fb7accdadfc892d4521809f0c1f156487070ed20e91",
         "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d",
         "infrastructure/deploy/tools/product-gate.py": "c63dc53b5651e77ffc0849c2a447d4d33c169fc6538a9457de6aed2d4981fbda",
         "infrastructure/deploy/tools/product_bootstrap.py": "f61c1f7977175e4815f6c8ce6e0daa76a34962dc46a54361d61caa53e784164e",
@@ -1452,20 +1452,20 @@
         "infrastructure/deploy/tools/resource_manager.py": "169f1dc5356f4b1b256f71093b68be75d14dd1f2b6f0c6dc6e94e2154dcaca57",
         "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
         "infrastructure/deploy/tools/session_control.py": "268f09a765cf1447e786de34721db0f41d0de504ef17dd9315784a156a3a214c",
-        "infrastructure/deploy/tools/workspace.py": "133c53e4a9f0a16a491bd95bbeb4ce3824c99fb53993f1d716be98b40fd442ac",
+        "infrastructure/deploy/tools/workspace.py": "4c35ff1021c3a7d068ab42c3f773ca300861046491ed5358ea4739c5c42ae0bf",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "e7403174b284d5ea827da331b4cfd5571bfc07350e04aadf253dc0dfe56fda81",
         "infrastructure/deploy/tools/workspace_layout.py": "71b3a0059e68ba27319c8eb4412b218028ec651754e5f360737beb61ce83faca",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
-        "infrastructure/deploy/tools/workspace_task.py": "78c43ea4f3d15425c6a3dff07b40c14bc7a14a514fb00cd450a81d6458933a0f",
+        "infrastructure/deploy/tools/workspace_task.py": "db70fb90b2545ecfc0782cfd4b30fc9b6decca32322e29c08a494702802ea437",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T14:47:41+03:00",
+      "checkedAt": "2026-12-15T15:29:03+03:00",
       "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed Git-bound unittest controls, graph links, target coverage and receipt readback. Checked all 81 classifications using native Lean and a rejected diagnostic control. Coverage remains scoped to the listed cases."
+        "Reviewed child assignments, replay against saved sources, graph projection, explicit registration and recovery checks. Lean checked 81 classification and 36 design decisions. Four targeted faults detected."
       ]
     }
   }

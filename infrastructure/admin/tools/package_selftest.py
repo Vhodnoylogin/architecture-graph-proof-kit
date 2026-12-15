@@ -333,6 +333,7 @@ class Fixture:
         from hashlib import sha256
         doc = json.loads(raw)
         expect(doc['revision']==commit==summary['revision'] and sha256(raw).hexdigest()==summary['reportSha256']
+               and doc['model']['designCombinations']==36
                and doc['model']['combinations']==81 and doc['model']['status']=='classification-only',
                'Assertion observations belong to a different revision or decision model')
         # These controls check the ability to distinguish equivalent edits,
@@ -341,7 +342,8 @@ class Fixture:
                     'nested-redundancy':'survived','nested-both':'detected','nested-behavior':'detected',
                     'external-unrelated':'detected','same-status':'detected','late-edits':'detected',
                     'busy':'detected','prior-route':'detected','incomplete':'detected',
-                    'implicit-watch':'detected','stopped-watch':'detected'}
+                    'implicit-watch':'detected','stopped-watch':'detected',
+                    'explicit-registration':'detected','prior-content':'detected'}
         expect(len(doc['cases'])==len(expected) and {r['id']:r['finding'] for r in doc['cases']}==expected,
                'Unexpected behavior or diagnostic coverage. Inspect assertions/report.json')
         self.pass_step('unittest-assertion-controls',**summary)

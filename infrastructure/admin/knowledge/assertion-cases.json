@@ -221,6 +221,38 @@
           "if False:"
         ]
       ]
+    },
+    {
+      "id": "explicit-registration",
+      "requirement": "agpk-chat-graph-observation",
+      "feature": "architecture-cycle-supervision",
+      "fault": "Return success without registering an explicit watch",
+      "test": "infrastructure/admin/tools/tests/test_cycle_supervisor.py",
+      "method": "CycleSupervisorTests.test_old_start_arguments_are_not_user_authority",
+      "assertion": "self.assertEqual(observed['watcherPid'], os.getpid())",
+      "source": "infrastructure/deploy/tools/architecture-supervisor.py",
+      "edits": [
+        [
+          "monitor.begin_explicit_watch(root)",
+          "pass"
+        ]
+      ]
+    },
+    {
+      "id": "prior-content",
+      "requirement": "agpk-recoverable-working-state",
+      "feature": "managed-project-upgrade",
+      "fault": "Corrupt the previous activation while preserving its address",
+      "test": "infrastructure/admin/tools/tests/test_workspace_upgrade.py",
+      "method": "PackageSwitchTests.test_ack_preserves_previous_route_and_detects_edited_client",
+      "assertion": "self.assertEqual([p.read_bytes() for p in files], before)",
+      "source": "infrastructure/deploy/tools/workspace_upgrade.py",
+      "edits": [
+        [
+          "write(record,dict(state,status='activated',route=route))",
+          "write(record,dict(state,status='activated',route=route)); write(child(record.parents[3], 'before/state/activation.json'), {})"
+        ]
+      ]
     }
   ]
 }

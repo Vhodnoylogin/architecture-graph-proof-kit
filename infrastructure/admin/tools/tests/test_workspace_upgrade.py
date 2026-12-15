@@ -157,10 +157,23 @@ u._publish(registry,layout,state,state,record,check)
         from workspace_layout import session_issue
         prev = read(self.registry)
         write(self.record,dict(status='prepared',previous=prev,route=self.route))
-        self.snapshot['clientFiles'] = {}
-        self.publish()
-        upgrade._ack(self.record,self.route)
-        self.assertEqual(read(self.record).get('previous'),prev)
+        prior = self.old.paths['state']/'activation.json'
+        old_map = self.old.root/'AGENTS.md'
+        draft = self.old.paths['journal']/'note'
+        draft.parent.mkdir()
+        draft.write_bytes(b'uncommitted')
+        old_map.write_bytes(b'old client')
+        self.new.root.mkdir()
+        (self.new.root/'AGENTS.md').write_bytes(b'new client')
+        self.snapshot['clientFiles'] = upgrade._client_files(self.new.paths['journal'],'demo')
+        self.assertIn('AGENTS.md', self.snapshot['clientFiles'])
+        files = [prior,old_map,draft]
+        before = [p.read_bytes() for p in files]
+        for operation in (self.publish, lambda: upgrade._ack(self.record,self.route)):
+            operation()
+            self.assertEqual(read(self.record).get('previous'),prev)
+            self.assertEqual([p.read_bytes() for p in files],before)
+            self.assertEqual(active('demo').root,self.new.root)
         self.assertIsNone(session_issue(self.new.paths['journal'],'demo'))
         (self.new.root/'AGENTS.md').write_text('late',encoding='utf8')
         self.assertIn('bindings changed',session_issue(self.new.paths['journal'],'demo'))

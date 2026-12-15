@@ -131,8 +131,23 @@ def test(box, args):
     failure=request(spec,True,False)
     assert active('demo').root==root
     (book/'note').write_bytes(b'unsaved')
+    def preserved():
+        return dict(drafts=[(digest(repo/'note'),fix.git(repo,'show',':note'),digest(repo/'other'))
+                            for repo in (book,target,app,productCopy)],
+                    bindings=[digest(directory/path) for directory in (root,other.root)
+                              for path in ('AGENTS.md','.codex/hooks.json','local/paths.json')],
+                    dolt=[ProjectStore(repo,'demo').native.retained_position() for repo in (book,target)])
+
+    expected = preserved()
+    activation = orig.paths['state']/'activation.json'
+    before = digest(activation)
+    registry = box/'host/workspaces/demo.json'
+    previous = read(registry)
     switched=request(spec,True)
+    assert digest(activation)==before and preserved()==expected
+    assert read(registry.parent/'switches'/(spec['preview']+'.json'))['previous']==previous
     assert active('demo').root==other.root and request(spec,True)['recovered']
+    assert digest(activation)==before and preserved()==expected
     assert monitor.enabled(target,'demo') and not switched.get('observationWarning')
     assert session_issue(book,'demo') and not session_issue(target,'demo')
     assert not monitor.status(target,'demo')['watcherPid']
@@ -149,6 +164,8 @@ def test(box, args):
     (target/'note').write_bytes(b'unsaved')
     back=request(spec,True)
     assert active('demo').root==root
+    assert preserved()==expected and read(registry)['pins']==previous['pins']
+    assert request(spec,True)['recovered'] and preserved()==expected
     for repo in [book,target,app,productCopy]:
         assert (repo/'note').read_bytes()==b'unsaved' and fix.git(repo,'show',':note')=='staged' and (repo/'other').read_bytes()==b'untracked'
     assert session_issue(target,'demo') and not session_issue(book,'demo')
@@ -157,7 +174,8 @@ def test(box, args):
     return dict(context=context,staged=staged,commit=commit,rehearsal=r,preview=preview,
                 activation=switched,rollback=back,lateSource=failure,lateCandidate=late,
                 tool=digest(launcher/TOOLS/'workspace_upgrade.py'),commands=fix.commands,
-                originalPackage=pin,candidatePackage=candidate,passiveObservation=True)
+                originalPackage=pin,candidatePackage=candidate,passiveObservation=True,
+                preserved=expected,sourceActivation=before)
 
 
 def main():
@@ -169,6 +187,7 @@ def main():
     for name in ('dolt','z3-python','scratch-root','result'):
         parser.add_argument('--'+name,type=Path,required=True)
     args = parser.parse_args()
+    args.result = Path(os.path.abspath(args.result))
     if args.result.exists():
         raise FileExistsError('Use a fresh result path')
     with TemporaryDirectory(dir=str(args.scratch_root.resolve()),prefix='switch-') as tmp:

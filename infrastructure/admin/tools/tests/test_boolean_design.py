@@ -84,10 +84,38 @@ class BooleanDesign(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'complete design'):
             self.export(spec)
 
+    def test_only_opposite_decisive_pairs_are_boolean_boundaries(self):
+        # Compare with an explicit table, including both orders and indeterminate cases.
+        values = ('allow','deny','missing','conflict')
+        expected = {('allow','deny'),('deny','allow')}
+        for left in values:
+            for right in values:
+                with self.subTest(left=left,right=right):
+                    self.assertIs(design.boundary(left,right),(left,right) in expected)
+
+    def test_opposite_polarities_and_multiple_boundaries_per_atom(self):
+        # Equality has both directions of change along each axis.
+        pairs = [(['!x','!y'],'ok'),(['x','y'],'ok'),(['!x','y'],'!ok'),(['x','!y'],'!ok')]
+        spec = design.derive(['x','y'],'ok',rules(*pairs))
+        self.assertEqual([v['expected'] for v in design.vectors(spec)],[True,False,False,True])
+        self.assertCountEqual([(e['input'],e['low'],e['high']) for e in spec['boundaries']],
+                              [('x',0,2),('x',1,3),('y',0,1),('y',2,3)])
+
+    def test_direct_contradiction_is_neither_allow_nor_deny(self):
+        spec = design.derive(['x'],'ok',rules((['x'],'ok'),(['x'],'!ok'),(['!x'],'!ok')))
+        self.assertEqual([c['verdict'] for c in spec['cases']],['deny','conflict'])
+        self.assertEqual(spec['cases'][1]['conflicts'],['ok'])
+        self.assertEqual(spec['boundaries'],[])
+        self.assertEqual(design.vectors(spec),[])
+
     def test_conflicts_in_other_facts_invalidate_an_apparently_total_rule(self):
         pairs = [(['x'],'ok'),(['!x'],'!ok'),(['x'],'flag'),(['x'],'!flag')]
         spec = design.derive(['x'],'ok',rules(*pairs))
+        self.assertEqual(spec['cases'][0]['conflicts'],[])
+        self.assertEqual([row['verdict'] for row in spec['cases']],['deny','conflict'])
         self.assertEqual(spec['cases'][1]['conflicts'],['flag'])
+        self.assertEqual(spec['status'],'needs-analysis')
+        self.assertEqual(spec['unvaried'],['x'])
         self.assertEqual(spec['boundaries'],[])
         self.assertEqual(design.vectors(spec),[])
 
@@ -98,7 +126,10 @@ class BooleanDesign(unittest.TestCase):
             self.assertEqual(spec['unvaried'],['x'])
 
     def test_derived_or_malformed_inputs_are_not_scenarios(self):
-        for inputs in (['x'],['ok'],[],['p','p'],['!p'],['p'+str(i) for i in range(9)]):
+        for sign in ('x','!x'):
+            with self.assertRaisesRegex(ValueError,'independent inputs'):
+                design.derive(['x'],'ok',rules(([],sign)))
+        for inputs in (['ok'],[],['p','p'],['!p'],['p'+str(i) for i in range(9)]):
             with self.assertRaises(ValueError):
                 design.derive(inputs,'ok',rules(([],'!x')))
 
@@ -110,7 +141,10 @@ class BooleanDesign(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.export(spec)
         self.pins['tool']='a'*40
-        self.files['knowledge/assignments/retain.json']+=b' '
+        path='knowledge/assignments/retain.json'
+        source=json.loads(self.files[path])
+        source['reasoning']['changes'][0]['then']='!intact'
+        self.files[path]=json.dumps(source).encode()
         with self.assertRaisesRegex(ValueError,'digest'):
             self.export(spec)
         self.assertEqual(self.view()['@journal/verify']['testDesign']['status'],'unknown')

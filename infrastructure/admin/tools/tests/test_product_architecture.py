@@ -32,6 +32,7 @@ class ProductArchitectureTests(unittest.TestCase):
                                          obligations=['authorized-response-obligation'])
         self.assertEqual(topology['product'], 'protected-gateway')
         self.assertNotIn('assumptions', topology)
+        self.assertCountEqual([j['id'] for j in topology['judgments']], [j['id'] for j in self.model['judgments']])
         self.assertTrue(all('claim' not in item for item in topology['judgments']))
         result = architecture.trace(self.model, 'authorized-response')
         self.assertEqual({item['id'] for item in result['assumptions']},

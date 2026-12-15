@@ -117,6 +117,7 @@ class LocalReleaseVerificationTests(unittest.TestCase):
         self.assertFalse(report['qualified'])
         self.assertEqual(report['results'][0]['status'], 'blocked')
         self.assertIn('--tlc-jar', report['results'][0]['detail'])
+        self.assertCountEqual([row['check'] for row in report['results']], [*tool.CHECK_NAMES.values(), 'hyperon'])
         self.assertTrue(all(row['status'] == 'not-selected' for row in report['results'][1:]))
 
     def test_selected_passing_check_is_only_partial(self):

@@ -322,6 +322,7 @@ class TestEfficacy(unittest.TestCase):
         self.assertEqual(result['original']['exitCode'], 0)
         self.assertEqual(execution['exitCode'], 1)
         self.assertEqual(result['status'], 'failed')
+        self.assertEqual(len(result['controls']), len(self.spec['efficacy']['cases']))
         self.assertTrue(all(not item['assertionObserved'] for item in result['controls']))
 
     def test_process_exit_zero_before_the_final_assertion_is_not_a_pass(self):
@@ -340,4 +341,5 @@ class TestEfficacy(unittest.TestCase):
                 self.assertNotEqual(execution['exitCode'], 0)
                 self.assertIs(result['original']['completed'], False)
                 self.assertEqual(result['status'], 'failed')
+                self.assertEqual(len(result['controls']), len(self.spec['efficacy']['cases']))
                 self.assertTrue(all(item['assertionObserved'] for item in result['controls']))

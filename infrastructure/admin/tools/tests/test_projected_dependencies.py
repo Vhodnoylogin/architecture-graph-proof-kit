@@ -82,6 +82,7 @@ class ProjectedDependencies(unittest.TestCase):
         entry, = graph.compatibility_report(nodes, merged['edges'], 'app')
         self.assertEqual(entry['references'], ['api', 'api-next'])
         self.assertIsNone(entry['range'])
+        self.assertCountEqual([item['id'] for item in entry['candidates']], ['api', 'api-next'])
         self.assertTrue(all(item['inRange'] is None for item in entry['candidates']))
         self.assertIn(case.cross, case.read()['edges'])
 

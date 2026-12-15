@@ -592,6 +592,7 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(parser.call_count, 1)
         self.assertEqual(len(bodies), 2)
         self.assertEqual(len(packet['context']), 2)
+        self.assertEqual(len(packet['references']), len(sections) - 2)
         self.assertTrue(all(r['reason'] == 'document_diversity_limit' for r in packet['references']))
         self.assertEqual(packet['retrieval']['includedCount'], 2)
         self.assertEqual(packet['retrieval']['referencedCount'], len(packet['references']))
@@ -618,11 +619,13 @@ class ContextTests(unittest.TestCase):
             packet = self.pack(limit=0)
         self.assertEqual(packet['context'], [])
         self.assertTrue(any(call.args[2] == name for call in checks.call_args_list))
+        self.assertEqual(len(packet['references']), 2)
         self.assertTrue(all(r['reason'] == 'outside_item_limit' for r in packet['references']))
         self.write(name, '# New source\nChanged after indexing.\n')
         with patch.object(ledger, 'search_snapshot', return_value=snapshot), \
              patch.object(catalog, 'md_sections', side_effect=AssertionError('stale body parsed')):
             packet = self.pack(limit=0)
+        self.assertEqual(len(packet['references']), 2)
         self.assertTrue(all(r['reason'] == 'index_outdated' for r in packet['references']))
 
     def test_item_limit_and_exhausted_transport_skip_body_reconstruction(self):

@@ -922,7 +922,8 @@ class WorkspaceTest(unittest.TestCase):
                         limits=[],detail='pinned',activeProof=proof)
         old = dict(release='old',facts=[fact('a',[]),fact('b',['a'])])
         new = dict(release='new',facts=[fact('c',['b'],True)])
-        self.assertTrue(all(not f['folded'] for f in release_view([old,new],1)[0]['facts']))
+        facts = release_view([old,new],1)[0]['facts']
+        self.assertCountEqual([(f['id'], f['folded']) for f in facts], [('a', False), ('b', False)])
 
     def test_stale_prepared_index_does_not_overwrite_other_writer(self):
         from workspace_checkpoint import _apply

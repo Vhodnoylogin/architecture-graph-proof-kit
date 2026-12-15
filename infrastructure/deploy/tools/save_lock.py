@@ -1,9 +1,7 @@
 """Блокировка сохранения ОС: живой хозяин не теряет замок по таймеру. Теги: хранилище, инструменты"""
 import json
 import os
-import threading
 import time
-from storage_io import atomic_write
 
 
 def pid_alive(pid):
@@ -39,9 +37,6 @@ class SaveLock:
 
     def __init__(self, path, report=True):
         self.path, self.report, self.file = path, report, None
-        self.stop = threading.Event()
-        self.heartbeat = None
-        self.heartbeat_error = None
 
     def _claim_marker(self):
         try:
@@ -62,16 +57,6 @@ class SaveLock:
             raise BlockingIOError("мёртвый маркер снят; повторить захват")
         with os.fdopen(fd, "w", encoding="ascii") as marker:
             marker.write("%d %.6f\n" % (os.getpid(), time.time()))
-
-    def _refresh(self):
-        # Прежний save.py понимает pid/time и считает файл старым через 300 с.
-        # Обновление маркера сохраняет взаимное исключение с ещё работающей прежней версией.
-        while not self.stop.wait(15):
-            try:
-                atomic_write(self.path, "%d %.6f\n" % (os.getpid(), time.time()))
-            except OSError as exc:
-                self.heartbeat_error = exc
-                return
 
     def _unlock(self, f):
         f.seek(0)
@@ -100,9 +85,6 @@ class SaveLock:
                 acquired = True
                 self._claim_marker()
                 self.file = f
-                self.stop.clear()
-                self.heartbeat = threading.Thread(target=self._refresh, daemon=True)
-                self.heartbeat.start()
                 return self
             except (OSError, BlockingIOError):
                 if acquired:
@@ -119,16 +101,11 @@ class SaveLock:
 
     def __exit__(self, *exc):
         if self.file:
-            self.stop.set()
-            if self.heartbeat:
-                self.heartbeat.join()
             try:
                 self.path.unlink(missing_ok=True)
             finally:
                 self._unlock(self.file)
                 self.file.close()
                 self.file = None
-            if self.heartbeat_error and not exc[0]:
-                raise self.heartbeat_error
         # .kernel остаётся: удаление открытого inode позволило бы создать независимый замок.
         return False

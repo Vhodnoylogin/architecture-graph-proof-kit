@@ -90,7 +90,7 @@ class CycleSupervisorTests(unittest.TestCase):
     def findings(self):
         monitor.service_tick(self.host, heartbeat=False)
         report = monitor.status(self.journal, 'demo', root=self.host)
-        self.assertEqual('stale', report['supervisor'])
+        self.assertEqual('event-driven', report['supervisor'])
         return {item['code'] for item in report['products'][0]['observation']['findings']}
 
     def test_direct_edit_and_commit_are_observed(self):
@@ -400,30 +400,18 @@ class CycleSupervisorTests(unittest.TestCase):
         monitor.service_tick(self.host)
         self.assertEqual('watching', monitor.status(self.journal, 'demo', root=self.host)['supervisor'])
 
-    def test_first_recovery_is_quiet_but_a_missing_heartbeat_is_reported(self):
-        def start():
-            return monitor.client_event(self.journal, 'demo', 'codex', {
-                'hook_event_name': 'SessionStart', 'session_id': 'local-session'}, root=self.host)
-
-        with patch.object(monitor.subprocess, 'Popen') as spawn:
-            self.assertEqual(start(), '')
-            self.assertEqual(start(), '')
-            self.assertEqual(spawn.call_count, 1)
-            self.assertEqual('stale', monitor.status(self.journal, 'demo', root=self.host)['supervisor'])
-            with monitor.database(self.host) as db:
-                db.execute("UPDATE state SET value='1' WHERE name='starting'")
-            self.assertIn('heartbeat', start())
-            self.assertEqual(spawn.call_count, 2)
-        monitor.service_tick(self.host)
-        self.assertEqual(start(), '')
-        self.assertEqual('watching', monitor.status(self.journal, 'demo', root=self.host)['supervisor'])
-
-    def test_failed_launch_is_not_silenced(self):
-        with patch.object(monitor.subprocess, 'Popen', side_effect=OSError):
-            message = monitor.client_event(self.journal, 'demo', 'codex', {
-                'hook_event_name': 'SessionStart', 'session_id': 'local-session'}, root=self.host)
-        self.assertIn('could not start', message)
-        self.assertEqual('stale', monitor.status(self.journal, 'demo', root=self.host)['supervisor'])
+    def test_sessions_record_events_without_launching_a_periodic_watcher(self):
+        with patch.object(monitor, 'ensure_watcher') as launch:
+            for sid in ('one','two'):
+                message = monitor.client_event(self.journal,'demo','codex',{
+                    'hook_event_name':'SessionStart','session_id':sid},root=self.host)
+                self.assertEqual(message,'')
+            launch.assert_not_called()
+        state = monitor.status(self.journal,'demo',root=self.host)
+        self.assertEqual(state['supervisor'],'event-driven')
+        self.assertGreaterEqual(state['clientEvents'],2)
+        monitor.service_tick(self.host,heartbeat=False)
+        self.assertIsNone(monitor.status(self.journal,'demo',root=self.host)['watcherPid'])
 
     @unittest.skipUnless(os.name == 'nt', 'Windows console creation flags')
     def test_detached_watcher_reads_git_without_creating_windows(self):

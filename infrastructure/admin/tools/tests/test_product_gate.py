@@ -177,7 +177,7 @@ class ProductGateTest(unittest.TestCase):
         with gate.supervisor.database(self.host) as db:
             target = db.execute('SELECT product, required_test FROM targets').fetchone()
             self.assertEqual(tuple(target), (PRODUCT, 1))
-        self.watcher.assert_called_once_with()
+        self.watcher.assert_not_called()
         self.file.write_bytes(b'change without plan\n')
         self.commit(self.product, 'local checkpoint')
         self.assertNotEqual(self.checkout.head(), self.baseline)

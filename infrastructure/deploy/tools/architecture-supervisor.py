@@ -45,12 +45,9 @@ def main(argv=None):
                 raise ValueError('Set AGPK_HOST_STATE for both the client and installer to use a non-default shared state')
             if not (args.journal / 'projects' / args.project / 'AI.md').is_file():
                 raise ValueError('Select the working journal with its project map')
-            before = monitor.status(args.journal, args.project, root=root)
             monitor.enable(args.journal, args.project, root=root)
             if args.adapter:
                 monitor.configure_client(args.journal.resolve(), args.project, args.adapter)
-            if before['supervisor'] != 'watching':
-                monitor.ensure_watcher(root)
         if args.command == 'scan':
             monitor.service_tick(root, heartbeat=False)
         if args.command == 'chat-activity':

@@ -58,7 +58,7 @@ def preserve(task, state, captures):
     return result
 
 
-def expiration(uses,policy,keep,days,now):
+def expiration(uses,policy,keep):
     """Every consumer must explicitly release its use in the committed journal."""
     if not uses:
         return 'unindexed'
@@ -67,8 +67,7 @@ def expiration(uses,policy,keep,days,now):
         if approval.get(use['sha256'])!='released':
             return 'review-or-hold'
         if use['category']=='diagnostic':
-            if now < use['created']+days*86400:
-                return 'diagnostic-window'
+            continue
         elif use['category']=='media' and use['products']:
             for role in use['products']:
                 history = policy.get('releases',{}).get(role,[])
@@ -99,9 +98,9 @@ def _inspect(layout,store,apply):
     from workspace_checkpoint import _blob
     journal=layout.paths['journal']
     config=layout.manifest.get('retention',{})
-    keep,days=config.get('releases',3),config.get('diagnosticDays',7)
-    if any(type(n)!=int or n<1 for n in (keep,days)):
-        raise ValueError('Retention windows must be positive integers')
+    keep=config.get('releases',3)
+    if type(keep)!=int or keep<1:
+        raise ValueError('Keep at least one release')
     prefix='projects/'+layout.project+'/'
     head=git(journal,'rev-parse','HEAD')
     gen=store.current()
@@ -179,7 +178,7 @@ def _inspect(layout,store,apply):
               or any(x['name'].casefold() in refs or Path(x['name']).name.casefold() in refs for x in items)):
             row.update(status='graph-reference')
         else:
-            row.update(status=expiration(items,policy,keep,days,now))
+            row.update(status=expiration(items,policy,keep))
     report=dict(project=layout.project,journal=head,generation=gen,objects=rows,at=now,
                 eligibleBytes=sum(x['bytes'] for x in rows if x['status']=='expired'),applied=apply)
     if apply:

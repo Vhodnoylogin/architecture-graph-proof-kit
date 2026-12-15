@@ -38,19 +38,26 @@ def run(snapshot, phase, script, arguments):
             '--setenv', 'PYTHONDONTWRITEBYTECODE', '1', '--chdir', '/src',
             '--', '/usr/bin/python3', '-I', '-B', '/runner.py', phase, script, *arguments]
     with subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as proc:
-        timer = threading.Timer(DEADLINE + 25, proc.kill)
-        timer.daemon = True
-        timer.start()
-        try:
-            data = proc.stdout.read(MAX_ZIP + 8193)
-            if len(data) > MAX_ZIP + 8192:
+        # Drain bounded output concurrently with a synchronous process wait.
+        output = bytearray()
+        def read_output():
+            output.extend(proc.stdout.read(MAX_ZIP + 8193))
+            if len(output) > MAX_ZIP + 8192:
                 proc.kill()
-                raise ValueError('Candidate output exceeds its bounded transport')
-            if proc.wait(timeout=10):
-                raise ValueError('The isolated candidate ' + phase + ' failed: '
-                                 + data[-1200:].decode('utf8', 'replace'))
+        reader = threading.Thread(target=read_output,daemon=True)
+        reader.start()
+        try:
+            code = proc.wait(timeout=DEADLINE + 25)
         finally:
-            timer.cancel()
+            if proc.poll() is None:
+                proc.kill()
+            reader.join(timeout=10)
+        if reader.is_alive() or len(output)>MAX_ZIP+8192:
+            raise ValueError('Candidate output exceeds its bounded transport')
+        data = bytes(output)
+        if code:
+            raise ValueError('The isolated candidate ' + phase + ' failed: '
+                             + data[-1200:].decode('utf8', 'replace'))
     header, separator, payload = data.partition(b'\n')
     if not separator or len(header) > 8192:
         raise ValueError('Invalid candidate runtime response')

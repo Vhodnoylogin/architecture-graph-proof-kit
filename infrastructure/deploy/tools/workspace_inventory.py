@@ -37,7 +37,7 @@ def inventory(layout,session,*,apply=False,selected=None):
                     indexed.update(group['files'])
                     row['groups'].append(dict(path=str(root/name),category=group['category'],
                         temporary=group['category'] in TRANSIENT,purpose=group['purpose'],
-                        recipe=group.get('recipe'),expires=group.get('expires'),
+                        recipe=group.get('recipe'),held=bool(group.get('hold') or group.get('expires')),
                         count=len(group['files']),bytes=sum(v[4] for v in group['files'].values()),
                         changed=any(files.get(k)!=v for k,v in group['files'].items())))
                 row.update(logicalBytes=sum(v[4] for v in files.values()),

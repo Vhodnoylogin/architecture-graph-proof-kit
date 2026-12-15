@@ -357,7 +357,6 @@ def install(checkout, repo, product, read_only=False, preserve=None):
         if not supervisor.register(repo, project, product, checkout.path, checkout.head(), 'test' in checks,
                                    verified_tests=policies[product].get('workflow', 1) >= 4):
             raise ValueError('Could not register the checkout for AGPK product edit checks')
-        supervisor.ensure_watcher()
     result = {'status': 'ready' if read_only else 'installed', 'product': product, 'hooks': states, 'gitLfs': lfs,
               'clientHooks': client_hooks}
     if pins:

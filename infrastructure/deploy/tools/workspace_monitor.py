@@ -56,11 +56,6 @@ def report(layout,session=None,now=None):
                 add(tid,'interrupted-run','Review resource leases before resuming')
             if not t.get('cleanup') and not t.get('verified'):
                 add(tid,'result-pending','Save verified graph evidence and run end')
-            if t['updated'] + t['policy'].get('orphanSeconds',86400) < now:
-                add(tid,'stale-task','Verify leases and classify outstanding artifacts before resuming')
-            for group in t['groups'].values():
-                if group.get('expires') and group['expires'] < now:
-                    add(tid,'retention-expired','Recheck references and run end preview')
             for p in t['processes']:
                 if 'code' not in p and not (t.get('runner') and
                         process_identity(t['runner'][0])==t['runner'][1]):

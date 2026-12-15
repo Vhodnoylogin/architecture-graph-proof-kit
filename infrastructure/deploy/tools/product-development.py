@@ -433,8 +433,6 @@ def start(repo, pid, nodes, edges, args):
             targets = oversight['products']
             observation = (targets[0]['observation'] or {}) if targets else {}
             result['checkoutDiagnostics'] = observation.get('findings', [])
-            if oversight['supervisor'] == 'stale':
-                supervisor.ensure_watcher()
     return result, code
 
 

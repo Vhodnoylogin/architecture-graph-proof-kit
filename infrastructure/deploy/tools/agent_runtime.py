@@ -554,15 +554,6 @@ def _run_server(binding: Binding, request: dict, settings: dict, deadline: float
             raise
         log_thread = threading.Thread(target=_drain_log, args=(process.stdout, tail), daemon=True)
         log_thread.start()
-        deadline_reached = threading.Event()
-
-        def expire() -> None:
-            deadline_reached.set()
-            if process.poll() is None:
-                process.kill()
-
-        timer = threading.Timer(max(0, deadline - time.monotonic()), expire)
-        timer.start()
         problem = None
         try:
             startup = _await_model(process, port, key, alias, min(deadline, time.monotonic() + binding.placement["startupSeconds"]))
@@ -580,11 +571,10 @@ def _run_server(binding: Binding, request: dict, settings: dict, deadline: float
             }
         except (RuntimeFailure, OSError, http.client.HTTPException) as exc:
             problem = exc if isinstance(exc, RuntimeFailure) else RuntimeFailure("Local llama-server connection failed")
-            if deadline_reached.is_set() or isinstance(exc, TimeoutError):
+            if time.monotonic() >= deadline or isinstance(exc, TimeoutError):
                 problem = RuntimeFailure("Local inference exceeded its time limit", code="timeout")
             raise problem from (exc if problem is not exc else None)
         finally:
-            timer.cancel()
             try:
                 if process.poll() is None:
                     process.kill()

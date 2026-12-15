@@ -177,25 +177,23 @@ class Task:
             self.save(t)
             return t['resources']
 
-    def register(self,name,category,purpose,recipe=None,expires=None):
+    def register(self,name,category,purpose,recipe=None,expires=None,hold=False):
         with self.locked():
             t = self.load()
             if t['phase'] != 'active' or category not in CATEGORIES or not purpose:
                 raise ValueError('Register a classified group on an active task')
             root = self.root(t)
-            if expires is None:
-                ttl = t['policy'].get('seconds',{}).get(category,0)
-                expires = time.time()+ttl if ttl else 0
-            if (not isinstance(expires,(int,float)) or expires < 0 or
-                    recipe is not None and (not isinstance(recipe,str) or not recipe.strip())):
-                raise ValueError('Supply a retention deadline and a reproducible recipe')
+            if expires is not None or type(hold)!=bool:
+                raise ValueError('Use hold=true until explicit cleanup instead of an expiry date')
+            if recipe is not None and (not isinstance(recipe,str) or not recipe.strip()):
+                raise ValueError('Supply a reproducible recipe')
             src = child(root,name)
             members = scan(src) if src.is_dir() else {'':stamp(src)}
             files = {name+'/'+k if k else name:v for k,v in members.items()}
             if any(set(item['files']) & files.keys() for k,item in t['groups'].items() if k != name):
                 raise ValueError('Overlapping artifact registration')
             t['groups'][name] = dict(category=category,purpose=purpose,recipe=recipe,
-                                    expires=expires,files=files)
+                                    hold=hold,files=files)
             self.save(t)
             return t['groups'][name]
 
@@ -262,7 +260,7 @@ class Task:
         current['repos']['journal']['changes'] = []
         return dict(graph=graph,inventory=current)
 
-    def _prepare(self,t,results,*,resume=False):
+    def _prepare(self,t,results,*,resume=False,maintenance=False):
         checked = self._check(t)
         store = local_store(self.layout.paths['journal'],self.layout.project,self.layout.paths.get('graph'))
         full = store.get(checked['graph']['generation'])['graph']
@@ -315,7 +313,8 @@ class Task:
                         raise ValueError('Persistent copy changed')
                     removable[name] = expected
                 elif (group['category'] in TRANSIENT and group['recipe'] and
-                    not referenced(references,root,name,expected[-1]) and (group.get('expires') or 0) <= time.time()):
+                    not referenced(references,root,name,expected[-1]) and
+                    (maintenance or resume or not (group.get('hold') or group.get('expires')))):
                     removable[name] = expected
                 else:
                     retained.append(name)
@@ -359,7 +358,7 @@ class Task:
             if t['phase']=='starting':
                 raise ValueError('Repeat start to recover the task directory')
             if t['phase']=='active':
-                plan = self._prepare(t,results or t.get('verified',{}))
+                plan = self._prepare(t,results or t.get('verified',{}),maintenance=maintenance)
                 if apply and plan['retained'] and t.get('verified'):
                     t['cleanupRequested']=True
                     self.save(t)

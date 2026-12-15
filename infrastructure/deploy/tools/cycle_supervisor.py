@@ -499,7 +499,7 @@ def status(repo, project, *, root=None, target=None, include_products=True):
         sessions = db.execute('SELECT COUNT(*) FROM sessions WHERE repo=? AND project=?', key).fetchone()[0]
     health = 'not-enabled'
     if active:
-        health = 'stale'
+        health = 'event-driven'
         if pid is not None:
             health = ('stopping' if 'stop' in state else 'watching' if protocol == WATCHER_PROTOCOL
                       else 'incompatible')
@@ -798,14 +798,6 @@ def client_event(repo, project, client, data, *, root=None):
     if prompt:
         return ''
     report = status(repo, project, root=root, include_products=False)
-    if report['supervisor'] == 'stale':
-        try:
-            retry = ensure_watcher(root)
-        except OSError:
-            return 'AGPK supervisor could not start. Check architecture-supervisor.py status.'
-        if retry:
-            return 'AGPK supervisor missed its startup heartbeat. Retrying. Check architecture-supervisor.py status.'
-        return ''
     if report['supervisor'] == 'incompatible':
         return ('AGPK supervisor is incompatible. Run architecture-supervisor.py stop on the shared host '
                 'state, wait for its process to exit, then enable it again.')

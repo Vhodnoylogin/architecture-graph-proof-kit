@@ -40,8 +40,7 @@ local and stores one active route per project ID. Use globally distinct project 
    directory. The command has no implicit shell. Use an absolute path for scripts.
 4. Use `register` with `{"name":"build","category":"build","purpose":"test","recipe":"repeat test"}`.
    Name a file or directory relative to the task. Provide a reproducible recipe
-   only if the result can actually be recreated. An explicit expires value is a
-   Unix time. Classifications are in workspace_storage.py. Unknown or changed files
+   only if the result can actually be recreated. Use hold=true to retain a group until explicit cleanup. Classifications are in workspace_storage.py. Unknown or changed files
    require review and stay available. Cache readers and writers use cache_lease.
 5. Supply a summary, one feature per affected product and explicitly routed files to
    `checkpoint`. Example `{"summary":"Parser regression reproduced","features":{"app":"parser"},"files":[{"from":"case.py","role":"app","to":"tests/case.py"}]}`.
@@ -57,8 +56,7 @@ local and stores one active route per project ID. Use globally distinct project 
    use recheck to compare all remaining files, references and evidence before repeating
    end. A resource request takes name and role. Send the same values with release set
    to true when its user has stopped. Check `monitor` for the current session and the
-   host operator report without a session for other pending work. An age threshold
-   prompts inspection. Age never grants deletion authority. On interrupted removal
+   host operator report without a session for other pending work. Age never triggers cleanup or authorizes deletion. On interrupted removal
    a saved batch covers up to 256 names. Unconfirmed removals stay in the receipt.
    Applied end exits 2 for retained files. Inspect these files and reclassify them
    before retrying. A nonzero command exit is reported separately by run.
@@ -78,7 +76,7 @@ Portable example
 {"version":1,"project":"demo","products":["app"],"cacheBytes":104857600,
  "paths":{"journal":"Book","app":"Repos/App","tmp":"Local/tmp","cache":"Local/cache",
  "recovery":"Local/recovery","state":"Local/tasks","tools":"Tools"},
- "requiredChecks":["client"],"retention":{"releases":3,"orphanSeconds":86400},
+ "requiredChecks":["client"],"retention":{"releases":3},
  "destinations":{"test":{"app":["tests"]},"knowledge":{"journal":["knowledge"]}}}
 ```
 
@@ -259,8 +257,7 @@ Use the project ID from the journal map and the current client session.
 
 When asked to list or clear temporary files, run temporary with the actual session
 and no task filter. It finds task paths, groups, sizes, recipes and unclassified
-files. Preview first. Use --apply temporary to retry deferred end cleanup after
-the retention deadline. This only finishes tasks with a verified journal result
+files. Preview first. Use --apply temporary to retry deferred end cleanup on explicit request. This only finishes tasks with a verified journal result
 and a prior end request. Resume cancels deferred cleanup. Active work with no end
 request, other sessions, unclassified files and changed inputs are preserved.
 Ordinary end already clears eligible temporary files. Run monitor for orphan
@@ -288,11 +285,21 @@ a reviewed disposition for that task and digest. Example
     {"releases":{"app":["1.2","1.3","1.4","1.5"]},
      "reviewed":{"<task instance>":{"<sha256>":"released"}}}
 
-Omit a decision or use hold while needed. Run media at release review and during
-periodic maintenance. Use --apply media for reviewed expired captures after the
+Omit a decision or use hold while needed. Run media on request or during release review. Use --apply media for reviewed expired captures after the
 preview. All consumers must be released and outside their own last three releases.
-Diagnostics default to seven days from task start. Configure retention.releases
-and retention.diagnosticDays. Unknown releases, explicit graph references,
+Reviewed diagnostics can be removed on request. No age triggers cleanup.
+Configure retention.releases for media. Unknown releases, explicit graph references,
 changes, links and incomplete tasks prevent deletion. Keep state/media-history
 receipts. Missing and removed objects have distinct states. Historical reports
 remain immutable. No scheduler is installed by these operations.
+
+
+## Event policy
+
+Do not create recurring jobs, expiry timers or reminder services by default.
+Observe client events as they occur. Only the user's explicit instruction can
+start a periodic watch. Registration, release changes, idle time and client
+startup never schedule one. A hold survives elapsed time. Only requested
+maintenance may release a deferred temporary group. The timeouts of running
+commands bound their execution and never start another task. For mixed-version
+updates quiesce older save clients that reclaim a live lock based on its age.

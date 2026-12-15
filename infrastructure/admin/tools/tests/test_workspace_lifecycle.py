@@ -545,15 +545,14 @@ class WorkspaceTest(unittest.TestCase):
         media=dict(category='media',products=['app','lib'],releases={'app':'a','lib':'1'},sha256='sha',task='a')
         dump=dict(category='diagnostic',sha256='sha',task='b',created=10)
         policy=dict(releases=dict(app=['a','b','c','d'],lib=['1','2','3']),reviewed={'a':{'sha':'released'}})
-        def state(now=700000):
-            return expiration([media,dump],policy,3,7,now)
+        def state():
+            return expiration([media,dump],policy,3)
         self.assertEqual(state(),'current-or-unknown-release')
         policy['releases']['lib'].append('4')
         self.assertEqual(state(),'review-or-hold')
         policy['reviewed']['b']={'sha':'released'}
-        self.assertEqual(state(100),'diagnostic-window')
         self.assertEqual(state(),'expired')
-        self.assertEqual(expiration([],policy,3,7,700000),'unindexed')
+        self.assertEqual(expiration([],policy,3),'unindexed')
 
     def test_media_is_separate_and_verified(self):
         from workspace_media import preserve,location

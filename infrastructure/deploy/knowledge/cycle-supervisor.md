@@ -5,18 +5,16 @@ It applies fixed rules to local tool evidence and registered Git checkouts. It d
 language model. Product gates still validate the actual design, source graph and saved records.
 The supervisor uses the same host state location as the [resource manager](resource-manager.md).
 
-Installing the product gate for a registered product enrolls its checkout automatically and starts
-the shared supervisor if necessary. A second enrolled journal on the same local account uses that
-compatible process and its own scoped report. Installation prepares the dedicated client hooks when the
+Installing the product gate enrolls its checkout for event-driven observation.
+Sessions, product starts and enable never launch or restart a watcher. Use scan
+for a single inspection. Only an explicit user request for ongoing monitoring
+authorizes starting watch. Stop ends that watch. Installation prepares the dedicated client hooks when the
 journal has a configured Codex or Claude adapter. Adapter setup also prepares the hooks when restoring
 an enrolled journal. Trust the generated hook definitions in the client and open a fresh chat in the
 managed session root. Verify that a normal shell command runs and that an explicit AGPK
 request responds in the selected client. AGPK reports `requires-client-trust` after the
 install because writing a configuration file cannot establish that a client will load it.
-The supervisor restarts on the next enrolled product start or trusted session start
-if its heartbeat has expired. Normal background recovery is quiet. Status stays
-`stale` until the watcher sends a heartbeat. A failed launch or a retry after a
-missed startup heartbeat produces a diagnostic at session start.
+Status reports event-driven when no live periodic watcher is present.
 If status reports `incompatible`, stop the shared watcher for that host state, wait until the
 reported process exits, then enable it using the current package.
 

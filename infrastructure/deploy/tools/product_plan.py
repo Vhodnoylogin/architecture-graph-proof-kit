@@ -394,7 +394,7 @@ def verify_test_proofs(tests, topology, model, receipt):
 
 
 def _file_inputs(repo, pid, plan, revision, read_package, *, minimum_architecture_version, pin_requirements=False,
-                 local_product=False, historical_verifiers=False):
+                 local_product=False, historical_verifiers=False, scoped_manifest=False):
     cli, requirements, _ = tools()
     journal = project_path(repo, pid)
     prefix = project_relative(pid) + '/'
@@ -424,7 +424,7 @@ def _file_inputs(repo, pid, plan, revision, read_package, *, minimum_architectur
             bind(name, approved=True)
 
     if pin_requirements:
-        if historical_verifiers:
+        if historical_verifiers or scoped_manifest:
             hashes[manifest] = graph.digest(cli.snapshot_input(repo, revision, manifest, read_package))
         else:
             bind(manifest, approved=True)
@@ -601,7 +601,8 @@ def _inspect_scope(plan, rows, edges):
 
 
 def _fingerprint(repo, pid, store, plan, rows, edges, revision, product_commit, *, check_impact,
-                 historical_requirements_commit=None, historical_verifiers=False, historical_authority=None):
+                 historical_requirements_commit=None, historical_verifiers=False, historical_authority=None,
+                 scoped_manifest=False):
     cli, _, _ = tools()
     if not isinstance(product_commit, str) or not graph.COMMIT.fullmatch(product_commit):
         raise ValueError('Pin the exact pre-change product commit')
@@ -647,13 +648,13 @@ def _fingerprint(repo, pid, store, plan, rows, edges, revision, product_commit, 
         hashes, prepared, architecture = _file_inputs(
             repo, pid, plan, revision, read_package, minimum_architecture_version=2 if check_impact else 1,
             pin_requirements=pin is not None, local_product=product_identity.is_local(repository),
-            historical_verifiers=historical_verifiers)
+            historical_verifiers=historical_verifiers, scoped_manifest=scoped_manifest)
     for obligation, approved, _ in prepared:
         if approved['requirement'] not in linked[obligation]:
             raise ValueError(f'{obligation}: the graph does not link the approved contract requirement')
     if pin is not None:
         _verify_pinned_inputs(repo, pid, revision, pin, plan, hashes, current=current if check_impact else None,
-                              scoped_manifest=historical_verifiers, primary=provenance is not None)
+                              scoped_manifest=historical_verifiers or scoped_manifest, primary=provenance is not None)
     if active_pin is not None and active_pin != pin:
         _verify_pinned_inputs(repo, pid, revision, active_pin, plan, hashes, current=current, scoped_manifest=True,
                               ancestor_of=current, primary=primary_selected)

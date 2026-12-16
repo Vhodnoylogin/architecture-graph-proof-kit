@@ -106,26 +106,42 @@ def exercise(root,args):
     write_json(scope/'knowledge/product-plans/increment.json',plan)
     request=dict(product='counter',plan='increment')
     # Simulate inventory only. Use native Git, Dolt, hook and solver execution.
-    import workflow_entry as entry
-    from unittest.mock import patch as substitute
-    from workspace_task import Task
-    task=Task(layout,'alpha','one')
-    absent=('absent',None)
-    real=entry.probe(repo,architecture['topology'].get('version','4.29.1'))
-    with substitute.object(entry,'probe',return_value=dict(lean=absent,z3=absent)):
-        debt=entry.preflight(task,**request)
-        check('missing only',debt['status']=='unverified',debt)
-        check('no false proof',not (scope/'knowledge/product-plans/increment.receipt.json').exists())
-        for rel in [debt['debt'],'projects/demo/knowledge/product-plans/increment.json',
-                    'projects/demo/knowledge/candidate.smt2','projects/demo/knowledge/negative.smt2']:
-            fixture.git(repo,'add','--',rel)
-        fixture.git(repo,'commit','-m','Retain unresolved workflow obligations')
-        check('portable debt',entry.deferred(layout,'counter')[0]['baseline']==base)
-        check('unverified path',entry.validate(layout,task.load(),'counter',product,['counter.py'])=='unverified')
+    def simulated(stage):
+        script = """
+from pathlib import Path
+import sys,json
+sys.path.insert(0,'infrastructure/deploy/tools')
+import workflow_entry as entry
+from workspace_task import Task
+from workspace_layout import active
+from unittest.mock import patch
+layout=active('demo')
+task=Task(layout,'alpha','one')
+absent=('absent',None)
+stage=sys.argv[1]
+tools={'lean':absent,'z3':absent}
+if stage=='partial':
+    tools['z3']=('available',None)
+with patch.object(entry,'probe',return_value=tools):
+    if stage=='resume':
+        result=entry.validate(layout,task.load(),'counter',layout.paths['counter'],['counter.py'])
+    else:
+        result=entry.preflight(task,'counter','increment')
+print(json.dumps(result))
+"""
+        return json.loads(fixture.checked(repo,sys.executable,'-c',script,stage,env=env))
+    debt=simulated('missing')
+    check('missing only',debt['status']=='unverified',debt)
+    check('no false proof',not (scope/'knowledge/product-plans/increment.receipt.json').exists())
+    for rel in [debt['debt'],'projects/demo/knowledge/product-plans/increment.json',
+                'projects/demo/knowledge/candidate.smt2','projects/demo/knowledge/negative.smt2']:
+        fixture.git(repo,'add','--',rel)
+    fixture.git(repo,'commit','-m','Retain unresolved workflow obligations')
+    check('portable debt',command('proof-debt',{},'two','beta')[0]['baseline']==base)
+    check('unverified path',simulated('resume')=='unverified')
     check('other machine recheck',patch().get('permissionDecision')=='deny')
-    with substitute.object(entry,'probe',return_value=dict(lean=absent,z3=real['z3'])):
-        partial=entry.preflight(task,**request)
-        check('partial counterexample',partial['tools']['z3']=='counterexample' and partial['status']=='prepare',partial)
+    partial=simulated('partial')
+    check('partial counterexample',partial['tools']['z3']=='counterexample' and partial['status']=='prepare',partial)
     bad=command('preflight',request)
     check('counterexample',bad['tools']==dict(lean='passed',z3='counterexample'),bad)
     check('failed proof denied',patch().get('permissionDecision')=='deny')

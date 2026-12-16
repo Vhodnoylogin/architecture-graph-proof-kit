@@ -142,7 +142,7 @@ def snapshot(repo, pid, store, plan, checkout, base, *, original=None):
     rows, edges = store.native.graph_snapshot()
     revision = original or git(repo,'rev-parse','HEAD')
     fields, source, model = plans._fingerprint(repo,pid,store,plan,rows,edges,revision,base,
-                                               check_impact=True)
+                                               check_impact=True, scoped_manifest=True)
     return (fields,source,model), controls.verification_inputs(policy)
 
 

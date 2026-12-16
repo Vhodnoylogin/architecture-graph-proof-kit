@@ -60,14 +60,14 @@ def command(args):
     cli.add_argument('--apply',action='store_true')
     cli.add_argument('--all-sessions',action='store_true')
     cli.add_argument('--input',type=Path)
-    cli.add_argument('operation',choices=['inspect-links','deploy','audit','activate','stage-upgrade','stage-relocation','switch','replace-client','migration-status','assignment','test-design','test-create','test-author','test-return','test-review','test-vectors','test-history','test-code','start','resume','status','register','run','resource','recheck','checkpoint','end',
+    cli.add_argument('operation',choices=['effective','import-local','operation','inspect-links','deploy','audit','activate','stage-upgrade','stage-relocation','switch','replace-client','migration-status','assignment','test-design','test-create','test-author','test-return','test-review','test-vectors','test-history','test-code','start','resume','status','register','run','resource','recheck','checkpoint','end',
                                          'monitor','doctor','review','transport','promote','pool','cache','fold','media','temporary'])
     opts = cli.parse_args(args)
     if opts.all_sessions and (opts.operation!='temporary' or not opts.project):
         raise ValueError('Use --all-sessions with --project <id> temporary')
     if opts.project:
         from workspace_layout import active
-        if opts.manifest or opts.machine or opts.operation not in ('temporary','media','monitor','replace-client','migration-status'):
+        if opts.manifest or opts.machine or opts.operation not in ('effective','temporary','media','monitor','replace-client','migration-status'):
             raise ValueError('Use the active project for inventory, maintenance or monitoring only')
         layout = active(opts.project)
         if not layout:
@@ -78,6 +78,12 @@ def command(args):
         raise ValueError('Use --project for inventory or provide --manifest and --machine')
     op = opts.operation
     spec = read(opts.input.absolute()) if opts.input else {}
+    if op == 'effective':
+        from workspace_policy import effective
+        try:
+            return effective(layout,**spec)
+        except (ValueError,KeyError,TypeError,OSError,subprocess.SubprocessError) as exc:
+            return dict(status='pending',conflict=str(exc),repair='Restore the journal pin and review the lifecycle rules')
     if op == 'inspect-links':
         from workspace_isolation import inspect_links
         from workspace_upgrade import _independent
@@ -199,6 +205,12 @@ def task_command(task,op,spec,opts):
         return task.recheck()
     if op == 'status':
         return task.load()
+    if op == 'import-local':
+        from workspace_operations import register_external
+        return register_external(task,apply=opts.apply,**spec)
+    if op == 'operation':
+        from workspace_operations import operate
+        return operate(task,apply=opts.apply,**spec)
     if op == 'register':
         return task.register(**spec)
     if op == 'resource':

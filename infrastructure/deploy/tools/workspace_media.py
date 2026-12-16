@@ -19,6 +19,55 @@ def location(layout, oid):
     return child(layout.paths['media'],layout.project+'/objects/'+oid[:2]+'/'+oid)
 
 
+def product_copy(layout, state, item, expected):
+    from workspace_policy import effective
+    from federated_graph_sources import GitTree
+    role = item['product']
+    if role not in state['products'] or item.get('rights')!='own-public' or item.get('private') is not False:
+        raise ValueError('Only reviewed, publishable first-party product media')
+    policy=effective(layout)
+    mode=policy['roles'][role]['values']['media']
+    if not policy['accepted'] or mode not in ('git','git-lfs'):
+        raise ValueError('Review the pinned product media policy first')
+    repo=layout.paths[role]
+    path=item['path']
+    target=child(repo,path)
+    if target.suffix.lower() not in ('.png','.jpg','.jpeg','.webp','.mp4','.webm','.mov','.wav','.ogg'):
+        raise ValueError('Unsupported product media')
+    if not any(path.startswith(p+'/') for p in layout.manifest.get('destinations',{}).get('media',{}).get(role,[])):
+        raise ValueError('Outside product media policy')
+    revision=state['context']['contexts'][role]['commit']
+    result=dict(role=role,path=path,sha256=expected[-1],bytes=expected[4],category='media',
+                storage=mode,revision=revision,policy=policy['policy'],task=state['instance'],
+                products=state['products'],releases=item.get('releases',{}))
+    verify_media(repo,result,revision)
+    return result
+
+
+def verify_media(repo,item,revision):
+    from federated_graph_sources import GitTree
+    tree=GitTree(repo,revision)
+    path=item['path']
+    target=child(repo,path)
+    if stamp(target)[-1]!=item['sha256']:
+        raise ValueError('Restore the full media file')
+    entry=tree.entry(path)
+    if not entry or entry[:2]!=('100644','blob'):
+        raise ValueError('Commit a regular product media file first')
+    if item['storage']=='git':
+        if git(repo,'hash-object','--no-filters','--',path)!=entry[2]:
+            raise ValueError('Git media differs from the selected capture')
+    else:
+        pointer=('version https://git-lfs.github.com/spec/v1\noid sha256:'+item['sha256']+
+                 '\nsize '+str(item['bytes'])+'\n').encode()
+        if tree.blob(path)!=pointer:
+            raise ValueError('LFS pointer mismatch')
+        h=item['sha256']
+        common=direct(Path(git(repo,'rev-parse','--path-format=absolute','--git-common-dir')))
+        if stamp(child(common,'lfs/objects/'+h[:2]+'/'+h[2:4]+'/'+h))[-1]!=h:
+            raise ValueError('Restore the local LFS object')
+
+
 def preserve(task, state, captures):
     """Caller holds task and journal writer locks. No overwriting stored objects."""
     layout = task.layout
@@ -33,6 +82,11 @@ def preserve(task, state, captures):
         expected = group['files'][name]
         if stamp(src)!=expected:
             raise ValueError('Reclassify changed capture')
+        if 'product' in item:
+            if category!='media':
+                raise ValueError('Diagnostics stay private')
+            result[name]=product_copy(layout,state,item,expected)
+            continue
         oid = expected[-1]
         dest = location(layout,oid)
         if not dest.exists():
@@ -71,6 +125,9 @@ def expiration(uses,policy,keep):
         elif use['category']=='media' and use['products']:
             for role in use['products']:
                 history = policy.get('releases',{}).get(role,[])
+                if 'publications' in policy:
+                    from workspace_policy import published
+                    history=list(published(policy['publications'].get(role,[])))
                 if (not isinstance(history,list) or any(not isinstance(v,str) or not v.strip() for v in history)
                         or len(set(history))!=len(history)):
                     raise ValueError('Use distinct releases, oldest first')
@@ -183,6 +240,7 @@ def _inspect(layout,store,apply):
                 eligibleBytes=sum(x['bytes'] for x in rows if x['status']=='expired'),applied=apply)
     if apply:
         receipt=child(layout.paths['state'],'media-history/'+uuid4().hex+'.json')
+        free=shutil.disk_usage(layout.paths['media']).free
         report.update(phase='cleaning')
         write(receipt,report)
         for row in rows:
@@ -191,6 +249,6 @@ def _inspect(layout,store,apply):
                 discard(base,row['sha256'][:2]+'/'+row['sha256'],row['stamp'])
                 row.update(status='removed')
                 write(receipt,report)
-        report.update(phase='done')
+        report.update(phase='done',freeBytesDelta=shutil.disk_usage(layout.paths['media']).free-free)
         write(receipt,report)
     return report

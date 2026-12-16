@@ -280,7 +280,7 @@ class Task:
             database = ProjectStore(journal,self.layout.project)
             # Empty task areas cannot contain a file referenced by an unpublished row.
             root = child(self.layout.paths['tmp'],t['instance'])
-            if t.get('checkout') or t.get('groups') or (root.exists() and scan(root)):
+            if t.get('operations') or t.get('imports') or t.get('checkout') or t.get('groups') or (root.exists() and scan(root)):
                 database.native.assert_clean()
             else:
                 database.native._working_changes()  # still reject an unresolved merge
@@ -332,6 +332,11 @@ class Task:
                     if stamp(location(self.layout,copy['sha256']))[-1]!=expected[-1]:
                         raise ValueError('Central copy changed')
                     removable[name] = expected
+                elif copy and copy.get('storage') in ('git','git-lfs'):
+                    from workspace_media import verify_media
+                    repo=self.layout.paths[copy['role']]
+                    verify_media(repo,copy,git(repo,'rev-parse','HEAD'))
+                    removable[name]=expected
                 elif copy:
                     from workspace_checkpoint import _blob
                     repo = self.layout.paths[copy['role']]
@@ -346,7 +351,9 @@ class Task:
                     removable[name] = expected
                 else:
                     retained.append(name)
-        return dict(guard=fingerprint(checked),results=results,products=pins,graph=checked['graph'],
+        from workspace_operations import plan_release
+        backups = plan_release(self,t,full)
+        return dict(guard=fingerprint(checked),results=results,products=pins,graph=checked['graph'],backups=backups,
                     evidence=evidence,retained=retained,remove=removable,files=files,
                     logicalBytes=sum(v[4] for v in removable.values()),
                     allocatedBytes=sum(v[5] for v in removable.values()) if all(
@@ -432,6 +439,9 @@ class Task:
         before = shutil.disk_usage(root.parent).free
         if fingerprint(self._check(t)) != plan['guard']:
             raise ValueError('Refresh task evidence with recheck before resuming cleanup')
+        if t.get('operations') or t.get('imports'):
+            from workspace_operations import release
+            release(self,t)
         if t.get('checkout') and 'returned' not in t:
             from workspace_pool import Pool
             returned = Pool(self.layout,t['worktreeRole']).release(t,t['checkout']['id'])
@@ -466,6 +476,10 @@ class Task:
                             from workspace_media import location
                             if stamp(location(self.layout,copy['sha256']))[-1]!=plan['remove'][name][-1]:
                                 raise ValueError('Restore the central copy before resuming')
+                        if copy and copy.get('storage') in ('git','git-lfs'):
+                            from workspace_media import verify_media
+                            repo=self.layout.paths[copy['role']]
+                            verify_media(repo,copy,git(repo,'rev-parse','HEAD'))
                         discard(root,name,plan['remove'][name])
                         t['removed'].append(name)
                     elif name in interrupted:
@@ -487,6 +501,8 @@ class Task:
         t.update(phase='done',receipt=dict(task=self.id,returned=t.get('returned'),instance=t['instance'],guard=plan['guard'],
                  graph=plan['graph'],results=plan['results'],removed=t['removed'],uncertain=t.get('uncertain',[]),
                  freeBytesDelta=shutil.disk_usage(root.parent).free-before))
+        if t.get('operations') or t.get('imports'):
+            t['receipt']['backups']=plan['backups']
         if 'maintenance' in t:
             t['receipt']['maintenance']=t['maintenance']
         self.save(t)

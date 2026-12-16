@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "id": "compiler-identity",
+  "base": "c2c2c56f969e8c41fc1cec4db9b6b1bf28ad18e9",
+  "product": "architecture-toolkit",
+  "features": [
+    "workflow-entry"
+  ],
+  "requirements": [
+    "agpk-proof-before-implementation"
+  ],
+  "obligations": [
+    "unique-main-file-definition",
+    "compiler-range-agrees-with-mutant",
+    "failed-translation-never-accepted"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "workflow-entry",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-proof-before-implementation",
+        "kind": "requirement"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-proof-before-implementation",
+        "relation": "specifies",
+        "target_id": "workflow-entry"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/CompilerIdentity.lean",
+    "docs/development/clang_ast_check.py",
+    "infrastructure/deploy/tools/product_cpp_ast.py",
+    "infrastructure/deploy/tools/product_test_efficacy.py"
+  ]
+}

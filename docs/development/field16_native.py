@@ -1,0 +1,62 @@
+import hashlib
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'infrastructure/deploy/tools'))
+import product_cpp_oracle as cpp
+from product_test_efficacy import _native_command
+
+header = '''#pragma once
+#include <vector>
+using Bytes = std::vector<unsigned char>;
+void enter_lock();
+void leave_lock();
+Bytes read_bytes(int);
+Bytes adapter(int,int);
+'''
+src = '''#include "read api.h"
+Bytes adapter(int key,int allow){
+ if (!allow) return {};
+ enter_lock();
+ auto x=read_bytes(key);
+ leave_lock();
+ return x;
+}
+'''
+policy=dict(profile=cpp.READ_PROFILE,native=dict(header='read api.h',sources=['read.cpp'],parameters=['int','int']),
+    cases=[dict(args=[x,y],expected=1,violating=0) for x,y in [(1,0),(2,1),(3,1)]],
+    payloads=[[1],[],[0,255]])
+spec=dict(efficacy=policy,locator=dict(path='test.cpp',symbol='main'))
+
+
+def main(compiler):
+    cpp.validate_read(policy)
+    binding=dict(path=str(compiler),sha256=hashlib.sha256(compiler.read_bytes()).hexdigest())
+    cmd=_native_command(spec,binding)
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        (root/'read api.h').write_text(header)
+        (root/'test.cpp').write_text(cpp.template(spec,dict(symbol='adapter'))[0])
+        def run(label,text,expected):
+            (root/'read.cpp').write_bytes(text.encode())
+            r=subprocess.run(cmd,cwd=root,capture_output=True)
+            marker='AGPK_EFFICACY_ASSERTION:'+str(expected) if expected is not None else 'AGPK_EFFICACY_TEST_COMPLETED'
+            if r.returncode!=(86 if expected is not None else 0) or r.stdout.decode().strip()!=marker:
+                raise AssertionError((label,r.returncode,r.stderr,r.stdout))
+            print('PASS',label)
+        run('original',src,None)
+        for i,m in enumerate(cpp.read_controls(src.encode(),'adapter',policy['cases'])):
+            run('targeted '+str(i),m.decode(),i)
+        run('double',src.replace('auto x=', 'read_bytes(key); auto x='),1)
+        run('wrong id',src.replace('read_bytes(key)','read_bytes(42)'),1)
+        run('refusal',src.replace('return {};','return read_bytes(key);'),0)
+        run('unlocked',src.replace('enter_lock();',''),1)
+        run('same length',src.replace('return x;', 'if(!x.empty()) x[0]++; return x;'),2)
+        dead=src+'Bytes unused(int key,int allow){return {};}'
+        run('unused control survives',cpp.read_controls(dead.encode(),'unused',policy['cases'])[0].decode(),None)
+
+
+if __name__=='__main__':
+    main(Path(sys.argv[1]))

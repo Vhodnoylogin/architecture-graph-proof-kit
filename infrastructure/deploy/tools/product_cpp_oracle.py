@@ -227,7 +227,7 @@ def read_controls(raw, symbol, cases):
     if len(entries)!=1:
         raise ValueError('Use one named read adapter')
     tokens, offset, params = entries[0]
-    if (tokens[:3]!=['Bytes',symbol,'('] or len(params)!=5 or params[::2]!=['int',',','int']
+    if (tokens[:3]!=['Bytes',symbol,'('] or len(params)!=5 or [params[i] for i in (0,2,3)]!=['int',',','int']
             or not ID.fullmatch(params[1]) or not ID.fullmatch(params[4])):
         raise ValueError('Expected Bytes adapter(int key, int allow)')
     original = text(raw)

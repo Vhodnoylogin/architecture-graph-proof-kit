@@ -7,6 +7,24 @@ from workspace_task import session_id, Task
 from workspace_storage import scan
 
 
+def journal_findings(project, envelope, head):
+    """Use the saved graph only for its own project and exact revision."""
+    if envelope.get('project') != project:
+        return [('foreign-graph','Restore the graph binding for '+project)]
+    if envelope.get('journalCommit') != head:
+        return [('stale-graph','Refresh the graph after verifying the branch and saved journal')]
+    graph = envelope['graph']
+    index = graph.get('journalGraph')
+    if index is None:
+        return [('journal-not-indexed','Prepare the project journal index for '+project)]
+    if index['project'] != project:
+        return [('foreign-journal','Rebuild the journal projection for '+project)]
+    rows = [(issue['code'],str(issue.get('node') or issue.get('source'))+
+             ' — verify the source and its pin before relying on this evidence')
+            for issue in index['issues']]
+    return rows
+
+
 def report(layout,session=None,now=None):
     now = time.time() if now is None else now
     owner = session_id(session) if session else None
@@ -22,8 +40,11 @@ def report(layout,session=None,now=None):
         from federated_graph import local_store
         store = local_store(layout.paths['journal'],layout.project,layout.paths.get('graph'))
         current = store.current()
-        if not current or store.get(current)['journalCommit'] != snapshot['repos']['journal']['head']:
+        if not current:
             add(None,'stale-graph','Refresh the graph after verifying the branch and saved journal')
+        else:
+            for code,repair in journal_findings(layout.project,store.get(current),snapshot['repos']['journal']['head']):
+                add(None,code,repair)
     except (OSError,ValueError,RuntimeError,KeyError,subprocess.SubprocessError) as exc:
         issues = [str(exc)]
     for issue in issues:

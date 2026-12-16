@@ -22,7 +22,7 @@ upgrade or start applying AGPK. Installed journals link to it from the [common m
 The **core** defines graph semantics, verification and recovery. The **project module**
 generates each project's maps, journal, graph roster and client setup. Project-specific
 operations ship in a [separately pinned extension](infrastructure/admin/knowledge/project-extensions.md).
-A journal is the project's versioned record of decisions, evidence and work. Its coordinating
+A **project journal** (проектный журнал) is one chat project's versioned record of decisions, evidence and work. Its coordinating
 graph links those records to the graphs in product repositories. A published graph is a
 rebuildable view of those exact versions.
 

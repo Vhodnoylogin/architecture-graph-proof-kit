@@ -199,6 +199,7 @@ def hook_event(repo,project,data,output):
     # This is local hook evidence only. It cannot identify a parent Desktop
     # process, prove UI trust or demonstrate that the user saw the output.
     import json
+    from datetime import datetime, timezone
     from workspace_storage import route_lease
     from workspace_layout import digest
     from resource_manager import singleton
@@ -228,18 +229,29 @@ def hook_event(repo,project,data,output):
                 write(path,dict(row,issue=issue))
                 return
             row.pop('issue',None)
+            stamp = datetime.now(timezone.utc).isoformat()
             if event=='UserPromptSubmit':
                 prompt=receipt(layout,route,key)
                 pin=read(prompt) if prompt.is_file() else {}
+                prior = row if turn and row.get('turn')==turn else {}
                 row=dict(definition=current,turn=turn,SessionStart=row.get('SessionStart',False),
                          rendered=bool(pin.get('activation')==route['activationId'] and
                                        output.get('hookSpecificOutput',{}).get('additionalContext')))
+                row['prompts'] = (prior.get('prompts',[])+[dict(at=stamp,journal=pin.get('journal'),
+                    generation=pin.get('generation'),product=pin.get('product'),rendered=row['rendered'])])[-16:]
+                if prior.get('PreToolUse'):
+                    row.update(PreToolUse=True,beforeFirstTool=prior.get('beforeFirstTool',False),
+                               firstTool=prior.get('firstTool'),queryIntercepted=prior.get('queryIntercepted',False))
+                    if prior.get('Stop'):
+                        row['Stop']=True
+            row['lastEventAt']=stamp
             if event in ('Stop','PreToolUse'):
                 if not turn or row.get('turn')!=turn or not row.get('UserPromptSubmit'):
                     row['unmatchedEvent']=event
                     write(path,row)
                     return
                 if event=='PreToolUse':
+                    row.setdefault('firstTool',dict(at=stamp,prompt=(row.get('prompts') or [None])[-1]))
                     row.setdefault('beforeFirstTool',bool(row.get('rendered') and not row.get('Stop')))
                     details=output.get('hookSpecificOutput',{})
                     if details.get('permissionDecision')=='deny':
@@ -249,6 +261,7 @@ def hook_event(repo,project,data,output):
                             result=None
                         if (isinstance(result,dict) and result.get('generation') and
                                 result.get('product')==route['expectedClients'][key]):
+                            row['queryGeneration']=result['generation']
                             row['queryIntercepted']=True
             row[event]=True
             write(path,row)

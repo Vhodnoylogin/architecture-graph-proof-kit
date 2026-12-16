@@ -312,6 +312,11 @@ def _handle(repo, project, client, data, *, prompt_product=None, request=None):
                 layout = active(project)
                 if layout:
                     context += '\n' + brief(layout,session)
+                    from product_intake import request as intake_request
+                    from workspace_layout import session_issue
+                    if (layout.paths['journal']==Path(original_repo).resolve() and data.get('prompt')
+                            and not session_issue(original_repo,project,cwd=data.get('cwd'))):
+                        context += '\n'+intake_request(layout,session,data['prompt'])
                     from workflow_client import brief as workflow_brief
                     try:
                         context += '\n' + workflow_brief(layout,session)

@@ -1,12 +1,10 @@
 """Model-first workspace entry. Formal debt never has the shape of a proof receipt."""
-from importlib import import_module, util
+from importlib import import_module
 import os
 from pathlib import Path
-import shutil
 import subprocess
 
 import cycle_supervisor as supervisor
-import formal_runtime
 import product_architecture as architecture
 import product_controls as controls
 import product_plan as plans
@@ -44,7 +42,7 @@ def guidance(policy, product):
     wf = policy.get('workflow', 1)
     result = dict(product=product, workflow=wf, requiredChecks=policy['requiredChecks'])
     if wf >= 3:
-        result.update(next='Run workspace.py workflow-readiness. Prepare missing requirements, decisions, dependency impact, model and negative controls. Only the owner signs owner-review. '
+        result.update(next='Lead model must write the product plan. Run workspace.py workflow-readiness. Prepare missing requirements, decisions, dependency impact, model and negative controls. Only the owner signs owner-review. '
                       'Use workspace.py preflight with product and plan ID before implementation, including drafts '
                       'and internal refactors. Missing requirements mean prepare. Assignment is not proof.',
                       after='Check staged source correspondence, tests, independent reviews and exact saved change.',
@@ -52,41 +50,7 @@ def guidance(policy, product):
     return result
 
 
-def probe(repo, version):
-    """Inventory supported machine locations. Never equate a failed binding with absence."""
-    local = repo.parent / 'local'
-    found = {}
-    try:
-        host = formal_runtime.host_state() / 'toolchains/lean'
-        from re import fullmatch
-        if not fullmatch(r'[0-9]+(?:[.][0-9]+){2}(?:-[a-zA-Z0-9.-]+)?',version):
-            raise ValueError('Invalid Lean version')
-        if (local/'architecture-lean.json').exists() or (host/(version+'.json')).exists():
-            binding = architecture.load_binding(local, version)
-            import_module('local-agents').checked_file(binding['path'], binding['sha256'])
-            found['lean'] = ('available', binding)
-        elif shutil.which('lean') or any(host.glob('*.json')) or (Path.home()/'.elan/bin').exists():
-            found['lean'] = ('inaccessible', None)
-        else:
-            found['lean'] = ('absent', None)
-    except ERRORS:
-        found['lean'] = ('inaccessible', None)
-    try:
-        runtime=formal_runtime.solver(repo)
-        if runtime:
-            if not runtime.distro and not Path(runtime.python).is_file():
-                raise ValueError('Missing configured Z3 interpreter')
-            found['z3'] = ('available', None)
-        elif (shutil.which('z3') or util.find_spec('z3') or formal_runtime.environment(repo).exists()
-              or formal_runtime.shared_environment().exists()
-              or os.environ.get('AI_TOOL_RUNTIME_CONFIG') == 'off'
-              and (Path.home()/'.ai-project-meta/tool-runtimes.json').exists()):
-            found['z3'] = ('inaccessible', None)
-        else:
-            found['z3'] = ('absent', None)
-    except ERRORS:
-        found['z3'] = ('inaccessible', None)
-    return found
+from tool_hub import probe
 
 
 def run_checks(repo, pid, plan, prepared, tools):

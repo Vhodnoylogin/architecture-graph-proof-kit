@@ -82,8 +82,6 @@ def enforce(layout, session, data):
     if names==[]:
         return
     policy,roots,tasks=routes(layout,session)
-    if not roots:
-        return
     if names is None:
         # Straight-line shell writes have a single destination. Resolve it like an editor
         # target. Compound or dynamic commands cannot safely inherit that classification.
@@ -97,18 +95,21 @@ def enforce(layout, session, data):
                     if words[0].lower()!='touch' or len(words)==2:
                         names=[words[i].strip(chr(34)+chr(39))]
     if names is None:
-        raise ValueError('Use apply_patch with explicit destinations for writes in this workspace. '
-                         'Diagnostics, model preparation and workspace.py preflight remain available.')
+        return 'For shared writes declare destinations with workspace.py claim before running the command.'
     payload=data.get('tool_input')
     cwd=Path((payload.get('workdir') if isinstance(payload,dict) else None) or data['cwd'])
     grouped={}
+    destinations=[]
     note=None
     for name in names:
         if not cwd.is_absolute() or not name:
             raise ValueError('Supply the absolute working directory and target')
         path=(cwd/name).resolve()
-        if path.is_file() and path.stat().st_nlink>1:
-            raise ValueError('Review hard-linked destinations and isolate this file before writing')
+        if path.is_relative_to(layout.paths['journal'].parent/'local/product-authority'):
+            raise ValueError('Only the owner manages trusted approval keys and legacy pins')
+        destinations.append(path)
+        if not roots:
+            continue
         matches=[root for root in roots if path.is_relative_to(root)]
         if not matches:
             target=supervisor.matching_checkout(path,[dict(product=p,checkout=str(r),repo=str(layout.paths['journal']),
@@ -140,6 +141,8 @@ def enforce(layout, session, data):
                 reason='Stale or invalid workflow entry. '+str(exc)
         else:
             raise ValueError(product+' W'+str(policy[product]['workflow'])+': '+reason)
+    from workspace_claims import reserve
+    reserve(layout,session,destinations)
     return note
 
 
@@ -162,7 +165,7 @@ def check(repo, project, data):
         if policy.get(target['product'],{}).get('workflow',1)<3:
             continue
         if names is None:
-            raise ValueError('Use explicit patch paths for managed product writes')
+            return
         for name in names:
             path=(Path(data['cwd'])/name).resolve()
             if path.is_relative_to(Path(target['checkout'])) and not _supporting_path(

@@ -43,6 +43,8 @@ def exercise(root,args):
         'counter-reader':dict(workflow=2,requiredChecks=['test'])}))
     write_json(scope/'index/graph-sources.json',federated_graph.manifest_template('demo',[
         ('counter','fragments',base),('counter-reader','fragments',fixture.git(reader,'rev-parse','HEAD'))]))
+    if os.environ.get('AGPK_INTAKE_TEST'):
+        write_json(scope/'knowledge/product-defaults.json',dict(workflow=4))
     fixture.python(repo,TOOLS/'save.py','--local-only','Select workflows')
     if os.environ.get('AGPK_TEST_SIGNED_COUNTER')=='1':
         from product_baselines_check import single
@@ -83,6 +85,23 @@ def exercise(root,args):
     def patch(name='Code/counter.py',session='one'):
         return hook('PreToolUse',session,tool_name='apply_patch',
                     tool_input=dict(patch='*** Begin Patch\n*** Update File: '+name+'\n@@\n-x\n+y\n*** End Patch'))
+    if os.environ.get('AGPK_INTAKE_TEST'):
+        import re
+        new=repo.parent/'New'
+        new.mkdir()
+        fixture.git(new,'init','-b','develop')
+        fixture.git(new,'remote','add','origin','https://example.invalid/acceptance/new')
+        fixture.git(new,'commit','--allow-empty','-m','New project')
+        env['CODEX_THREAD_ID']='new-chat'
+        message=hook('UserPromptSubmit','new-chat',prompt='Develop the New application')['additionalContext']
+        token=re.search(r'with request ([0-9a-f]{64})',message)
+        check('prompt intake',token,message)
+        spec=dict(product='new',title='New',intent='develop',request=token[1],objective='Develop New',checkout='New')
+        result=command('enroll-product',spec,'new-chat','new-task',apply=True)
+        check('new registration',result['status']=='registered' and result['planNeeded'] and not result['approval'],result)
+        check('new W4 pending',result['readiness']['products']['new']['reason']=='requirements-missing',result)
+        check('no implicit approval',patch('New/new.py','new-chat').get('permissionDecision')=='deny')
+        return
     prompt=hook('UserPromptSubmit',prompt='internal refactor')
     note=prompt.get('additionalContext','')
     check('automatic graph and W4',base in note and 'Workflow 4' in note,note)

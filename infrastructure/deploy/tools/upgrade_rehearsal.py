@@ -307,7 +307,7 @@ def _restore_native_drafts(folder, backup, executable, pid, expected):
     return dict(status='verified', position=actual)
 
 
-def rehearse(repo, pid, pin, release_dir, output, *, archive=None):
+def rehearse(repo, pid, pin, release_dir, output, *, archive=None, relocate=False):
     """Materialize before, candidate and rollback. Keep the receipt outside the running project."""
     if {k.upper(): v for k, v in os.environ.items() if k.upper().startswith('GIT_')} != CLEAN_GIT:
         raise ValueError('Run the isolated upgrade CLI without inherited Git overrides')
@@ -324,7 +324,9 @@ def rehearse(repo, pid, pin, release_dir, output, *, archive=None):
     packages.validate_pin(pin, 'architecture')
     head = journal_head(repo)
     original = packages.preflight(repo, head, pid, releases)
-    if pin == original[0]:
+    if relocate and pin != original[0]:
+        raise ValueError('Relocation must keep the current package')
+    if not relocate and pin == original[0]:
         raise ValueError('Select a different candidate package')
     with packages.package(pin, releases):
         pass
@@ -342,7 +344,7 @@ def rehearse(repo, pid, pin, release_dir, output, *, archive=None):
     for name in ('before', 'candidate', 'rollback'):
         dest = root / name / 'journal'
         _import(repo, dest, pid, head)
-        if name == 'candidate':
+        if name == 'candidate' and not relocate:
             _stage(dest, pid, pin, releases, head)
         step, nodes = _restore(dest, pid, releases, backup, native.executable, inputs, db)
         stages[name] = step
@@ -367,6 +369,10 @@ def rehearse(repo, pid, pin, release_dir, output, *, archive=None):
                   originalPackages=original, candidatePackage=pin, sourceSnapshotSha256=_digest(state),
                   pendingGitPaths=len(state['changes']), sourcePosition=state['dolt'],
                   sourceGeneration=state['generation'], references=refs)
+    if relocate:
+        if stages['before'] != stages['candidate']:
+            raise ValueError('Relocation changed journal identity')
+        result['operation'] = 'relocate'
     _save(root / 'receipt.json', result)
     return result
 
@@ -383,6 +389,7 @@ def main(argv=None):
     parser.add_argument('--project', required=True)
     parser.add_argument('--archive', nargs=2, metavar=('JOURNAL', 'COMMIT'),
                         help='Resolve historical references against this exact archived Git revision')
+    parser.add_argument('--relocate',action='store_true')
     args = parser.parse_args(argv)
     try:
         # Eliminate inherited Git index, URL rewrite, template and hook overrides in this CLI process.
@@ -392,7 +399,7 @@ def main(argv=None):
                 del os.environ[key]
         os.environ.update(CLEAN_GIT)
         result = rehearse(args.repo, args.project, graph.parse(args.architecture.read_bytes()),
-                          args.release_dir, args.output, archive=args.archive)
+                          args.release_dir, args.output, archive=args.archive, relocate=args.relocate)
         print(packages.encode(result), end='')
     except (ValueError, OSError, RuntimeError, subprocess.SubprocessError, zipfile.BadZipFile) as error:
         parser.exit(1, str(error) + '\n')

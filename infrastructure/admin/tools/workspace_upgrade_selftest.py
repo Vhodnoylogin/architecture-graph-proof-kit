@@ -21,9 +21,9 @@ def test(box, args):
     fix = Fixture(box,args.dolt.resolve(),args.z3_python.resolve())
     commit=fix.git(p,'rev-parse','HEAD')
     candidate=build_release(p,commit,box/'releases')
-    pin = build_release(p,fix.git(p,'rev-parse','--verify','--end-of-options',
+    pin = candidate if args.relocate else build_release(p,fix.git(p,'rev-parse','--verify','--end-of-options',
                                   args.previous_commit+'^{commit}'),box/'releases')
-    if pin==candidate:
+    if not args.relocate and pin==candidate:
         raise ValueError('Select a different earlier route-aware package')
     launcher = box/'launcher'
     launcher.mkdir()
@@ -81,6 +81,8 @@ def test(box, args):
     cmd = [sys.executable,'-B',str(launcher/TOOLS/'upgrade_rehearsal.py'),
            '--repo',str(book),'--project','demo','--architecture',str(box/'candidate.json'),
            '--release-dir',str(box/'releases'),'--output',str(dest)]
+    if args.relocate:
+        cmd.append('--relocate')
     proc=subprocess.run(cmd,cwd=launcher,env=fix.env,capture_output=True,timeout=480)
     if proc.returncode:
         raise RuntimeError(proc.stderr.decode(errors='replace')[-1100:])
@@ -114,8 +116,8 @@ def test(box, args):
         if proc.returncode:
             raise RuntimeError(proc.stderr.decode(errors='replace')[-1100:])
         return json.loads(proc.stdout)
-    assert request(spec,operation='stage-upgrade')['status']=='preview' and not target.exists()
-    staged=request(spec,True,operation='stage-upgrade')
+    assert request(spec,operation='stage-relocation' if args.relocate else 'stage-upgrade')['status']=='preview' and not target.exists()
+    staged=request(spec,True,operation='stage-relocation' if args.relocate else 'stage-upgrade')
     print('staged',staged,flush=True)
     request({},True,operation='deploy')
     assert ProjectStore(target,'demo').native.retained_position()==native.retained_position()
@@ -123,7 +125,9 @@ def test(box, args):
     assert Path(fix.git(target,'rev-parse','--path-format=absolute','--git-path','hooks'))==target/TOOLS/'hooks'
 
     assert active('demo').root==root
-    spec.update(direction='upgrade')
+    if args.relocate:
+        assert fix.git(book,'rev-parse','HEAD')==fix.git(target,'rev-parse','HEAD')
+    spec.update(direction='relocate' if args.relocate else 'upgrade')
     preview=request(spec)
     spec.update(preview=preview['preview'])
     print('preview',preview,flush=True)
@@ -183,7 +187,8 @@ def main():
     if not __debug__:
         raise RuntimeError('Run acceptance with assertions enabled')
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--previous-commit',required=True)
+    parser.add_argument('--relocate',action='store_true')
+    parser.add_argument('--previous-commit',default='HEAD')
     for name in ('dolt','z3-python','scratch-root','result'):
         parser.add_argument('--'+name,type=Path,required=True)
     args = parser.parse_args()

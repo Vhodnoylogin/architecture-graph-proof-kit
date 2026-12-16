@@ -49,6 +49,12 @@ def _receipt(path, expected, project):
             or r['gitDraftReplay']['status'] not in ('verified','empty')):
         raise ValueError('Rehearse the complete Git and Dolt draft recovery first')
     stages = r['stages']
+    operation = r.get('operation','upgrade')
+    if operation not in ('upgrade','relocate'):
+        raise ValueError('Unknown migration operation')
+    if operation=='relocate' and (r['candidatePackage']!=r['originalPackages'][0]
+                                  or stages['before']!=stages['candidate']):
+        raise ValueError('Relocation must preserve journal and package')
     trial._compare(stages['before'],stages['candidate'],stages['rollback'],None,None)
     source = read(child(path.parent,'drafts/snapshot.json'))
     if (trial._digest(source)!=r['sourceSnapshotSha256'] or source['head']!=stages['before']['head']
@@ -192,7 +198,7 @@ def _state(layout, stage, pins, source, *, original):
                 graphToken=list(local_store(repo,pid,layout.paths.get('graph')).refresh_token()))
 
 
-def _pair(old,new,source,target):
+def _pair(old,new,source,target, *, relocate=False):
     previous = source['audit']['repos']
     candidate = target['audit']['repos']
     if source['client'].get('supervised') and not target['client'].get('supervised'):
@@ -207,7 +213,10 @@ def _pair(old,new,source,target):
         if Path(b['hooks']).is_relative_to(old.root) or Path(a['hooks']).is_relative_to(new.root):
             raise ValueError('Rebind repository hooks before switching '+role)
         before,after = source['drafts'][role],target['drafts'][role]
-        if role=='journal':
+        if relocate:
+            if before!=after or a['head']!=b['head']:
+                raise ValueError('Relocation changed the Git snapshot of '+role)
+        elif role=='journal':
             if (before['withoutLock']!=after['withoutLock'] or
                     git(new.paths[role],'show','-s','--format=%P',b['head'])!=a['head'] or
                     git(new.paths[role],'diff','--name-only','--no-renames',a['head'],b['head'])!=packages.LOCK):
@@ -239,7 +248,7 @@ def _publish(registry,layout,snapshot,route,record,verify):
     _ack(record,route)
 
 
-def stage(candidate, *, originalMachine, receipt, sha256, apply=False, originalManifest=None):
+def stage(candidate, *, originalMachine, receipt, sha256, apply=False, originalManifest=None, relocate=False):
     """Restore into a fresh root without network access or activating clients."""
     from dolt_native import DoltNative, WORK_BRANCH
     from dolt_runtime import _release
@@ -267,6 +276,8 @@ def stage(candidate, *, originalMachine, receipt, sha256, apply=False, originalM
         if active(pid) is None:
             raise ValueError('Select the active original installation')
         r,source = _receipt(receipt,sha256,pid)
+        if relocate != (r.get('operation')=='relocate'):
+            raise ValueError('Use the staging operation matching the rehearsal')
         before,after = r['stages']['before'],r['stages']['candidate']
         src = old.paths['journal']
         journal = child(folder,'candidate/journal')
@@ -274,8 +285,8 @@ def stage(candidate, *, originalMachine, receipt, sha256, apply=False, originalM
         direct(releases)
         pins = [r['candidatePackage'],*r['originalPackages'][1:]]
         if (git(journal,'rev-parse','HEAD')!=after['head'] or
-                git(journal,'show','-s','--format=%P','HEAD')!=source['head'] or
-                git(journal,'diff','--name-only','--no-renames',source['head'],'HEAD')!=packages.LOCK
+                (not relocate and (git(journal,'show','-s','--format=%P','HEAD')!=source['head'] or
+                 git(journal,'diff','--name-only','--no-renames',source['head'],'HEAD')!=packages.LOCK))
                 or packages.preflight(journal,'HEAD',pid,releases)!=pins):
             raise ValueError('Rehearsed Git or package identity changed')
         if any(d['path'] in (packages.LOCK,packages.extension_pin_path(pid)) for d in source['changes']):
@@ -353,12 +364,12 @@ def _independent(old,new):
 
 def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=False, preview=None, originalManifest=None):
     """Both directions use the original receipt and the same ordered pair of roots."""
-    if direction not in ('upgrade','rollback'):
-        raise ValueError('Select upgrade or rollback')
+    if direction not in ('upgrade','relocate','rollback'):
+        raise ValueError('Select upgrade, relocate or rollback')
     old = Layout(originalManifest if originalManifest is not None else candidate.manifest,originalMachine)
     _independent(old,candidate)
     pid = candidate.project
-    start,end = (old,candidate) if direction=='upgrade' else (candidate,old)
+    start,end = (old,candidate) if direction!='rollback' else (candidate,old)
     registry = direct(host_state()/'workspaces'/(pid+'.json'))
     with route_lease(pid,exclusive=True), _offline(), ExitStack() as locks:
         live = active(pid)
@@ -379,12 +390,15 @@ def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=Fals
         for layout in (old,candidate):
             locks.enter_context(SaveLock(direct(layout.paths['journal'].parent/'local/save.lock'),report=False))
         r,source = _receipt(receipt,sha256,pid)
+        relocate = r.get('operation')=='relocate'
+        if direction!='rollback' and relocate!=(direction=='relocate'):
+            raise ValueError('Use the direction matching the rehearsal')
         pins = r['originalPackages']
         def inspect():
             left = _state(old,r['stages']['before'],pins,source,original=True)
             right = _state(candidate,r['stages']['candidate'],[r['candidatePackage'],*pins[1:]],
                            source,original=False)
-            _pair(old,candidate,left,right)
+            _pair(old,candidate,left,right,relocate=relocate)
             return left,right
         left,right = inspect()
         token = trial._digest([direction,sha256,current,old.manifest,old.machine,

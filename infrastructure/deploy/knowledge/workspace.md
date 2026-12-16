@@ -137,10 +137,22 @@ python workspace.py --manifest next.json --machine machine.json --input request.
    switch can recover its acknowledgement without reapplying the change.
    The host keeps the previous and selected routes under `workspaces/switches`.
 
-For relocation with an unchanged package, restore all repositories and data
-independently and verify the graph, Dolt, settings and client bindings. Use
-`--input old-activation.json --apply activate` with the reviewed new binding.
-Pre-routing packages may require manual client reconfiguration during adoption.
+### Move a project to a different root without changing versions
+
+Use the same ordered source and destination as above. Keep the original
+root available until readback. Prepare independent product checkouts with
+matching origins, refs, index and worktree, including untracked drafts.
+Use a trusted launcher supporting relocation. Pass --relocate to
+upgrade_rehearsal.py with --architecture pointing to the currently
+installed pin. Use stage-relocation instead of stage-upgrade for both
+preview and staging. Deploy and audit the destination. Switch with
+direction relocate and a fresh preview. Reverse with direction rollback.
+Neither journal HEAD nor the package lock may change. The same draft,
+client and database checks apply. Keep ignored files, external managers,
+credentials and machine settings under separate project control.
+Reopen the client and verify context from the new root. Keep the source
+until client trust and external data have been checked. No source deletion
+or automatic upgrade is part of relocation.
 
 From the development repository, run the isolated two-version acceptance with
 a previous route-aware version that supports passive observation.

@@ -7,10 +7,12 @@
     "derive-test-boundaries",
     "test-semantic-review",
     "test-requirement-coverage",
-    "dependent-test-design-workflow"
+    "dependent-test-design-workflow",
+    "managed-project-upgrade"
   ],
   "requirements": [
-    "agpk-lead-model-ownership"
+    "agpk-lead-model-ownership",
+    "agpk-recoverable-working-state"
   ],
   "obligations": [
     "one-property-per-test",
@@ -45,6 +47,14 @@
       {
         "id": "dependent-test-design-workflow",
         "kind": "feature"
+      },
+      {
+        "id": "managed-project-upgrade",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-recoverable-working-state",
+        "kind": "requirement"
       }
     ],
     "edges": [
@@ -52,6 +62,16 @@
         "source_id": "agpk-lead-model-ownership",
         "relation": "specifies",
         "target_id": "test-semantic-review"
+      },
+      {
+        "source_id": "agpk-recoverable-working-state",
+        "relation": "specifies",
+        "target_id": "managed-project-upgrade"
+      },
+      {
+        "source_id": "agpk-lead-model-ownership",
+        "relation": "specifies",
+        "target_id": "dependent-test-design-workflow"
       }
     ],
     "removeEdges": []

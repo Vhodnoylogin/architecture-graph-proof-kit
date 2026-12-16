@@ -173,6 +173,16 @@ def preflight(task, product, plan):
             supervisor.register(repo,pid,product,checkout,base,True,verified_tests=policy.get('workflow')==4)
             supervisor.record(repo,pid,product,checkout,'start','passed',revision=base)
         fields, source, (model,terms) = prepared
+        if doc.get('tests'):
+            from product_test_efficacy import parent_imports
+            from uuid import uuid4
+            folder = store.local/'recovery'/'parent-imports'/state['instance']/uuid4().hex
+            try:
+                attempts[product]['parentImports'] = parent_imports(gate.Checkout(checkout),base,doc,folder,pid)
+            except ERRORS as exc:
+                attempts[product].update(stage='parent-import', reason=str(exc)[:1000])
+                task.save(state)
+                raise
         version = model['lean']['version']
         tools = probe(repo,version)
         states, details, result = run_checks(repo,pid,doc,prepared,tools)
@@ -183,6 +193,8 @@ def preflight(task, product, plan):
                      requirements=doc['requirements'],decisions=doc['decisions'],leanVersion=version,
                      paths=sorted({n['locator']['path'] for n in doc['architecture']['topology']['nodes']
                                    if n['kind']=='function'}))
+        if 'parentImports' in attempts[product]:
+            entry['parentImports']=attempts[product]['parentImports']
         if prior:
             entry['previousPlan']=dict(id=prior['plan'],sha256=prior['fields']['planSha256'])
         with SaveLock(store.local/'save.lock',report=False):

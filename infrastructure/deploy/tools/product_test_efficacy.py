@@ -475,6 +475,50 @@ raise SystemExit(exit_code)
 '''
 
 
+def parent_imports(checkout, commit, plan, folder, project):
+    # Import existing modules in a fresh process from the precise parent Git tree.
+    # A new module has no parent witness. The candidate must still pass the full runner.
+    from product_test_run import execute_snapshot
+    topology = plan['architecture']['topology']
+    results = {}
+    for spec in plan.get('tests', []):
+        source = validate(spec, topology)
+        path = source['path']
+        if path in results:
+            continue
+        try:
+            raw = _blob(checkout, commit, path, optional=True)
+        except FileNotFoundError:
+            results[path] = dict(status='new-source')
+            continue
+        if profile(spec) == cpp.PROFILE:
+            cpp.symbols(raw)
+            results[path] = dict(status='tokens-only', sha256=graph.digest(raw))
+            continue
+        command = [sys.executable, '-I', '-B', '-c', _IMPORT, _module_for(path), path]
+        result = execute_snapshot(checkout, commit, folder / spec['id'], command, timeout=60,
+                                  project_id=project, resources=None, stage='parent-import',
+                                  reject_python_bytecode=True)
+        if not _observed_marker(result, 0, b'AGPK_PARENT_IMPORTED'):
+            detail = Path(result['stderr']).read_bytes()[-600:].decode('utf8','replace')
+            raise ValueError(f'Parent import failed before implementation at {commit}:{path}. '
+                             f'Check the package imports under python -I. {detail}')
+        results[path] = dict(status='imported', sha256=graph.digest(raw), log=result['stdoutSha256'])
+    return results
+
+
+_IMPORT = '''
+import importlib, sys
+from pathlib import Path
+root = Path.cwd()
+sys.path.insert(0, str(root))
+module = importlib.import_module(sys.argv[1])
+if Path(module.__file__).resolve() != (root / sys.argv[2]).resolve():
+    raise RuntimeError("Parent module resolved outside the selected source")
+print("AGPK_PARENT_IMPORTED")
+'''
+
+
 def _command(binding, function_line, assertion_line=0):
     test, function = binding['testSource'], binding['functionSource']
     return [sys.executable, '-I', '-B', '-c', _RUNNER, test['path'], test['symbol'], function['path'],

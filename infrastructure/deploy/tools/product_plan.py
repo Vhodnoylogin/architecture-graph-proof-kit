@@ -277,13 +277,13 @@ def _verify_pinned_inputs(repo, pid, revision, pin, plan, hashes, *, current=Non
     with snapshot_members(repo, pin, pid) as pinned:
         for name in paths:
             if not matches(name, cli.snapshot_input(repo, pin, name, pinned)):
-                raise ValueError(f'{label} Git baseline input changed: {name}')
+                raise ValueError(f'{label} Git baseline input changed: {name} (approved {pin}, selected {revision})')
     if current is not None:
         if current != revision:
             with snapshot_members(repo, current, pid) as saved:
                 for name in paths:
                     if not matches(name, cli.snapshot_input(repo, current, name, saved)):
-                        raise ValueError(f'{label} Git baseline input changed in journal HEAD: {name}')
+                        raise ValueError(f'{label} Git baseline input changed in journal HEAD: {name} (approved {pin}, current {current})')
         staged = cli.git(repo, 'diff', '--cached', '--no-ext-diff', '--name-only', '-z', current, '--', *paths)
         for raw_name in staged.stdout.split(b'\0')[:-1]:
             name = raw_name.decode('utf-8')

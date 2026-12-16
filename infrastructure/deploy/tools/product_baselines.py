@@ -172,6 +172,9 @@ class Snapshot:
             if node['kind']!='requirement':
                 continue
             req = node['payload']['entry']
+            if req not in self.entries:
+                raise ValueError('Missing active requirement '+req+' at '+self.head+
+                                 '. Check aliases and history before proposing a replacement')
             if self.entries[req]['kind'] not in plans.AUTHORITY:
                 raise ValueError('Invalid requirement '+req)
             definitions = {b for r,a,b in links if r=='defines' and a==n}
@@ -313,7 +316,19 @@ def prepare(snap,products):
     summary = {}
     for p,item in body['products'].items():
         b=item['baseline']
-        summary[p]=dict(workflow=b['policy']['workflow'],features=b['features'],
+        raw = snap.record(p)
+        change = dict(proposed=snap.head, prior=None)
+        if raw is not None:
+            try:
+                last = verify(snap.repo,snap.pid,graph.parse(raw))
+                old = last['products'][p]['baseline']
+                change.update(prior=last['commit'], changed={
+                    key: sorted(k for k in set(old[key])|set(b[key]) if old[key].get(k)!=b[key].get(k))
+                    for key in ('entries','files','contracts','models')},
+                    impactChanged=old['dependencies']!=b['dependencies'])
+            except ERRORS:
+                change['issue']='Previous signature or record could not be verified'
+        summary[p]=dict(change=change,workflow=b['policy']['workflow'],features=b['features'],
             requirements=sorted(b['entries']),documents=b['documents'],
             guarantees=[dict(requirement=c['requirement'],observable=c['observable'],obligation=c['obligation'],
                              assumptions=c['assumptions']) for c in b['contracts'].values()],

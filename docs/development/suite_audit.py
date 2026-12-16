@@ -144,6 +144,26 @@ def analyze(rows):
                 sameShape=[g for g in masked.values() if len(g) > 1])
 
 
+def current(folder):
+    """Review the measured cohort without altering the historical 1,245-case inventory."""
+    rows, commit = collect(folder)
+    for run in read(folder/'manifest.json')['runs']:
+        shard = folder / Path(run['actual']).parent.name
+        sealed = read(shard/'actual.json').get('traceReceipt')
+        require(sealed == dict(commit=commit, digest=hashlib.sha256(
+            (shard/'actual.jsonl').read_bytes()).hexdigest()), 'Changed line trace')
+    subprocess.run(['git','diff','--quiet',commit,'--','infrastructure',
+                    'docs/development/suite_probe.py'], cwd=ROOT, check=True)
+    registry = [json.loads(line) for line in (HERE/'oracle-links.jsonl').read_bytes().splitlines()[:-1]]
+    require(collections.Counter(r['test'] for r in registry) == collections.Counter(rows.keys()),
+            'Line traces and assertion registry must cover the same test IDs')
+    report = analyze(rows)
+    summary = dict(commit=commit, methods=len(rows), sameLines=report['sameLines'],
+                   exclusive=sum(bool(v['exclusive']) for v in report['methods'].values()),
+                   outside=sorted(k for k,v in report['methods'].items() if not v['lines']))
+    return summary
+
+
 def main(folder, reference):
     rows, commit = collect(folder)
     require(len(rows) == 1245, 'Unexpected frozen population')
@@ -156,4 +176,7 @@ def main(folder, reference):
 
 
 if __name__ == '__main__':
-    main(*map(Path, sys.argv[1:]))
+    if len(sys.argv)==3 and sys.argv[1]=='--current':
+        print(json.dumps(current(Path(sys.argv[2])), indent=2))
+    else:
+        main(*map(Path, sys.argv[1:]))

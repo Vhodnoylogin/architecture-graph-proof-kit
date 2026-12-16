@@ -111,3 +111,28 @@ outside this measured baseline. The corresponding new suite_overlap.py
 outputs must be detected for descriptor and scope. The widening failure
 pairs are both, both and earlier-only for stale, new and previous fields.
 The repeat counts are 102, 10, 112, 111 shared and 1 additional.
+
+## Candidate 368ef1c
+
+The fresh line probe on all 1,292 passing methods found 728 with at least
+one exclusive line, 92 in 39 equal nonempty footprint groups, and 13 with
+no observed in-process target. The latter include subprocess and file
+checks, and a fixture helper. These observations include preparation and
+cleanup. They cannot distinguish what a test asserts about a shared path.
+See impact-368ef1c.json for the groups.
+
+All five literal-masked body groups were challenged with one targeted
+change per member in cohort_controls.py. All 13 changes failed only the
+intended test in its group. The comparison covers distinct interval
+decisions and state, Dolt contract guards, tag normalization and alias
+boundaries, immediate versus deferred cleanup. The last two changes affect
+reported results and diagnostics, not actual data deletion. This establishes
+a distinction within each group. Other tests outside the group might also
+detect those changes.
+
+Run python -B docs/development/cohort_controls.py at the source root.
+For new line probes run the shard procedure above without AGPK_ORACLE_AUDIT,
+then python -B docs/development/suite_audit.py --current FOLDER. Each worker
+records its revision and the digest of the measured line stream. Keep the
+discovery manifest and all workers together. The frozen 1,245-method mode
+remains available on its original revision. Run from clean trusted sources.

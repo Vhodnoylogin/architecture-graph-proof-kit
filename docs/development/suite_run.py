@@ -9,8 +9,8 @@ import unittest
 import os
 
 atomic = os.environ.get('AGPK_ORACLE_AUDIT') == '1'
+import trace_receipt
 if atomic:
-    import trace_receipt
     import atomic_probe as suite_probe
 else:
     import suite_probe
@@ -18,8 +18,7 @@ else:
 
 def run(folder, modules):
     folder.mkdir()
-    if atomic:
-        initial = trace_receipt.revision()
+    initial = trace_receipt.revision()
     sys.path.insert(0, str(Path.cwd() / 'infrastructure/admin/tools/tests'))
     suite_probe.install(folder / 'actual.jsonl')
     suite = unittest.defaultTestLoader.loadTestsFromNames(modules)
@@ -39,6 +38,11 @@ def run(folder, modules):
     worker = dict(success=successful)
     if atomic:
         worker['traceReceipt'] = trace_receipt.finish(folder, initial)
+    else:
+        if initial != trace_receipt.revision():
+            raise ValueError('Changed checkout while measuring impact')
+        worker['traceReceipt'] = dict(commit=initial, digest=sha256(
+            (folder/'actual.jsonl').read_bytes()).hexdigest())
     (folder / 'actual.json').write_text(json.dumps(worker), encoding='utf8')
 
 

@@ -1,0 +1,30 @@
+# Assignment and migration acceptance
+
+At 0ddac7f, the local worker audit ran 1,290 scenarios. Seven additional
+inline_check.py tests use disposable Git repositories with a fixture writer,
+mocked workspace scope and local journal graph readback. They check a preview
+without writes, one parent commit, active parent, replay, changed product,
+incomplete Boolean premises and attachment of a child check.
+
+workspace_upgrade_selftest.py ran separately with --previous-commit 5ba6349
+and --relocate. Both prepared independent roots, preserved staged, untracked
+and working Git changes and native Dolt drafts, rejected late changes,
+switched, reread product context, recovered the acknowledgement and rolled
+back. Both fixtures were removed. Relocation retained the original lock and
+HEAD. Product checkouts were independently prepared. No running desktop
+thread was rebound by these tests.
+
+## Outstanding integration checks
+
+* A pre-existing client may still load an older project-specific router by
+  thread ID. Without a registered route, session_issue cannot infer which
+  of two valid installations the user selected. Treat desktop cutover as
+  unverified until an existing thread reports the destination working
+  directory, instructions, hook target, journal and product pins before
+  its first tool call. A successful CLI readback alone is insufficient.
+* A saved observation and an authorized delivery record have different
+  meanings. Check delivery readiness early and preserve the ability to
+  save drafts. Review of an existing candidate should account for the
+  complete previous-release-to-tip change set and label retrospective
+  evidence explicitly. Never backdate a plan or infer release approval
+  from an observation.

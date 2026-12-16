@@ -20,7 +20,10 @@
     "atomic-parent-and-test-checkpoint",
     "preserve-missing-premises",
     "relocation-retains-package-and-head",
-    "upgrade-and-rollback-preserve-drafts"
+    "upgrade-and-rollback-preserve-drafts",
+    "verify-existing-client-cwd-hooks-and-first-graph-context-after-relocation",
+    "surface-missing-release-evidence-before-publication",
+    "distinguish-retrospective-range-review-from-preimplementation-plan"
   ],
   "graph": {
     "nodes": [
@@ -80,6 +83,7 @@
     "docs/development/Inline.lean",
     "docs/development/inline_check.py",
     "infrastructure/deploy/tools/journal_assignment.py",
-    "infrastructure/deploy/tools/workspace_upgrade.py"
+    "infrastructure/deploy/tools/workspace_upgrade.py",
+    "docs/development/inline-acceptance.md"
   ]
 }

@@ -69,6 +69,16 @@ def record(repo, project, values, *, checkout=None, expected_product=None):
     if active != project:
         raise ValueError('Select the active project journal')
     store = ProjectStore(repo, project)
+    from task_journal import owner, transact
+    task = owner(repo,project,expected_product)
+    if task:
+        snapshot = store.native.graph_snapshot(store.point_at(cli.commit_sha(repo,'HEAD')))
+        role = _subject(graph.validate(*snapshot),snapshot[1],subject)[0]
+        if expected_product and expected_product!=role:
+            raise ValueError('The graph feature belongs to a different product')
+        observation = dict(subject=subject,commit=commit,summary=summary)
+        return transact(task,dict(id=graph.digest(graph.compact(observation).encode()),
+                                  product=role,observation=observation))
     with SaveLock(store.local / 'save.lock', report=False):
         store.require_readable()
         rows, edges = store.native.graph_snapshot()

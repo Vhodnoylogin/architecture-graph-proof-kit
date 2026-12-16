@@ -1314,6 +1314,10 @@ def _main(*, prepare_scope=None) -> int:
             raise SystemExit("из ветки облачной сессии запрос в main не открывается: общее доставляется в %s, "
                              "а запрос открывает save.py на ПК (сам, когда вольёт его, или --promote)"
                              % project_branch())
+        if packaged and (P.local/'journal-transactions'/P.project_id/'pending.json').exists():
+            from task_journal import marker, _finish
+            database = versioned_store()
+            _finish(database,marker(database),lambda _:None)
         if merge_db_marker().exists():
             if scope is not None:
                 raise ValueError('Finish the pending journal recovery before a scoped save')

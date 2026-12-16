@@ -954,6 +954,13 @@ if __name__ == "__main__":
         print(__doc__); sys.exit(1)
     try:
         cmd, args = sys.argv[1], sys.argv[2:]
+        if cmd == 'decision' and args[:1]==['propose'] and len(args)>=4 and direct(P.repo_project):
+            from task_journal import proposal
+            result = proposal(P.repo,P.project_id,args[1],args[2],args[5] if len(args)>5 else '',
+                              args[4] if len(args)>4 else None)
+            if result:
+                print('proposal recorded: %s (proposed)' % result['decisionId'])
+                sys.exit(0)
         if cmd == 'tag' or direct(P.repo_project) and cmd in {'find', 'tags', 'tool', 'card', 'search', 'verify'}:
             CMDS[cmd](None, args)
         else:

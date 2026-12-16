@@ -58,6 +58,11 @@ def main():
     store = ProjectStore(P.repo, args.project)
     if not store.direct:
         raise ValueError('Decision operations require direct Dolt storage')
+    from task_journal import proposal
+    result = proposal(P.repo,args.project,data['goal'],data['text'],data['source'],args.product,key)
+    if result:
+        print(json.dumps(result))
+        return
     with SaveLock(store.local / 'save.lock', report=False):
         if source.read_bytes() != raw:
             raise ValueError('Decision operation request changed')

@@ -154,12 +154,12 @@ def check(repo, project, data):
     # Older installs without an active workspace still have enrolled product targets.
     if not Path(repo).is_dir() or not supervisor._database_exists(None):
         return
-    names=targets(data)
-    if names==[]:
-        return
     eligible=[r for r in supervisor.protected_targets() if (r['repo'],r['project'])==
               (supervisor._path(repo),project)]
     if not eligible:
+        return
+    names=targets(data)
+    if names==[]:
         return
     policy=policies(repo,project)
     for target in eligible:

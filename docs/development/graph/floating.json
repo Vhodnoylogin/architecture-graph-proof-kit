@@ -1,29 +1,48 @@
 {
   "version": 1,
-  "nodes": [
-    {
-      "id": "scope",
-      "title": "Project policy belongs to one journal namespace"
-    },
-    {
-      "id": "activation",
-      "title": "Select adopted procedures only after checking all prerequisites"
-    },
-    {
-      "id": "review",
-      "title": "Compare project branches with catalog and test negative controls"
-    }
+  "id": "floating",
+  "base": "84fb7b7235046fd7fabade253a3a5b57245dea8b",
+  "product": "architecture-toolkit",
+  "features": [
+    "project-procedures"
   ],
-  "edges": [
-    {
-      "source": "activation",
-      "relation": "requires",
-      "target": "scope"
-    },
-    {
-      "source": "review",
-      "relation": "checks",
-      "target": "activation"
-    }
+  "requirements": [
+    "agpk-procedure-isolation"
+  ],
+  "obligations": [
+    "only-adopted-procedures",
+    "reject-foreign-profile",
+    "check-prerequisites"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "project-procedures",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-procedure-isolation",
+        "kind": "requirement"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-procedure-isolation",
+        "relation": "specifies",
+        "target_id": "project-procedures"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/Floating.lean",
+    "docs/development/floating_check.py",
+    "infrastructure/deploy/tools/project_architecture.py",
+    "infrastructure/deploy/tools/chat_activity.py",
+    "infrastructure/deploy/tools/workspace.py"
   ]
 }

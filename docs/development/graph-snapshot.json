@@ -2,6 +2,8 @@
   "version": 1,
   "product": "architecture-toolkit",
   "nodes": [
+    {"id": "project-procedures", "kind": "feature", "payload": {"title": "Load adopted project procedures from the graph revision in dependency order", "state": "implemented"}},
+    {"id": "agpk-procedure-isolation", "kind": "requirement", "payload": {"entry": "agpk-procedure-isolation"}},
     {"id": "integer-test-design", "kind": "feature", "payload": {"title": "Derive scalar integer boundaries and state-preserving rejection checks from versioned journal requirements", "state": "implemented"}},
     {"id": "boolean-test-design", "kind": "feature", "payload": {"title": "Derive and check Boolean test boundaries as child assignments of pinned requirements", "state": "implemented"}},
     {"id": "test-requirement-traceability", "kind": "feature", "payload": {"title": "Index existing and new assertions by requirement revision, contract, implementation and evidence", "state": "planned"}},
@@ -128,6 +130,8 @@
     {"id": "multi-product-turn", "kind": "feature", "payload": {"title": "Track every product context and result with independent journal and source revisions", "state": "implemented"}}
   ],
   "edges": [
+    {"source_id": "project-procedures", "relation": "belongs-to", "target_id": "architecture-toolkit"},
+    {"source_id": "agpk-procedure-isolation", "relation": "specifies", "target_id": "project-procedures"},
     {"source_id": "agpk-project-scope", "relation": "specifies", "target_id": "agpk-agent-entry"},
     {"source_id": "agpk-project-scope", "relation": "specifies", "target_id": "agpk-core"},
     {"source_id": "agpk-project-scope", "relation": "specifies", "target_id": "agpk-recommended-components"},

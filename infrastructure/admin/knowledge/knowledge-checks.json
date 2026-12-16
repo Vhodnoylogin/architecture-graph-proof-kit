@@ -53,7 +53,7 @@
       "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
     },
     "AI.md": {
-      "documentSha256": "e3c8ea7580dccb2c5d68a5d3dbccf5cfbb9618146d1bf3528c4c3336651fca45",
+      "documentSha256": "c73f845a199be7332f820afa896adafc0879216d07a4928469c2bac6826d618e",
       "sources": {
         ".gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e",
         "README.md": "457c8ece1749b36e4f992a847ba12238e3225e1d86a34eed6deb5f62b9deab6f",
@@ -313,7 +313,7 @@
         "infrastructure/deploy/tools/tool_hub.py": "98e957acc3aad1a3366a266776ad2d84ca2fb7fbba164a03a01927bd16c5e2f4",
         "infrastructure/deploy/tools/upgrade_references.py": "31896fdd570f6505a268173348d62a9b37075259789c92925541ecaa2d7d2810",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "078040480a421ff2862674bf73bbc894d646151d3119971f5fccf5a8c4890253",
-        "infrastructure/deploy/tools/workflow_client.py": "a53f394d4ac718e97fcc080698853e0e6b3a85a2c248f834456d994350fc04a9",
+        "infrastructure/deploy/tools/workflow_client.py": "d5a1e1998c7a2055bfc26b540442e70e02c20bde611a05967271628cc4a0e0ac",
         "infrastructure/deploy/tools/workflow_entry.py": "4e63c602ae08125c5c67e67ad6f063a838eefa4fbbbb6f08c765d4032aed6adc",
         "infrastructure/deploy/tools/workspace.py": "1ded1f62b53e05aceda9931ec46520cd35aa4c407bad49d20eea3757fbf1ddee",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "c799bdcaad24da47493aec8a57102684dc8073e0a632031de609e765e43d1911",
@@ -594,7 +594,7 @@
         "infrastructure/deploy/tools/tool_hub.py": "98e957acc3aad1a3366a266776ad2d84ca2fb7fbba164a03a01927bd16c5e2f4",
         "infrastructure/deploy/tools/upgrade_references.py": "31896fdd570f6505a268173348d62a9b37075259789c92925541ecaa2d7d2810",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "078040480a421ff2862674bf73bbc894d646151d3119971f5fccf5a8c4890253",
-        "infrastructure/deploy/tools/workflow_client.py": "a53f394d4ac718e97fcc080698853e0e6b3a85a2c248f834456d994350fc04a9",
+        "infrastructure/deploy/tools/workflow_client.py": "d5a1e1998c7a2055bfc26b540442e70e02c20bde611a05967271628cc4a0e0ac",
         "infrastructure/deploy/tools/workflow_entry.py": "4e63c602ae08125c5c67e67ad6f063a838eefa4fbbbb6f08c765d4032aed6adc",
         "infrastructure/deploy/tools/workspace.py": "1ded1f62b53e05aceda9931ec46520cd35aa4c407bad49d20eea3757fbf1ddee",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "c799bdcaad24da47493aec8a57102684dc8073e0a632031de609e765e43d1911",

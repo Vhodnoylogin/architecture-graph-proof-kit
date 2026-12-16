@@ -205,6 +205,13 @@ def _finish(store, path, fail):
     tree = GitTree(repo,head)
     blob = tree.blob(name,optional=True)
     if blob is None:
+        if git(repo,'branch','--show-current')!=project_relative(store.pid):
+            raise ValueError('Recover pending transaction on its original project branch')
+        if head!=pending['gitBase']:
+            git(repo,'merge-base','--is-ancestor',pending['gitBase'],head)
+            roster = graph.parse(tree.blob(project_relative(store.pid)+'/index/graph-sources.json'))
+            if [p['commit'] for p in roster['products'] if p['id']==op['product']] != [op['productCommit']]:
+                raise ValueError('Coordinator: review changed product pin before recovering '+op['token'])
         if store.point_at(head)!=base:
             raise ValueError('Reconcile pending journal transaction with the Git pointer')
         db.assert_clean()

@@ -415,6 +415,8 @@ def _material(checkout, tree, spec, topology):
         blobs = cpp.dependencies([location['path'], native['header'], *native['sources']],
                                  lambda path: _blob(checkout, tree, path, optional=True))
         extra['nativeSources'] = {name: graph.digest(raw) for name, raw in sorted(blobs.items())}
+        if mode == cpp.READ_PROFILE:
+            cpp.check_read_header(blobs[native['header']],source['symbol'])
         function_line = None
         mutants = (cpp.read_controls(function_raw, source['symbol'], cases) if mode == cpp.READ_PROFILE
                    else cpp.control(function_raw, source['symbol'], native['parameters'], cases))

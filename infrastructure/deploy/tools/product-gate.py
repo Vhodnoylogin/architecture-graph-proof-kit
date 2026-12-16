@@ -381,11 +381,19 @@ def prepare_plan(project_repo, pid, product_checkout, plan_path, receipt_path):
     checkout = Checkout(product_checkout)
     data = require_binding(checkout, repo, pid)
     product_plan = import_module('product_plan')
-    product_plan.read_plan(repo, pid, plan_path)
+    plan = product_plan.read_plan(repo, pid, plan_path)
     receipt = product_plan.read_receipt(repo, pid, receipt_path)
     head = checkout.head()
     if receipt['product'] != data['product'] or head != receipt['productCommit'] or not checkout.clean():
         raise ValueError('Record the proved plan from its exact clean product baseline before editing')
+    if plan.get('tests'):
+        from product_test_efficacy import parent_imports
+        from uuid import uuid4
+        folder = repo.parent/'local'/'recovery'/'parent-imports'/uuid4().hex
+        parent_imports(checkout,head,plan,folder,pid)
+        if (checkout.head()!=head or not checkout.clean() or product_plan.read_plan(repo,pid,plan_path)!=plan
+                or product_plan.read_receipt(repo,pid,receipt_path)!=receipt):
+            raise ValueError('Plan, proof or product changed during import checks')
     reference = plan_reference(repo, pid, plan_path, receipt_path)
     write_metadata(checkout.plan_path, {'version': 1, 'baseline': head, 'branch': checkout.branch(),
                                        'binding': verification_inputs(data), 'plan': reference})

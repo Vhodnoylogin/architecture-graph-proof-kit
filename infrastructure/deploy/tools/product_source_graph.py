@@ -255,12 +255,15 @@ def _oracle_headers(checkout, base, tree, plan, changed):
                 if node['kind'] == 'function'}
 
     for spec in validate_tests(plan).values():
-        if profile(spec) != cpp.PROFILE:
+        if profile(spec) not in cpp.PROFILES:
             continue
         native = spec['efficacy']['native']
         source = locators[spec['functions'][0]]
         path, header = PurePosixPath(source['path']), PurePosixPath(native['header'])
         symbol, types = source['symbol'], tuple(native['parameters'])
+        if profile(spec) == cpp.READ_PROFILE:
+            types = cpp.READ_PROFILE
+            cpp.check_read_header(_blob(checkout,tree,header.as_posix()),symbol)
         if signatures[header].setdefault(symbol, types) != types:
             raise ValueError('A modeled C ABI function cannot have conflicting oracle signatures')
         # The selected exact implementation translation unit may include its own

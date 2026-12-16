@@ -84,6 +84,17 @@ def validate_impact(edit):
             raise ValueError('A planned graph edge needs a valid relation and endpoint IDs')
 
 
+def decision_ids(values):
+    result = set()
+    for value in values:
+        if isinstance(value,str) and re.fullmatch('[1-9][0-9]{0,18}',value):
+            value=int(value)
+        if type(value) is not int or not 0 < value < 2**63 or value in result:
+            raise ValueError('Use distinct exact decimal decision IDs. Send large IDs as JSON strings')
+        result.add(value)
+    return result
+
+
 def validate_plan(plan, identifier):
     versions = {1: PLAN_KEYS, 2: PLAN_KEYS | {'productAcceptance'},
                 3: PLAN_KEYS | {'productAcceptance', 'architecture'},
@@ -94,8 +105,7 @@ def validate_plan(plan, identifier):
             or not ids(plan['features']) or not plan['features']
             or not ids(plan['requirements']) or not plan['requirements']
             or not isinstance(plan['decisions'], list) or not plan['decisions']
-            or any(type(item) is not int or item <= 0 for item in plan['decisions'])
-            or len(set(plan['decisions'])) != len(plan['decisions'])
+            or not decision_ids(plan['decisions'])
             or not isinstance(plan['models'], list) or not 1 <= len(plan['models']) <= MAX_MODELS):
         raise ValueError('A plan needs an ID, product, summary, features, accepted decision IDs, requirements and models')
     validate_impact(plan['impact'])
@@ -503,7 +513,7 @@ def _file_inputs(repo, pid, plan, revision, read_package, *, minimum_architectur
 
 
 def _decision_inputs(plan, saved, working):
-    identifier_set = set(plan['decisions'])
+    identifier_set = decision_ids(plan['decisions'])
     result = {}
     _, _, decision_store = tools()
     for snapshot in (saved, working):

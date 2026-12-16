@@ -26,9 +26,7 @@ def text(raw):
         raise ValueError('C++ oracle uses UTF-8 source files') from error
 
 
-def definitions(raw):
-    """Read standalone function bodies; account for all other significant tokens too."""
-    original = text(raw)
+def _masked(original):
     # Consume raw literals before scanning directives, including lines beginning with #.
     masked = list(original)
     for token in TOKEN.finditer(original):
@@ -39,7 +37,12 @@ def definitions(raw):
             for pos in range(token.start(),token.end()):
                 if masked[pos] == '#':
                     masked[pos] = ' '
-    directives = list(DIRECTIVE.finditer(''.join(masked)))
+    return ''.join(masked)
+
+
+def definitions(raw):
+    original = text(raw)
+    directives = list(DIRECTIVE.finditer(_masked(original)))
     code = list(original)
     for directive in directives:
         code[directive.start():directive.end()] = ' ' * len(directive[0])
@@ -121,7 +124,18 @@ def symbols(raw):
     return result
 
 
+def check_read_header(raw, symbol):
+    expected = ['#pragma once','#include <vector>', 'using Bytes = std::vector<unsigned char>;',
+                'void enter_lock();','void leave_lock();','Bytes read_bytes(int);',f'Bytes {symbol}(int,int);']
+    if text(raw).splitlines()!=expected:
+        raise ValueError('Use the exact locked-read declarations without macros or implementation')
+
+
 def check_declaration_header(raw, signatures, *, require_all=True):
+    if any(types == READ_PROFILE for types in signatures.values()):
+        if len(signatures)!=1:
+            raise ValueError('Use a dedicated locked read header')
+        return check_read_header(raw,next(iter(signatures)))
     """Accept only the C ABI prototypes of the planned, tested functions."""
     original = text(raw)
     # Translation phases splice lines before removing comments. Accept ordinary
@@ -270,7 +284,7 @@ def dependencies(initial, read):
             raise ValueError('C++ oracle exceeds 128 local source files')
         raw = read(name)
         blobs[name] = raw
-        source = text(raw)
+        source = _masked(text(raw))
         if re.search(r'\\[ \t]*(?:\r?\n|$)|^\s*#\s*pragma\b(?![ \t]+once\b)', source, flags=re.MULTILINE):
             raise ValueError(f'C++ oracle requires direct includes without continuations or unsupported pragmas: {name}')
         for include in ANY_INCLUDE.finditer(source):

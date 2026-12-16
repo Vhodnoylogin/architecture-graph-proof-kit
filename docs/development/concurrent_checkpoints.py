@@ -103,8 +103,10 @@ else:
         unstaged=db()
         roots=db('stage')
         ids={v['observation'] for v in drafts}
-        assert len(ids)==3 and ids==set(roots['added'])
+        assert len(ids)==3 and ids|{v['feature'] for v in drafts}==set(roots['added'])
         assert all(v['persistence']=='working' for v in drafts)
+        for v in drafts:
+            assert dict(source_id=v['observation'],target_id=v['feature'],relation='observed-on') in roots['edges']
         assert roots['base']==pin and roots['working']!=roots['staged']!=unstaged['staged']
         assert roots['working']==unstaged['working'] and roots['edges']
     barrier=Barrier(9)

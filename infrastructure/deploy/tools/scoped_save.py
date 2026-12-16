@@ -131,20 +131,28 @@ def _task_delta(tree, project, report, graph, files):
     if tree.entry(report) is not None:
         raise ValueError('Task evidence is create-only')
     data = parse(files[report])
-    products = data['products']
-    if (not isinstance(products,dict) or set(data['features'])!=set(products)
+    if not isinstance(data,dict):
+        raise ValueError('Invalid task report')
+    products = data.get('products')
+    artifacts = data.get('artifacts')
+    contexts = data.get('context')
+    if (not isinstance(products,dict) or not isinstance(data.get('features'),dict)
+            or set(data['features'])!=set(products)
+            or not isinstance(contexts,dict) or not isinstance(contexts.get('contexts'),dict)
+            or not isinstance(artifacts,dict) or not all(isinstance(v,dict) for v in artifacts.values())
             or not all(is_hash(pin,COMMIT) for pin in products.values())
-            or not isinstance(data['summary'],str) or not data['summary'].strip()):
+            or not isinstance(data.get('summary'),str) or not data['summary'].strip()
+            or len(data['summary'])>500 or not isinstance(data.get('checks'),list)
+            or not all(isinstance(c,str) for c in data['checks'])):
         raise ValueError('Invalid task report')
     original = parse(tree.blob(graph))
     if any(node['id']==key for node in original['nodes']):
         raise ValueError('Task result already exists')
     original['nodes'].append(dict(id=key,kind='evidence',title=data['summary'],
         source=dict(path=report[len(prefix):],sha256=digest(files[report]))))
-    for check in data.get('checks',[]):
-        if not any(n['kind']=='obligation' and n['id']==check for n in original['nodes']):
-            raise ValueError('Unknown task obligation')
-        original['edges'].append(dict(source=check,relation='satisfied-by',target=key))
+    if data['checks']:
+        from journal_assignment import attach
+        attach(original,dict(plan=data.get('assignment'),products=list(products)),data['checks'],key)
     for role in products:
         original['edges'].append(dict(source=key,relation='references',target='@graph/'+role))
     original['edges'].append(dict(source=project,relation='contains',target=key))
@@ -159,6 +167,11 @@ def _task_delta(tree, project, report, graph, files):
         if role in products:
             if item['mode']!='snapshot':
                 raise ValueError('Task needs a product snapshot')
+            baseline = contexts['contexts'].get(role)
+            if not isinstance(baseline,dict) or baseline.get('commit')!=item['commit']:
+                raise ValueError('The task did not start on this product revision')
+            if any(v.get('role')==role for v in artifacts.values()):
+                item.pop('implementationCommit',None)
             item['commit']=products[role]
     if compact(manifest)!=compact(parse(files[path] if path in files else tree.blob(path))):
         raise ValueError('Unrelated task manifest change')

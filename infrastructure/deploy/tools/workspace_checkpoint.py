@@ -256,6 +256,7 @@ def _record_result(task,spec):
                         worktree=t.get('checkout',{}).get('id'),
                         reviews=t.get('reviews',{}),
                         **{k:t[k] for k in ('testProposals','previousTestProposals') if t.get(k)},
+                        **({'assignment':t['plan']} if spec.get('checks') else {}),
                         context=t['context'],features=spec['features'],checks=spec.get('checks',[])))
     _insert(index['nodes'],dict(id=key,kind='evidence',title=title,
             source=dict(path=report,sha256=sha256(body).hexdigest())))

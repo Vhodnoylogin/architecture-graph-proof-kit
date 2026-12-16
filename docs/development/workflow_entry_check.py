@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'infrastructure/admin/tools'),str(ROOT/'infrastructure/deploy/tools')]
-from package_selftest import Fixture,build_release,project_files,write_json,TOOLS
+from package_selftest import Fixture,build_release,project_files,TOOLS
 from product_workflow_selftest import seed,ACCEPTANCE,write,GATE,write_json
 from workspace_layout import Layout,digest
 import federated_graph
@@ -84,6 +84,10 @@ def exercise(root,args):
     state=command('start',dict(products=['counter'],objective='refactor',plan='draft'))
     check('workflow from journal',state['workflows'][0]['workflow']==4)
     check('ordinary draft denied',patch().get('permissionDecision')=='deny')
+    def shell(command):
+        return hook('PreToolUse',tool_name='Bash',tool_input=dict(command=command))
+    check('shell draft denied',shell('Set-Content Code/counter.py draft').get('permissionDecision')=='deny')
+    check('shell W2','permissionDecision' not in shell('Set-Content Reader/index.py draft'))
     check('test preparation','permissionDecision' not in patch('Code/tests/test_counter.py'))
     check('model preparation','permissionDecision' not in patch(repo.name+'/projects/demo/knowledge/model.json'))
     command('start',dict(products=['counter-reader'],objective='read'),'two','beta')
@@ -101,6 +105,27 @@ def exercise(root,args):
         productAcceptance=ACCEPTANCE,architecture=architecture,tests=[spec])
     write_json(scope/'knowledge/product-plans/increment.json',plan)
     request=dict(product='counter',plan='increment')
+    # Simulate inventory only. Use native Git, Dolt, hook and solver execution.
+    import workflow_entry as entry
+    from unittest.mock import patch as substitute
+    from workspace_task import Task
+    task=Task(layout,'alpha','one')
+    absent=('absent',None)
+    real=entry.probe(repo,architecture['topology'].get('version','4.29.1'))
+    with substitute.object(entry,'probe',return_value=dict(lean=absent,z3=absent)):
+        debt=entry.preflight(task,**request)
+        check('missing only',debt['status']=='unverified',debt)
+        check('no false proof',not (scope/'knowledge/product-plans/increment.receipt.json').exists())
+        for rel in [debt['debt'],'projects/demo/knowledge/product-plans/increment.json',
+                    'projects/demo/knowledge/candidate.smt2','projects/demo/knowledge/negative.smt2']:
+            fixture.git(repo,'add','--',rel)
+        fixture.git(repo,'commit','-m','Retain unresolved workflow obligations')
+        check('portable debt',entry.deferred(layout,'counter')[0]['baseline']==base)
+        check('unverified path',entry.validate(layout,task.load(),'counter',product,['counter.py'])=='unverified')
+    check('other machine recheck',patch().get('permissionDecision')=='deny')
+    with substitute.object(entry,'probe',return_value=dict(lean=absent,z3=real['z3'])):
+        partial=entry.preflight(task,**request)
+        check('partial counterexample',partial['tools']['z3']=='counterexample' and partial['status']=='prepare',partial)
     bad=command('preflight',request)
     check('counterexample',bad['tools']==dict(lean='passed',z3='counterexample'),bad)
     check('failed proof denied',patch().get('permissionDecision')=='deny')
@@ -118,6 +143,24 @@ def exercise(root,args):
     check('unrelated journal advancement','permissionDecision' not in response,response)
     write(candidate,'(>= y x)\n')
     check('stale model',patch().get('permissionDecision')=='deny')
+    write(candidate,'(= y (+ x 1))\n')
+    write(product/'counter.py','import sys\n\ndef increment(value):\n    return value + 1\n\n'
+          'if __name__ == "__main__":\n    print(increment(int(sys.argv[1])))\n')
+    write(product/'tests/test_counter.py','from counter import increment\n\ndef test_increment():\n'
+          '    observed = increment(0)\n    assert type(observed) is int and observed == 1\n'
+          '    observed = increment(5)\n    assert type(observed) is int\n    assert observed == 6\n')
+    fixture.git(product,'add','counter.py','tests/test_counter.py')
+    develop=TOOLS/'product-development.py'
+    def cli(script,*args):
+        return json.loads(fixture.python(repo,script,*args,'--product-checkout',product,env=env))
+    fragment=cli(develop,'graph')['sourceGraph']
+    fixture.git(product,'add','--',fragment)
+    tree=cli(GATE,'check-staged')['tree']
+    fixture.git(product,'commit','-m','Implement proved counter')
+    check('verified staged correspondence',fixture.git(product,'rev-parse','HEAD^{tree}')==tree)
+    tests=cli(develop,'test','--product','counter','--verified-plan','increment','--test-id','test-increment',
+              '--evidence','knowledge/product-evidence/test.json')
+    check('exact implementation and negative controls',tests['status']=='passed',tests)
     hook('Stop')
 
 

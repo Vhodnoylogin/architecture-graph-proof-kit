@@ -251,6 +251,26 @@ def validate(layout,state,product,checkout,names):
                 raise ValueError('Machine inventory changed. Retry deferred checks')
             for f in [debt,path,*plans.input_files(repo,pid,entry['fields'])]:
                 name=f.relative_to(repo).as_posix()
-                if git(repo,'rev-parse','HEAD:'+name)!=git(repo,'hash-object','--',name):
+                if git(repo,'rev-parse','HEAD:'+name)!=git(repo,'hash-object','--path='+name,'--',name):
                     raise ValueError('Save the unverified plan and debt in the project journal first')
     return entry['status']
+
+
+def deferred(layout,product):
+    """Portable records come from saved journal Git, never from local task cache."""
+    from layout import project_relative
+    repo=layout.paths['journal']
+    prefix=project_relative(layout.project)+'/knowledge/workflow-debt/'+key(product)+'/'
+    head=git(repo,'rev-parse','HEAD')
+    records=[]
+    for name in git(repo,'ls-tree','-r','-z','--name-only',head,'--',prefix).split(chr(0)):
+        if not name or not name.endswith('.json'):
+            continue
+        record=plans.graph.parse(git(repo,'show',head+':'+name))
+        if (record.get('status')!='unverified' or record['fields']['product']!=product
+                or fingerprint(record)!=Path(name).stem):
+            raise ValueError('Invalid saved workflow debt '+name)
+        records.append(dict(path=name,product=product,status='unverified',baseline=record['baseline'],
+                            plan=record['plan'],requirements=record['requirements'],missing=record['missing'],
+                            obligations=record['obligations'],tests=record['tests']))
+    return records

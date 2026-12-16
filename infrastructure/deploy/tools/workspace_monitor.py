@@ -53,6 +53,33 @@ def report(layout,session=None,now=None):
                 add(tid,'checkout-queued','Use resume after another lease ends')
                 continue
             add(tid,'unfinished','Resume the recorded task with its original identity')
+            from workflow_entry import policies,checkout_for,ERRORS,validate
+            try:
+                policy=policies(layout.paths['journal'],layout.project)
+                for product in t.get('products',[]):
+                    if policy.get(product,{}).get('workflow',1)<3:
+                        continue
+                    from product_source_graph import _supporting_path
+                    from pathlib import PurePosixPath
+                    from workspace_layout import git
+                    checkout=checkout_for(layout,t,product)
+                    base=t['context']['contexts'][product]['commit']
+                    changed=git(checkout,'diff','--name-only','--no-renames','-z',base).split(chr(0))
+                    changed+=git(checkout,'ls-files','--others','--exclude-standard','-z').split(chr(0))
+                    names=[name for name in changed if name and not _supporting_path(PurePosixPath(name))
+                           and name!='docs/development/graph-snapshot.json']
+                    entry=t.get('workflowEntry',{}).get(product,{})
+                    if entry.get('status')=='unverified':
+                        add(tid,'unverified-model',product+': inspect proof-debt and rerun preflight')
+                    if names:
+                        if not entry or entry['status']=='prepare':
+                            add(tid,'source-before-model',product+': preserve draft and requalify from clean baseline')
+                        elif git(checkout,'rev-parse','HEAD')==base:
+                            validate(layout,t,product,checkout,names)
+                        else:
+                            add(tid,'implementation-readback',product+': check exact commit evidence at end')
+            except ERRORS as exc:
+                add(tid,'workflow-recheck',str(exc))
             if t['phase']=='cleaning':
                 add(tid,'incomplete-cleanup','Repeat end. For a newer generation run recheck and inspect the updated preview')
             if t.get('runner') and process_identity(t['runner'][0]) != t['runner'][1]:

@@ -33,8 +33,8 @@ def brief(layout,session):
         note=f"{p} Workflow {rule['workflow']}. "+rule.get('next','Use the assigned checks.')
         note+=' '+rule.get('after','')
         if p in roots.values():
-            folder=layout.paths['journal']/'projects'/layout.project/'knowledge/workflow-debt'/p
-            if any(folder.glob('*.json')):
+            from workflow_entry import deferred
+            if deferred(layout,p):
                 note+=' Unverified history exists. Review knowledge/workflow-debt/'+p+' and retry preflight.'
             for t in tasks:
                 e=t.get('workflowEntry',{}).get(p)

@@ -6,7 +6,12 @@ from pathlib import Path
 import sys
 import unittest
 
-import suite_probe
+import os
+
+if os.environ.get('AGPK_ORACLE_AUDIT') == '1':
+    import atomic_probe as suite_probe
+else:
+    import suite_probe
 
 
 def run(folder, modules):
@@ -14,6 +19,9 @@ def run(folder, modules):
     sys.path.insert(0, str(Path.cwd() / 'infrastructure/admin/tools/tests'))
     suite_probe.install(folder / 'actual.jsonl')
     suite = unittest.defaultTestLoader.loadTestsFromNames(modules)
+    for module in modules:
+        if Path(sys.modules[module].__file__).resolve() != Path.cwd() / 'infrastructure/admin/tools/tests' / (module + '.py'):
+            raise ValueError(module)
     successful = []
 
     class Result(unittest.TextTestResult):

@@ -9,11 +9,13 @@ from pathlib import Path
 from unittest.mock import NonCallableMock
 
 from oracle_links import RULES, TESTS
+from oracle_control import challenge
 
 
 def install(path):
     active = None
     sites = Counter()
+    controls = Counter()
     start = unittest.TextTestResult.startTest
     stop = unittest.TextTestResult.stopTest
 
@@ -21,6 +23,7 @@ def install(path):
         nonlocal active
         start(result, test)
         sites.clear()
+        controls.clear()
         active = test
 
     def end(result, test):
@@ -30,6 +33,8 @@ def install(path):
             print(json.dumps([test.id(), sorted(sites)]), file=stream)
         with path.with_suffix('.atoms').open('a', encoding='utf8') as stream:
             print(json.dumps([test.id(), sorted(sites.items())]), file=stream)
+        with path.with_suffix('.controls').open('a', encoding='utf8') as stream:
+            print(json.dumps([test.id(), sorted(controls.items())]), file=stream)
         stop(result, test)
 
     @contextmanager
@@ -43,11 +48,14 @@ def install(path):
         def record(self, *args, **kwargs):
             caller = sys._getframe(1)
             filename = caller.f_code.co_filename
-            here = active is not None and Path(filename).parent == TESTS
+            here = (active is not None and Path(filename).parent == TESTS
+                    and caller.f_code is not challenge.__code__)
             site = (Path(filename).stem, caller.f_lineno, caller.f_lasti, name) if here else None
             del caller
             if site is None:
                 return fn(self, *args, **kwargs)
+            mode = challenge(name, args)
+            controls[(*site, mode)] += 1
             sites[site] += 1
             label = (*site, sites[site])
             if name in ('assertRaises', 'assertRaisesRegex') and len(args) == (

@@ -24,7 +24,7 @@ TLC_SHA256 = '936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88'
 # These are the independent acceptance obligations, not an inventory inferred
 # from whichever steps a particular fixture happened to record.
 CONTROL_COUNTS = {'suites': {'isolation_check': 10, 'inline_check': 7,
-                              'session_route_check': 12, 'trace_check': 6},
+                              'session_route_check': 12, 'trace_check': 6, 'retained_check': 9},
                   'keyFaults': 2, 'runnerFailures': 3}
 PACKAGE_CHECKS = {
     'reviewed-controls',

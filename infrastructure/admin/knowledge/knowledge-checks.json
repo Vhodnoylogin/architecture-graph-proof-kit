@@ -112,7 +112,7 @@
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
         "infrastructure/admin/tools/package_selftest.py": "4d53c61e5858bfe36b86238bee62b5167b93d22fd32392c8c1b1619ab458dded",
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
-        "infrastructure/admin/tools/release-verify.py": "dcdaac8c3dd2583b7ac75b243e8cf5617c6fdbc9c61e0bac8daf454641ba1ce0",
+        "infrastructure/admin/tools/release-verify.py": "cd785f1aba925803b9e78cf6c0288b1d997d911e2495ca4ddca5b88edded8969",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/selftest.py": "28bebc6c92d4f3753e8d1f59839e11c21f45eabb4a95f729f9a603a84ecc435b",
         "infrastructure/admin/tools/tests/temp_support.py": "0b9006d93bf4208e87418c99725459502d6ee61df4a88e77e62e227a7b315ca5",
@@ -205,7 +205,7 @@
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
-        "infrastructure/deploy/knowledge/workspace.md": "3dea50842f3e0cf265c7daa76cb6855f07760622ff5248639d67ae80f6286bb5",
+        "infrastructure/deploy/knowledge/workspace.md": "e6e63147647b0c76cfabc7a91c299022907f34727b40bf7819b11bc372d6c6b5",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/agent_capture.py": "8cd81852d04272c1bc5018780e3894d6eac806210a3a1eae1bf752dcc88051ae",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -300,7 +300,7 @@
         "infrastructure/deploy/tools/project_module.py": "c63d51c63e2cf08ff648af5f3763676492ae29de444cd0e23619bc03a7dd2090",
         "infrastructure/deploy/tools/resource_manager.py": "169f1dc5356f4b1b256f71093b68be75d14dd1f2b6f0c6dc6e94e2154dcaca57",
         "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
-        "infrastructure/deploy/tools/scoped_save.py": "6edd0e149a3ed9103afd61aef3071a02733cf24f5eecb16dd17fe85cf3dd4fd6",
+        "infrastructure/deploy/tools/scoped_save.py": "7c5886211f4e9624589665560c0a29fc328b172f1a529dfd6c6e6ecb50ef4895",
         "infrastructure/deploy/tools/session_control.py": "268f09a765cf1447e786de34721db0f41d0de504ef17dd9315784a156a3a214c",
         "infrastructure/deploy/tools/session_drafts.py": "6ab1ee0175e55e03c207c3ac103c330ecdec1458a264678a3c107941466b75b4",
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
@@ -321,7 +321,7 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "ec4ebb03830c1fbcb661b407518b621a115ffeb1e6eacaef92ec46bc72988317"
       },
-      "checkedAt": "2026-12-16T12:17:23.657736+00:00",
+      "checkedAt": "2026-12-16T12:20:53.868704+00:00",
       "actor": "AGPK lead",
       "evidence": [
         "Reviewed pinned task context, serialized journal writes and preservation of staged and working native rows."
@@ -386,7 +386,7 @@
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
         "infrastructure/admin/tools/package_selftest.py": "4d53c61e5858bfe36b86238bee62b5167b93d22fd32392c8c1b1619ab458dded",
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
-        "infrastructure/admin/tools/release-verify.py": "dcdaac8c3dd2583b7ac75b243e8cf5617c6fdbc9c61e0bac8daf454641ba1ce0",
+        "infrastructure/admin/tools/release-verify.py": "cd785f1aba925803b9e78cf6c0288b1d997d911e2495ca4ddca5b88edded8969",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/search_engine.py": "c6eee0fb1e622dafade8b24e8a86bc02ab995cb918959b48d1d7618cf7fffab6",
         "infrastructure/admin/tools/selftest.py": "28bebc6c92d4f3753e8d1f59839e11c21f45eabb4a95f729f9a603a84ecc435b",
@@ -479,7 +479,7 @@
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
         "infrastructure/deploy/knowledge/tool-runtime-placement.md": "5f0c59889682716125bc1672504c6cec2a17d0af410e0458c6872a2731f05125",
-        "infrastructure/deploy/knowledge/workspace.md": "3dea50842f3e0cf265c7daa76cb6855f07760622ff5248639d67ae80f6286bb5",
+        "infrastructure/deploy/knowledge/workspace.md": "e6e63147647b0c76cfabc7a91c299022907f34727b40bf7819b11bc372d6c6b5",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/agent_capture.py": "8cd81852d04272c1bc5018780e3894d6eac806210a3a1eae1bf752dcc88051ae",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -565,7 +565,7 @@
         "infrastructure/deploy/tools/project_module.py": "c63d51c63e2cf08ff648af5f3763676492ae29de444cd0e23619bc03a7dd2090",
         "infrastructure/deploy/tools/resource_manager.py": "169f1dc5356f4b1b256f71093b68be75d14dd1f2b6f0c6dc6e94e2154dcaca57",
         "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
-        "infrastructure/deploy/tools/scoped_save.py": "6edd0e149a3ed9103afd61aef3071a02733cf24f5eecb16dd17fe85cf3dd4fd6",
+        "infrastructure/deploy/tools/scoped_save.py": "7c5886211f4e9624589665560c0a29fc328b172f1a529dfd6c6e6ecb50ef4895",
         "infrastructure/deploy/tools/session_control.py": "268f09a765cf1447e786de34721db0f41d0de504ef17dd9315784a156a3a214c",
         "infrastructure/deploy/tools/session_drafts.py": "6ab1ee0175e55e03c207c3ac103c330ecdec1458a264678a3c107941466b75b4",
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
@@ -586,7 +586,7 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "ec4ebb03830c1fbcb661b407518b621a115ffeb1e6eacaef92ec46bc72988317"
       },
-      "checkedAt": "2026-12-16T12:17:23.885974+00:00",
+      "checkedAt": "2026-12-16T12:20:54.272062+00:00",
       "actor": "AGPK lead",
       "evidence": [
         "Reviewed pinned task context, serialized journal writes and preservation of staged and working native rows."

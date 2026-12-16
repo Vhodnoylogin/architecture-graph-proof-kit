@@ -111,6 +111,9 @@
   },
   "implementationPaths": [
     "docs/development/RetainedTask.lean",
+    "docs/development/retained_check.py",
+    "infrastructure/deploy/tools/dolt_project.py",
+    "infrastructure/deploy/tools/workspace_task.py",
     "infrastructure/deploy/tools/workspace_checkpoint.py",
     "docs/development/concurrent_checkpoints.py",
     "docs/development/concurrent-results.json",

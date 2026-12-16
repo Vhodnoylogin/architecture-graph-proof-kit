@@ -18,20 +18,20 @@ def run(root):
     with tempfile.TemporaryDirectory() as tmp:
         probes = Path(tmp)/'docs/development'
         probes.mkdir(parents=True)
-        for name in ('isolation_check', 'inline_check', 'session_route_check', 'alias_faults'):
+        for name in ('retained_check', 'isolation_check', 'inline_check', 'session_route_check', 'alias_faults'):
             shutil.copyfile(HERE/(name+'.py'), probes/(name+'.py'))
         sys.path[:0] = [str(probes), str(tools), str(tools/'hooks'), str(HERE)]
         import unittest
         import alias_faults
         suites = {}
-        for name in ('isolation_check', 'inline_check', 'session_route_check', 'trace_check'):
+        for name in ('retained_check', 'isolation_check', 'inline_check', 'session_route_check', 'trace_check'):
             tests = unittest.defaultTestLoader.loadTestsFromName(name)
             result = tests.run(unittest.TestResult())
             if not result.wasSuccessful() or result.skipped or not result.testsRun:
                 raise RuntimeError((name, result.failures, result.errors, result.skipped))
             suites[name] = result.testsRun
         alias_faults.check()
-        for module in ('workspace', 'workspace_isolation', 'workspace_layout', 'cycle-client-hook'):
+        for module in ('scoped_save', 'workspace', 'workspace_isolation', 'workspace_layout', 'cycle-client-hook'):
             if not Path(sys.modules[module].__file__).resolve().is_relative_to(tools):
                 raise RuntimeError('Wrong toolkit source: '+module)
     control = subprocess.check_output([sys.executable,'-I','-B','-c',

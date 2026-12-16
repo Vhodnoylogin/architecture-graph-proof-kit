@@ -262,10 +262,10 @@ def check_retained_commit(repo, project, store, staged, declaration, run):
         if selected.returncode or not selected.stdout.startswith(b'100644 ') or blob.returncode:
             raise ValueError('Retained journal inputs must be ordinary staged files')
         files[name] = blob.stdout
+    actual = run(repo, 'diff', '--cached', '--no-renames', '--name-only', '-z', git_base)
+    if actual.returncode or set(actual.stdout.decode().split('\0')[:-1]) != set(staged):
+        raise ValueError('The temporary index contains unreviewed paths')
     if pair:
-        actual = run(repo, 'diff', '--cached', '--no-renames', '--name-only', '-z', git_base)
-        if actual.returncode or set(actual.stdout.decode().split('\0')[:-1]) != set(staged):
-            raise ValueError('The temporary index contains unreviewed paths')
         _check_report(repo, project, git_base, pair, files, reviewed[0])
     else:
         validate_manifest(parse(files[staged[0]]), project)

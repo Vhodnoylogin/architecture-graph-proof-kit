@@ -733,3 +733,20 @@ changes and verify the index and file hashes. Restore databases through
 their backup tools. Repeat inspect-links and the rehearsal before switching.
 No file is split or deleted by this operation. Stage and switch check again.
 This assumes reliable local file IDs and stable directories during each scan.
+
+## Independent reports with native drafts
+
+Start reads the published graph at the paired Git and Dolt checkpoint.
+Unpublished rows may be staged or working. A pending merge still requires
+recovery. Task context acquisition and journal publication share the project
+writer lock. Computation between these operations remains concurrent.
+
+When native drafts are present, a new task report can advance the journal
+graph and its product pins without publishing those drafts. The temporary
+commit index must reproduce the reviewed bytes and the precise graph delta.
+Record the assigned checks with their assignment ID. Save arbitrary additional
+journal files separately after reconciling the native drafts. Their authors
+remain responsible for saving the rows. If the task has files or a checkout,
+preserve it until cleanup can rule out references in unpublished data.
+An empty task area may close immediately. After a concurrent change read
+the new checkpoint before retrying the same task.

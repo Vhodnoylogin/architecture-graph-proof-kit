@@ -14,7 +14,9 @@
     "invalidate-transitive-inputs",
     "retain-independent-pins",
     "inspect-installed-workflow",
-    "restore-without-self-grant"
+    "restore-without-self-grant",
+    "machine-wide-admission",
+    "cooperative-write-claims"
   ],
   "graph": {
     "nodes": [
@@ -45,6 +47,9 @@
     "infrastructure/deploy/tools/product_baselines.py",
     "infrastructure/deploy/tools/product_plan.py",
     "infrastructure/deploy/tools/workspace.py",
-    "docs/development/product_baselines_check.py"
+    "docs/development/product_baselines_check.py",
+    "docs/development/HubClaims.lean",
+    "infrastructure/deploy/tools/tool_hub.py",
+    "infrastructure/deploy/tools/workspace_claims.py"
   ]
 }

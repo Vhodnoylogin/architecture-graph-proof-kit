@@ -77,6 +77,24 @@ class FormalEntry(unittest.TestCase):
             self.assertEqual(exercise('absent', 'available')[0]['z3'], 'counterexample')
 
 
+class ExactIds(unittest.TestCase):
+    def test_adjacent_decimal_values(self):
+        self.assertEqual(entry.plans.decision_ids(['3373098153514000003','3373098153514000004']),
+                         {3373098153514000003,3373098153514000004})
+
+    def test_duplicate_encodings(self):
+        with self.assertRaises(ValueError):
+            entry.plans.decision_ids([1,'1'])
+
+    def test_lossy_float(self):
+        with self.assertRaises(ValueError):
+            entry.plans.decision_ids([float(3373098153514000003)])
+
+    def test_phantom_include(self):
+        raw = b'auto s = R"(\n#include "missing.h"\n)";'
+        self.assertEqual(cpp.dependencies(['app.cpp'],{'app.cpp':raw}.__getitem__),{'app.cpp':raw})
+
+
 class Snapshot(unittest.TestCase):
     def test_missing_input_identifies_exact_revision(self):
         sha = graph_cli.git(ROOT, 'rev-parse', 'HEAD').stdout.decode().strip()

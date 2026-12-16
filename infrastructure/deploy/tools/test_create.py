@@ -220,6 +220,26 @@ def review(packet, receipt, source, critic, findings):
                      findings=findings, acceptance=False))
 
 
+def atomicity(source):
+    """Advisory review only. Counting asserts cannot certify semantic independence."""
+    candidates = []
+    for cls in ast.parse(source).body:
+        if not isinstance(cls,ast.ClassDef):
+            continue
+        for method in cls.body:
+            if not isinstance(method,(ast.FunctionDef,ast.AsyncFunctionDef)) or not method.name.startswith('test'):
+                continue
+            checks = [n for n in ast.walk(method) if isinstance(n,ast.Assert) or
+                      (isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute)
+                       and n.func.attr.startswith('assert'))]
+            compound = any(isinstance(arg,(ast.BoolOp,ast.Tuple)) for n in checks
+                           for arg in (n.args if isinstance(n,ast.Call) else [n.test]))
+            if len(checks)!=1 or compound:
+                candidates.append(dict(test=cls.name+'.'+method.name,lines=sorted(n.lineno for n in checks),
+                                       compound=compound))
+    return dict(rule=test_design.workflow()['rule'],inspect=candidates,semanticReviewRequired=True)
+
+
 def follow_up(task, operation, request, *, observe=None):
     """Replay the saved graph on return. Never run submitted source here."""
     packet = request['packet']
@@ -242,7 +262,7 @@ def follow_up(task, operation, request, *, observe=None):
         source, evidence = local_author(packet,profile['binding'],effort=profile['effort'],
             max_tokens=profile['maxTokens'],timeout=profile['timeoutSeconds'])
         follow_up(task,'test-return',dict(request,source=source,writer=packet['roles']['writer']))
-        return dict(source=source,evidence=evidence,acceptance=False)
+        return dict(source=source,evidence=evidence,acceptance=False,atomicity=atomicity(source))
     if operation == 'test-return':
         return returned(packet, request['source'], request['writer'])
     if operation != 'test-review':
@@ -253,6 +273,8 @@ def follow_up(task, operation, request, *, observe=None):
             raise ValueError('Re-run through the trusted host adapter with an observation function')
         report = replay(packet, request['receipt'],request['source'],request['claims'],observe)
         follow_up(task,'test-return',dict(request,writer=packet['roles']['writer']))
-        return report
-    return review(packet, request['receipt'], request['source'],
+    else:
+        report = review(packet, request['receipt'], request['source'],
                   request['critic'], request['findings'])
+    return seal(dict({k:v for k,v in report.items() if k!='sha256'},
+                     atomicity=atomicity(request['source'])))

@@ -54,3 +54,12 @@ Use Git and Dolt for versioned persistence. All computation runs locally. Publis
 facts only with the owner's authorization.
 
 For a configured project follow the [workspace deployment and lifecycle guide](../knowledge/workspace.md).
+
+## Test design in the main workflow
+
+During requirement analysis, derive typical inputs and boundaries. Include tests
+in the main assignment. Each test must be atomic and cover one observable property.
+Define its expected result and counterexample before code. Delegate to a fresh
+writer and have the critic check independence and diagnostic precision.
+Return evidence to the same assignment. See the workspace guide in
+infrastructure/deploy/knowledge/workspace.md for the tests field.

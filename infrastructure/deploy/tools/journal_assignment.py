@@ -121,8 +121,6 @@ def progress(index, subject=None):
     for root in sorted(nodes):
         if nodes[root]['kind']!='assignment':
             continue
-        if subject and subject!=root and subject not in links[root,'references']:
-            continue
         stages = {k for k in links[root,'contains'] if nodes.get(k,{}).get('kind')=='stage'}
         if not stages:
             continue
@@ -208,7 +206,46 @@ def progress(index, subject=None):
             test_info['testAssignments'] = sorted(designs[root])
         result.append(dict(id=root,**test_info,**({'assessment':assessment} if assessment else {}),sideOf=links[root,'side-of'],ready=ready,stages=rows,
                            allRecorded=len(done)==len(stages)))
-    return sorted(result,key=lambda r:bool(r['sideOf']))
+    by_id = {r['id']:r for r in result}
+    for row in result:
+        if 'testAssignments' not in row:
+            continue
+        testing = []
+        for key in row['testAssignments']:
+            child = by_id.get(key,{})
+            contract = child.get('testDesign',{})
+            status = contract.get('status','unknown') if contract.get('parent')==row['id'] else 'unknown'
+            recorded = status=='specified' and not contract.get('historical') and child.get('allRecorded',False)
+            testing.append(dict(id=key,status=status,ready=child.get('ready',[]),recorded=recorded))
+        row['testing'] = testing
+        row['allRecorded'] = row['allRecorded'] and all(t['recorded'] for t in testing)
+    return sorted((r for r in result if not subject or subject==r['id']
+                   or subject in links[r['id'],'references']),key=lambda r:bool(r['sideOf']))
+
+
+def integrated(tree, prefix, index, plan, raw, requests, pins):
+    """Derive the tests from exactly the parent bytes in this same Git update."""
+    import test_design
+    parent = dict(id=plan['id'],sha256=sha256(raw).hexdigest())
+    class Pending:
+        def blob(self, name, **options):
+            if name == prefix+'knowledge/assignments/'+plan['id']+'.json':
+                return raw
+            return tree.blob(name,**options)
+
+    if not isinstance(requests,list) or not requests:
+        raise ValueError('Describe one observable property per test contract')
+    updates, designs = {}, []
+    for request in requests:
+        if not isinstance(request,dict) or 'parent' in request:
+            raise ValueError('The current assignment supplies the test parent')
+        spec = test_design.design(Pending(),prefix,index,dict(request,parent=parent),pins)
+        path, data = prepare(index,test_design.assignment(spec),pins,design=spec)
+        if prefix+path in updates or tree.blob(prefix+path,optional=True) not in (None,data):
+            raise ValueError('Use a distinct immutable test contract ID')
+        updates[prefix+path] = data
+        designs.append(spec)
+    return updates,designs
 
 
 def record(task,plan,*,apply=False, test_request=None, expected=None):
@@ -228,6 +265,13 @@ def record(task,plan,*,apply=False, test_request=None, expected=None):
         tree = GitTree(journal,base)
         index = json.loads(tree.blob(name))
         design = None
+        requests = None
+        if plan is not None and 'tests' in plan:
+            plan = dict(plan)
+            requests = plan.pop('tests')
+            if requests is None:
+                raise ValueError('Supply a list of test contracts')
+            expected = plan.pop('testsSha256',None)
         if test_request is not None:
             import test_design
             current = scope(task.layout,t['products'])
@@ -254,13 +298,29 @@ def record(task,plan,*,apply=False, test_request=None, expected=None):
             details = dict(assessment=json.loads(raw)['assessment'],sourceSha256=sha256(raw).hexdigest())
         if design is not None:
             details.update(testDesign=design,sourceSha256=sha256(raw).hexdigest())
+        extra = {}
+        if requests is not None:
+            current = scope(task.layout,t['products'])
+            if current['journal']!=base:
+                raise ValueError('Refresh assignment context')
+            pins = {p:current['contexts'][p]['commit'] for p in t['products']}
+            extra, tests = integrated(tree,prefix,index,plan,raw,requests,pins)
+            preview = sha256(_encode([item['sha256'] for item in tests])).hexdigest()
+            details.update(tests=tests,testsSha256=preview)
+            if apply and expected!=preview:
+                raise ValueError('Preview the assignment again and include its testsSha256')
+        elif design is None and any(step.get('products') for step in plan['steps']):
+            details['testingGuidance'] = 'Define one property per test before implementation. Reuse verified checks for observation.'
         if (spec or design is not None or 'interval' in plan) and len(_encode(index))>8*1024*1024:
             raise ValueError('Narrow the assignment to fit the portable journal index')
         if tree.blob(prefix+path,optional=True) not in (None,raw):
             raise ValueError('Preserve the original task. Create a successor with a new identifier')
         if not apply:
-            return dict(base=base,assignment=plan['id'],steps=len(plan['steps']),paths=[name,prefix+path],**details)
-        revision = _checkpoint(task,'journal',{name:_encode(index),prefix+path:raw},base)
+            return dict(base=base,assignment=plan['id'],steps=len(plan['steps']),paths=[name,prefix+path,*extra],**details)
+        if extra and any(git(task.layout.paths[p],'rev-parse','HEAD')!=pin
+                         for item in tests for p,pin in item['products'].items()):
+            raise ValueError('Product moved. Preview the assignment again')
+        revision = _checkpoint(task,'journal',{name:_encode(index),prefix+path:raw,**extra},base)
         view = refresh(task,revision)
         result, = progress(view['graph']['journalGraph'],'@journal/'+plan['id'])
         if any(r['state']=='unknown' for r in result['stages']):
@@ -275,7 +335,14 @@ def attach(index, task, checks, result):
     root = task.get('plan')
     if not isinstance(root,str) or not isinstance(checks,list) or len(set(checks))!=len(checks):
         raise ValueError('Provide a saved assignment and distinct check IDs')
-    stages = {e['target'] for e in index['edges'] if e['source']==root and e['relation']=='contains'}
+    roots = {root}
+    for edge in index['edges']:
+        if edge['relation']=='tests-assignment' and edge['target']==root:
+            child = edge['source']
+            if [e['target'] for e in index['edges'] if e['source']==child
+                    and e['relation']=='tests-assignment']==[root]:
+                roots.add(child)
+    stages = {e['target'] for e in index['edges'] if e['source'] in roots and e['relation']=='contains'}
     nodes = {n['id']:n['kind'] for n in index['nodes']}
     if nodes.get(root)!='assignment':
         raise ValueError('Select a saved assignment')

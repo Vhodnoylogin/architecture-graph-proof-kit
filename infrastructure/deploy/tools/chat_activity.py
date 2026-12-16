@@ -445,7 +445,7 @@ def graph_context(repo, project, values, *, product=None, automatic=False, promp
         if assignments:
             context['assignments'] = [
                 dict(id=r['id'],ready=r['ready'][:3],
-                     **{k:r[k] for k in ('assessment','testDesign','testAssignments','revisedBy','previousIntervals','revisionIssue') if k in r},
+                     **{k:r[k] for k in ('assessment','testDesign','testAssignments','testing','revisedBy','previousIntervals','revisionIssue') if k in r},
                      remaining=sum(
                     item['state']!='recorded' for item in r['stages']))
                 for r in assignments if not r['allRecorded'] and not r.get('revisedBy') and not r.get('testDesign',{}).get('historical')][:4]

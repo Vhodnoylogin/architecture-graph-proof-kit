@@ -34,7 +34,7 @@ local and stores one active route per project ID. Use globally distinct project 
    The session defaults to CODEX_THREAD_ID. Example input
    `{"products":["app"],"objective":"Inspect the parser"}`. For journal-only work use
    an empty list. Read the returned context. Save the plan as a journal assignment
-   with references to each affected product. See the assignment example below. Resume the same task ID after interruption.
+   with references to each affected product. Include [atomic tests](#tests-are-part-of-the-main-workflow) in the assignment. Resume the same task ID after interruption.
    Check status before restarting a process. Use resume with a reviewed plan to refresh source pins before the first checkpoint. Use `run` with input
    `{"argv":["python","-V"],"disk_bytes":1048576}` for a native command in the task
    directory. The command has no implicit shell. Use an absolute path for scripts.
@@ -421,7 +421,53 @@ a live writer or schedule another attempt. A new start supersedes that session's
 previous context. Confirmation releases its text. The optional watch loop is
 entered only from the explicit watch command. A scan never resumes a stopped watch.
 
-## Dependent test design for Boolean requirements
+## Tests are part of the main workflow
+
+Every test must be atomic. Give it one observable property, a fixture,
+an expected result derived from a requirement, and a counterexample.
+A failure must identify the property and input. Split independent facts
+even when the same action produces them. Parameterize examples of one
+property with distinct case IDs. A stateful sequence can share setup,
+but give independent outcomes separate tests or named subtests.
+Counting assertions cannot establish atomicity. A tuple or helper can
+hide several unrelated claims. The critic checks the mapping and asks
+the writer to split ambiguous cases. Keep unfinished work saveable.
+
+The lead derives scope, typical inputs, boundaries and unsupported cases
+during requirement analysis. Label additional environmental assumptions
+explicitly. Missing or conflicting premises go back to analysis before
+writing an oracle. Choose an independent writer after specifying the
+observations. Run the implementation, challenge the oracle with a fault,
+review the results and attach evidence to the original assignment.
+Recording a result cannot grant acceptance.
+
+For product changes, use workspace.py assignment with a tests list.
+Give each entry a distinct ID and one outcome. AGPK derives the parent
+digest from the pending assignment. For example:
+
+```json
+{"id":"limit","title":"Limit","origin":"Accept one through three",
+ "steps":[{"id":"implement","title":"Implement","products":["app"],
+           "checks":{"verify":"Compare against the approved interval"}}],
+ "interval":{"input":"x","lower":1,"upper":3,"rejection":"unchanged","source":"goal"},
+ "tests":[{"id":"limit-test","profile":"integer","setup":"New counter",
+           "observe":"Read the decision","restore":"Discard the counter"}]}
+```
+
+For Boolean reasoning use inputs and outcome instead of profile.
+Review the preview, copy testsSha256 into the same input and use --apply.
+The lead performs this step. A single journal checkpoint stores the
+assignment, derived contracts and case graph. The task retains the main
+assignment. Use each returned contract.id and sha256 for test-vectors or
+test-create. Submit stage check IDs with normal checkpoint evidence.
+The parent shows testing progress and stays open while linked checks
+are outstanding. For other domains specify atomic checks in steps and
+document the independent derivation and limits. The automatic derivation
+here covers Boolean and closed integer profiles. Research and inspection
+can reuse existing evidence without inventing a product or a code plan.
+
+### Existing Boolean assignments
+
 
 Start a task with the relevant products. Save an assignment with product
 references and reasoning as above. For example, let the two adopted rules
@@ -542,9 +588,9 @@ A change during export returns the machine-readable code
 journal context, then preview again. There is no need to discard the draft.
 A client should use the code for recovery and display the detail to the lead.
 
-### Independent test creation
+### Independent author within the main workflow
 
-Use test-design first. Preserve the prompt as the source of the parent.
+Use the contract saved by assignment. For older assignments use test-design. Preserve the prompt as the source of the parent.
 The lead extracts literal goals, reviews scope and prior decisions, and
 records hypotheses separately. For new tests use workspace.py test-create
 with the same task options and input as test-vectors plus creation.plan.

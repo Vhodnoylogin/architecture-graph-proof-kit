@@ -290,6 +290,6 @@ class IntervalDesign(unittest.TestCase):
                                      cwd=tmp,capture_output=True,timeout=30)
                 log = run.stderr.decode('utf8','replace')
                 self.assertEqual(run.returncode,int(bool(failed)),log)
-                self.assertIn('Ran 1 test',log)
+                self.assertIn('Ran 2 tests',log)
                 self.assertNotIn('ERROR:',log)
                 self.assertEqual([x for x in range(5) if f'(value={x})' in log],failed,log)

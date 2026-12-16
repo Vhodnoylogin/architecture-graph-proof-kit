@@ -173,7 +173,8 @@ def task_command(task,op,spec,opts):
         state = task.start(**spec) if op=='start' else task.resume(**spec)
         if state['phase']=='starting':
             return dict(state,status='starting',repair='Inspect pool, then resume after a compatible checkout is available')
-        return state
+        from test_design import workflow
+        return dict(state,testing=workflow())
     if op == 'recheck':
         return task.recheck()
     if op == 'status':

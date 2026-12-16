@@ -183,13 +183,18 @@ CASES = {samples!r}
 
 
 class IntervalContract(unittest.TestCase):
-    def test_contract(self):
+    def test_decision(self):
         for value, expected in CASES:
             with self.subTest(value=value):
-                accepted, before, after = observe(value)
+                accepted, _, _ = observe(value)
                 self.assertIs(accepted, expected)
-                if not expected:
-                    self.assertIs(type(before), bytes)
-                    self.assertIs(type(after), bytes)
+
+    def test_rejection_preserves_state(self):
+        for value, expected in CASES:
+            if not expected:
+                with self.subTest(value=value):
+                    _, before, after = observe(value)
+                    if type(before) is not bytes or type(after) is not bytes:
+                        self.fail('Rejection requires observable byte snapshots')
                     self.assertEqual(before, after)
 '''

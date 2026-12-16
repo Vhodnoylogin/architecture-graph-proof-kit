@@ -13,7 +13,7 @@
     {"id": "design-test-scenarios", "kind": "feature", "payload": {"title": "Design positive and negative scenarios for the derived boundaries before test implementation", "state": "planned"}},
     {"id": "formalize-test-requirements", "kind": "feature", "payload": {"title": "Formalize test preconditions, actions, observables and verdicts, then check consistency and reachability", "state": "planned"}},
     {"id": "implement-specified-tests", "kind": "feature", "payload": {"title": "Generate executable tests only from checked, versioned test requirements", "state": "planned"}},
-    {"id": "dependent-test-design-workflow", "kind": "feature", "payload": {"title": "Derive a child workflow for tests from each affected architecture revision and return evidence to its parent", "state": "planned"}},
+    {"id": "dependent-test-design-workflow", "kind": "feature", "payload": {"title": "Design atomic tests inside the main assignment and track their evidence with the parent", "state": "implemented"}},
     {"id": "unittest-assertion-evidence", "kind": "feature", "payload": {"title": "Measure selected Python unittest assertions on isolated faults and separate supported message checks", "state": "implemented"}},
     {"id": "agpk-remote-checkpoints", "kind": "requirement", "payload": {"entry": "agpk-remote-checkpoints"}},
     {"id": "agpk-dependency-compatibility", "kind": "requirement", "payload": {"entry": "agpk-dependency-compatibility"}},

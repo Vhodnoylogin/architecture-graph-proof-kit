@@ -383,7 +383,9 @@ def run_test(repo, pid, store, args):
 
 
 def start(repo, pid, nodes, edges, args):
+    from test_design import workflow as testing_workflow
     result = development.inspect(nodes, edges, args.product)
+    result['testing'] = testing_workflow()
     gate = import_module('product-gate')
     revision = graph_cli.commit_sha(repo, 'HEAD')
     result['controls'] = gate.policy_at(repo, pid, revision).get(args.product)

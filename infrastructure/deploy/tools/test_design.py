@@ -6,6 +6,17 @@ from dependency_graph import ID, compact
 from requirement_analysis import replay
 
 
+def workflow():
+    """Shared guidance for all products, including projects without a workspace."""
+    return dict(phase='requirement-analysis', assignmentField='tests',
+                rule='One test, one observable property and independently identifiable failure.',
+                steps=['derive typical inputs and boundaries from requirements',
+                       'specify the oracle and counterexample before code',
+                       'delegate to an independent writer', 'challenge each property',
+                       'review atomicity and return evidence to the main assignment'],
+                inspection='Reuse applicable evidence without a change plan')
+
+
 class StaleTestInputs(ValueError):
     """A scoped commit moved while exporting a saved specification."""
 

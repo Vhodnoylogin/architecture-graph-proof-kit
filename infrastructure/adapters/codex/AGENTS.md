@@ -40,3 +40,12 @@ Until hooks are connected, record results in the journal and use
 `infrastructure/deploy/tools/save.py` after completed owner-assigned work.
 Existing project migration is a separate task. Internal reports and curated knowledge use English;
 communicate with the owner in their language and preserve entity names and original evidence.
+
+## Test design in the main workflow
+
+During requirement analysis, derive typical inputs and boundaries. Include tests
+in the main assignment. Each test must be atomic and cover one observable property.
+Define its expected result and counterexample before code. Delegate to a fresh
+writer and have the critic check independence and diagnostic precision.
+Return evidence to the same assignment. See the workspace guide in
+infrastructure/deploy/knowledge/workspace.md for the tests field.

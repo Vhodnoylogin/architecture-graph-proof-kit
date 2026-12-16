@@ -401,3 +401,12 @@ to the version 4 change record. Finish, save and delivery verify the plan, exact
 two reviews. The product graph versions test topology with the code. The saved journal change
 links the product revision and impact graph to the proofs, review and execution evidence.
 Earlier workflows and records retain their original formats.
+
+## Test design in the main workflow
+
+During requirement analysis, derive typical inputs and boundaries. Include tests
+in the main assignment. Each test must be atomic and cover one observable property.
+Define its expected result and counterexample before code. Delegate to a fresh
+writer and have the critic check independence and diagnostic precision.
+Return evidence to the same assignment. See the workspace guide in
+infrastructure/deploy/knowledge/workspace.md for the tests field.

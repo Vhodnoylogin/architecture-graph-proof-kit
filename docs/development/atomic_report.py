@@ -37,9 +37,10 @@ def valid_control(method, mode):
 
 
 def verify(folder):
-    verify_source(read(folder/'manifest.json')['commit'])
+    manifest = read(folder/'manifest.json')
+    verify_source(manifest['commit'])
     parts_by_run = []
-    raw = traces(folder, parts_by_run)
+    raw = traces(folder, parts_by_run, manifest)
     registry = (HERE/'oracle-links.jsonl').read_bytes()
     expected = [json.loads(line) for line in registry.splitlines()]
     actual = json.loads(json.dumps(list(build(raw))))
@@ -58,7 +59,7 @@ def verify(folder):
             totals[mode] += count
             checked[site[:-1]] += count
         require(checked == calls, key)
-    return dict(commit=read(folder/'manifest.json')['commit'], tests=len(raw),
+    return dict(commit=manifest['commit'], tests=len(raw),
                 sites=sum(map(len,raw.values())), occurrences=totals.total(),
                 challenges=dict(sorted(totals.items())), registry=sha256(registry).hexdigest())
 

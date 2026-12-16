@@ -48,14 +48,17 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
-def traces(folder, parts_by_run=None):
+def traces(folder, parts_by_run=None, manifest=None):
     from trace_receipt import checked
-    manifest = read(folder/'manifest.json')
+    if manifest is None:
+        manifest = read(folder/'manifest.json')
     inv = folder/'discovery.json'
-    ids = read(inv)['ids']
+    inventory = inv.read_bytes()
+    discovered = json.loads(inventory)
+    ids = discovered['ids']
     require(manifest['passed'] and manifest['coverageExact'] and not manifest['skipped']
-            and manifest['commit'] == read(inv)['commit']
-            and sha256(inv.read_bytes()).hexdigest() == manifest['discoverySha256'], 'bad run')
+            and manifest['commit'] == discovered['commit']
+            and sha256(inventory).hexdigest() == manifest['discoverySha256'], 'bad run')
     rows = {}
     for run in manifest['runs']:
         worker, parts = checked(folder, run, manifest['commit'])

@@ -57,3 +57,20 @@ fixture creation or expression evaluation can still interrupt the scenario.
 Repeated loop visits and compound expressions do not prove distinct behavior.
 Use only disposable fixtures because subtests may continue after failure.
 No hook is installed. The default qualification run remains uninstrumented.
+
+## Integrity of worker output
+
+Every atomic worker checks its source scope before and after execution.
+Its result includes the revision and SHA-256 of the site, count and control
+streams. The coordinator verifies the worker hash and consumes the same bytes
+it checked. Existing unbound runs must be replayed from clean sources.
+No historical result acquires this evidence through resealing.
+
+Run python -B docs/development/trace_check.py for the receipt controls.
+Before the fix, adding nine to both counts of the first site in shard u00
+on a copy of the b85ad4b run changed the accepted total to 10,038.
+The same operation on a disposable copy of the f4df978 run fails at
+the worker receipt. This covers accidental corruption after worker exit.
+An actor able to rewrite the entire manifest and all associated evidence
+is outside this trust model. A matching start and end commit also cannot
+detect a transient change reverted during execution.

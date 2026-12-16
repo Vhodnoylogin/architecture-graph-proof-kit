@@ -49,6 +49,7 @@ def setup(root):
         pins.append((name,'fragments',git(repo,'rev-parse','HEAD')))
         bindings[name]=str(repo)
         nodes.append(dict(id=name,kind='product',payload=dict(title=name,repository=url)))
+        nodes.append(dict(id='alpha-api',kind='feature',payload=dict(title='API',state='declared')))
     write(p/'index/graph-sources.json',manifest_template('demo',pins))
     write(p/'knowledge/product-controls.json',dict(version=1,products={
         'alpha':dict(workflow=4,requiredChecks=['test']),'beta':dict(workflow=2,requiredChecks=['test'])}))
@@ -68,7 +69,7 @@ def setup(root):
         store.write_pointer(store.native.head())
     git(journal,'add','.')
     git(journal,'commit','-qm','Initialize Dolt')
-    write(root/'edit.json',dict(version=1,nodes=nodes,edges=[]))
+    write(root/'edit.json',dict(version=1,nodes=nodes,edges=[dict(relation='belongs-to',source_id='alpha-api',target_id='alpha')]))
     subprocess.run([sys.executable,tools/'dependency-graph.py','apply',root/'edit.json'],cwd=journal,check=True)
     store.write_pointer(store.stage('Enroll'))
     git(journal,'add','.')
@@ -173,15 +174,23 @@ transact(t,json.loads(Path(sys.argv[3]).read_bytes()),True,fail)
     for role in ('alpha','beta'):
         subprocess.run([sys.executable,admin/'ledger.py','decision','propose','legacy',role,'chat',role,'old'],
                        env=env,cwd=journal,check=True)
+        edit=dict(version=1,nodes=[dict(id=role+'-legacy',kind='observation',payload=dict(
+            title='Old result',commit=git(root/role,'rev-parse','HEAD'),artifact='1'*64,locator='prior'))],
+            edges=[dict(relation='observed-on',source_id=role+'-legacy',target_id=role+'-chat-work-results')])
+        write(root/'old.json',edit)
+        subprocess.run([sys.executable,tools/'dependency-graph.py','apply',root/'old.json'],env=env,cwd=journal,check=True)
+    assert all(len(w)-len(s)==2 for w,s in zip(db.native.graph_snapshot(),db.native.graph_snapshot(db.native.head())))
     mixed=db.native.retained_position()
     assert len(db.native.working_snapshot()['decisions'])==8
     assert len(saved())==6
     print('REPRO two decisions sharing the same working root',flush=True)
     fresh=check(run('alpha',dict(a,id='migration')))
+    assert type(fresh['decisionId']) is str and int(fresh['decisionId'])==3373098153514000009
     assert len(saved())==7
     from retained_journal import inventory
     [(copy,info,path)]=list(inventory(db))
     assert copy.retained_position()==mixed
+    assert all(len(w)-len(s)==2 for w,s in zip(copy.graph_snapshot(),db.native.graph_snapshot()))
     assert len(copy.working_snapshot()['decisions'])==8
     assert all(r['goal']!='legacy' for r in saved())
     print('PASS mixed recovery',flush=True)
@@ -189,14 +198,22 @@ transact(t,json.loads(Path(sys.argv[3]).read_bytes()),True,fail)
     layout=active('demo')
     for name in ('first','second'):
         Task(layout,name,name).start(['alpha'],'Title update')
-    change=dict(product='alpha',id='change',title=dict(feature='alpha-chat-work-results',value='First title'))
+    change=dict(product='alpha',id='change',title=dict(feature='alpha-api',value='First title'))
     check(run('first',change))
     loser=run('second',dict(change,title=dict(change['title'],value='Second title')))
     assert loser.returncode and 'Conflicting feature revision' in loser.stderr,loser.stderr
     print('PASS same feature race',flush=True)
+    token=check(run('second',dict(change,title=dict(change['title'],value='Second title')),False))['token']
+    assert check(run('second',dict(product='alpha',withdraw=token,reason='Keep first')))['status']=='withdrawn'
+    Task(layout,'second','second')._check(Task(layout,'second','second').load())
+    print('PASS withdrawal and cleanup preconditions',flush=True)
     assert run('alpha',dict(a,id='advance'),crash='before-compare').returncode==0
     assert len(saved())==8
     print('PASS advance retry',flush=True)
+    assert run('beta',dict(b,id='refresh'),crash='before-refresh').returncode==73
+    Task(layout,'next','next').start(['beta'],'Fresh client after crash')
+    assert len(saved())==9 and not layout.audit()['issues']
+    print('PASS new task resumes graph publication',flush=True)
 
 if __name__=='__main__':
     root=Path(sys.argv[1]).resolve()

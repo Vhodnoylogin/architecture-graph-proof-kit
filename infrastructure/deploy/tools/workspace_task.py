@@ -148,6 +148,8 @@ class Task:
                 raise ValueError('Select one managed product worktree')
             from workspace_checkpoint import writer
             with writer(self.layout.project):
+                from task_journal import recover_before_start
+                recover_before_start(self.layout)
                 baseline = self.layout.audit(products)
                 if baseline['issues']:
                     raise ValueError(baseline['issues'])
@@ -280,6 +282,10 @@ class Task:
             tree = GitTree(journal,git(journal,'rev-parse','HEAD'))
             for file in intents.glob('*.json'):
                 receipt = tree.blob('projects/'+self.layout.project+'/knowledge/transactions/'+file.name,optional=True)
+                from task_journal import withdrawal
+                cancel = withdrawal(self,t,file.stem)
+                if not receipt and cancel.exists() and read(cancel)['intent']==read(file):
+                    continue
                 if not receipt or json.loads(receipt)['intent']!=read(file):
                     raise ValueError('Resume pending transaction '+file.stem+' before ending the task')
         current = self.layout.audit(t['products'])

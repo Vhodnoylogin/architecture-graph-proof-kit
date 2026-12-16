@@ -83,6 +83,9 @@ def command(args):
         task = owner(layout.paths['journal'],layout.project,spec['product'],opts.task)
         if not task or task.session != opts.session:
             raise ValueError('Use the current managed client session')
+        if 'withdraw' in spec and opts.apply:
+            from task_journal import withdraw
+            return withdraw(task,spec['withdraw'],spec['reason'])
         return transact(task,spec,opts.apply)
     if op == 'project-architecture':
         from project_architecture import resolve

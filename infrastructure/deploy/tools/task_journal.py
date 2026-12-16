@@ -38,6 +38,10 @@ def intent(task, spec):
         raise ValueError('Use an active task for the selected product')
     if set(spec) - {'product','id','proposal','observation','title'} or not ('proposal' in spec or 'observation' in spec or 'title' in spec):
         raise ValueError('Expected a proposal or an observation')
+    if 'title' in spec:
+        title = spec['title']
+        if set(title)!= {'feature','value'} or not isinstance(title['value'],str) or not title['value'].strip():
+            raise ValueError('Supply feature and replacement title')
     if 'proposal' in spec:
         item = spec['proposal']
         if set(item) != {'goal','text','source'} or not all(
@@ -90,6 +94,8 @@ def _changes(store, op, head, base):
         if set(change)!= {'feature','value'} or not isinstance(change['value'],str) or not change['value'].strip():
             raise ValueError('Supply feature and replacement title')
         feature = change['feature']
+        if feature.endswith('-chat-work-results'):
+            raise ValueError('Preserve generated observation anchors')
         prior = store.point_at(op['base'])
         previous, previous_edges = store.native.graph_snapshot(prior)
         original = graph.validate(previous,previous_edges)[feature]
@@ -123,7 +129,7 @@ def _changes(store, op, head, base):
                            [ids[0],at,item['goal'],item['text'],ref,'proposed',product,at]))
         sql.append(_insert('decision_events',['id','decisionId','at','actor','statusFrom','statusTo','note','ref'],
                            [ids[1],ids[0],at,op['owner'],'','proposed','Proposal recorded',ref]))
-        result.update(decisionId=ids[0],eventId=ids[1],decisionStatus='proposed')
+        result.update(decisionId=str(ids[0]),eventId=str(ids[1]),decisionStatus='proposed')
     if 'observation' in spec:
         item = spec['observation']
         role, feature, adds, links = _subject(current,edges,item['subject'])
@@ -215,9 +221,18 @@ def _finish(store, path, fail):
         blob = GitTree(repo,head).blob(name)
     if graph.parse(blob)!=pending or store.point_at(head)!=target or db.head()!=target:
         raise ValueError('Journal transaction readback mismatch')
+    from types import SimpleNamespace
+    from workspace_checkpoint import refresh
+    fail('before-refresh')
+    layout = active(store.pid)
+    if not layout or layout.paths['journal']!=repo:
+        raise ValueError('Restore the project route before recovery')
+    generation = refresh(SimpleNamespace(layout=layout),head)['generation']
     path.unlink()
     if base!=target:
         db._run('branch','-d',pending['branch'],check=False)
+
+    return generation
 
 
 def marker(store):
@@ -262,8 +277,8 @@ def publish(store,op,fail=lambda _:None):
             continue
         db.assert_clean()
         write(path,dict(intent=op,before=base,after=target,result=result,gitBase=head,branch=branch))
-        _finish(store,path,fail)
-        return dict(result,journalCommit=git(repo,'rev-parse','HEAD'),doltPin=target,persistence='saved')
+        generation = _finish(store,path,fail)
+        return dict(result,generation=generation,journalCommit=git(repo,'rev-parse','HEAD'),doltPin=target,persistence='saved')
     raise ValueError('Coordinator retry required after concurrent journal movement')
 
 
@@ -271,14 +286,17 @@ def transact(task,spec,apply=True,fail=lambda _:None):
     from workspace_checkpoint import writer, refresh
     with task.locked():
         op = intent(task,spec)
+        if withdrawal(task,task.load(),op['token']).exists():
+            raise ValueError('The operation was withdrawn. Use a new ID')
         if not apply:
             return dict(status='prepared',token=op['token'])
         with writer(task.layout.project):
             store = ProjectStore(task.layout.paths['journal'],task.layout.project)
             with SaveLock(store.local/'save.lock',report=False):
                 result = publish(store,op,fail)
-                view = refresh(task,result['journalCommit'])
-                return dict(result,status='saved',generation=view['generation'],token=op['token'])
+                if 'generation' not in result:
+                    result['generation'] = refresh(task,result['journalCommit'])['generation']
+                return dict(result,status='saved',token=op['token'])
 
 
 def proposal(repo,project,goal,text,source,product=None,identifier=None):
@@ -291,3 +309,41 @@ def proposal(repo,project,goal,text,source,product=None,identifier=None):
     data = dict(goal=goal or '-',text=text,source=source or 'task '+task.id)
     return transact(task,dict(product=product or products[0],proposal=data,
                                id=identifier or graph.digest(graph.compact(data).encode())))
+
+def recover_before_start(layout):
+    repo = layout.paths['journal']
+    path = repo.parent/'local/journal-transactions'/layout.project/'pending.json'
+    if path.exists():
+        with SaveLock(repo.parent/'local/save.lock', report=False):
+            store = ProjectStore(repo, layout.project)
+            if marker(store).exists():
+                _finish(store,marker(store),lambda _:None)
+
+
+def withdrawal(task, state, token):
+    if not graph.DIGEST.fullmatch(token):
+        raise ValueError('Invalid operation token')
+    return child(task.layout.paths['state'],'withdrawn/'+state['instance']+'/'+token+'.json')
+
+
+def withdraw(task, token, reason):
+    from workspace_checkpoint import writer
+    if not isinstance(reason,str) or not reason.strip():
+        raise ValueError('Document the coordinator resolution')
+    with task.locked(), writer(task.layout.project):
+        state = task.load()
+        dest = withdrawal(task,state,token)
+        op = read(child(task.layout.paths['state'],'transactions/'+state['instance']+'/'+token+'.json'))
+        if state['phase']!='active' or op['owner']!=task.owner or op['token']!=token:
+            raise ValueError('Only the owning active task may withdraw its draft')
+        store = ProjectStore(task.layout.paths['journal'],task.layout.project)
+        with SaveLock(store.local/'save.lock',report=False):
+            pending = marker(store)
+            if ((pending.exists() and read(pending)['intent']['token']==token)
+                    or git(store.repo,'log','-1','--format=%H','HEAD','--',_receipt(store,token))):
+                raise ValueError('Do not withdraw a published or in-flight operation')
+            receipt = dict(intent=op,reason=reason)
+            if dest.exists() and read(dest)!=receipt:
+                raise ValueError('Preserve the original withdrawal receipt')
+            write(dest,receipt)
+            return dict(status='withdrawn',token=token)

@@ -83,7 +83,7 @@ def command(args):
         from workspace_upgrade import _independent
         original = Layout(spec.get('originalManifest', layout.manifest), spec['originalMachine'])
         _independent(original,layout)
-        return inspect_links(original,layout)
+        return inspect_links(original,layout,report=True)
     if op == 'deploy':
         return layout.deploy() if opts.apply else layout.paths
     if op == 'audit':
@@ -93,7 +93,7 @@ def command(args):
         return stage(layout,apply=opts.apply,relocate=op=='stage-relocation',**spec)
     if op == 'migration-status':
         from workspace_clients import status
-        return status(layout)
+        return status(layout,**spec)
     if op == 'switch':
         from workspace_upgrade import switch
         return switch(layout,apply=opts.apply,**spec)

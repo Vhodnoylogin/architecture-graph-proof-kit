@@ -50,9 +50,22 @@ def receipt(layout, route, key):
     return child(layout.paths['state'],'client-prompts/'+epoch+'/'+key+'.json')
 
 
+def attempt(project,data,issue):
+    """Invalidate a previous success even if this hook exits during graph lookup."""
+    if not data.get('session_id'):
+        return
+    layout = active(project)
+    if not layout:
+        return
+    route = registry(project)
+    key = identity(data['session_id'])
+    if key in route.get('expectedClients',{}):
+        write(receipt(layout,route,key),dict(problem=issue or 'prompt-started-no-output'))
+
+
 def observe(repo, project, data, context):
     """Called only for rendered prompt context under the shared route lease."""
-    if not data.get('cwd') or not data.get('session_id') or not context:
+    if not data.get('cwd') or not data.get('session_id'):
         return
     layout = active(project)
     if not layout or layout.paths['journal']!=Path(repo).resolve():
@@ -62,7 +75,10 @@ def observe(repo, project, data, context):
     if key not in route.get('expectedClients',{}):
         return
     subject = route['expectedClients'][key]
-    if context['product']!=subject or session_issue(repo,project,cwd=data['cwd']):
+    if session_issue(repo,project,cwd=data['cwd']):
+        return
+    if not context or context['product']!=subject:
+        attempt(project,data,'subject-mismatch' if context else 'context-unavailable')
         return
     path = receipt(layout,route,key)
     write(path,dict(activation=route['activationId'],session=key,subject=subject,
@@ -70,30 +86,70 @@ def observe(repo, project, data, context):
                     product=context.get('pinnedProductCommit')))
 
 
-def status(layout):
+def status(layout, *, cwd=None, clientProject=None, handler=None, trusted=None):
     from workspace_storage import route_lease
     from federated_graph import local_store
     with route_lease(layout.project):
-        layout.require_current()
         route = registry(layout.project)
-        roster = route.get('expectedClients',{})
+        if layout.machine!=route['machine'] or layout.manifest!=route['manifest']:
+            raise ValueError('Use the active project configuration')
         repo = layout.paths['journal']
-        head = git(repo,'rev-parse','HEAD')
-        store = local_store(repo,layout.project,layout.paths.get('graph'))
-        generation = store.current()
-        saved = store.get(generation) if generation else {}
-        pins = {r['id']:r['commit'] for r in saved.get('graph',{}).get('sources',{}).get('products',[])}
+        issues = []
+        if clientProject is not None and clientProject!=layout.project:
+            issues.append('project-mismatch')
+        if trusted is False:
+            issues.append('client-reports-untrusted')
+        expected = repo/'infrastructure/deploy/tools/hooks/cycle-client-hook.py'
+        if handler is not None and Path(handler).resolve()!=expected.resolve():
+            issues.append('different-handler')
+        if cwd is not None and (issue:=session_issue(repo,layout.project,cwd=cwd)):
+            issues.append(issue)
+        if issue:=session_issue(repo,layout.project):
+            issues.append(issue)
+        errors = (OSError,ValueError,KeyError,TypeError,RuntimeError,subprocess.SubprocessError)
+        try:
+            head = git(repo,'rev-parse','HEAD')
+            store = local_store(repo,layout.project,layout.paths.get('graph'))
+            generation = store.current()
+            saved = store.get(generation) if generation else {}
+            pins = {r['id']:r['commit'] for r in saved.get('graph',{}).get('sources',{}).get('products',[])}
+            if not generation or not saved:
+                issues.append('graph-unavailable')
+            elif saved.get('journalCommit')!=head:
+                issues.append('journal-sha-mismatch')
+        except errors:
+            head,generation,pins = None,None,{}
+            issues.append('graph-or-journal-unavailable')
         rows = []
-        for key,subject in sorted(roster.items()):
+        for key,subject in sorted(route.get('expectedClients',{}).items()):
             path = receipt(layout,route,key)
-            value = read(path) if path.is_file() else None
-            pin = None if subject.startswith('@journal/') else git(layout.paths[subject],'rev-parse','HEAD')
-            match = (value == dict(activation=route['activationId'],session=key,subject=subject,
-                                   journal=head,generation=generation,product=pin)
-                     and saved.get('journalCommit')==head and (pin is None or pins.get(subject)==pin))
-            rows.append(dict(session=key,subject=subject,
-                             state='observed' if match else 'pending' if value is None else 'stale'))
+            reasons = list(issues)
+            try:
+                value = read(path) if path.is_file() else None
+                if value is not None and not isinstance(value,dict):
+                    raise ValueError()
+            except errors:
+                value = {'problem':'invalid-receipt'}
+            if value is None:
+                reasons.append('no-prompt-evidence')
+            elif 'problem' in value:
+                reasons.append(value['problem'])
+            pin = None
+            if not subject.startswith('@journal/'):
+                try:
+                    pin = git(layout.paths[subject],'rev-parse','HEAD')
+                    if pins.get(subject)!=pin:
+                        reasons.append('product-sha-mismatch')
+                except errors:
+                    reasons.append('product-unavailable')
+            if value is not None and 'problem' not in value and value!=dict(
+                    activation=route['activationId'],session=key,subject=subject,
+                    journal=head,generation=generation,product=pin):
+                reasons.append('stale-receipt')
+            rows.append(dict(session=key,subject=subject,reasons=reasons,
+                             state='observed' if not reasons else 'pending' if value is None or 'problem' in value else 'stale'))
         return dict(project=layout.project,root=str(layout.root),clients=rows,
+                    expectedHandler=str(expected),issues=issues,generation=generation,
                     status='unconfigured' if not rows else 'observed' if all(
                         row['state']=='observed' for row in rows) else 'awaiting-prompts',
                     evidence='prompt-hook-output-only',clientTrust='verify-in-client')

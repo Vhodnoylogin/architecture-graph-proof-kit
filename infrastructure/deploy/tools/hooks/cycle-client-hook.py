@@ -44,7 +44,7 @@ def handle(repo, project, client, data, *, prompt_product=None):
         except ValueError:
             return deny('AGPK request rejected: send one JSON array after AGPK as the entire command. '
                         'For example, AGPK ["enrolled-products"]. The command may use up to 4096 characters.')
-        if not request or not request[0].startswith('graph-'):
+        if request and request[0] in {'session-save-stop','session-resume','session-status','session-restore','session-rebind'}:
             return _handle(repo, project, client, data, prompt_product=prompt_product, request=request)
     if event not in ('SessionStart','UserPromptSubmit','PreToolUse'):
         return _handle(repo, project, client, data, prompt_product=prompt_product, request=request)
@@ -57,6 +57,10 @@ def handle(repo, project, client, data, *, prompt_product=None):
             issue = session_issue(repo,project,cwd=data.get('cwd'))
         except (OSError,ValueError,KeyError,RuntimeError,TypeError,subprocess.SubprocessError):
             issue = 'AGPK route unavailable. Verify workspace activation and retry graph context.'
+        if client=='codex' and event=='UserPromptSubmit':
+            with suppress(OSError,ValueError,KeyError,TypeError,RuntimeError):
+                from workspace_clients import attempt
+                attempt(project,data,issue)
         if issue:
             if command:
                 return deny(issue)

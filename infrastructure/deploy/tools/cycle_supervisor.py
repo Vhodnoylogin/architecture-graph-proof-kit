@@ -27,6 +27,10 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS journals (
     repo TEXT, project TEXT, PRIMARY KEY (repo, project)
 );
+CREATE TABLE IF NOT EXISTS observation_history (
+    seq INTEGER PRIMARY KEY, target TEXT NOT NULL, suspended INTEGER NOT NULL, observed REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS observation_order ON observation_history(target,seq);
 CREATE TABLE IF NOT EXISTS targets (
     id TEXT PRIMARY KEY, repo TEXT, project TEXT, product TEXT, checkout TEXT UNIQUE,
     initial TEXT, required_test INTEGER, audit TEXT, scanned REAL
@@ -409,9 +413,49 @@ def evaluate(target, snapshot, events):
     return findings
 
 
+_WATCHED = 'COALESCE((SELECT suspended FROM observation_history WHERE target=targets.id ORDER BY seq DESC LIMIT 1),0)=0'
+
+
+def observations(repo,project,*,root=None,target=None,action=None,preview=None):
+    """Suspend scans only. Keep admissions, events, drafts and target identity intact."""
+    with database(root) as db:
+        db.execute('BEGIN IMMEDIATE')
+        key = (_path(repo),project)
+        rows = list(db.execute('SELECT id,product,checkout,'+_WATCHED+' AS watching FROM targets WHERE repo=? AND project=? ORDER BY id',key))
+        if action is None:
+            return [dict(row,available=Path(row['checkout']).is_dir()) for row in rows]
+        row = next((r for r in rows if r['id']==target),None)
+        if row is None or action not in ('suspend','resume'):
+            raise ValueError('Select a registered target and suspend or resume')
+        if bool(row['watching'])==(action=='resume'):
+            return dict(status='unchanged',target=target)
+        if action=='suspend':
+            if db.execute("""SELECT 1 FROM sessions s WHERE repo=? AND project=?
+                    AND event='UserPromptSubmit' AND NOT EXISTS
+                    (SELECT 1 FROM sessions e WHERE e.repo=s.repo AND e.project=s.project
+                     AND e.session=s.session AND e.client=s.client AND e.turn=s.turn
+                     AND e.event='Stop' AND e.observed>=s.observed)""",key).fetchone():
+                raise ValueError('Open client turn in this journal. Finish or reconcile it before suspension')
+            if db.execute("""SELECT 1 FROM events e WHERE target=? AND outcome='running'
+                    AND NOT EXISTS (SELECT 1 FROM events f WHERE f.target=e.target AND f.run IS e.run
+                    AND f.actor=e.actor AND f.step=e.step AND f.seq>e.seq AND f.outcome!='running')""",(target,)).fetchone():
+                raise ValueError('Open job. Finish or reconcile the registered run first')
+        elif not Path(row['checkout']).is_dir():
+            raise ValueError('Verify the restored checkout before resuming observation')
+        state = [db.execute('SELECT max(seq) FROM '+table+' WHERE target=?',(target,)).fetchone()[0]
+                 for table in ('events','observation_history')]
+        token = sha256(json.dumps([dict(row),action,state,Path(row['checkout']).is_dir()]).encode()).hexdigest()
+        if preview is None:
+            return dict(status='preview',target=target,action=action,preview=token)
+        if preview!=token:
+            raise ValueError('Observation changed. Preview again')
+        db.execute('INSERT INTO observation_history VALUES(NULL,?,?,?)',(target,int(action=='suspend'),time.time()))
+        return dict(status='applied',target=target,action=action)
+
+
 def service_tick(root=None, *, heartbeat=False):
     with database(root) as db:
-        targets = list(db.execute('SELECT * FROM targets ORDER BY id'))
+        targets = list(db.execute('SELECT * FROM targets WHERE '+_WATCHED+' ORDER BY id'))
         # Older single-scan callers may still pass heartbeat=False. A scan
         # never identifies its caller as a recurring watcher.
     for target in targets:
@@ -422,6 +466,8 @@ def service_tick(root=None, *, heartbeat=False):
                                      'remedy': 'Check the enrolled checkout path and its local Git health.'}]}
         with database(root) as db:
             db.execute('BEGIN IMMEDIATE')
+            if not db.execute('SELECT 1 FROM targets WHERE id=? AND '+_WATCHED,(target['id'],)).fetchone():
+                continue
             if 'findings' not in snapshot:
                 events = list(db.execute('SELECT * FROM events WHERE target=? ORDER BY seq', (target['id'],)))
                 snapshot['findings'] = evaluate(target, snapshot, events)
@@ -487,7 +533,7 @@ def status(repo, project, *, root=None, target=None, include_products=True):
         products = []
         rows = ()
         if include_products:
-            query = 'SELECT * FROM targets WHERE repo=? AND project=?'
+            query = 'SELECT * FROM targets WHERE repo=? AND project=? AND '+_WATCHED
             if target is None:
                 rows = db.execute(query + ' ORDER BY product, checkout', key)
             else:

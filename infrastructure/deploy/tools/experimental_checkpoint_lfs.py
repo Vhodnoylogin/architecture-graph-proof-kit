@@ -12,6 +12,60 @@ from threading import Thread
 _POINTER = re.compile(rb'\Aversion https://git-lfs.github.com/spec/v1\n(?:ext-[^\n]+\n)*oid sha256:([a-f0-9]{64})\nsize ([0-9]+)\n?\Z')
 
 
+from contextvars import ContextVar
+from contextlib import contextmanager
+
+_migration = ContextVar('migration_git', default=None)
+
+
+@contextmanager
+def migration_profile(enabled=True):
+    token = _migration.set(enabled)
+    try:
+        yield
+    finally:
+        _migration.reset(token)
+
+
+def status_options(repo):
+    """Rebuild only normalisation settings, never inherit executable filters."""
+    if not _migration.get():
+        return []
+    clean = {k:v for k,v in os.environ.items() if not k.upper().startswith('GIT_')}
+    clean.update(GIT_ALLOW_PROTOCOL='file', GIT_NO_LAZY_FETCH='1', GIT_TERMINAL_PROMPT='0')
+    output = subprocess.run(['git','-C',str(repo),'config','--null','--list'],
+                            check=True,env=clean,capture_output=True,timeout=10,
+                            creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).stdout
+    cfg = {}
+    for pair in output.split(bytes([0])):
+        key,_,value = pair.partition(bytes([10]))
+        if key.startswith((b'filter.',b'core.autocrlf',b'core.eol',b'lfs.extension.')):
+            cfg[key.decode()] = value.decode()
+    args = ['-c','core.fsmonitor=false','-c','core.longpaths=true']
+    valid = {'core.autocrlf':{'true','false','input'},'core.eol':{'lf','crlf','native'},
+             'filter.lfs.clean':{'git-lfs clean -- %f'},'filter.lfs.process':{'git-lfs filter-process'},
+             'filter.lfs.smudge':{'git-lfs smudge -- %f'},'filter.lfs.required':{'true','false'}}
+    for k,v in cfg.items():
+        if v not in valid.get(k,()):
+            raise ValueError('Unsupported offline Git profile: '+k+' in '+str(repo))
+        if k.startswith('core.'):
+            args.extend(['-c',k+'='+v])
+    if 'filter.lfs.clean' in cfg or 'filter.lfs.process' in cfg:
+        import sys,shlex
+        # Compare hydrated bytes without running Git LFS or modifying its cache.
+        helper = ' '.join(shlex.quote(Path(p).as_posix()) for p in (sys.executable,))
+        helper += ' -I -B '+shlex.quote(Path(__file__).resolve().as_posix())+' --pointer'
+        if subprocess.run(['git','-C',str(repo),'config','--get','filter.lfs.process'],
+                          env=_env(),capture_output=True,timeout=10,
+                          creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).returncode!=1:
+            raise ValueError('Remove checkout-local LFS process override before offline inspection')
+        args.extend(['-c','filter.lfs.required=true',
+                     '-c','filter.lfs.clean='+helper])
+    elif 'filter.lfs.required' in cfg or 'filter.lfs.smudge' in cfg:
+        raise ValueError('Incomplete LFS clean profile in '+str(repo))
+    return args
+
+
 def _env():
     env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
     env.update(GIT_ALLOW_PROTOCOL='file', GIT_NO_LAZY_FETCH='1', GIT_TERMINAL_PROMPT='0', GIT_LFS_SKIP_SMUDGE='1',
@@ -28,7 +82,8 @@ def _git(repo, *args, data=None):
 def _bounded_git(repo, *args, maximum, allow_not_found=False, timeout=120):
     """Stream bounded Git output; timeout or overflow affects this worker only."""
     flags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
-    process = subprocess.Popen(['git', '-c', 'core.longpaths=true', '--no-replace-objects', '--literal-pathspecs',
+    options = status_options(repo) if 'status' in args and '--' not in args else []
+    process = subprocess.Popen(['git', *options, '-c', 'core.longpaths=true', '--no-replace-objects', '--literal-pathspecs',
                                 '-C', str(repo), *args], env=_env(), stdin=subprocess.DEVNULL,
                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=flags)
     data = bytearray(); state = {'overflow': False, 'error': None}
@@ -190,3 +245,21 @@ def materialize(repo, commit, source, descriptor):
         finally:
             temporary.unlink(missing_ok=True)
     return {'status': 'materialized', 'objects': len({item['oid'] for item in descriptor['pointers']})}
+
+
+if __name__ == '__main__':
+    import sys
+    if sys.argv[1:]!=['--pointer']:
+        raise SystemExit(2)
+    block = sys.stdin.buffer.read(65536)
+    if not block or _POINTER.fullmatch(block):
+        sys.stdout.buffer.write(block)
+    else:
+        digest = sha256()
+        size = 0
+        while block:
+            size += len(block)
+            digest.update(block)
+            block = sys.stdin.buffer.read(65536)
+        sys.stdout.buffer.write(('version https://git-lfs.github.com/spec/v1\n'
+                                 'oid sha256:'+digest.hexdigest()+'\nsize '+str(size)+'\n').encode())

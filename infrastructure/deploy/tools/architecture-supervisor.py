@@ -12,7 +12,7 @@ import cycle_supervisor as monitor
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('enable', 'status', 'scan', 'chat-activity'):
+    for name in ('enable', 'status', 'scan', 'chat-activity', 'observations'):
         command = commands.add_parser(name)
         command.add_argument('--journal', type=Path, required=True)
         command.add_argument('--project', required=True)
@@ -24,9 +24,17 @@ def main(argv=None):
     stop = commands.add_parser('stop')
     stop.add_argument('--host-state', type=Path)
     commands.choices['enable'].add_argument('--adapter', choices=('codex', 'claude'))
+    obs = commands.choices['observations']
+    obs.add_argument('--target')
+    obs.add_argument('--action',choices=['suspend','resume'])
+    obs.add_argument('--apply',metavar='PREVIEW')
     args = parser.parse_args(argv)
     root = args.host_state or monitor.host_state()
     try:
+        if args.command == 'observations':
+            print(json.dumps(monitor.observations(args.journal,args.project,root=root,
+                  target=args.target,action=args.action,preview=args.apply)))
+            return 0
         if args.command == 'stop':
             monitor.request_stop(root)
             print(json.dumps({'supervisor': 'stopping'}))

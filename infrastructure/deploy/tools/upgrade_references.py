@@ -53,6 +53,7 @@ def audit(repo: Path, project: str, revision: str, nodes: list[dict], *,
     archived = _records(tree, prefix, 'migration-history.json', 'files')
     counts = dict(present=0, historical=0, missing=0, unknown=0)
     issues = []
+    diagnostics = []
     matched = set()
     hits = 0
 
@@ -99,6 +100,27 @@ def audit(repo: Path, project: str, revision: str, nodes: list[dict], *,
         return 'missing'
 
     def record(node, field, status):
+        raw = node['payload'][field].removeprefix('journal:').partition('#')[0]
+        reason = None
+        if field!='entry':
+            if raw.startswith(('local/','Local/','file:','/')) or re.match(r'^[A-Za-z]:',raw):
+                reason = 'local-artifact-unverified'
+            elif '@' in raw and ':projects/' in raw:
+                pin = raw.split('@',1)[1].split(':',1)[0]
+                if old is None:
+                    reason = 'archive-not-supplied'
+                elif old.commit!=pin:
+                    reason = 'different-revision'
+                elif status=='missing':
+                    reason = 'absent-at-pinned-revision'
+            elif status=='missing':
+                reason = 'absent-in-checked-trees' if old else 'absent-current-archive-not-checked'
+            elif raw.startswith(prefix):
+                reason = 'project-relative'
+            elif status=='historical':
+                reason = 'archive-or-history-index'
+        if reason:
+            diagnostics.append(dict(id=node['id'],field=field,reason=reason))
         counts[status] += 1
         if status != 'present':
             issues.append({'id': node['id'], 'field': field, 'status': status})
@@ -108,10 +130,10 @@ def audit(repo: Path, project: str, revision: str, nodes: list[dict], *,
         if 'entry' in payload:
             record(node, 'entry', entry_status(payload['entry'], node['kind']))
         if 'path' in payload:
-            record(node, 'path', file_status(payload['path']))
+            record(node, 'path', file_status(payload['path'].removeprefix(prefix)))
         # An adoption candidate is a capability ID, not an obligation's proof file.
         if node['kind'] == 'obligation' and 'candidate' in payload:
-            record(node, 'candidate', file_status(payload['candidate']))
+            record(node, 'candidate', file_status(payload['candidate'].removeprefix(prefix)))
         locator = payload.get('locator', '')
         path = locator.removeprefix('journal:').partition('#')[0]
         if '@' in path and ':projects/' in path:
@@ -122,9 +144,9 @@ def audit(repo: Path, project: str, revision: str, nodes: list[dict], *,
                 status = 'unknown'
             record(node, 'locator', status)
         elif locator.startswith('journal:') or (node['kind'] == 'observation'
-                                                 and path.startswith(('knowledge/', 'chats/', 'projects/'))):
+                                                 and path.startswith(('knowledge/', 'chats/', 'projects/', 'local/', 'Local/', 'file:'))):
             record(node, 'locator', file_status(path.removeprefix(prefix)))
-    result = {'counts': counts, 'issues': issues}
+    result = {'counts': counts, 'issues': issues, 'diagnostics': diagnostics}
     if old is not None:
         result['archive'] = dict(revision=old.commit, matchedFields=hits, distinctFiles=len(matched))
     return result

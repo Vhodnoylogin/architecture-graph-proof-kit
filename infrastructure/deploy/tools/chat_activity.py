@@ -522,7 +522,7 @@ def prompt_context(repo, project, data, product, *, binding_valid=True, event='p
     """Build model context from the exact published view, independently of telemetry."""
     result = None
     text = CONTEXT_NOTE
-    if binding_valid and product is None and event=='prompt' and data.get('session_id'):
+    if binding_valid and product is None and event in ('prompt','pre-tool') and data.get('session_id'):
         with suppress(OSError,ValueError,KeyError,TypeError,RuntimeError):
             from workspace_clients import identity, registry
             from workspace_layout import active
@@ -560,7 +560,7 @@ def prompt_context(repo, project, data, product, *, binding_valid=True, event='p
                     context['journalLinks'].pop()
                 else:
                     break
-    if event=='prompt' and result:
+    if event=='prompt':
         with suppress(OSError,ValueError,KeyError,TypeError,RuntimeError,subprocess.SubprocessError):
             from workspace_clients import observe as observe_client
             observe_client(repo,project,data,result)

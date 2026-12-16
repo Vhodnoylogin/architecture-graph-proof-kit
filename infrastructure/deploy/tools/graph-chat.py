@@ -18,11 +18,18 @@ def execute(repo, project, values, session, turn=None):
 
 
 def _execute(repo, project, values, session, turn):
-    if not values or not session:
+    if not values or (not session and values[0]!='admin-context'):
         raise ValueError('Provide a graph operation and the current CODEX_THREAD_ID')
     import session_drafts
     from workspace_layout import session_issue
-    if issue := session_issue(repo,project):
+    if values[:1] == ['admin-context']:
+        if len(values)!=2:
+            raise ValueError('Specify one graph subject')
+        if issue := session_issue(repo,project):
+            raise ValueError(issue)
+        return dict(delivery='administrative-read-only',
+                    context=chat_activity.graph_context(repo,project,['graph-context',values[1]],product=None))
+    if issue := session_issue(repo,project,cwd=Path.cwd()):
         raise ValueError(issue)
     data = dict(session_id=session, turn_id=turn, tool_use_id=os.getenv('CODEX_TOOL_CALL_ID'))
     op = values[0]

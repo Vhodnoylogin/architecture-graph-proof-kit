@@ -26,7 +26,9 @@ def _offline():
         for k in inherited:
             del os.environ[k]
         os.environ.update(trial.CLEAN_GIT)
-        yield
+        from experimental_checkpoint_lfs import migration_profile
+        with migration_profile():
+            yield
     finally:
         for k in trial.CLEAN_GIT:
             os.environ.pop(k,None)

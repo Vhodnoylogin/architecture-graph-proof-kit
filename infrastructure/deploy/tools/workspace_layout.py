@@ -69,8 +69,13 @@ def write(path, obj):
 
 
 def git(repo, *args):
-    return subprocess.run(['git', '--no-optional-locks', '--no-replace-objects', '-C', str(repo), *args],
-        env=dict({k:v for k,v in os.environ.items() if not k.upper().startswith('GIT_')},
+    from experimental_checkpoint_lfs import status_options
+    options = status_options(repo) if args[:1]==('status',) else []
+    env = {k:v for k,v in os.environ.items() if not k.upper().startswith('GIT_')}
+    if options:
+        env.update(GIT_CONFIG_GLOBAL=os.devnull,GIT_CONFIG_NOSYSTEM='1')
+    return subprocess.run(['git', *options, '--no-optional-locks', '--no-replace-objects', '-C', str(repo), *args],
+        env=dict(env,
                  GIT_ALLOW_PROTOCOL='file',GIT_NO_LAZY_FETCH='1',GIT_TERMINAL_PROMPT='0'),
         capture_output=True, check=True, timeout=30,
         creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)).stdout.decode('utf8').rstrip('\n')
@@ -339,7 +344,10 @@ def mark_managed(layout):
     write(direct(route_marker(repo,layout.project)), dict(project=layout.project,journal=str(repo)))
 
 
-def session_issue(repo,project,*,cwd=None):
+_ADMIN = object()
+
+
+def session_issue(repo,project,*,cwd=_ADMIN):
     layout = active(project)
     if layout is None:
         if route_marker(repo,project).exists():
@@ -347,9 +355,11 @@ def session_issue(repo,project,*,cwd=None):
         return None
     if Path(repo).resolve() != layout.paths['journal']:
         return 'Stale journal. Reopen ' + str(layout.root) + ' and verify the workspace activation.'
-    if cwd is not None:
+    if cwd is not _ADMIN:
+        if not cwd or not isinstance(cwd,(str,Path)):
+            return 'Missing client cwd. Reopen '+str(layout.root)
         directory = Path(cwd)
-        if not directory.is_absolute() or not directory.resolve().is_relative_to(layout.root):
+        if not directory.is_absolute() or not directory.is_dir() or not directory.resolve().is_relative_to(layout.root):
             return 'Client directory outside active workspace. Reopen ' + str(layout.root)
     saved = read(layout.paths['state']/'activation.json')
     if 'clientFiles' in saved:

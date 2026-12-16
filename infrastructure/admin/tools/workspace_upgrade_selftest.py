@@ -193,11 +193,14 @@ def test(box, args):
         wrong = prompt(target,root,'wrong-directory')
         assert 'outside active workspace' in wrong, wrong
     assert request({},operation='migration-status')['status']=='awaiting-prompts'
+    assert 'outside active workspace' in prompt(target,root,'old-cwd')
+    assert 'outside active workspace' in request({},operation='migration-status')['clients'][0]['reasons'][0]
     delivered = prompt(target,other.root,'destination')
     assert context['generation'] in delivered and context['journalCommit'] in delivered, delivered
     assert context['pinnedProductCommit'] in delivered, delivered
 
     assert request({},operation='migration-status')['status']=='observed'
+    print('hook readback',request({},operation='migration-status')['status'],flush=True)
     assert request(spec,True)['recovered']
     assert request({},operation='migration-status')['status']=='observed'
     spec.pop('clients',None)
@@ -212,6 +215,7 @@ def test(box, args):
     assert read(registry)['expectedClients']==read(registry.parent/'switches'/(spec['preview']+'.json'))['previous']['expectedClients']
     assert request({},operation='migration-status')['status']=='awaiting-prompts'
     assert preserved()==expected and read(registry)['pins']==previous['pins']
+    print('hook readback',request({},operation='migration-status')['status'],flush=True)
     assert request(spec,True)['recovered'] and preserved()==expected
     for repo in [book,target,app,productCopy]:
         assert (repo/'note').read_bytes()==b'unsaved' and fix.git(repo,'show',':note')=='staged' and (repo/'other').read_bytes()==b'untracked'

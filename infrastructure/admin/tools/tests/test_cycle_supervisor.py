@@ -174,13 +174,13 @@ class CycleSupervisorTests(unittest.TestCase):
         self.assertEqual([], monitor.status(other, 'other', root=self.host)['products'])
 
     def test_project_lifecycle_does_not_forward_another_checkouts_finding(self):
-        foreign = self.root / 'body-slots'
+        foreign = self.root / 'other-tool'
         alternate = self.root / 'alternate'
-        monitor.register(self.journal, 'demo', 'body-slots', foreign, self.base, True, root=self.host)
+        monitor.register(self.journal, 'demo', 'other-tool', foreign, self.base, True, root=self.host)
         monitor.register(self.journal, 'demo', 'tool', alternate, self.base, True, root=self.host)
         monitor.service_tick(self.host)
         with monitor.database(self.host) as db:
-            for checkout, product in ((foreign, 'body-slots'), (alternate, 'tool')):
+            for checkout, product in ((foreign, 'other-tool'), (alternate, 'tool')):
                 target = monitor._target(self.journal, 'demo', product, checkout)
                 db.execute('UPDATE targets SET audit=? WHERE id=?',
                            (json.dumps({'findings': [{'remedy': checkout.name}]}), target))

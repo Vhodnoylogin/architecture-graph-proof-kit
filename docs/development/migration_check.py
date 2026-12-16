@@ -20,8 +20,8 @@ class Migration(unittest.TestCase):
     def setUp(self):
         self.box=Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.enterContext(patch.dict(os.environ,AGPK_HOST_STATE=str(self.box/'host')))
-        self.product='body-slots'
-        self.chat='@journal/skyrim-foundation'
+        self.product='other-tool'
+        self.chat='@journal/validation-role'
         policy=dict(version=1,project='demo',products=[self.product],cacheBytes=0,
                     paths={k:k for k in ('state','journal','tmp','cache','recovery',self.product)})
         self.old,self.new=[w.Layout(policy,dict(version=1,root=str(self.box/n),checks={},entrypoints=[]))

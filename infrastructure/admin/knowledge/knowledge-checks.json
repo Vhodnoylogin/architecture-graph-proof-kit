@@ -125,7 +125,7 @@
         "infrastructure/admin/tools/tests/test_context_delivery.py": "8a3d2365a7bed0e8c353729d2ee2a6787309abe7b36c364e956d15c54f8a0a11",
         "infrastructure/admin/tools/tests/test_context_relevance.py": "46ba07d459321346a693750616a0a00c2d53f1cfd01e8ac110f0378badbd38df",
         "infrastructure/admin/tools/tests/test_contracts.py": "72f8013612ad63e0cb50bb3bc5d9897b5798aeff7d83126cbd0a141c64057223",
-        "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "506c9fd9ca1b2e2926073c41e7a7c72615ec77872055493601b335435da20d84",
+        "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "ea541cbb57bcf38666c2dcfe58df900dc8439d4fe5a3c91d49d8c6f5292f67d8",
         "infrastructure/admin/tools/tests/test_dependency_compatibility.py": "a8850416985dcafb0719c4bf4a73fbd1dedbf11e81c3bda6f72c35a5d57bb729",
         "infrastructure/admin/tools/tests/test_dependency_graph.py": "57df20b38479b386cdef68f42673c98c3ccd3356894b187f42a06966b779e143",
         "infrastructure/admin/tools/tests/test_discovery_recovery.py": "da726657dd41303bfd076fdf6791111a155b11ddf89b77539d55e88c57b35890",
@@ -339,10 +339,10 @@
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2",
         "infrastructure/deploy/tools/product_cpp_ast.py": "54d918f693a1df5ed6e1ba0be3e4a1e92082e5d21037e239ee8d9f20a9e940aa"
       },
-      "checkedAt": "2026-12-16T21:11:31.620019+00:00",
-      "actor": "AGPK primary reviewer",
+      "checkedAt": "2026-12-16T21:18:56.088165+00:00",
+      "actor": "AGPK maintainer",
       "evidence": [
-        "Preflight and finish remain distinct. Locked-read exact snapshot checks now also require compiler evidence. See docs/development/field16.md, clang_ast_check.py and field16_native.py."
+        "Only synthetic identifiers changed. Checkout-specific routing and role isolation remain unchanged. 26 supervisor and 33 migration controls passed."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -424,7 +424,7 @@
         "infrastructure/admin/tools/tests/test_context_delivery.py": "8a3d2365a7bed0e8c353729d2ee2a6787309abe7b36c364e956d15c54f8a0a11",
         "infrastructure/admin/tools/tests/test_context_relevance.py": "46ba07d459321346a693750616a0a00c2d53f1cfd01e8ac110f0378badbd38df",
         "infrastructure/admin/tools/tests/test_contracts.py": "72f8013612ad63e0cb50bb3bc5d9897b5798aeff7d83126cbd0a141c64057223",
-        "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "506c9fd9ca1b2e2926073c41e7a7c72615ec77872055493601b335435da20d84",
+        "infrastructure/admin/tools/tests/test_cycle_supervisor.py": "ea541cbb57bcf38666c2dcfe58df900dc8439d4fe5a3c91d49d8c6f5292f67d8",
         "infrastructure/admin/tools/tests/test_dependency_compatibility.py": "a8850416985dcafb0719c4bf4a73fbd1dedbf11e81c3bda6f72c35a5d57bb729",
         "infrastructure/admin/tools/tests/test_dependency_graph.py": "57df20b38479b386cdef68f42673c98c3ccd3356894b187f42a06966b779e143",
         "infrastructure/admin/tools/tests/test_discovery_recovery.py": "da726657dd41303bfd076fdf6791111a155b11ddf89b77539d55e88c57b35890",
@@ -626,10 +626,10 @@
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2",
         "infrastructure/deploy/tools/product_cpp_ast.py": "54d918f693a1df5ed6e1ba0be3e4a1e92082e5d21037e239ee8d9f20a9e940aa"
       },
-      "checkedAt": "2026-12-16T21:11:32.102085+00:00",
-      "actor": "AGPK primary reviewer",
+      "checkedAt": "2026-12-16T21:18:56.398757+00:00",
+      "actor": "AGPK maintainer",
       "evidence": [
-        "Preflight and finish remain distinct. Locked-read exact snapshot checks now also require compiler evidence. See docs/development/field16.md, clang_ast_check.py and field16_native.py."
+        "Only synthetic identifiers changed. Checkout-specific routing and role isolation remain unchanged. 26 supervisor and 33 migration controls passed."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

@@ -20,7 +20,7 @@ FAULTS = {
     "unsafe-limit": ("test_interval", "2**53-2", "2**53-1"),
     "discard-history": ("test_interval", "sorted(newer-older)", "[]"),
     "ignore-state": ("test_interval", "return before==after", "return True"),
-    "allow-missing": ("test_interval", "if type(before) is not bytes or type(after) is not bytes:", "if False:"),
+    "allow-missing": ("test_interval", "if type(before) is not bytes or type(after) is not bytes:\n        return None", "if False:\n        return None"),
 }
 
 

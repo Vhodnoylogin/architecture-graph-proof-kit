@@ -17,10 +17,10 @@
     "inherit-registered-clients-unless-explicitly-replaced",
     "reset-observation-on-rollback-even-when-pins-match",
     "replay-acknowledgement-retains-current-epoch",
-    "detect renamed mutable aliases across roots before staging or switching",
-    "repeat at activation publication",
-    "report candidate paths for independent restoration without modifying originals",
-    "exclude unrelated external storage and independent byte copies"
+    "detect-renamed-mutable-aliases-across-roots-before-staging-or-switching",
+    "repeat-at-activation-publication",
+    "report-candidate-paths-for-independent-restoration-without-modifying-originals",
+    "exclude-unrelated-external-storage-and-independent-byte-copies"
   ],
   "graph": {
     "nodes": [

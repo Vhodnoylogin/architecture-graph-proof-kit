@@ -131,7 +131,7 @@
         "infrastructure/admin/tools/tests/test_dependency_compatibility.py": "a8850416985dcafb0719c4bf4a73fbd1dedbf11e81c3bda6f72c35a5d57bb729",
         "infrastructure/admin/tools/tests/test_dependency_graph.py": "57df20b38479b386cdef68f42673c98c3ccd3356894b187f42a06966b779e143",
         "infrastructure/admin/tools/tests/test_discovery_recovery.py": "da726657dd41303bfd076fdf6791111a155b11ddf89b77539d55e88c57b35890",
-        "infrastructure/admin/tools/tests/test_dolt_dependency_graph.py": "9fb873c710c04056cee02d8a7ccc7319e41434c604c86ce7b73ee1d027eeb010",
+        "infrastructure/admin/tools/tests/test_dolt_dependency_graph.py": "4db7aa3987d0218273fcdd1776815d46e0c7d973b615ec8bc6e6dbd77e1ea51a",
         "infrastructure/admin/tools/tests/test_dolt_subject.py": "cd3350f0ec028dc90713913fd2e579af2148552a6beb8299f4a3b218ecbd26be",
         "infrastructure/admin/tools/tests/test_experimental_chat_history.py": "987c6af984329a09c13cc38b3e9842fa2d8a9aa76c5bf0256d242cedf85cb09c",
         "infrastructure/admin/tools/tests/test_experimental_checkpoint_intent.py": "e9fe560a1ebc607cf69e91f3d8e4e22aeb97a5fbf199e85812c72877f49e9f22",
@@ -321,10 +321,10 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "ec4ebb03830c1fbcb661b407518b621a115ffeb1e6eacaef92ec46bc72988317"
       },
-      "checkedAt": "2026-12-16T10:13:09.694541+00:00",
+      "checkedAt": "2026-12-16T10:21:29.876558+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed advisory evidence per delivery tip, preserved identity and Git LFS behavior, strict explicit verification and real local Git transport."
+        "Reviewed independent merge ancestry checks, nonempty search before exclusion, delivery diagnostics and product graph fragment vocabulary."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -408,7 +408,7 @@
         "infrastructure/admin/tools/tests/test_dependency_compatibility.py": "a8850416985dcafb0719c4bf4a73fbd1dedbf11e81c3bda6f72c35a5d57bb729",
         "infrastructure/admin/tools/tests/test_dependency_graph.py": "57df20b38479b386cdef68f42673c98c3ccd3356894b187f42a06966b779e143",
         "infrastructure/admin/tools/tests/test_discovery_recovery.py": "da726657dd41303bfd076fdf6791111a155b11ddf89b77539d55e88c57b35890",
-        "infrastructure/admin/tools/tests/test_dolt_dependency_graph.py": "9fb873c710c04056cee02d8a7ccc7319e41434c604c86ce7b73ee1d027eeb010",
+        "infrastructure/admin/tools/tests/test_dolt_dependency_graph.py": "4db7aa3987d0218273fcdd1776815d46e0c7d973b615ec8bc6e6dbd77e1ea51a",
         "infrastructure/admin/tools/tests/test_experimental_chat_history.py": "987c6af984329a09c13cc38b3e9842fa2d8a9aa76c5bf0256d242cedf85cb09c",
         "infrastructure/admin/tools/tests/test_experimental_checkpoint_intent.py": "e9fe560a1ebc607cf69e91f3d8e4e22aeb97a5fbf199e85812c72877f49e9f22",
         "infrastructure/admin/tools/tests/test_experimental_checkpoint_lfs.py": "ee3c4ae6a8a73edeb905c8bb6acc7870428a5ca4cb3ec4296ab4eb31d8fc9cae",
@@ -452,7 +452,7 @@
         "infrastructure/admin/tools/tests/test_resource_manager.py": "a4f90b248a74176b4fd1775bd54e384ce6db6a4a64e9df777705c6cc7f1a9097",
         "infrastructure/admin/tools/tests/test_resume_after_fault.py": "ed6d10a260e0e7dcd17820bc9b464c719872985fdf7023fc09ded187415550da",
         "infrastructure/admin/tools/tests/test_scoped_save.py": "584c9dd8274121e4c46ceafe615aed0f055fb9c122db04264badf1aa14662a04",
-        "infrastructure/admin/tools/tests/test_search.py": "b97760ca65eafeea1769fe34ac5de284c7c4967c88fc2f0f2d0593f44bb9110a",
+        "infrastructure/admin/tools/tests/test_search.py": "9399fcaca3ef2cfd307d66a451df0883db8a592dceaa629ad90f3763321e32bc",
         "infrastructure/admin/tools/tests/test_session_copy_privacy.py": "81dd4ddd9cf43e403e83d421efc9de3b5a70706707e60aacdb7f4263f4498a33",
         "infrastructure/admin/tools/tests/test_supervisor_recovery.py": "edce940b9fc01ab209257d3ff1a4f665161d2940e80780497bdf772d7ecdc548",
         "infrastructure/admin/tools/tests/test_update_atomic.py": "64488b6eb2dd4d271a1f5f99b6c1b2ecf6dfc997fcca1e5816e9331d764a4db9",
@@ -586,10 +586,10 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "ec4ebb03830c1fbcb661b407518b621a115ffeb1e6eacaef92ec46bc72988317"
       },
-      "checkedAt": "2026-12-16T10:13:09.886074+00:00",
+      "checkedAt": "2026-12-16T10:21:30.053135+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed advisory evidence per delivery tip, preserved identity and Git LFS behavior, strict explicit verification and real local Git transport."
+        "Reviewed independent merge ancestry checks, nonempty search before exclusion, delivery diagnostics and product graph fragment vocabulary."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

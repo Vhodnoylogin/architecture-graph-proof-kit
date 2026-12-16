@@ -24,11 +24,11 @@
     "verify-existing-client-cwd-hooks-and-first-graph-context-after-relocation",
     "surface-missing-release-evidence-before-publication",
     "distinguish-retrospective-range-review-from-preimplementation-plan",
-    "unverified tip cannot earn a verification receipt",
-    "missing evidence does not reject Git operation",
-    "absent journal remains diagnosable",
-    "one missing proof does not mask another tip",
-    "preserved hooks and LFS still run"
+    "unverified-tip-cannot-earn-a-verification-receipt",
+    "missing-evidence-does-not-reject-Git-operation",
+    "absent-journal-remains-diagnosable",
+    "one-missing-proof-does-not-mask-another-tip",
+    "preserved-hooks-and-LFS-still-run"
   ],
   "graph": {
     "nodes": [

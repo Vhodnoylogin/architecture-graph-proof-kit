@@ -107,7 +107,8 @@ class RetrievalTests(unittest.TestCase):
             self.assertEqual(indexed, [catalog.search_direct(search_engine.query_terms(query))[1] for query in queries])
             snapshots, hits = catalog.search_direct(search_engine.query_terms('database'), hydrate=False)
             self.assertNotIn('projects/foreign/knowledge/foreign.md', snapshots)
-            self.assertTrue(hits and not any(row[3] for row in hits))
+            self.assertTrue(hits)
+            self.assertFalse(any(row[3] for row in hits))
         self.assertFalse(self.db.exists())
         self.assertFalse((self.p.index_data/'index.db').exists())
 

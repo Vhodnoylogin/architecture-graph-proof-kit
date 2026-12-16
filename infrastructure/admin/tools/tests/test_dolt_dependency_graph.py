@@ -196,7 +196,8 @@ class DoltDependencyGraphTests(unittest.TestCase):
         right.publish_checkpoint(theirs)
         left.fetch_checkpoint(theirs)
         merged = left.merge_author_checkpoint(theirs, ours)
-        self.assertTrue(left.contains(ours, merged) and left.contains(theirs, merged))
+        self.assertTrue(left.contains(ours, merged))
+        self.assertTrue(left.contains(theirs, merged))
         self.assertEqual([row['id'] for row in left.graph_snapshot(merged)[0]], ['left', 'right'])
 
     @unittest.skipUnless(os.name == 'nt', 'Git for Windows applies a path limit during git init')

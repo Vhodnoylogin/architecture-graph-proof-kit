@@ -146,7 +146,8 @@ class DoltNativeTests(unittest.TestCase):
         other.publish_checkpoint(right)
         self.assertEqual(pc.fetch_checkpoint(right), right)
         merged = pc.merge_checkpoint(right)
-        self.assertTrue(pc.contains(left, merged) and pc.contains(right, merged))
+        self.assertTrue(pc.contains(left, merged))
+        self.assertTrue(pc.contains(right, merged))
         row = pc.snapshot()['journal'][0]
         self.assertEqual(row['owner'], 'PC edit')
         self.assertEqual(row['note'], 'Other edit')
@@ -198,7 +199,8 @@ class DoltNativeTests(unittest.TestCase):
         store.require_readable()
         self.assertFalse(store.native_pending.exists())
         self.assertFalse(store.sqlite.exists())
-        self.assertTrue(store.native.contains(left) and store.native.contains(right))
+        self.assertTrue(store.native.contains(left))
+        self.assertTrue(store.native.contains(right))
         self.assertEqual([row['subject'] for row in store.native.snapshot()['journal']], ['local', 'remote'])
 
     def test_direct_merge_aborts_semantically_conflicting_decision_histories(self):

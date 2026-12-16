@@ -83,7 +83,12 @@ def exercise(root,args):
     check('before task',patch().get('permissionDecision')=='deny')
     state=command('start',dict(products=['counter'],objective='refactor',plan='draft'))
     check('workflow from journal',state['workflows'][0]['workflow']==4)
-    check('ordinary draft denied',patch().get('permissionDecision')=='deny')
+    assignment=dict(id='request',title='Refactor',origin='owner',steps=[
+        dict(id='change',title='Preserve the contract',products=['counter'],checks={'proof':'Verify the model'})])
+    write_json(root/'request.json',assignment)
+    fixture.python(repo,TOOLS/'workspace.py','--project','demo','assignment','--session','one','--task','alpha',
+                   '--input',root/'request.json','--apply',env=env)
+    check('ordinary assignment denied',patch().get('permissionDecision')=='deny')
     def shell(command):
         return hook('PreToolUse',tool_name='Bash',tool_input=dict(command=command))
     check('shell draft denied',shell('Set-Content Code/counter.py draft').get('permissionDecision')=='deny')
@@ -142,6 +147,13 @@ print(json.dumps(result))
     check('other machine recheck',patch().get('permissionDecision')=='deny')
     partial=simulated('partial')
     check('partial counterexample',partial['tools']['z3']=='counterexample' and partial['status']=='prepare',partial)
+    damaged=dict(env,AI_TOOL_RUNTIME_CONFIG=str(root/'broken.json'))
+    write_json(root/'broken.json',dict(version=1,z3=dict(python=str(Path(sys.executable).resolve()))))
+    write_json(root/'request.json',request)
+    if subprocess.run([sys.executable,'-I','-c','import z3'],capture_output=True).returncode:
+        failed=json.loads(fixture.python(repo,TOOLS/'workspace.py','--project','demo','preflight','--session','one',
+                 '--task','alpha','--input',root/'request.json',env=damaged))
+        check('installed interpreter without solver',failed['tools']=={'lean':'passed','z3':'broken'},failed)
     bad=command('preflight',request)
     check('counterexample',bad['tools']==dict(lean='passed',z3='counterexample'),bad)
     check('failed proof denied',patch().get('permissionDecision')=='deny')

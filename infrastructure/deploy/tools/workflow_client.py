@@ -60,6 +60,8 @@ def targets(data):
         command=payload.get('command',payload.get('cmd',''))
         if isinstance(command,list):
             command=' '.join(command)
+        if re.fullmatch(r'(?i)(?:git (?:status|diff|log|show|commit)|Get-Content|rg|cat)(?: [^;&|<>\r\n]*)?',command):
+            return []
         if re.search(r'(?i)\b(?:set-content|add-content|out-file|remove-item|move-item|copy-item|new-item|'
                      r'rename-item|tee-object|writeall\w*|write_text|write_bytes|unlink|replace_file|'
                      r'apply_patch|touch|rm|mv|cp|tee|truncate|patch|sed\s+-\w*i|del|erase)\b|'
@@ -98,6 +100,8 @@ def enforce(layout, session, data):
         if not cwd.is_absolute() or not name:
             raise ValueError('Supply the absolute working directory and target')
         path=(cwd/name).resolve()
+        if path.is_file() and path.stat().st_nlink>1:
+            raise ValueError('Review hard-linked destinations and isolate this file before writing')
         matches=[root for root in roots if path.is_relative_to(root)]
         if not matches:
             target=supervisor.matching_checkout(path,[dict(product=p,checkout=str(r),repo=str(layout.paths['journal']),
@@ -184,7 +188,11 @@ def completion(layout,state):
         if entry.get('baseline')!=base:
             raise ValueError(p+': implementation without preflight. Preserve the draft and requalify from baseline')
         if entry['status']=='unverified':
-            raise ValueError(p+': unverified implementation retained. Save the exact draft SHA with the debt')
+            from workflow_entry import deferred
+            if not any(row['path']==entry.get('revisionDebt') and row['implementationCommit']==head
+                       and row['baseline']==base for row in deferred(layout,p)):
+                raise ValueError(p+': use retain-revision and save the exact draft SHA with the debt')
+            continue
         if entry['status']!='model-checked':
             raise ValueError(p+': preflight incomplete')
         view=gate.Checkout(root)

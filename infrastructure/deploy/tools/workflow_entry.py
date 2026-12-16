@@ -25,8 +25,19 @@ def decide(current, lean, z3):
 
 
 def policies(repo, project):
-    gate = import_module('product-gate')
-    return gate.policy_at(repo, project, git(repo, 'rev-parse', 'HEAD'))
+    from layout import project_relative
+    name=project_relative(project)+'/'+controls.POLICY
+    head=git(repo,'rev-parse','HEAD')
+    if git(repo,'branch','--show-current')!='projects/'+project:
+        raise ValueError('Restore the active project journal branch before editing')
+    item=git(repo,'ls-tree','-z',head,'--',name)
+    if not item:
+        if (repo/name).exists():
+            raise ValueError('Save or restore the assigned workflow in the active journal')
+        return {}
+    if not item.startswith(('100644 blob ','100755 blob ')):
+        raise ValueError('Expected a saved regular product control policy')
+    return controls.check_policy(plans.graph.parse(git(repo,'show',head+':'+name)))
 
 
 def guidance(policy, product):
@@ -47,6 +58,9 @@ def probe(repo, version):
     found = {}
     try:
         host = formal_runtime.host_state() / 'toolchains/lean'
+        from re import fullmatch
+        if not fullmatch(r'[0-9]+(?:[.][0-9]+){2}(?:-[a-zA-Z0-9.-]+)?',version):
+            raise ValueError('Invalid Lean version')
         if (local/'architecture-lean.json').exists() or (host/(version+'.json')).exists():
             binding = architecture.load_binding(local, version)
             import_module('local-agents').checked_file(binding['path'], binding['sha256'])
@@ -58,7 +72,10 @@ def probe(repo, version):
     except ERRORS:
         found['lean'] = ('inaccessible', None)
     try:
-        if formal_runtime.solver(repo):
+        runtime=formal_runtime.solver(repo)
+        if runtime:
+            if not runtime.distro and not Path(runtime.python).is_file():
+                raise ValueError('Missing configured Z3 interpreter')
             found['z3'] = ('available', None)
         elif (shutil.which('z3') or util.find_spec('z3') or formal_runtime.environment(repo).exists()
               or formal_runtime.shared_environment().exists()
@@ -161,6 +178,8 @@ def preflight(task, product, plan):
         checkout = checkout_for(task.layout,state,product)
         base = state['context']['contexts'][product]['commit']
         attempts = state.setdefault('workflowEntry',{})
+        if attempts.get(product):
+            state.setdefault('workflowHistory',[]).append(dict(product=product,entry=attempts[product]))
         attempts[product] = dict(status='prepare',proof='pending',baseline=base)
         task.save(state)
         path = child(project_path(repo,pid),plans.DIRECTORY+'/'+key(plan)+'.json')
@@ -208,6 +227,8 @@ def preflight(task, product, plan):
                     raise ValueError('Retain conflicting debt and investigate')
                 write(dest,debt)
                 entry.update(debt=dest.relative_to(repo).as_posix(),sha256=digest(dest))
+            if status=='prepare':
+                entry['failureDigest']=fingerprint(details)
             attempts[product] = entry
             task.save(state)
             supervisor.record(repo,pid,product,checkout,'plan',
@@ -272,5 +293,35 @@ def deferred(layout,product):
             raise ValueError('Invalid saved workflow debt '+name)
         records.append(dict(path=name,product=product,status='unverified',baseline=record['baseline'],
                             plan=record['plan'],requirements=record['requirements'],missing=record['missing'],
+                            implementationCommit=record.get('implementationCommit'),
                             obligations=record['obligations'],tests=record['tests']))
     return records
+
+
+def retain_revision(task, product):
+    """Register the exact descendant as debt, never as a successful implementation."""
+    with task.locked():
+        state=task.load()
+        entry=state.get('workflowEntry',{}).get(product,{})
+        if state['phase']!='active' or entry.get('status')!='unverified':
+            raise ValueError('Select the active unverified product')
+        repo=task.layout.paths['journal']
+        checkout=checkout_for(task.layout,state,product)
+        decision=child(repo,entry['debt'])
+        saved=read(decision)
+        if digest(decision)!=entry['sha256'] or not any(item['path']==entry['debt']
+                for item in deferred(task.layout,product)):
+            raise ValueError('Save the original workflow debt first')
+        head=git(checkout,'rev-parse','HEAD')
+        if git(checkout,'status','--porcelain') or head==entry['baseline']:
+            raise ValueError('Save the exact draft as a local commit first')
+        git(checkout,'merge-base','--is-ancestor',entry['baseline'],head)
+        change=dict(saved,implementationCommit=head,originalDebt=entry['debt'])
+        dest=record_path(repo,task.layout.project,product,fingerprint(change))
+        if dest.exists() and read(dest)!=change:
+            raise ValueError('Preserve conflicting revision debt')
+        write(dest,change)
+        entry.update(implementationCommit=head,revisionDebt=dest.relative_to(repo).as_posix())
+        task.save(state)
+        return dict(status='unverified',commit=head,path=entry['revisionDebt'],
+                    next='Save the journal file and refresh the product graph before end')

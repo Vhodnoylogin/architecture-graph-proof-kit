@@ -84,6 +84,7 @@ class Task:
         self.layout = layout
         self.id = key(identifier)
         self.owner = session_id(session)
+        self.session = session
         self.path = child(layout.paths['state'],'tasks/'+self.id+'.json')
 
     def load(self):
@@ -232,12 +233,8 @@ class Task:
             if t['phase'] != 'active':
                 raise ValueError('Resume the task before running commands')
             root = self.root(t)
-            from workflow_client import targets
-            if targets(dict(tool_name='Bash',tool_input=dict(command=argv))) is None:
-                from workflow_entry import policies
-                policy=policies(self.layout.paths['journal'],self.layout.project)
-                if any(policy.get(p,{}).get('workflow',1)>=3 for p in t['products']):
-                    raise ValueError('Use explicit client patch paths for source writes')
+            from workflow_client import enforce
+            enforce(self.layout,self.session,dict(tool_name='Bash',cwd=str(root),tool_input=dict(command=argv)))
             env = dict(os.environ, TMP=str(root),TEMP=str(root),TMPDIR=str(root),
                        AGPK_TASK_ROOT=str(root),AGPK_CACHE=str(self.layout.paths['cache']))
             if t.get('checkout'):
@@ -368,6 +365,7 @@ class Task:
         from workspace_operations import plan_release
         backups = plan_release(self,t,full)
         return dict(guard=fingerprint(checked),results=results,products=pins,graph=checked['graph'],backups=backups,
+                    workflow={p:e['status'] for p,e in t.get('workflowEntry',{}).items()},
                     evidence=evidence,retained=retained,remove=removable,files=files,
                     logicalBytes=sum(v[4] for v in removable.values()),
                     allocatedBytes=sum(v[5] for v in removable.values()) if all(
@@ -515,6 +513,8 @@ class Task:
         t.update(phase='done',receipt=dict(task=self.id,returned=t.get('returned'),instance=t['instance'],guard=plan['guard'],
                  graph=plan['graph'],results=plan['results'],removed=t['removed'],uncertain=t.get('uncertain',[]),
                  freeBytesDelta=shutil.disk_usage(root.parent).free-before))
+        if plan.get('workflow'):
+            t['receipt']['workflow']=plan['workflow']
         if t.get('operations') or t.get('imports'):
             t['receipt']['backups']=plan['backups']
         if 'maintenance' in t:

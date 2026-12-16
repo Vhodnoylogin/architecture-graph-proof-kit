@@ -69,6 +69,8 @@ def report(layout,session=None,now=None):
                     names=[name for name in changed if name and not _supporting_path(PurePosixPath(name))
                            and name!='docs/development/graph-snapshot.json']
                     entry=t.get('workflowEntry',{}).get(product,{})
+                    if entry.get('status')=='prepare':
+                        add(tid,'workflow-prepare',product+': complete the model and inspect preflight results')
                     if entry.get('status')=='unverified':
                         add(tid,'unverified-model',product+': inspect proof-debt and rerun preflight')
                     if names:

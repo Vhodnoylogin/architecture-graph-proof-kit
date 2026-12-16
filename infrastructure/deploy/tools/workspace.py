@@ -60,14 +60,14 @@ def command(args):
     cli.add_argument('--apply',action='store_true')
     cli.add_argument('--all-sessions',action='store_true')
     cli.add_argument('--input',type=Path)
-    cli.add_argument('operation',choices=['proof-debt','preflight','objects','retention-review','effective','import-local','operation','inspect-links','deploy','audit','activate','stage-upgrade','stage-relocation','switch','replace-client','migration-status','assignment','test-design','test-create','test-author','test-return','test-review','test-vectors','test-history','test-code','start','resume','status','register','run','resource','recheck','checkpoint','end',
+    cli.add_argument('operation',choices=['retain-revision','proof-debt','preflight','objects','retention-review','effective','import-local','operation','inspect-links','deploy','audit','activate','stage-upgrade','stage-relocation','switch','replace-client','migration-status','assignment','test-design','test-create','test-author','test-return','test-review','test-vectors','test-history','test-code','start','resume','status','register','run','resource','recheck','checkpoint','end',
                                          'monitor','doctor','review','transport','promote','pool','cache','fold','media','temporary'])
     opts = cli.parse_args(args)
     if opts.all_sessions and (opts.operation!='temporary' or not opts.project):
         raise ValueError('Use --all-sessions with --project <id> temporary')
     if opts.project:
         from workspace_layout import active
-        if opts.manifest or opts.machine or opts.operation not in ('proof-debt','preflight','start','resume','status','objects','retention-review','effective','temporary','media','monitor','replace-client','migration-status'):
+        if opts.manifest or opts.machine or opts.operation not in ('assignment','retain-revision','proof-debt','preflight','start','resume','status','objects','retention-review','effective','temporary','media','monitor','replace-client','migration-status'):
             raise ValueError('Use a supported active project operation or provide manifest and machine')
         layout = active(opts.project)
         if not layout:
@@ -200,6 +200,9 @@ def storage_command(layout,op,spec,apply):
 
 
 def task_command(task,op,spec,opts):
+    if op == 'retain-revision':
+        from workflow_entry import retain_revision
+        return retain_revision(task,**spec)
     if op == 'preflight':
         from workflow_entry import preflight
         return preflight(task,**spec)

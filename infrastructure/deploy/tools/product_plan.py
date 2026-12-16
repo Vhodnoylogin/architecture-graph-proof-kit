@@ -285,8 +285,12 @@ def _verify_pinned_inputs(repo, pid, revision, pin, plan, hashes, *, current=Non
                     if not matches(name, cli.snapshot_input(repo, current, name, saved)):
                         raise ValueError(f'{label} Git baseline input changed in journal HEAD: {name}')
         staged = cli.git(repo, 'diff', '--cached', '--no-ext-diff', '--name-only', '-z', current, '--', *paths)
-        if staged.stdout:
-            name = staged.stdout.split(b'\0', 1)[0].decode('utf-8')
+        for raw_name in staged.stdout.split(b'\0')[:-1]:
+            name = raw_name.decode('utf-8')
+            if scoped_manifest and name==manifest:
+                staged_manifest=cli.git(repo,'show',':'+manifest,check=False)
+                if not staged_manifest.returncode and matches(name,staged_manifest.stdout):
+                    continue
             raise ValueError(f'{label} Git baseline input changed in the index: {name}')
 
 

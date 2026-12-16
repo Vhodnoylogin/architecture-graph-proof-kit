@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "package": {
+    "version": 1,
+    "kind": "architecture",
+    "sourceCommit": "6177647d0baacd9694d7afd3b5e1c648f875a13b",
+    "sha256": "ca729e582ef4038d1bb4c096fe3b8c967a41b01bf78678f15d6d642059af169f"
+  },
+  "receiptSha256": "b580efb891e9a0f7a8375539029a0a27e49cc2b18f7971418c92626f61c125e4",
+  "source": "docs/development/concurrent_checkpoints.py",
+  "feature": "concurrent-journal-checkpoints",
+  "sessions": 9,
+  "journalOnly": 1,
+  "productReaders": 8,
+  "separateCommits": 9,
+  "unchangedDolt": "e25o7m3ieg4itjlspavpoiilfbak278b",
+  "removed": true,
+  "limits": [
+    "Distinct product repositories only",
+    "No concurrent Dolt row edits",
+    "No remote transport",
+    "Session processes exercise installed CLI, not desktop binding"
+  ]
+}

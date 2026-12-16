@@ -28,3 +28,16 @@ thread was rebound by these tests.
   complete previous-release-to-tip change set and label retrospective
   evidence explicitly. Never backdate a plan or infer release approval
   from an observation.
+
+## Concurrent checkpoint rehearsal
+
+Run python -B docs/development/concurrent_checkpoints.py with --dolt,
+--z3-python, --scratch-root and a fresh --result outside the repository.
+Use a short local scratch path with space for the packaged Git/Dolt fixture.
+The fixture starts nine sessions before allowing any to finalize. Eight use
+disjoint product repositories. The ninth reads and writes only the journal.
+The writer lock serializes publication. At 6177647 all nine task receipts
+matched separate Git commits. Product readers independently resolved their
+own journal links. A journal reader resolved the ninth verified report.
+The Dolt pin was unchanged. This leaves overlapping checkout writes and
+concurrent edits to shared Dolt rows outside the demonstrated scope.

@@ -108,6 +108,8 @@
     "removeEdges": []
   },
   "implementationPaths": [
+    "docs/development/concurrent_checkpoints.py",
+    "docs/development/concurrent-results.json",
     "docs/development/graph-snapshot.json",
     "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2",
     "infrastructure/admin/tools/release-verify.py",

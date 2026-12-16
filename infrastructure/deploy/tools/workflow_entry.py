@@ -172,7 +172,7 @@ def preflight(task, product, plan):
     gate = import_module('product-gate')
     with task.locked():
         state = task.load()
-        if state['phase'] != 'active' or product not in state['products']:
+        if state['phase'] != 'active' or state.get('request') or product not in state['products']:
             raise ValueError('Start a task for the affected product')
         repo, pid = task.layout.paths['journal'],task.layout.project
         checkout = checkout_for(task.layout,state,product)
@@ -246,7 +246,9 @@ def validate(layout,state,product,checkout,names):
     entry = state.get('workflowEntry',{}).get(product,{})
     if entry.get('status') not in ('model-checked','unverified'):
         raise ValueError('Run workspace.py preflight. A draft or assignment cannot replace a checked model')
-    if checkout_for(layout,state,product).resolve()!=checkout.resolve() or not set(names)<=set(entry['paths']):
+    if (product not in state['products'] or entry['fields']['product']!=product
+            or state['context']['contexts'][product]['commit']!=entry['baseline']
+            or checkout_for(layout,state,product).resolve()!=checkout.resolve() or not set(names)<=set(entry['paths'])):
         raise ValueError('Extend the model to the actual checkout and changed source paths')
     path = child(project_path(repo,pid),plans.DIRECTORY+'/'+key(entry['plan'])+'.json')
     plan = plans.read_plan(repo,pid,path)
@@ -265,9 +267,13 @@ def validate(layout,state,product,checkout,names):
             plans.check_scope(repo,pid,store,selected,receipt,*store.native.graph_snapshot(),entry['baseline'])
         else:
             debt=child(repo,entry['debt'])
-            if digest(debt)!=entry['sha256'] or read(debt)['fields']!=entry['fields']:
+            saved=read(debt)
+            if (digest(debt)!=entry['sha256'] or saved['fields']!=entry['fields']
+                    or saved['tools']!=entry['tools'] or saved['status']!='unverified'):
                 raise ValueError('Stale debt record')
             inventory=probe(repo,entry['leanVersion'])
+            if decide(True,entry['tools']['lean'],entry['tools']['z3'])!='unverified':
+                raise ValueError('Invalid unverified tool states')
             if any(v=='absent' and inventory[k][0]!='absent' for k,v in entry['tools'].items()):
                 raise ValueError('Machine inventory changed. Retry deferred checks')
             for f in [debt,path,*plans.input_files(repo,pid,entry['fields'])]:

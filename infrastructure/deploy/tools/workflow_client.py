@@ -19,6 +19,11 @@ def routes(layout, session):
         role=task.get('worktreeRole')
         if role in roots.values() and task.get('checkout',{}).get('path'):
             roots[Path(task['checkout']['path'])]=role
+    if supervisor._database_exists(None):
+        for target in supervisor.protected_targets():
+            if (target['repo']==supervisor._path(layout.paths['journal']) and target['project']==layout.project
+                    and policy.get(target['product'],{}).get('workflow',1)>=3):
+                roots.setdefault(Path(target['checkout']),target['product'])
     return policy,roots,tasks
 
 
@@ -27,6 +32,8 @@ def brief(layout,session):
     policy,roots,tasks=routes(layout,session)
     subject=registry(layout.project).get('expectedClients',{}).get(identity(session))
     selected={subject} | {p for t in tasks for p in t.get('products',[])}
+    if not selected.intersection(policy):
+        selected.update(set(policy).intersection(layout.manifest['products']))
     notes=[]
     for p in sorted(set(policy)&selected):
         rule=guidance(policy[p],p)
@@ -130,7 +137,7 @@ def enforce(layout, session, data):
                     note='Unverified development. Preserve the outstanding obligations and rerun preflight.'
                 break
             except ERRORS as exc:
-                reason=str(exc)
+                reason='Stale or invalid workflow entry. '+str(exc)
         else:
             raise ValueError(product+' W'+str(policy[product]['workflow'])+': '+reason)
     return note

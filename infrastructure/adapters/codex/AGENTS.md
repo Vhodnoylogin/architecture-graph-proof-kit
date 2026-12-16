@@ -12,8 +12,10 @@ the named checks and record the exact inputs and results.
 Use `AGPK ["enrolled-products"]` and the
 [verification workflow](../../deploy/knowledge/cycle-supervisor.md#before-the-first-source-edit)
 to find the checkout, prepare the plan and check the evidence. For W2 use `task-w2` on
-the selected workspace. Read, diagnose, edit, test and save local Git checkpoints using
-normal client permissions while the plan or proof is in progress.
+the selected workspace. For managed W3/W4 source changes, use workspace.py preflight
+before editing, including internal refactors and drafts. Prepare missing requirements
+and models proactively. Keep reads, diagnostics, test preparation and local Git checkpoints
+available. Follow the recorded missing-tool route only for a genuinely absent tool.
 
 For a direct request to save and stop, run `AGPK ["session-save-stop"]` and finish the
 turn with the checkpoint status. On a later continuation read `AGPK ["session-status"]`

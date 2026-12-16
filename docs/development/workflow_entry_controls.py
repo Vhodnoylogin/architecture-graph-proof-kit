@@ -66,6 +66,19 @@ class Controls(unittest.TestCase):
     def test_w2(self):
         self.assertNotIn('formal',w.guidance(dict(workflow=2,requiredChecks=['test']),'app'))
 
+    def test_retention_never_supplies_a_plan(self):
+        sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'infrastructure/admin/tools/tests'))
+        from test_workspace_lifecycle import WorkspaceTest
+        fixture=WorkspaceTest()
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        fixture.layout.machine['acceptedPolicy']='test'
+        fixture.layout.paths['operations']=fixture.dir/'operations'
+        fixture.layout.paths['operations'].mkdir()
+        with patch('workspace_operations.review',return_value={'objects':[]}):
+            state=fixture.task.start(['app'],'inspect')
+        self.assertTrue(state['planNeeded'])
+
     def test_assignment(self):
         class Layout:
             paths={'journal':None}

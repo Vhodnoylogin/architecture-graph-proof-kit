@@ -313,7 +313,10 @@ def _handle(repo, project, client, data, *, prompt_product=None, request=None):
                 if layout:
                     context += '\n' + brief(layout,session)
                     from workflow_client import brief as workflow_brief
-                    context += '\n' + workflow_brief(layout,session)
+                    try:
+                        context += '\n' + workflow_brief(layout,session)
+                    except (OSError,ValueError,KeyError,RuntimeError,TypeError,subprocess.SubprocessError):
+                        context += '\nWorkflow unavailable. Inspect the saved controls and workspace before implementation.'
         for journal in (original_repo, Path(route['journal'])) if route else (original_repo,):
             with suppress(ValueError, OSError, RuntimeError, sqlite3.Error, subprocess.SubprocessError):
                 if remedy := monitor.client_event(journal, project, client, data):

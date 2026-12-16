@@ -155,10 +155,11 @@ selection until it finishes. Never delete its lock to resume a session.
 
 ### Before the first source edit
 
-In Codex and Claude, ordinary commands, edits and turn completion use the client's permissions.
-Use `start` and `plan` to check the reachability and consistency of the proposed requirements
-against the product graph. Gather missing facts using ordinary diagnostics. AGPK verifies exact
-plan inputs when its scoped agents run or when it records acceptance evidence.
+On managed W3/W4 products use [workspace preflight](workflow-entry.md) before the first
+implementation edit. The hook resolves the destination independently of the current subject.
+Ordinary diagnostics, test preparation and local commits remain available. On legacy supervised
+checkouts follow the session-specific start and plan route below. Upgrade to a managed workspace
+for portable deferred verification.
 
 Send an explicit AGPK request as the entire shell tool input. The hook executes
 the requested AGPK operation directly and returns the result as the reason the transport

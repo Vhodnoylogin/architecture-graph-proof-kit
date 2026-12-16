@@ -33,9 +33,10 @@ In Codex, use the [graph activity workflow](infrastructure/deploy/knowledge/cycl
 to consult the product graph before work and record the outcome afterward.
 Use the product ID and checkout for the
 [AGPK verification workflow](infrastructure/deploy/knowledge/cycle-supervisor.md#before-the-first-source-edit).
-Use normal client permissions for reading, diagnosis, development, testing and local Git
-checkpoints. If AGPK reports a problem with the plan, keep the draft and resolve what the
-report leaves open in the same chat.
+Keep reading, diagnosis, model and test preparation and local Git checkpoints available.
+For managed W3/W4 implementation run workspace.py preflight on the clean baseline first.
+A task or assignment alone cannot authorize source changes. Preserve existing drafts
+and resolve missing requirements in the same chat. Carry formal debt across sessions.
 Review requirements, dependency versions and feedback. For enrolled products, follow
 [product controls](infrastructure/deploy/knowledge/product-controls.md) and the
 [architecture and Lean guide](infrastructure/deploy/knowledge/product-architecture.md).

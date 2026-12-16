@@ -30,7 +30,8 @@ Git/Dolt invariants and proof-backed knowledge. Deploy with the released procedu
   across developments without inventing unnecessary abstraction or claiming
   unmeasured performance gains.
 - Use the [functional specification workflow](functional-specification.md) for product changes.
-  Trace agreed behavior to verifiable obligations and check the evidence before accepting changes.
+  Trace agreed behavior to verifiable obligations. Apply [workflow entry](../../deploy/knowledge/workflow-entry.md)
+  before managed W3/W4 source edits. Distinguish incomplete formal checks from reviewed implementation evidence.
 - Use the [project dependency graph](dependency-graph.md) to connect approved requirements to
   public interfaces, implementation, plans, versioned tool capabilities and verification evidence.
 

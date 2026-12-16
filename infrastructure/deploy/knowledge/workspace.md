@@ -1,5 +1,7 @@
 # Managed workspaces
 
+For managed W3/W4 products follow [workflow entry](workflow-entry.md) between start and implementation.
+
 ## Decisions
 
 The owner selects a project and authorizes work. The lead model turns a request into

@@ -47,6 +47,14 @@
     "infrastructure/deploy/tools/workflow_client.py",
     "infrastructure/deploy/tools/workspace.py",
     "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
-    "docs/development/workflow_entry_check.py"
+    "docs/development/workflow_entry_check.py",
+    "docs/development/workflow_entry_controls.py",
+    "infrastructure/deploy/knowledge/workflow-entry.md",
+    "infrastructure/deploy/tools/workspace_monitor.py",
+    "infrastructure/deploy/tools/workspace_task.py",
+    "infrastructure/deploy/tools/workspace_checkpoint.py",
+    "infrastructure/deploy/tools/workspace_review.py",
+    "infrastructure/deploy/tools/cycle_supervisor.py",
+    "infrastructure/deploy/tools/product_plan.py"
   ]
 }

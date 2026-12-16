@@ -49,6 +49,24 @@ def previous(raw):
     return plans.sha(graph.parse(raw)) if raw is not None else None
 
 
+def check_registration(repo, pid, head, product, body, raw):
+    # Check the original batch, even when its peers have since evolved independently.
+    from federated_graph_sources import GitTree
+    prefix = project_relative(pid)+'/'+AREA
+    name = prefix+product+'.json'
+    change = git(repo,'log','-1','--format=%H',head,'--',name)
+    saved = GitTree(repo,change)
+    parents = git(repo,'rev-list','--parents','-1',change).split()[1:]
+    if len(parents) != 1:
+        raise ValueError('Recover complete approval history or register in a single-parent commit')
+    parent = GitTree(repo,parents[0])
+    git(repo,'merge-base','--is-ancestor',body['commit'],parents[0])
+    for peer, selection in body['products'].items():
+        path = prefix+peer+'.json'
+        if saved.blob(path) != raw or previous(parent.blob(path,optional=True)) != selection['previous']:
+            raise ValueError('Recover the complete signed batch and its predecessor')
+
+
 def preserve(repo,pid,changed):
     prefix = project_relative(pid)+'/'
     for name in changed:
@@ -188,6 +206,14 @@ class Snapshot:
                         files[path] = graph.digest(raw)
                 documents[entry['document']] = self.blob(entry['document']).decode('utf-8-sig')
         models,covered = {},set()
+        upstream = {b for r,a,b in links if r=='belongs-to' and b!=p and nodes[b]['kind']=='product'}
+        reached = {(c['obligation'],c['requirement']) for c in contracts.values()}
+        for provider in sorted(upstream):
+            for path,model in self.models.get(provider,{}).items():
+                pairs = set(plans._architecture_pairs(product_architecture.topology(model)).items())
+                if reached.intersection(pairs):
+                    product_architecture.validate(model,product=provider,minimum_version=2)
+                    files[path] = graph.digest(self.blob(path))
         for path,model in self.models.get(p,{}).items():
             pairs = set(plans._architecture_pairs(product_architecture.topology(model)).items())
             if not pairs.intersection(required):
@@ -218,6 +244,7 @@ class Snapshot:
                 raise ValueError('Recover the removed signed approval before use')
             return authority.configured(self.repo,self.pid)
         body = verify(self.repo,self.pid,graph.parse(raw))
+        check_registration(self.repo,self.pid,self.head,p,body,raw)
         pin = body['commit']
         git(self.repo,'merge-base','--is-ancestor',pin,self.head)
         signed = body['products'][p]['baseline']

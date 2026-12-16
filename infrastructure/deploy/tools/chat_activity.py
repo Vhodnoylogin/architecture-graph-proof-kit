@@ -542,6 +542,14 @@ def prompt_context(repo, project, data, product, *, binding_valid=True, event='p
                      'refresh and verify from each receiving product.')
             if context.get('journalLinks'):
                 note += ' Read linked decisions and assignments via graph-origin before editing.'
+            if context.get('journalCommit'):
+                from project_architecture import brief
+                try:
+                    summary = brief(repo, project, context['journalCommit'])
+                    if summary:
+                        note += '\n' + summary
+                except (OSError, ValueError, TypeError, KeyError, RecursionError, subprocess.SubprocessError):
+                    note += '\nReview the saved project architecture profile before applying project procedures.'
             while True:
                 rendered = prefix + json.dumps(context, ensure_ascii=True, separators=(',', ':')) + '\n' + note
                 if len(rendered.encode('utf-8')) <= CONTEXT_BYTES:

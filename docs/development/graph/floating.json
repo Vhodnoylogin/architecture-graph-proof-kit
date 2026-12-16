@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "scope",
+      "title": "Project policy belongs to one journal namespace"
+    },
+    {
+      "id": "activation",
+      "title": "Select adopted procedures only after checking all prerequisites"
+    },
+    {
+      "id": "review",
+      "title": "Compare project branches with catalog and test negative controls"
+    }
+  ],
+  "edges": [
+    {
+      "source": "activation",
+      "relation": "requires",
+      "target": "scope"
+    },
+    {
+      "source": "review",
+      "relation": "checks",
+      "target": "activation"
+    }
+  ]
+}

@@ -53,7 +53,7 @@
       "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
     },
     "AI.md": {
-      "documentSha256": "c73f845a199be7332f820afa896adafc0879216d07a4928469c2bac6826d618e",
+      "documentSha256": "e3c8ea7580dccb2c5d68a5d3dbccf5cfbb9618146d1bf3528c4c3336651fca45",
       "sources": {
         ".gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e",
         "README.md": "457c8ece1749b36e4f992a847ba12238e3225e1d86a34eed6deb5f62b9deab6f",
@@ -200,6 +200,7 @@
         "infrastructure/deploy/knowledge/product-controls.md": "9fec0a648135d6a143fe7f54ad7177edf81e82b3411b8663802f54386f2901f2",
         "infrastructure/deploy/knowledge/product-intake.md": "f70499c602eed9b717efeb858063de11af3d8c2859ecf7dd5019b57f719ce872",
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
+        "infrastructure/deploy/knowledge/project-architecture.md": "0bbfe9580a0d135612428aa2d80a7e6ab2933d4e143ceb93157b1f581e27de3e",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
         "infrastructure/deploy/knowledge/workflow-entry.md": "ec37209e3ea8c268df1943241444feca8672d7c247a5f8339e0d375d8af9a684",
@@ -216,7 +217,7 @@
         "infrastructure/deploy/tools/architecture-supervisor.py": "4d8e8c1b3787e35a6b854d676e98ddcb6b25315724d39ffc9cd8d63c1957da4c",
         "infrastructure/deploy/tools/assignment_source.py": "5ff6934fccc7eba682a5a94ed2cddca4935346b5f17338a642396a4dfd4d1cb8",
         "infrastructure/deploy/tools/candidate_runtime.py": "c56fad46020f920f1c51d0c0d9ae790218898f21b731b9895d5e780dbc37af83",
-        "infrastructure/deploy/tools/chat_activity.py": "c490e05d1602d075039f616e233833f0f406f8932d130cf0835219ed4dcf2e25",
+        "infrastructure/deploy/tools/chat_activity.py": "5fedbcf145c299694e731f62accd69eb3723b7a956afc4822382d812d898ff2f",
         "infrastructure/deploy/tools/chat_graph_result.py": "bec9e64519b22ca4bec60942f3c908764c47e2271cbc2553c2e6d7ac340c02d7",
         "infrastructure/deploy/tools/checkout_setup.py": "8493d4f86a36022671d461ac7bc29e4a094af6dd69abe0ee7169758cc8c6d24b",
         "infrastructure/deploy/tools/claude_harness.py": "cecf4d9654d090eed528902940214d18a0394d9bd29180c875e526f38c98ee17",
@@ -282,7 +283,7 @@
         "infrastructure/deploy/tools/product_acceptance.py": "2fb3f4b18fe91d97e9bacec38ee8d107ad5e1fef2ab1d44f089edb70e7778d75",
         "infrastructure/deploy/tools/product_architecture.py": "c6f2c7214d49137aa95cbc670b478657056a2671d040be1b05eff18a3ae6cffc",
         "infrastructure/deploy/tools/product_authority.py": "6dc09700df750850ca1736e132830c30164f4b09729bcd80b38fc374ceca39a1",
-        "infrastructure/deploy/tools/product_baselines.py": "af3ac644f11827ce91dc54b17312211e6891684c28c122adb8df5be7ad07dcca",
+        "infrastructure/deploy/tools/product_baselines.py": "65c1d745ef9ac2b76e80c416bc38b6977c788454c99e37edf49a9baca29a064e",
         "infrastructure/deploy/tools/product_bootstrap.py": "f61c1f7977175e4815f6c8ce6e0daa76a34962dc46a54361d61caa53e784164e",
         "infrastructure/deploy/tools/product_candidate.py": "245499dd50d4fe820e8f797f35b8e4f56d0c26e2f5133e6a244f71338dc2c9ab",
         "infrastructure/deploy/tools/product_controls.py": "67dabd3e0e898523369bec177d1c6b6c44e6f4cea7368df8dd2017d9304dd1da",
@@ -298,6 +299,7 @@
         "infrastructure/deploy/tools/product_test_run.py": "38790931d98b2c6f2c37d881d04cc9b5cad3f4340e4f995e208ebb1eccd23922",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
         "infrastructure/deploy/tools/project_adapter.py": "ee4c540ebdc8f3cc096594770981e6fe0fa9d09ae12e9c8c67c39ca03c8ee7d9",
+        "infrastructure/deploy/tools/project_architecture.py": "a6ac08a59fd254a1723f55012476591af3f0b535a5de3c2a0b80b27ce60dc062",
         "infrastructure/deploy/tools/project_module.py": "c63d51c63e2cf08ff648af5f3763676492ae29de444cd0e23619bc03a7dd2090",
         "infrastructure/deploy/tools/resource_manager.py": "169f1dc5356f4b1b256f71093b68be75d14dd1f2b6f0c6dc6e94e2154dcaca57",
         "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
@@ -313,7 +315,7 @@
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "078040480a421ff2862674bf73bbc894d646151d3119971f5fccf5a8c4890253",
         "infrastructure/deploy/tools/workflow_client.py": "a53f394d4ac718e97fcc080698853e0e6b3a85a2c248f834456d994350fc04a9",
         "infrastructure/deploy/tools/workflow_entry.py": "4e63c602ae08125c5c67e67ad6f063a838eefa4fbbbb6f08c765d4032aed6adc",
-        "infrastructure/deploy/tools/workspace.py": "913f658a9be6ea109b8874948ed6087c10aadda1843bfd521c2a1809a710305c",
+        "infrastructure/deploy/tools/workspace.py": "1ded1f62b53e05aceda9931ec46520cd35aa4c407bad49d20eea3757fbf1ddee",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "c799bdcaad24da47493aec8a57102684dc8073e0a632031de609e765e43d1911",
         "infrastructure/deploy/tools/workspace_claims.py": "0b48354143d5f4773d550fd39bef8e5db500009bd6b48a2f9565d3807ab30397",
         "infrastructure/deploy/tools/workspace_clients.py": "09773ff711a66bc8b3e43781e6f481e388cbdfccd023bb27b46136c1be9d6554",
@@ -334,11 +336,11 @@
       "checkedAt": "2026-12-16",
       "actor": "Codex",
       "evidence": [
-        "Reviewed independent product selections, saved requirement closures and readiness, lead model intake, host tool queue and cooperative claims. Approval and per-change proof remain distinct."
+        "Reviewed project-scoped procedures at the saved graph revision, signed batch ancestry and provider models. Project data cannot grant core authority."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
-      "documentSha256": "b6283aa67e1ebba55b33171304a1d4ed01e1ed78f13b9d8fb43ed0c7cb25a2b0",
+      "documentSha256": "d2f3f3c847a124eb286fa714b63bfdb2074558da0fdb9e687c86cbc8e08d771e",
       "sources": {
         ".gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e",
         "README.md": "457c8ece1749b36e4f992a847ba12238e3225e1d86a34eed6deb5f62b9deab6f",
@@ -487,6 +489,7 @@
         "infrastructure/deploy/knowledge/product-controls.md": "9fec0a648135d6a143fe7f54ad7177edf81e82b3411b8663802f54386f2901f2",
         "infrastructure/deploy/knowledge/product-intake.md": "f70499c602eed9b717efeb858063de11af3d8c2859ecf7dd5019b57f719ce872",
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
+        "infrastructure/deploy/knowledge/project-architecture.md": "0bbfe9580a0d135612428aa2d80a7e6ab2933d4e143ceb93157b1f581e27de3e",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
         "infrastructure/deploy/knowledge/tool-runtime-placement.md": "5f0c59889682716125bc1672504c6cec2a17d0af410e0458c6872a2731f05125",
@@ -504,7 +507,7 @@
         "infrastructure/deploy/tools/architecture-supervisor.py": "4d8e8c1b3787e35a6b854d676e98ddcb6b25315724d39ffc9cd8d63c1957da4c",
         "infrastructure/deploy/tools/assignment_source.py": "5ff6934fccc7eba682a5a94ed2cddca4935346b5f17338a642396a4dfd4d1cb8",
         "infrastructure/deploy/tools/candidate_runtime.py": "c56fad46020f920f1c51d0c0d9ae790218898f21b731b9895d5e780dbc37af83",
-        "infrastructure/deploy/tools/chat_activity.py": "c490e05d1602d075039f616e233833f0f406f8932d130cf0835219ed4dcf2e25",
+        "infrastructure/deploy/tools/chat_activity.py": "5fedbcf145c299694e731f62accd69eb3723b7a956afc4822382d812d898ff2f",
         "infrastructure/deploy/tools/chat_graph_result.py": "bec9e64519b22ca4bec60942f3c908764c47e2271cbc2553c2e6d7ac340c02d7",
         "infrastructure/deploy/tools/checkout_setup.py": "8493d4f86a36022671d461ac7bc29e4a094af6dd69abe0ee7169758cc8c6d24b",
         "infrastructure/deploy/tools/claude_harness.py": "cecf4d9654d090eed528902940214d18a0394d9bd29180c875e526f38c98ee17",
@@ -561,7 +564,7 @@
         "infrastructure/deploy/tools/product_acceptance.py": "2fb3f4b18fe91d97e9bacec38ee8d107ad5e1fef2ab1d44f089edb70e7778d75",
         "infrastructure/deploy/tools/product_architecture.py": "c6f2c7214d49137aa95cbc670b478657056a2671d040be1b05eff18a3ae6cffc",
         "infrastructure/deploy/tools/product_authority.py": "6dc09700df750850ca1736e132830c30164f4b09729bcd80b38fc374ceca39a1",
-        "infrastructure/deploy/tools/product_baselines.py": "af3ac644f11827ce91dc54b17312211e6891684c28c122adb8df5be7ad07dcca",
+        "infrastructure/deploy/tools/product_baselines.py": "65c1d745ef9ac2b76e80c416bc38b6977c788454c99e37edf49a9baca29a064e",
         "infrastructure/deploy/tools/product_bootstrap.py": "f61c1f7977175e4815f6c8ce6e0daa76a34962dc46a54361d61caa53e784164e",
         "infrastructure/deploy/tools/product_candidate.py": "245499dd50d4fe820e8f797f35b8e4f56d0c26e2f5133e6a244f71338dc2c9ab",
         "infrastructure/deploy/tools/product_controls.py": "67dabd3e0e898523369bec177d1c6b6c44e6f4cea7368df8dd2017d9304dd1da",
@@ -577,6 +580,7 @@
         "infrastructure/deploy/tools/product_test_run.py": "38790931d98b2c6f2c37d881d04cc9b5cad3f4340e4f995e208ebb1eccd23922",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
         "infrastructure/deploy/tools/project_adapter.py": "ee4c540ebdc8f3cc096594770981e6fe0fa9d09ae12e9c8c67c39ca03c8ee7d9",
+        "infrastructure/deploy/tools/project_architecture.py": "a6ac08a59fd254a1723f55012476591af3f0b535a5de3c2a0b80b27ce60dc062",
         "infrastructure/deploy/tools/project_module.py": "c63d51c63e2cf08ff648af5f3763676492ae29de444cd0e23619bc03a7dd2090",
         "infrastructure/deploy/tools/resource_manager.py": "169f1dc5356f4b1b256f71093b68be75d14dd1f2b6f0c6dc6e94e2154dcaca57",
         "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
@@ -592,7 +596,7 @@
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "078040480a421ff2862674bf73bbc894d646151d3119971f5fccf5a8c4890253",
         "infrastructure/deploy/tools/workflow_client.py": "a53f394d4ac718e97fcc080698853e0e6b3a85a2c248f834456d994350fc04a9",
         "infrastructure/deploy/tools/workflow_entry.py": "4e63c602ae08125c5c67e67ad6f063a838eefa4fbbbb6f08c765d4032aed6adc",
-        "infrastructure/deploy/tools/workspace.py": "913f658a9be6ea109b8874948ed6087c10aadda1843bfd521c2a1809a710305c",
+        "infrastructure/deploy/tools/workspace.py": "1ded1f62b53e05aceda9931ec46520cd35aa4c407bad49d20eea3757fbf1ddee",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "c799bdcaad24da47493aec8a57102684dc8073e0a632031de609e765e43d1911",
         "infrastructure/deploy/tools/workspace_claims.py": "0b48354143d5f4773d550fd39bef8e5db500009bd6b48a2f9565d3807ab30397",
         "infrastructure/deploy/tools/workspace_clients.py": "09773ff711a66bc8b3e43781e6f481e388cbdfccd023bb27b46136c1be9d6554",
@@ -613,7 +617,7 @@
       "checkedAt": "2026-12-16",
       "actor": "Codex",
       "evidence": [
-        "Reviewed independent product selections, saved requirement closures and readiness, lead model intake, host tool queue and cooperative claims. Approval and per-change proof remain distinct."
+        "Reviewed project-scoped procedures at the saved graph revision, signed batch ancestry and provider models. Project data cannot grant core authority."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

@@ -143,6 +143,7 @@ class LocalReleaseVerificationTests(unittest.TestCase):
         required = tool.UPGRADE_CHECKS if previous else tool.RELEASE_CHECKS
         steps = {name: {'check': name, 'status': 'passed'} for name in required}
         steps['packaged-genesis']['architecture'] = pin
+        steps['reviewed-controls'].update(architecture=pin, observations=tool.CONTROL_COUNTS)
         folder = self.logs/'assertions'
         folder.mkdir(exist_ok=True)
         report = dict(revision=pin['sourceCommit'],byRequirement={'sample':{'detected':1}},
@@ -271,6 +272,8 @@ class LocalReleaseVerificationTests(unittest.TestCase):
         for name, update in [('package-update', {'status': 'failed'}),
                              ('packaged-genesis', {'architecture': {}}),
                              ('candidate-build', {'architecture': {}}),
+                             ('reviewed-controls', {'architecture': {}}),
+                             ('reviewed-controls', {'observations': dict(tool.CONTROL_COUNTS, keyFaults=1)}),
                              ('identical-core-across-projects', {'contentSha256': '0' * 64})]:
             incomplete.append([dict(row, **update) if row['check'] == name else row for row in steps])
         for index, changed in enumerate(incomplete):

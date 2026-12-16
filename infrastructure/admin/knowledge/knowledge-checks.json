@@ -110,9 +110,9 @@
         "infrastructure/admin/tools/catalog.py": "312faba4ac03c2b4f360c9950bed70cd0de8f15c4310417c92b1faf6919663b0",
         "infrastructure/admin/tools/context_packet.py": "68d09ec11ade77b3de67317cbba71f0c79ceacf577d194cf27e94a3781930364",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
-        "infrastructure/admin/tools/package_selftest.py": "62e916cbb037485e0b9eca9c9481c96f269958ff3c547b1ac451f96cc98c9bdd",
+        "infrastructure/admin/tools/package_selftest.py": "4d53c61e5858bfe36b86238bee62b5167b93d22fd32392c8c1b1619ab458dded",
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
-        "infrastructure/admin/tools/release-verify.py": "204102c440094712b1dac129fdd7533465d9c23c807d0802dc839842f90a76e7",
+        "infrastructure/admin/tools/release-verify.py": "dcdaac8c3dd2583b7ac75b243e8cf5617c6fdbc9c61e0bac8daf454641ba1ce0",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/selftest.py": "28bebc6c92d4f3753e8d1f59839e11c21f45eabb4a95f729f9a603a84ecc435b",
         "infrastructure/admin/tools/tests/temp_support.py": "0b9006d93bf4208e87418c99725459502d6ee61df4a88e77e62e227a7b315ca5",
@@ -171,7 +171,7 @@
         "infrastructure/admin/tools/tests/test_project_adapter.py": "1025cdc0dbc42ec1f23eb4f2b73fadccd390e4d535c9b23fc4a305e8bc7457d8",
         "infrastructure/admin/tools/tests/test_project_adapter_response.py": "b00a4b9558941ecd3e298af0fc9a6e7c63ded6cdc0356665cceadf0e782c2435",
         "infrastructure/admin/tools/tests/test_projected_dependencies.py": "63fff8b2b4f35925b93f489b02f26e0e7cb3e274c73ce79ea090ef0caf817274",
-        "infrastructure/admin/tools/tests/test_release_verify.py": "c4d6021659cc9879e5c1279f09167a31613a03176d0c3855c4654d5817bd6329",
+        "infrastructure/admin/tools/tests/test_release_verify.py": "9cb619fcfc1c685d8b26fba341dd5bdafcc6cb1db6c4a13fd890673377211b07",
         "infrastructure/admin/tools/tests/test_requirements_graph.py": "047a1428e957b59ca5f37aaa6e36453238da11bf8a88462479d2e5b6e903c6a5",
         "infrastructure/admin/tools/tests/test_resource_manager.py": "a4f90b248a74176b4fd1775bd54e384ce6db6a4a64e9df777705c6cc7f1a9097",
         "infrastructure/admin/tools/tests/test_resume_after_fault.py": "ed6d10a260e0e7dcd17820bc9b464c719872985fdf7023fc09ded187415550da",
@@ -193,7 +193,7 @@
         "infrastructure/deploy/examples/product-architecture/gateway-model.json": "af4c727596b98180911c08d30f11813783e8ede4d52aa2a20dbef555d1f3391b",
         "infrastructure/deploy/examples/product-architecture/gateway-proofs.json": "671a9652c5a304a5f968fa80483df98b94ccc8bf8d54cd9da07a6d8e6165e0c7",
         "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "06af23942578195317efa55cde47804513e4248c80e731dac762291b8312ff75",
-        "infrastructure/deploy/knowledge/architecture-development.md": "5fdd836ff34a3864d1e72529d9e9884c2588653ab21c5dae4c09d1925d554bd9",
+        "infrastructure/deploy/knowledge/architecture-development.md": "9ac004df79fdccd55a8fad8a7d4282ef16402f99fe7d4aa456b5c7de347ca2c1",
         "infrastructure/deploy/knowledge/cycle-supervisor.md": "a912541c0ce56999fdfa02d5c32832d4a884a30f6a619361354e7111eee52cb9",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368",
         "infrastructure/deploy/knowledge/dolt-storage.md": "c2d0cf09a37d0d3563f2ceab89cc84f8c6d1a90b68e52093d9aeae5db46ff52f",
@@ -321,10 +321,10 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "ec4ebb03830c1fbcb661b407518b621a115ffeb1e6eacaef92ec46bc72988317"
       },
-      "checkedAt": "2026-12-16T10:33:12.485778+00:00",
+      "checkedAt": "2026-12-16T11:14:33.118741+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed per-destination reporting of all managed alias names, fresh deployment and rejection of directory redirection."
+        "Checked mandatory source and extracted-package controls, strict receipt identity and negative scenarios for missing controls and unrelated Git failures."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -384,9 +384,9 @@
         "infrastructure/admin/tools/catalog.py": "312faba4ac03c2b4f360c9950bed70cd0de8f15c4310417c92b1faf6919663b0",
         "infrastructure/admin/tools/context_packet.py": "68d09ec11ade77b3de67317cbba71f0c79ceacf577d194cf27e94a3781930364",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
-        "infrastructure/admin/tools/package_selftest.py": "62e916cbb037485e0b9eca9c9481c96f269958ff3c547b1ac451f96cc98c9bdd",
+        "infrastructure/admin/tools/package_selftest.py": "4d53c61e5858bfe36b86238bee62b5167b93d22fd32392c8c1b1619ab458dded",
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
-        "infrastructure/admin/tools/release-verify.py": "204102c440094712b1dac129fdd7533465d9c23c807d0802dc839842f90a76e7",
+        "infrastructure/admin/tools/release-verify.py": "dcdaac8c3dd2583b7ac75b243e8cf5617c6fdbc9c61e0bac8daf454641ba1ce0",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/search_engine.py": "c6eee0fb1e622dafade8b24e8a86bc02ab995cb918959b48d1d7618cf7fffab6",
         "infrastructure/admin/tools/selftest.py": "28bebc6c92d4f3753e8d1f59839e11c21f45eabb4a95f729f9a603a84ecc435b",
@@ -447,7 +447,7 @@
         "infrastructure/admin/tools/tests/test_project_adapter.py": "1025cdc0dbc42ec1f23eb4f2b73fadccd390e4d535c9b23fc4a305e8bc7457d8",
         "infrastructure/admin/tools/tests/test_project_adapter_response.py": "b00a4b9558941ecd3e298af0fc9a6e7c63ded6cdc0356665cceadf0e782c2435",
         "infrastructure/admin/tools/tests/test_projected_dependencies.py": "63fff8b2b4f35925b93f489b02f26e0e7cb3e274c73ce79ea090ef0caf817274",
-        "infrastructure/admin/tools/tests/test_release_verify.py": "c4d6021659cc9879e5c1279f09167a31613a03176d0c3855c4654d5817bd6329",
+        "infrastructure/admin/tools/tests/test_release_verify.py": "9cb619fcfc1c685d8b26fba341dd5bdafcc6cb1db6c4a13fd890673377211b07",
         "infrastructure/admin/tools/tests/test_requirements_graph.py": "047a1428e957b59ca5f37aaa6e36453238da11bf8a88462479d2e5b6e903c6a5",
         "infrastructure/admin/tools/tests/test_resource_manager.py": "a4f90b248a74176b4fd1775bd54e384ce6db6a4a64e9df777705c6cc7f1a9097",
         "infrastructure/admin/tools/tests/test_resume_after_fault.py": "ed6d10a260e0e7dcd17820bc9b464c719872985fdf7023fc09ded187415550da",
@@ -468,7 +468,7 @@
         "infrastructure/deploy/examples/product-architecture/gateway-model.json": "af4c727596b98180911c08d30f11813783e8ede4d52aa2a20dbef555d1f3391b",
         "infrastructure/deploy/examples/product-architecture/gateway-proofs.json": "671a9652c5a304a5f968fa80483df98b94ccc8bf8d54cd9da07a6d8e6165e0c7",
         "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "06af23942578195317efa55cde47804513e4248c80e731dac762291b8312ff75",
-        "infrastructure/deploy/knowledge/architecture-development.md": "5fdd836ff34a3864d1e72529d9e9884c2588653ab21c5dae4c09d1925d554bd9",
+        "infrastructure/deploy/knowledge/architecture-development.md": "9ac004df79fdccd55a8fad8a7d4282ef16402f99fe7d4aa456b5c7de347ca2c1",
         "infrastructure/deploy/knowledge/cycle-supervisor.md": "a912541c0ce56999fdfa02d5c32832d4a884a30f6a619361354e7111eee52cb9",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368",
         "infrastructure/deploy/knowledge/local-agents.md": "e7e1a877a0b07307185568e746f91b630348268220d4e0ddc89b9452bf9baec2",
@@ -586,10 +586,10 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "ec4ebb03830c1fbcb661b407518b621a115ffeb1e6eacaef92ec46bc72988317"
       },
-      "checkedAt": "2026-12-16T10:33:12.706977+00:00",
+      "checkedAt": "2026-12-16T11:14:33.313988+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed per-destination reporting of all managed alias names, fresh deployment and rejection of directory redirection."
+        "Checked mandatory source and extracted-package controls, strict receipt identity and negative scenarios for missing controls and unrelated Git failures."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

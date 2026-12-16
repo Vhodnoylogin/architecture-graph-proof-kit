@@ -16,7 +16,10 @@
   ],
   "obligations": [
     "exact-tested-archive",
-    "pinned-runtime-and-explicit-proof-mode"
+    "pinned-runtime-and-explicit-proof-mode",
+    "bind-reviewed-checks-to-extracted-package",
+    "reject-skipped-or-incomplete-control-sets",
+    "separate-source-runner-controls-from-installed-behavior"
   ],
   "planSha256": "6340136fb2df6795eddec334f0c5c59d1e52cc66d44233f057bfd14fa9648f6f",
   "proofSha256": "1765e4b6d7d60a81b97b34d4402edf9e9364817a58d7e161e15ddb4b65503f5b",
@@ -99,6 +102,8 @@
     "infrastructure/deploy/knowledge/local-package.md",
     "infrastructure/deploy/knowledge/releases.md",
     "infrastructure/deploy/tools/dolt_native.py",
-    "infrastructure/deploy/tools/init-project.py"
+    "infrastructure/deploy/tools/init-project.py",
+    "docs/development/ReleaseControls.lean",
+    "docs/development/release_controls.py"
   ]
 }

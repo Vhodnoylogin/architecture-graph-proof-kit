@@ -38,6 +38,12 @@ command, exit code and log hash, plus unit-test skips and missing runtime inputs
 optional and reported separately. Provide `--metta-python` for changes that affect it.
 
 Package acceptance runs the extracted archive against disposable local repositories.
+Both the full profile and local upgrade check exercise routes, assignment test design,
+and filesystem isolation against the candidate modules. They also check the source
+audit runner and receipt integrity. The reviewed-controls receipt binds the package
+pin, four suite counts and negative controls. Run the full worker-bound audit
+separately as described in docs/development/atomic-audit.md. These checks do not
+establish that a desktop session has switched its working directory.
 It checks the AGPK package metadata, creation from an empty store, version upgrade and rollback,
 exact Git/Dolt recovery, local save and proof modes. An enrolled product runs the model, source graph,
 commit hook, implementation test, acceptance scenario and saved delivery verification.

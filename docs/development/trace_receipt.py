@@ -19,7 +19,9 @@ def verify_source(commit):
     if not re.fullmatch('[0-9a-f]{40}', commit):
         raise ValueError('Invalid source revision')
     result = subprocess.run(['git', 'diff', '--quiet', commit, '--', *SCOPE], cwd=ROOT)
-    if result.returncode:
+    if result.returncode != 1:
+        result.check_returncode()
+    else:
         raise ValueError('Run predates changed source or runner')
     if subprocess.check_output(['git', 'ls-files', '--others', '--exclude-standard',
                                 '--', *SCOPE], cwd=ROOT):

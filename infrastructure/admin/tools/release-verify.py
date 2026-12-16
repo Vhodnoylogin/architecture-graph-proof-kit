@@ -23,7 +23,11 @@ CHECK_NAMES = {'unit': 'unit', 'selftest': 'selftest', 'formal': 'formal', 'dolt
 TLC_SHA256 = '936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88'
 # These are the independent acceptance obligations, not an inventory inferred
 # from whichever steps a particular fixture happened to record.
+CONTROL_COUNTS = {'suites': {'isolation_check': 10, 'inline_check': 7,
+                              'session_route_check': 12, 'trace_check': 6},
+                  'keyFaults': 2, 'runnerFailures': 3}
 PACKAGE_CHECKS = {
+    'reviewed-controls',
     'unittest-assertion-controls', 'package-update', 'packaged-genesis', 'recovery-off', 'recovery-auto', 'recovery-rollback',
     'installed-component-modules', 'identical-core-across-projects', 'enrolled-product-workflow',
     'workflow-3-native-lean', 'evidence-bound-cycle-native-lean', 'graph-view-native-lean',
@@ -261,6 +265,10 @@ def checked_package(logs, receipt, pin, *, previous=None):
             or genesis != ([previous, pin] if previous else [pin])
             or (not previous and indexed['candidate-build'].get('architecture') != pin)):
         raise ValueError('Missing required package evidence or inconsistent release identity')
+    reviewed = indexed['reviewed-controls']
+    if (reviewed.get('architecture') != pin or
+            json.dumps(reviewed.get('observations'), sort_keys=True) != json.dumps(CONTROL_COUNTS, sort_keys=True)):
+        raise ValueError('Incomplete reviewed controls or wrong tested package')
     controls = indexed['unittest-assertion-controls']
     raw = (logs/'assertions'/'report.json').read_bytes()
     evidence = json.loads(raw)

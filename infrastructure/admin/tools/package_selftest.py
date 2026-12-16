@@ -317,6 +317,11 @@ class Fixture:
         self.pass_step(f'recovery-{label}', git=git_pin, dolt=dolt_pin, graph=actual_graph, proof=proof)
         return checkout, actual_graph
 
+    def verify_controls(self, launcher, pin):
+        evidence = self.checked(REPO, sys.executable, '-I', '-B',
+                                REPO/'docs/development/release_controls.py', launcher)
+        self.pass_step('reviewed-controls', architecture=pin, observations=json.loads(evidence))
+
     def verify_assertions(self, launcher, commit, result):
         # Run the installed probe against exact candidate Git blobs. This is
         # independent of the number of tests the release runner discovered.
@@ -481,6 +486,7 @@ class Fixture:
             project_files(path, [pin], releases, install=True)
         expect(json.loads((launcher / PACKAGE_METADATA).read_bytes()) == EXPECTED_PACKAGE_METADATA,
                'Candidate package metadata differs from the AGPK identity')
+        self.verify_controls(launcher, candidate)
         lock = self.box.root / 'architecture.json'
         write_json(lock, previous)
         source = self.create_packaged(launcher, releases, previous, project=PID, label='prior')
@@ -554,6 +560,7 @@ class Fixture:
         metadata = json.loads((launcher / PACKAGE_METADATA).read_bytes())
         expect(metadata == EXPECTED_PACKAGE_METADATA, 'The archive has incorrect AGPK package metadata')
         self.pass_step('candidate-build', architecture=pin, packageMetadata=metadata)
+        self.verify_controls(launcher, pin)
         if self.lean_binding:
             self.verify_development_cycle(launcher)
             self.verify_assertions(launcher,commit,result)

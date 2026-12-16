@@ -25,10 +25,14 @@ def run(projection):
     return [case.id().split(".")[-1] for case, _ in result.failures]
 
 
-if __name__ == "__main__":
+def check():
     for key, expected in (("key", []), ("key[1]", ["test_same_inode_on_another_volume"]),
                           ("key[0]", ["test_same_volume_different_inode"])):
         failures = run(key)
         if failures != expected:
             raise RuntimeError((key, failures))
-        print(key, failures)
+
+
+if __name__ == "__main__":
+    check()
+    print("Both key component faults detected independently")

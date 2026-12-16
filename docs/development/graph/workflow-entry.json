@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "id": "workflow-entry",
+  "base": "4ac99eb475f5097dd5a3e8a2d4e6bd74400677d2",
+  "product": "architecture-toolkit",
+  "features": [
+    "workflow-entry"
+  ],
+  "requirements": [
+    "agpk-proof-before-implementation"
+  ],
+  "obligations": [
+    "resolve-saved-workflow-per-target",
+    "model-before-implementation",
+    "missing-only-portable-debt",
+    "recheck-scoped-inputs",
+    "separate-model-and-implementation"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "workflow-entry",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-proof-before-implementation",
+        "kind": "requirement"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-proof-before-implementation",
+        "relation": "specifies",
+        "target_id": "workflow-entry"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/WorkflowEntry.lean",
+    "docs/development/workflow-entry.smt2",
+    "infrastructure/deploy/tools/workflow_entry.py",
+    "infrastructure/deploy/tools/workflow_client.py",
+    "infrastructure/deploy/tools/workspace.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "docs/development/workflow_entry_check.py"
+  ]
+}

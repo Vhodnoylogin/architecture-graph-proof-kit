@@ -353,7 +353,7 @@ class CycleSupervisorTests(unittest.TestCase):
                 self.assertEqual(hooks['Stop'], [unowned, *own])
                 self.assertEqual(hooks['PreToolUse'][0]['hooks'], [{'type': 'command', 'command': 'other-edit-hook'}])
                 self.assertEqual(hooks['PreToolUse'][1]['matcher'],
-                                 '^(Bash|apply_patch)$' if client == 'codex' else '^Bash$')
+                                 '^(Bash|apply_patch|exec_command|shell_command|shell)$' if client == 'codex' else '^(Bash|Edit|Write|MultiEdit)$')
 
     def test_hook_explains_malformed_agpk_requests_and_never_sends_them_to_shell(self):
         path = REPO / 'infrastructure/deploy/tools/hooks/cycle-client-hook.py'

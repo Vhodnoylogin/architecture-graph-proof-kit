@@ -61,6 +61,16 @@ def handle(repo, project, client, data, *, prompt_product=None):
             with suppress(OSError,ValueError,KeyError,TypeError,RuntimeError):
                 from workspace_clients import attempt
                 attempt(project,data,issue)
+        if event=='PreToolUse' and command is None:
+            try:
+                from workflow_client import check,targets
+                if issue and targets(data)!=[]:
+                    return deny(issue)
+                notice=check(repo,project,data)
+            except (ValueError, KeyError, TypeError, AttributeError, OSError, RuntimeError, sqlite3.Error, subprocess.SubprocessError) as exc:
+                return deny('AGPK workflow: '+str(exc)[:900])
+            if notice:
+                return {'hookSpecificOutput':dict(hookEventName=event,additionalContext=notice)}
         if issue:
             if command:
                 return deny(issue)
@@ -302,6 +312,8 @@ def _handle(repo, project, client, data, *, prompt_product=None, request=None):
                 layout = active(project)
                 if layout:
                     context += '\n' + brief(layout,session)
+                    from workflow_client import brief as workflow_brief
+                    context += '\n' + workflow_brief(layout,session)
         for journal in (original_repo, Path(route['journal'])) if route else (original_repo,):
             with suppress(ValueError, OSError, RuntimeError, sqlite3.Error, subprocess.SubprocessError):
                 if remedy := monitor.client_event(journal, project, client, data):

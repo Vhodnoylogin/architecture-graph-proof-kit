@@ -296,6 +296,8 @@ class Task:
 
     def _prepare(self,t,results,*,resume=False,maintenance=False):
         checked = self._check(t)
+        from workflow_client import completion
+        completion(self.layout,t)
         store = local_store(self.layout.paths['journal'],self.layout.project,self.layout.paths.get('graph'))
         full = store.get(checked['graph']['generation'])['graph']
         links = full['journalGraph']

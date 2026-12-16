@@ -99,7 +99,7 @@ class AdapterTests(unittest.TestCase):
         path = self.root / '.claude/settings.json'
         expected = path.read_bytes()
         self.assertIn(b'cycle-client-hook.py', expected)
-        self.assertEqual([group['matcher'] for group in json.loads(expected)['hooks']['PreToolUse']], ['^Bash$'])
+        self.assertEqual([group['matcher'] for group in json.loads(expected)['hooks']['PreToolUse']], ['^(Bash|Edit|Write|MultiEdit)$'])
         self.assertEqual(claude_harness.sync_root(self.root, self.repo, 'demo'), [])
         self.assertEqual(path.read_bytes(), expected)
 

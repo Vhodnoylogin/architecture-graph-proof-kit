@@ -595,7 +595,7 @@ def add_client_hooks(hooks, repo, project, client, python):
     # Codex Stop is passive telemetry and cannot request another turn.
     entries['Stop'] = {'hooks': [handler]} if client == 'codex' else None
     request_handler = {'type': 'command', 'command': quote([*argv, '--pre-edit']), 'timeout': 670}
-    matcher = '^(Bash|apply_patch)$' if client == 'codex' else '^Bash$'
+    matcher = '^(Bash|apply_patch|exec_command|shell_command|shell)$' if client == 'codex' else '^(Bash|Edit|Write|MultiEdit)$'
     entries['PreToolUse'] = {'matcher': matcher, 'hooks': [request_handler]}
 
     def managed(item):

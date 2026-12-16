@@ -1,0 +1,256 @@
+"""Model-first workspace entry. Formal debt never has the shape of a proof receipt."""
+from importlib import import_module, util
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+import cycle_supervisor as supervisor
+import formal_runtime
+import product_architecture as architecture
+import product_controls as controls
+import product_plan as plans
+from layout import project_path
+from save_lock import SaveLock
+from workspace_layout import child, git, key, read, write, digest
+from workspace_task import fingerprint
+
+ERRORS = (OSError, ValueError, RuntimeError, TypeError, KeyError, subprocess.SubprocessError)
+
+
+def decide(current, lean, z3):
+    if not current or {lean, z3} - {'passed', 'absent'}:
+        return 'prepare'
+    return 'unverified' if 'absent' in (lean, z3) else 'model-checked'
+
+
+def policies(repo, project):
+    gate = import_module('product-gate')
+    return gate.policy_at(repo, project, git(repo, 'rev-parse', 'HEAD'))
+
+
+def guidance(policy, product):
+    wf = policy.get('workflow', 1)
+    result = dict(product=product, workflow=wf, requiredChecks=policy['requiredChecks'])
+    if wf >= 3:
+        result.update(next='Prepare accepted requirements, decisions, dependency impact, model and negative controls. '
+                      'Use workspace.py preflight with product and plan ID before implementation, including drafts '
+                      'and internal refactors. Missing requirements mean prepare. Assignment is not proof.',
+                      after='Check staged source correspondence, tests, independent reviews and exact saved change.',
+                      formal=['lean','z3'])
+    return result
+
+
+def probe(repo, version):
+    """Inventory supported machine locations. Never equate a failed binding with absence."""
+    local = repo.parent / 'local'
+    found = {}
+    try:
+        host = formal_runtime.host_state() / 'toolchains/lean'
+        if (local/'architecture-lean.json').exists() or (host/(version+'.json')).exists():
+            binding = architecture.load_binding(local, version)
+            import_module('local-agents').checked_file(binding['path'], binding['sha256'])
+            found['lean'] = ('available', binding)
+        elif shutil.which('lean') or any(host.glob('*.json')) or (Path.home()/'.elan/bin').exists():
+            found['lean'] = ('inaccessible', None)
+        else:
+            found['lean'] = ('absent', None)
+    except ERRORS:
+        found['lean'] = ('inaccessible', None)
+    try:
+        if formal_runtime.solver(repo):
+            found['z3'] = ('available', None)
+        elif (shutil.which('z3') or util.find_spec('z3') or formal_runtime.environment(repo).exists()
+              or formal_runtime.shared_environment().exists()
+              or os.environ.get('AI_TOOL_RUNTIME_CONFIG') == 'off'
+              and (Path.home()/'.ai-project-meta/tool-runtimes.json').exists()):
+            found['z3'] = ('inaccessible', None)
+        else:
+            found['z3'] = ('absent', None)
+    except ERRORS:
+        found['z3'] = ('inaccessible', None)
+    return found
+
+
+def run_checks(repo, pid, plan, prepared, tools):
+    fields, source, (model, terms) = prepared
+    result = dict(fields)
+    states = {k:v[0] for k,v in tools.items()}
+    details = {}
+    if states['lean'] == 'available':
+        binding = tools['lean'][1]
+        try:
+            result['architecture'] = architecture.verify(model, terms, binding, project_id=pid)
+            if plan.get('tests'):
+                from product_test_efficacy import verify
+                result['testProofs'] = {item['id']:verify(item, plan['architecture']['topology'],
+                    model, binding, project_id=pid) for item in plan['tests']}
+            states['lean'] = 'passed'
+        except ERRORS as exc:
+            states['lean'] = ('inaccessible' if isinstance(exc, PermissionError) or 'version' in str(exc)
+                              else 'broken' if isinstance(exc, (OSError, subprocess.SubprocessError))
+                              else 'failed')
+            details['lean'] = str(exc)[:600]
+    if states['z3'] == 'available':
+        states['z3'] = 'passed'
+        result['checks'] = []
+        for obligation, approved, sides in source:
+            row = {'obligation':obligation}
+            for variant, expected in [('candidate','covers'), ('negative','weaker')]:
+                try:
+                    report = plans.compare(repo, approved['assumptions'], approved['approved'],
+                                           sides[variant], approved['witness'], mode='auto')
+                    status = report['status']
+                    if status != expected:
+                        if states['z3'] != 'counterexample':
+                            states['z3'] = ('counterexample' if variant=='candidate' and status=='weaker'
+                                else 'broken' if status=='unavailable' else 'failed')
+                        details[obligation+'/'+variant] = report
+                    else:
+                        row[variant] = {k:report[k] for k in ('status','solverVersion','inputs','checks','tools')}
+                except ERRORS as exc:
+                    if states['z3'] != 'counterexample':
+                        states['z3'] = 'inaccessible' if isinstance(exc,PermissionError) else 'broken'
+                    details[obligation+'/'+variant] = str(exc)[:500]
+            result['checks'].append(row)
+    return states, details, result
+
+
+def checkout_for(layout, task, product):
+    if product == task.get('worktreeRole'):
+        return Path(task['checkout']['path'])
+    return layout.paths[product]
+
+
+def snapshot(repo, pid, store, plan, checkout, base, *, original=None):
+    """Caller holds the journal writer lock. Reuse the actual product-plan validator."""
+    gate = import_module('product-gate')
+    store.require_readable()
+    selected, settings=gate.graph_cli.active_project(repo)
+    if selected!=pid or settings.get('formalVerification')=='off':
+        raise ValueError('Restore the project and enable formal verification. Disabled is not absent')
+    if git(repo,'branch','--show-current') != 'projects/'+pid:
+        raise ValueError('Restore the project journal branch')
+    policy = policies(repo,pid)[plan['product']]
+    controls.require_plan(policy, plan)
+    if policy.get('workflow',1) < 3:
+        raise ValueError('Use the assigned product workflow')
+    view = gate.Checkout(checkout)
+    gate.require_binding(view,repo,pid,plan['product'])
+    if view.head()!=base:
+        raise ValueError('Product baseline changed')
+    rows, edges = store.native.graph_snapshot()
+    revision = original or git(repo,'rev-parse','HEAD')
+    fields, source, model = plans._fingerprint(repo,pid,store,plan,rows,edges,revision,base,
+                                               check_impact=True)
+    return (fields,source,model), controls.verification_inputs(policy)
+
+
+def record_path(repo,pid,product,token):
+    return child(project_path(repo,pid),'knowledge/workflow-debt/'+key(product)+'/'+key(token)+'.json')
+
+
+def preflight(task, product, plan):
+    from dolt_project import ProjectStore
+    gate = import_module('product-gate')
+    with task.locked():
+        state = task.load()
+        if state['phase'] != 'active' or product not in state['products']:
+            raise ValueError('Start a task for the affected product')
+        repo, pid = task.layout.paths['journal'],task.layout.project
+        checkout = checkout_for(task.layout,state,product)
+        base = state['context']['contexts'][product]['commit']
+        attempts = state.setdefault('workflowEntry',{})
+        attempts[product] = dict(status='prepare',proof='pending',baseline=base)
+        task.save(state)
+        path = child(project_path(repo,pid),plans.DIRECTORY+'/'+key(plan)+'.json')
+        doc = plans.read_plan(repo,pid,path)
+        if doc['product']!=product:
+            raise ValueError('Select the plan of this product')
+        store = ProjectStore(repo,pid)
+        with SaveLock(store.local/'save.lock',report=False):
+            prepared, policy = snapshot(repo,pid,store,doc,checkout,base)
+            if not gate.Checkout(checkout).clean():
+                raise ValueError('Keep existing drafts. Prepare the model from a clean baseline')
+            controls.remember_start(repo,pid,product,checkout,base)
+            supervisor.register(repo,pid,product,checkout,base,True,verified_tests=policy.get('workflow')==4)
+            supervisor.record(repo,pid,product,checkout,'start','passed',revision=base)
+        fields, source, (model,terms) = prepared
+        version = model['lean']['version']
+        tools = probe(repo,version)
+        states, details, result = run_checks(repo,pid,doc,prepared,tools)
+        status = decide(True,states['lean'],states['z3'])
+        entry = dict(status=status,baseline=base,plan=plan,tools=states,fields=fields,policy=policy,
+                     requirements=doc['requirements'],decisions=doc['decisions'],leanVersion=version,
+                     paths=sorted({n['locator']['path'] for n in doc['architecture']['topology']['nodes']
+                                   if n['kind']=='function'}))
+        with SaveLock(store.local/'save.lock',report=False):
+            current, now = snapshot(repo,pid,store,doc,checkout,base,original=fields['journalCommit'])
+            if current!=prepared or policy!=now or not gate.Checkout(checkout).clean():
+                raise ValueError('Preflight inputs changed during verification')
+            if status=='model-checked':
+                plans.check_scope(repo,pid,store,doc,result,*store.native.graph_snapshot(),base)
+                receipt = path.with_suffix('.receipt.json')
+                raw = (plans.graph.compact(result)+'\n').encode()
+                if receipt.is_symlink() or receipt.exists() and receipt.read_bytes()!=raw:
+                    raise ValueError('Keep existing evidence. Use a fresh plan ID')
+                if not receipt.exists():
+                    from storage_io import atomic_write
+                    atomic_write(receipt,raw.decode())
+                entry['reference'] = gate.prepare_plan(repo,pid,checkout,path,receipt)
+            elif status=='unverified':
+                missing = sorted(k for k,v in states.items() if v=='absent')
+                debt = dict(entry,reason='No installation found in supported machine inventory',
+                            missing=missing,obligations=[m['obligation'] for m in doc['models']],
+                            tests=[m['id'] for m in doc.get('tests',[])],partial=result)
+                dest = record_path(repo,pid,product,fingerprint(debt))
+                if dest.exists() and read(dest)!=debt:
+                    raise ValueError('Retain conflicting debt and investigate')
+                write(dest,debt)
+                entry.update(debt=dest.relative_to(repo).as_posix(),sha256=digest(dest))
+            attempts[product] = entry
+            task.save(state)
+            supervisor.record(repo,pid,product,checkout,'plan',
+                              {'model-checked':'passed','unverified':'pending','prepare':'failed'}[status],
+                              revision=base,evidence=entry.get('reference',{}).get('receiptSha256'))
+        return dict(entry,details=details,implementation='not-verified',
+                    next='Save debt and all plan inputs in the journal before editing' if status=='unverified'
+                    else 'Resolve failed checks and rerun preflight' if status=='prepare'
+                    else 'Implement modeled paths, check staged correspondence and run assigned reviews')
+
+
+def validate(layout,state,product,checkout,names):
+    from dolt_project import ProjectStore
+    repo,pid = layout.paths['journal'],layout.project
+    entry = state.get('workflowEntry',{}).get(product,{})
+    if entry.get('status') not in ('model-checked','unverified'):
+        raise ValueError('Run workspace.py preflight. A draft or assignment cannot replace a checked model')
+    if checkout_for(layout,state,product).resolve()!=checkout.resolve() or not set(names)<=set(entry['paths']):
+        raise ValueError('Extend the model to the actual checkout and changed source paths')
+    path = child(project_path(repo,pid),plans.DIRECTORY+'/'+key(entry['plan'])+'.json')
+    plan = plans.read_plan(repo,pid,path)
+    store = ProjectStore(repo,pid)
+    with SaveLock(store.local/'save.lock',report=False):
+        current,policy = snapshot(repo,pid,store,plan,checkout,entry['baseline'],
+                                  original=entry['fields']['journalCommit'])
+        if current[0]!=entry['fields'] or policy!=entry['policy'] or plan['product']!=product:
+            raise ValueError('Stale model. Check affected requirements and dependencies and repeat preflight')
+        if entry['status']=='model-checked':
+            gate=import_module('product-gate')
+            view=gate.Checkout(checkout)
+            if gate.read_selector(view,gate.binding(view))['plan']!=entry['reference']:
+                raise ValueError('Stale checkout selection')
+            selected,receipt=gate.selected_documents(repo,pid,entry['reference'])
+            plans.check_scope(repo,pid,store,selected,receipt,*store.native.graph_snapshot(),entry['baseline'])
+        else:
+            debt=child(repo,entry['debt'])
+            if digest(debt)!=entry['sha256'] or read(debt)['fields']!=entry['fields']:
+                raise ValueError('Stale debt record')
+            inventory=probe(repo,entry['leanVersion'])
+            if any(v=='absent' and inventory[k][0]!='absent' for k,v in entry['tools'].items()):
+                raise ValueError('Machine inventory changed. Retry deferred checks')
+            for f in [debt,path,*plans.input_files(repo,pid,entry['fields'])]:
+                name=f.relative_to(repo).as_posix()
+                if git(repo,'rev-parse','HEAD:'+name)!=git(repo,'hash-object','--',name):
+                    raise ValueError('Save the unverified plan and debt in the project journal first')
+    return entry['status']

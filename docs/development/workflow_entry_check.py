@@ -1,0 +1,128 @@
+"""Disposable installed-package exercise. Requires local Dolt, Lean and pinned Z3 Python."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+ROOT=Path(__file__).resolve().parents[2]
+sys.path[:0]=[str(ROOT/'infrastructure/admin/tools'),str(ROOT/'infrastructure/deploy/tools')]
+from package_selftest import Fixture,build_release,project_files,write_json,TOOLS
+from product_workflow_selftest import seed,ACCEPTANCE,write,GATE
+from workspace_layout import Layout,digest
+import federated_graph
+
+
+def check(name,condition,detail=None):
+    if not condition:
+        raise AssertionError((name,detail))
+    print('PASS',name,flush=True)
+
+
+def exercise(root,args):
+    fixture=Fixture(root,args.dolt.resolve(),args.z3.resolve(),args.lean.resolve())
+    pin=build_release(ROOT,fixture.git(ROOT,'rev-parse','HEAD'),root/'release')
+    launcher=root/'launcher'
+    launcher.mkdir()
+    project_files(launcher,[pin],root/'release',install=True)
+    write_json(root/'architecture.json',pin)
+    repo=fixture.create_packaged(launcher,root/'release',pin,project='demo')
+    scope=repo/'projects/demo'
+    product=repo.parent/'Code'
+    product.mkdir()
+    base,decision,_,architecture=seed(fixture,repo,product,scope)
+    reader=repo.parent/'Reader'
+    reader.mkdir()
+    fixture.git(reader,'init','-b','develop')
+    fixture.git(reader,'remote','add','origin','https://example.invalid/acceptance/counter-reader')
+    fixture.git(reader,'commit','--allow-empty','-m','reader')
+    write_json(scope/'knowledge/product-controls.json',dict(version=1,products={
+        'counter':dict(workflow=4,requiredChecks=['test']),
+        'counter-reader':dict(workflow=2,requiredChecks=['test'])}))
+    write_json(scope/'index/graph-sources.json',federated_graph.manifest_template('demo',[
+        ('counter','fragments',base),('counter-reader','fragments',fixture.git(reader,'rev-parse','HEAD'))]))
+    fixture.python(repo,TOOLS/'save.py','--local-only','Select workflows')
+    fixture.python(repo,GATE,'install','counter','--product-checkout',product)
+    env=dict(fixture.env,AI_TOOL_RUNTIME_CONFIG=str(repo.parent/'local/z3.json'),CODEX_THREAD_ID='one')
+    os.environ.update(env)
+    manifest=dict(project='demo',version=1,products=['counter','counter-reader'],cacheBytes=0,
+        paths={'journal':repo.name,'counter':'Code','counter-reader':'Reader','tmp':'Run/temp','state':'Run/state',
+               'cache':'Run/cache','recovery':'Run/recovery','graph':'Run/view','tools':'Tools'})
+    machine=dict(root=str(repo.parent),version=1,checks={},entrypoints=['client'])
+    layout=Layout(manifest,machine)
+    paths=layout.deploy()
+    client=paths['tools']/'client'
+    client.write_bytes(b'v1')
+    machine['checks']['client']=dict(role='tools',file='client',sha256=digest(client))
+    store=federated_graph.local_store(repo,'demo',paths['graph'])
+    head=fixture.git(repo,'rev-parse','HEAD')
+    gen=federated_graph.build(repo,'demo',head,{'counter':str(product),'counter-reader':str(reader)},store)['generation']
+    store.switch(gen,None,repo)
+    layout.activate(clients={'one':'counter','two':'counter-reader'})
+    def command(op,data,session='one',task='alpha'):
+        write_json(root/'request.json',data)
+        return json.loads(fixture.python(repo,TOOLS/'workspace.py','--project','demo',op,'--session',session,
+                         '--task',task,'--input',root/'request.json',env=env))
+    def hook(event,session='one',**kw):
+        packet=dict(hook_event_name=event,session_id=session,turn_id='turn',cwd=str(repo.parent),**kw)
+        run=subprocess.run([sys.executable,repo/TOOLS/'hooks/cycle-client-hook.py','--journal',repo,
+            '--project','demo','--client','codex'],cwd=repo.parent,env=env,capture_output=True,
+            input=json.dumps(packet).encode(),check=True,timeout=120)
+        return json.loads(run.stdout).get('hookSpecificOutput',{})
+    def patch(name='Code/counter.py',session='one'):
+        return hook('PreToolUse',session,tool_name='apply_patch',
+                    tool_input=dict(patch='*** Begin Patch\n*** Update File: '+name+'\n@@\n-x\n+y\n*** End Patch'))
+    prompt=hook('UserPromptSubmit',prompt='internal refactor')
+    note=prompt.get('additionalContext','')
+    check('automatic graph and W4',base in note and 'Workflow 4' in note,note)
+    check('diagnostic',not hook('PreToolUse',tool_name='Bash',tool_input=dict(command='git status')).get('permissionDecision'))
+    check('before task',patch().get('permissionDecision')=='deny')
+    state=command('start',dict(products=['counter'],objective='refactor',plan='draft'))
+    check('workflow from journal',state['workflows'][0]['workflow']==4)
+    check('ordinary draft denied',patch().get('permissionDecision')=='deny')
+    check('test preparation','permissionDecision' not in patch('Code/tests/test_counter.py'))
+    check('model preparation','permissionDecision' not in patch(repo.name+'/projects/demo/knowledge/model.json'))
+    command('start',dict(products=['counter-reader'],objective='read'),'two','beta')
+    check('parallel W2','permissionDecision' not in patch('Reader/index.py','two'))
+    check('cross product',patch(session='two').get('permissionDecision')=='deny')
+    candidate=write(scope/'knowledge/candidate.smt2','(>= y x)\n')
+    write(scope/'knowledge/negative.smt2','(>= y x)\n')
+    spec=dict(id='test-increment',locator=dict(path='tests/test_counter.py',symbol='test_increment'),
+        functions=['increment-function'],target='increment-req',obligation='increment-obligation',
+        efficacy=dict(cases=[dict(args=[0],expected=1,violating=0),dict(args=[5],expected=6,violating=5)]))
+    plan=dict(version=4,id='increment',product='counter',summary='internal refactor',features=['counter-api'],
+        decisions=[decision],requirements=['increment'],impact=dict(nodes=[],edges=[],removeEdges=[]),
+        models=[dict(obligation='increment-obligation',contract='knowledge/counter-contract.json',
+                     candidate='knowledge/candidate.smt2',negative='knowledge/negative.smt2',evidence=[])],
+        productAcceptance=ACCEPTANCE,architecture=architecture,tests=[spec])
+    write_json(scope/'knowledge/product-plans/increment.json',plan)
+    request=dict(product='counter',plan='increment')
+    bad=command('preflight',request)
+    check('counterexample',bad['tools']==dict(lean='passed',z3='counterexample'),bad)
+    check('failed proof denied',patch().get('permissionDecision')=='deny')
+    write(candidate,'(= y (+ x 1))\n')
+    ok=command('preflight',request)
+    check('real Lean and Z3',ok['status']=='model-checked',ok)
+    response=patch()
+    check('modeled edit','permissionDecision' not in response,response)
+    check('different source',patch('Code/other.py').get('permissionDecision')=='deny')
+    check('different session',patch(session='two').get('permissionDecision')=='deny')
+    report=json.loads(fixture.python(repo,TOOLS/'architecture-supervisor.py','status','--journal',repo,'--project','demo',env=env))
+    check('supervisor',any(e['step']=='plan' and e['outcome']=='passed' for p in report['products'] for e in p['events']),report)
+    fixture.git(repo,'commit','--allow-empty','-m','Unrelated journal advancement')
+    response=patch()
+    check('unrelated journal advancement','permissionDecision' not in response,response)
+    write(candidate,'(>= y x)\n')
+    check('stale model',patch().get('permissionDecision')=='deny')
+    hook('Stop')
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    for name in ('lean','dolt','z3'):
+        parser.add_argument('--'+name,type=Path,required=True)
+    opts=parser.parse_args()
+    with TemporaryDirectory(prefix='wf-') as tmp:
+        exercise(Path(tmp).resolve(),opts)

@@ -199,6 +199,15 @@ def _record_result(task,spec):
         targets.add(target)
         packets[role][name] = data
         durable[src] = dict(role=role,path=name,sha256=sha256(data).hexdigest())
+    from workflow_entry import policies,validate
+    from product_source_graph import _supporting_path
+    from pathlib import PurePosixPath
+    controls=policies(paths['journal'],project)
+    for role in t['products']:
+        names=[n for n in packets[role] if not _supporting_path(PurePosixPath(n))]
+        if names and controls.get(role,{}).get('workflow',1)>=3:
+            validate(task.layout,t,role,paths[role],names)
+            raise ValueError('Use staged implementation verification for modeled source, then checkpoint evidence')
     bases = {r:git(paths[r],'rev-parse','HEAD') for r in packets}
     journal_tree = GitTree(paths['journal'],bases['journal'])
     manifest = json.loads(journal_tree.blob(prefix+MANIFEST))
@@ -254,7 +263,7 @@ def _record_result(task,spec):
     report = 'knowledge/task-results/'+key+'.json'
     body = _encode(dict(task=task.id,summary=title,products=pins,artifacts=durable,
                         worktree=t.get('checkout',{}).get('id'),
-                        reviews=t.get('reviews',{}),
+                        reviews=t.get('reviews',{}),workflowEntry=t.get('workflowEntry',{}),
                         **{k:t[k] for k in ('testProposals','previousTestProposals') if t.get(k)},
                         **({'assignment':t['plan']} if spec.get('checks') else {}),
                         context=t['context'],features=spec['features'],checks=spec.get('checks',[])))

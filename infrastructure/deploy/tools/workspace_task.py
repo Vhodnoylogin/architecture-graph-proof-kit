@@ -276,7 +276,11 @@ class Task:
         if graph['dolt']:
             from dolt_project import ProjectStore
             database = ProjectStore(journal,self.layout.project)
-            database.native.assert_clean()
+            # Empty task areas cannot contain a file referenced by an unpublished row.
+            if t.get('checkout') or t.get('groups') or scan(child(self.layout.paths['tmp'],t['instance'])):
+                database.native.assert_clean()
+            else:
+                database.native._working_changes()  # still reject an unresolved merge
         current['repos'] = {k:current['repos'][k] for k in ['journal',*t['products']]}
         current['repos']['journal']['changes'] = []
         return dict(graph=graph,inventory=current)

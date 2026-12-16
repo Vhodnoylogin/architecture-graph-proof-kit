@@ -300,7 +300,7 @@
         "infrastructure/deploy/tools/project_module.py": "c63d51c63e2cf08ff648af5f3763676492ae29de444cd0e23619bc03a7dd2090",
         "infrastructure/deploy/tools/resource_manager.py": "169f1dc5356f4b1b256f71093b68be75d14dd1f2b6f0c6dc6e94e2154dcaca57",
         "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
-        "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2",
+        "infrastructure/deploy/tools/scoped_save.py": "38745b4ff05c2f7df9c33981da644f955f27b6316f323ea61ae23b5e0bc41194",
         "infrastructure/deploy/tools/session_control.py": "268f09a765cf1447e786de34721db0f41d0de504ef17dd9315784a156a3a214c",
         "infrastructure/deploy/tools/session_drafts.py": "6ab1ee0175e55e03c207c3ac103c330ecdec1458a264678a3c107941466b75b4",
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
@@ -310,21 +310,21 @@
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "7ebd9c27ad9d71049cc69d9fb15dcce525ac7bbe2770f65dd8a11960d0028a04",
         "infrastructure/deploy/tools/workspace.py": "e697ef577eb4f1fa771671529167b86096e28b63d83058eea26e69ce3ccf29c5",
-        "infrastructure/deploy/tools/workspace_checkpoint.py": "04b7e067be62ba835e91fd264e91a65618054e9fced2e9b866cdb4be03a14a80",
+        "infrastructure/deploy/tools/workspace_checkpoint.py": "989838bf5802e1b19105954baef42a214593fbdedad9d046e1cc4105e2e20c22",
         "infrastructure/deploy/tools/workspace_isolation.py": "497bf27802131f15226982085735bfc54363587fefc9a12eb7fb201d3bab44f9",
         "infrastructure/deploy/tools/workspace_layout.py": "3ec928166b9154ee186746f1b8ae2e3c4b18b3027b3ff304ac6b40e8ddf128b8",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
-        "infrastructure/deploy/tools/workspace_task.py": "0e74f78920b725a497b0280a7456d45d7dbb66e19ed22a570b6f8ffc075f1ad3",
+        "infrastructure/deploy/tools/workspace_task.py": "6f54b6595da47d9d0e991c1cc2b54d13a4be84e2ea48b50e4a29b90de2648fa4",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "ec4ebb03830c1fbcb661b407518b621a115ffeb1e6eacaef92ec46bc72988317"
       },
-      "checkedAt": "2026-12-16T11:14:33.118741+00:00",
+      "checkedAt": "2026-12-16T12:07:16.549071+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Checked mandatory source and extracted-package controls, strict receipt identity and negative scenarios for missing controls and unrelated Git failures."
+        "Reviewed task-only evidence leaf and manifest delta validation, Git index guard, retained working and staged Dolt roots and empty task cleanup."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -565,7 +565,7 @@
         "infrastructure/deploy/tools/project_module.py": "c63d51c63e2cf08ff648af5f3763676492ae29de444cd0e23619bc03a7dd2090",
         "infrastructure/deploy/tools/resource_manager.py": "169f1dc5356f4b1b256f71093b68be75d14dd1f2b6f0c6dc6e94e2154dcaca57",
         "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
-        "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2",
+        "infrastructure/deploy/tools/scoped_save.py": "38745b4ff05c2f7df9c33981da644f955f27b6316f323ea61ae23b5e0bc41194",
         "infrastructure/deploy/tools/session_control.py": "268f09a765cf1447e786de34721db0f41d0de504ef17dd9315784a156a3a214c",
         "infrastructure/deploy/tools/session_drafts.py": "6ab1ee0175e55e03c207c3ac103c330ecdec1458a264678a3c107941466b75b4",
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
@@ -575,21 +575,21 @@
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "7ebd9c27ad9d71049cc69d9fb15dcce525ac7bbe2770f65dd8a11960d0028a04",
         "infrastructure/deploy/tools/workspace.py": "e697ef577eb4f1fa771671529167b86096e28b63d83058eea26e69ce3ccf29c5",
-        "infrastructure/deploy/tools/workspace_checkpoint.py": "04b7e067be62ba835e91fd264e91a65618054e9fced2e9b866cdb4be03a14a80",
+        "infrastructure/deploy/tools/workspace_checkpoint.py": "989838bf5802e1b19105954baef42a214593fbdedad9d046e1cc4105e2e20c22",
         "infrastructure/deploy/tools/workspace_isolation.py": "497bf27802131f15226982085735bfc54363587fefc9a12eb7fb201d3bab44f9",
         "infrastructure/deploy/tools/workspace_layout.py": "3ec928166b9154ee186746f1b8ae2e3c4b18b3027b3ff304ac6b40e8ddf128b8",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
-        "infrastructure/deploy/tools/workspace_task.py": "0e74f78920b725a497b0280a7456d45d7dbb66e19ed22a570b6f8ffc075f1ad3",
+        "infrastructure/deploy/tools/workspace_task.py": "6f54b6595da47d9d0e991c1cc2b54d13a4be84e2ea48b50e4a29b90de2648fa4",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "ec4ebb03830c1fbcb661b407518b621a115ffeb1e6eacaef92ec46bc72988317"
       },
-      "checkedAt": "2026-12-16T11:14:33.313988+00:00",
+      "checkedAt": "2026-12-16T12:07:16.727583+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Checked mandatory source and extracted-package controls, strict receipt identity and negative scenarios for missing controls and unrelated Git failures."
+        "Reviewed task-only evidence leaf and manifest delta validation, Git index guard, retained working and staged Dolt roots and empty task cleanup."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

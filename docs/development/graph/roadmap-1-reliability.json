@@ -18,6 +18,8 @@
     "agpk-chat-graph-observation"
   ],
   "obligations": [
+    "keep-unrelated-native-rows-out-of-task-reports",
+    "retain-draft-references-before-file-removal",
     "priority-zero-rehearse-before-explicit-activation",
     "publish-only-the-rehearsed-route-after-rechecking-both-roots-under-writer-leases",
     "retain-both-draft-layers-and-reject-late-changes-on-forward-and-reverse-transitions",
@@ -108,6 +110,8 @@
     "removeEdges": []
   },
   "implementationPaths": [
+    "docs/development/RetainedTask.lean",
+    "infrastructure/deploy/tools/workspace_checkpoint.py",
     "docs/development/concurrent_checkpoints.py",
     "docs/development/concurrent-results.json",
     "docs/development/graph-snapshot.json",

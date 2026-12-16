@@ -62,6 +62,16 @@ def _save_local(repo, scope, message, updates):
         def prepare(spec):
             if set(spec['paths']) - updates.keys():
                 raise ValueError('Unexpected staged path in journal request')
+            # Under the existing journal save lock. Never claim other writers' Dolt rows.
+            from scoped_save import _retained_report
+            paths = spec['paths']
+            if any('/knowledge/task-results/task-' in name for name in paths):
+                store = save.versioned_store()
+                if store and store.direct and store.native._working_changes():
+                    pair = _retained_report(save.P.project_id,paths)
+                    if pair and pair[0] is None:
+                        spec.update(preserveDolt=store.native.retained_position(),
+                                    reviewedFiles={k:sha256(updates[k]).hexdigest() for k in paths})
             _apply(repo,updates,spec['gitHead'])
         from contextlib import redirect_stdout
         with redirect_stdout(sys.stderr), save.journal_git_environment():

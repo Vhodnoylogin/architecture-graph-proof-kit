@@ -110,12 +110,58 @@ def _retained_report(project, paths):
     if paths == [prefix + 'index/graph-sources.json']:
         return None
     name = prefix + 'index/journal-graph.json'
+    reports = [p for p in paths if re.fullmatch(
+        re.escape(prefix)+r'knowledge/task-results/task-[0-9a-f]{32}\.json', p)]
+    if len(reports)==1 and set(paths) in ({name,reports[0]}, {name,reports[0],prefix+'index/graph-sources.json'}):
+        return None, reports[0], name
     if len(paths) == 2 and name in paths:
         report = next((p for p in paths if p != name), '')
         match = re.fullmatch(prefix + r'chats/([a-z0-9][a-z0-9-]{0,95})/report\.md', report)
         if match:
             return match[1], report, name
     raise ValueError('A retained Dolt declaration is restricted to the graph manifest or one journal report pair')
+
+
+def _task_delta(tree, project, report, graph, files):
+    """Allow exactly one new task leaf and its references, with owned pin updates."""
+    from dependency_graph import parse, digest, compact, COMMIT
+    from federated_graph_sources import validate_manifest
+    prefix = project_relative(project)+'/'
+    key = report.rsplit('/',1)[-1][:-5]
+    if tree.entry(report) is not None:
+        raise ValueError('Task evidence is create-only')
+    data = parse(files[report])
+    products = data['products']
+    if (not isinstance(products,dict) or set(data['features'])!=set(products)
+            or not all(is_hash(pin,COMMIT) for pin in products.values())
+            or not isinstance(data['summary'],str) or not data['summary'].strip()):
+        raise ValueError('Invalid task report')
+    original = parse(tree.blob(graph))
+    if any(node['id']==key for node in original['nodes']):
+        raise ValueError('Task result already exists')
+    original['nodes'].append(dict(id=key,kind='evidence',title=data['summary'],
+        source=dict(path=report[len(prefix):],sha256=digest(files[report]))))
+    for check in data.get('checks',[]):
+        if not any(n['kind']=='obligation' and n['id']==check for n in original['nodes']):
+            raise ValueError('Unknown task obligation')
+        original['edges'].append(dict(source=check,relation='satisfied-by',target=key))
+    for role in products:
+        original['edges'].append(dict(source=key,relation='references',target='@graph/'+role))
+    original['edges'].append(dict(source=project,relation='contains',target=key))
+    if compact(original)!=compact(parse(files[graph])):
+        raise ValueError('Unrelated changes in task graph')
+    path = prefix+'index/graph-sources.json'
+    manifest = parse(tree.blob(path))
+    if not set(products)<=validate_manifest(manifest,project):
+        raise ValueError('Task references an unknown product')
+    for item in manifest['products']:
+        role = item['id']
+        if role in products:
+            if item['mode']!='snapshot':
+                raise ValueError('Task needs a product snapshot')
+            item['commit']=products[role]
+    if compact(manifest)!=compact(parse(files[path] if path in files else tree.blob(path))):
+        raise ValueError('Unrelated task manifest change')
 
 
 def _check_report(repo, project, base, pair, files, reviewed):
@@ -127,6 +173,8 @@ def _check_report(repo, project, base, pair, files, reviewed):
     if _review_digest([report, graph], {path: digest(raw) for path, raw in files.items()}) != reviewed:
         raise ValueError('The report or journal graph changed after review')
     tree = GitTree(repo, base)
+    if chat is None:
+        return _task_delta(tree,project,report,graph,files)
     if any(tree.entry(key) is None or tree.entry(key)[0] != '100644' for key in files):
         raise ValueError('A journal report pair needs two regular files at the reviewed base')
     original = tree.blob(report)
@@ -233,7 +281,7 @@ def commit(repo, pid, store, scope, message, git, check_files):
         if 'dolt' in scope or (not pair and 'reviewedFiles' in scope):
             raise ValueError('Conflicting retained save modes')
         if pair:
-            if untracked or any(not (repo / p).is_file() for p in paths):
+            if (untracked and (pair[0] is not None or untracked!=[pair[1]])) or any(not (repo / p).is_file() for p in paths):
                 raise ValueError('A journal report pair needs two tracked files')
             report_digest = _review_digest(paths, scope.get('reviewedFiles'))
             _check_report(repo, pid, base, pair, {p: (repo / p).read_bytes() for p in paths}, report_digest)

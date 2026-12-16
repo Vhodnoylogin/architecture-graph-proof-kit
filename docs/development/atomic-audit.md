@@ -138,3 +138,14 @@ reject only their own fault when either component is discarded.
 These checks are separate from the 1,292 discovered methods. The package
 code was unchanged. The d7bd3b9 worker-bound run reproduced all 4,860
 assertion locations and 10,036 occurrences with zero skipped methods.
+
+## Integrated package controls at 65a56c3
+
+Both package profiles run release_controls.py. The package probes load the
+extracted modules, then the audit probes exercise the source runner. The
+receipt records 35 methods in four suites and separate fault counts. Missing
+or mismatched evidence invalidates qualification. This does not affect Git
+transport. The full trace audit found 10,045 visits to 4,860 assertion sites
+in 1,292 methods. The nine additional visits come from three more incomplete
+package records, each exercising three guards. An unrelated Git error can no
+longer satisfy the negative control for a changed working tree.

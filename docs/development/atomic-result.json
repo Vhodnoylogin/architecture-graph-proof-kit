@@ -1,14 +1,14 @@
 {
-  "commit": "0ddac7f91b7c86b5ff9d31e6db0a60ac7221cbb2",
-  "tests": 1290,
-  "sites": 4853,
-  "occurrences": 10029,
+  "commit": "65a56c3b7b22cde8e4029f441d009a33b8b9de81",
+  "tests": 1292,
+  "sites": 4860,
+  "occurrences": 10045,
   "challenges": {
     "distinct-identity": 994,
-    "expected-literal": 3194,
-    "missing-exception": 1447,
-    "relation": 4197,
+    "expected-literal": 3195,
+    "missing-exception": 1437,
+    "relation": 4222,
     "wrong-call-count": 197
   },
-  "registry": "0c4b20b2612195538e772a72ce634f492ce15c57da3f34f9f1ccddd7d12cba44"
+  "registry": "518118d46ff29f038d98e180edd8b33942cffbff37eb054edc3507677fd8caa7"
 }

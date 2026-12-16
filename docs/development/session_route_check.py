@@ -86,6 +86,30 @@ class Route(unittest.TestCase):
         with route_lease('demo',exclusive=True):
             self.assertIn('route unavailable',self.event(self.repo)['additionalContext'])
 
+    def test_repeated_prompt_does_not_rewrite_first_tool(self):
+        import workspace_clients as clients
+        import uuid
+        route=layout.read(self.registry)
+        session=clients.identity('thread')
+        route.update(activationId=str(uuid.uuid4()),expectedClients={session:'@journal/demo'})
+        layout.write(self.registry,route)
+        layout.write(self.new.root/'.codex/hooks.json',{})
+        path=clients.receipt(self.new,route,session)
+        def event(name,render=False):
+            clients.hook_event(self.repo,'demo',dict(session_id='thread',turn_id='t',
+                cwd=str(self.new.root),hook_event_name=name),
+                dict(hookSpecificOutput=dict(additionalContext='text' if render else '')))
+        event('SessionStart')
+        layout.write(path,dict(activation=route['activationId'],generation='old'))
+        event('UserPromptSubmit')
+        event('PreToolUse')
+        layout.write(path,dict(activation=route['activationId'],generation='new'))
+        event('UserPromptSubmit',True)
+        row=layout.read(path.with_suffix('.events'))
+        self.assertFalse(row['beforeFirstTool'])
+        self.assertEqual(row['firstTool']['prompt']['generation'],'old')
+        self.assertEqual(row['prompts'][-1]['generation'],'new')
+
     def test_legacy(self):
         self.registry.unlink()
         self.assertIsNone(layout.session_issue(self.old,'demo'))

@@ -121,7 +121,10 @@ def _source_symbols(checkout, tree, path):
     if entry[1] != 'blob' or entry[0] not in {'100644', '100755'}:
         raise ValueError(f'Architecture source must be a regular committed file: {path}')
     if path.suffix.lower() in cpp.SUFFIXES:
-        return cpp.symbols(checkout.run('cat-file', 'blob', entry[2]).stdout)
+        try:
+            return cpp.symbols(checkout.run('cat-file', 'blob', entry[2]).stdout)
+        except ValueError as error:
+            raise ValueError(f'{tree}:{path} ({entry[2]}): {error}') from error
     if path.suffix.lower() not in {'.py', '.pyw'}:
         raise ValueError(f'Workflow 3 cannot verify source symbols in {path}: add an exact Git-blob symbol '
                          'reader for this language to AGPK and qualify it before enrolling this source')

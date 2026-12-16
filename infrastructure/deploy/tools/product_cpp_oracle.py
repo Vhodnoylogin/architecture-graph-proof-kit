@@ -8,7 +8,7 @@ SUFFIXES = {'.cpp', '.cc', '.cxx', '.h', '.hpp'}
 TRANSLATION_UNITS = {'.cpp', '.cc', '.cxx'}
 TYPES = {'int', 'float', 'double'}
 ID = re.compile(r'[A-Za-z_][A-Za-z_0-9]*')
-TOKEN = re.compile(r'(?P<space>\s+)|(?P<raw>R"[^(]*\()|(?P<comment>//[^\n]*|/\*.*?\*/)|'
+TOKEN = re.compile(r'(?P<space>\s+)|(?P<raw>(?:u8|u|U|L)?R"(?P<delimiter>[!-\x27*-\x5b\x5d-\x7e]{0,16})\(.*?\)(?P=delimiter)")|(?P<badraw>(?:u8|u|U|L)?R")|(?P<comment>//[^\n]*|/\*.*?\*/)|'
                    r'(?P<literal>"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\')|'
                    r'[a-zA-Z_][a-zA-Z_0-9]*|[0-9][a-zA-Z_0-9.]*|[^\s]', re.DOTALL)
 QUOTED_INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"\s*$', re.MULTILINE)
@@ -27,11 +27,25 @@ def text(raw):
 def definitions(raw):
     """Read standalone function bodies; account for all other significant tokens too."""
     original = text(raw)
-    code = DIRECTIVE.sub(lambda match: ' ' * len(match[0]), original)
+    # Consume raw literals before scanning directives, including lines beginning with #.
+    masked = list(original)
+    for token in TOKEN.finditer(original):
+        if token.lastgroup == 'badraw':
+            line = original.count('\n', 0, token.start()) + 1
+            raise ValueError(f'Invalid or unterminated C++ raw literal at line {line}')
+        if token.lastgroup in ('raw', 'comment', 'literal'):
+            for pos in range(token.start(),token.end()):
+                if masked[pos] == '#':
+                    masked[pos] = ' '
+    directives = list(DIRECTIVE.finditer(''.join(masked)))
+    code = list(original)
+    for directive in directives:
+        code[directive.start():directive.end()] = ' ' * len(directive[0])
+    code = ''.join(code)
     scan = []
     for match in TOKEN.finditer(code):
-        if match.lastgroup == 'raw':
-            raise ValueError('C++ source accounting does not support raw string literals')
+        if match.lastgroup == 'badraw':
+            raise ValueError('Unsupported C++ directive crossing a raw string boundary')
         if match.lastgroup not in {'space', 'comment'}:
             scan.append(match)
     tokens = [match[0] for match in scan]
@@ -49,7 +63,7 @@ def definitions(raw):
         raise ValueError('C++ source accounting requires balanced delimiters')
 
     found = {}
-    remainder = [match[0].strip() for match in DIRECTIVE.finditer(original)]
+    remainder = [original[m.start():m.end()].strip() for m in directives]
 
     def visit(start, stop, namespace):
         declaration = start
@@ -204,7 +218,7 @@ def dependencies(initial, read):
             if SYSTEM_INCLUDE.fullmatch(statement):
                 continue
             quoted = QUOTED_INCLUDE.fullmatch(statement)
-            if not quoted or not re.fullmatch(r'[a-zA-Z_0-9./-]+', quoted[1]):
+            if not quoted or not re.fullmatch(r'[a-zA-Z_0-9. /-]+', quoted[1]):
                 raise ValueError(f'Unsupported C++ include in {name}: {statement.strip()}')
             quoted_path = PurePosixPath(quoted[1])
             if quoted_path.is_absolute() or '..' in quoted_path.parts:

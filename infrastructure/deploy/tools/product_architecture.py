@@ -36,7 +36,8 @@ PROVABLE = {'function', 'module-contract', 'requirement'}
 PARAMETER = re.compile(r'[a-z][a-zA-Z_0-9]{0,39}')
 SORTS = {'Bool': re.compile(r'true|false'), 'Nat': re.compile(r'0|[1-9][0-9]{0,8}'),
          'Int': re.compile(r'0|-?[1-9][0-9]{0,8}')}
-PATH = re.compile(r'[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(?:/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*')
+_SEGMENT = r'[a-zA-Z0-9_-](?:[a-zA-Z0-9_. -]*[a-zA-Z0-9_-])?'
+PATH = re.compile(_SEGMENT + '(?:/' + _SEGMENT + ')*')
 
 
 def _shape(value, keys, label):

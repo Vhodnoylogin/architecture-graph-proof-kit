@@ -383,6 +383,15 @@ class ProjectStore:
         if projection.snapshot(self.sqlite) != self.native.snapshot():
             raise ValueError('Local author rows have not been checkpointed in Dolt. Run save.py with a message.')
 
+    def require_checkpoint(self):
+        """Only for consumers of immutable pins. Never opens author rows for writing."""
+        if not self.direct:
+            return self.require_readable()
+        if self.native_pending.exists():
+            raise ValueError('Recover the pending Dolt merge before reading the checkpoint')
+        self.require_bound()
+        self.native._working_changes()  # reject unresolved merges, leave both draft layers alone
+
     def require_readable(self):
         if self.direct:
             if self.native_pending.exists():

@@ -54,7 +54,7 @@ def scope(layout, products):
     if (journal/'projects'/layout.project/'index/dolt-head.json').exists():
         from dolt_project import ProjectStore
         database = ProjectStore(journal,layout.project)
-        database.require_readable()
+        database.require_checkpoint()
         dolt = database.point_at(head)
         if not dolt or database.native.head() != dolt:
             raise ValueError('Reconcile journal and Dolt checkpoints')
@@ -139,10 +139,12 @@ class Task:
                 raise ValueError('Select enrolled products')
             if worktree is not None and (worktree not in products or 'worktrees' not in self.layout.paths):
                 raise ValueError('Select one managed product worktree')
-            baseline = self.layout.audit(products)
-            if baseline['issues']:
-                raise ValueError(baseline['issues'])
-            initial = scope(self.layout,products)
+            from workspace_checkpoint import writer
+            with writer(self.layout.project):
+                baseline = self.layout.audit(products)
+                if baseline['issues']:
+                    raise ValueError(baseline['issues'])
+                initial = scope(self.layout,products)
             instance = uuid4().hex
             root = child(self.layout.paths['tmp'],instance)
             t = dict(version=1,id=self.id,instance=instance,project=self.layout.project,owner=self.owner,

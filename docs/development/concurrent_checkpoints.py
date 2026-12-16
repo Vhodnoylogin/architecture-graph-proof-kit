@@ -17,7 +17,7 @@ from federated_graph_sources import SNAPSHOT, MANIFEST
 import temporary_directory
 
 
-def test(box,dolt,z3):
+def test(box,dolt,z3,with_drafts=False):
     fix=Fixture(box,dolt,z3)
     commit=fix.git(p,'rev-parse','HEAD')
     pin=build_release(p,commit,box/'releases')
@@ -26,10 +26,10 @@ def test(box,dolt,z3):
     (box/'dolt-home').mkdir()
     fix.env.update(GIT_CONFIG_GLOBAL=str(box/'git.config'),DOLT_ROOT_PATH=str(box/'dolt-home'),PYTHONDONTWRITEBYTECODE='1')
     book=fix.create_packaged(p,box/'releases',pin,project='demo')
-    return dict(run(box,book,fix),package=pin)
+    return dict(run(box,book,fix,with_drafts),package=pin)
 
 
-def run(box,book,fix):
+def run(box,book,fix,with_drafts):
     root=book.parent
     project=book/'projects/demo'
     products=['app'+str(i) for i in range(8)]
@@ -75,6 +75,38 @@ def run(box,book,fix):
     assert call('activate',apply=True)
     before=fix.git(book,'rev-parse','HEAD')
     pin=fix.pinned_dolt(book,'demo')
+    code = """import sys,json
+from pathlib import Path
+sys.path.insert(0,'infrastructure/deploy/tools')
+from chat_graph_result import record
+from dolt_project import ProjectStore
+native=ProjectStore(Path.cwd(),'demo').native
+if len(sys.argv)==1 or sys.argv[1]=='stage':
+ if len(sys.argv)>1:
+  native._run('sql',script="CALL DOLT_ADD('dependency_nodes');")
+ pos=native.retained_position()
+ nodes,edges=native.graph_snapshot()
+ old,prior=native.graph_snapshot(pos['base'])
+ assert all(n in nodes for n in old) and all(e in edges for e in prior)
+ print(json.dumps(dict(**pos,added=[n['id'] for n in nodes if n not in old],edges=[e for e in edges if e not in prior])))
+else:
+ print(json.dumps(record(Path.cwd(),'demo',['graph-result',sys.argv[1],sys.argv[2],'Unfinished '+sys.argv[1]],checkout=sys.argv[3])))
+"""
+    def db(*args):
+        return json.loads(fix.checked(book,sys.executable,'-B','-c',code,*args))
+    def pending(i):
+        return db(products[i],entries[i]['commit'],bindings[products[i]])
+    drafts,roots=[],None
+    if with_drafts:
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            drafts=list(pool.map(pending,range(3)))
+        unstaged=db()
+        roots=db('stage')
+        ids={v['observation'] for v in drafts}
+        assert len(ids)==3 and ids==set(roots['added'])
+        assert all(v['persistence']=='working' for v in drafts)
+        assert roots['base']==pin and roots['working']!=roots['staged']!=unstaged['staged']
+        assert roots['working']==unstaged['working'] and roots['edges']
     barrier=Barrier(9)
     def worker(i):
         roles=products[i:i+1]
@@ -86,6 +118,8 @@ def run(box,book,fix):
         return out
     with ThreadPoolExecutor(max_workers=9) as pool:
         results=list(pool.map(worker,range(9)))
+    if with_drafts:
+        assert db()==roots
     assert all(results)
     commits=fix.git(book,'rev-list',before+'..HEAD').splitlines()
     assert len(commits)==9
@@ -113,7 +147,7 @@ def run(box,book,fix):
     assert evidence['product']==leaf and evidence['sourceStatus']=='verified'
     assert not fix.git(book,'status','--porcelain')
     print('verified',len(commits),pin,flush=True)
-    return dict(journal=notes,results=results,pin=pin)
+    return dict(journal=notes,results=results,pin=pin,drafts=drafts,roots=roots)
 
 
 
@@ -124,13 +158,14 @@ if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     for name in ('dolt', 'z3-python', 'scratch-root', 'result'):
         cli.add_argument('--'+name,type=Path,required=True)
+    cli.add_argument("--drafts",action="store_true")
     args = cli.parse_args()
     destination = args.result.resolve()
     if destination.exists() or destination.is_relative_to(p):
         raise ValueError('Choose a fresh external result path')
     with temporary_directory.TemporaryDirectory(dir=str(args.scratch_root.resolve(strict=True)),prefix='nine-') as tmp:
         box=Path(tmp).resolve()
-        data=test(box,args.dolt.resolve(strict=True),args.z3_python.resolve(strict=True))
+        data=test(box,args.dolt.resolve(strict=True),args.z3_python.resolve(strict=True),args.drafts)
     assert not box.exists()
     with destination.open('x',encoding='utf-8') as stream:
         json.dump(dict(data,removed=True),stream,indent=2)

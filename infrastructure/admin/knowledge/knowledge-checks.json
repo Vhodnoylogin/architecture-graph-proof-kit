@@ -229,7 +229,7 @@
         "infrastructure/deploy/tools/dependency_graph.py": "450811a0a9307c657f39a43a627ac3a6dad016897cf4cdb208b5c4d1ba3d6d94",
         "infrastructure/deploy/tools/dolt_contract.py": "76b296be895969b44c351372b8fab77d6a35a8eebb7f3e1965b88ed38763be02",
         "infrastructure/deploy/tools/dolt_native.py": "1815300f887c1fbf9f0e82bb31ea9f16bd5981ebb44ac6f281f0eee7fb7a8e98",
-        "infrastructure/deploy/tools/dolt_project.py": "a9bc4010a38dac72dca80c3c72ecacd7d40b995cd1269e36b6bc250b58e6728f",
+        "infrastructure/deploy/tools/dolt_project.py": "e8c66fd1a78e277d65d0deda35b087b052ba972a8337ec5ef52542a1a4c17af1",
         "infrastructure/deploy/tools/dolt_projection.py": "a22b7c10af4395d62df9e88a921ed8169b1328797c1ddef11f4fc0f304151a71",
         "infrastructure/deploy/tools/dolt_runtime.py": "79acb5052190279b06a6142c28a018d66d8ba437141771fd7ee032b4d294e7d4",
         "infrastructure/deploy/tools/durable_file.py": "136018e4a58bea7656a5d903c432be32987b6f4fd1b6a0e043c8a19948a2488f",
@@ -300,7 +300,7 @@
         "infrastructure/deploy/tools/project_module.py": "c63d51c63e2cf08ff648af5f3763676492ae29de444cd0e23619bc03a7dd2090",
         "infrastructure/deploy/tools/resource_manager.py": "169f1dc5356f4b1b256f71093b68be75d14dd1f2b6f0c6dc6e94e2154dcaca57",
         "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
-        "infrastructure/deploy/tools/scoped_save.py": "38745b4ff05c2f7df9c33981da644f955f27b6316f323ea61ae23b5e0bc41194",
+        "infrastructure/deploy/tools/scoped_save.py": "81bd2487ae10c0ee4e5231bcd33f36cd0bcab0a74f960b35d2c0caa1fbffb8ad",
         "infrastructure/deploy/tools/session_control.py": "268f09a765cf1447e786de34721db0f41d0de504ef17dd9315784a156a3a214c",
         "infrastructure/deploy/tools/session_drafts.py": "6ab1ee0175e55e03c207c3ac103c330ecdec1458a264678a3c107941466b75b4",
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
@@ -310,21 +310,21 @@
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "7ebd9c27ad9d71049cc69d9fb15dcce525ac7bbe2770f65dd8a11960d0028a04",
         "infrastructure/deploy/tools/workspace.py": "e697ef577eb4f1fa771671529167b86096e28b63d83058eea26e69ce3ccf29c5",
-        "infrastructure/deploy/tools/workspace_checkpoint.py": "989838bf5802e1b19105954baef42a214593fbdedad9d046e1cc4105e2e20c22",
+        "infrastructure/deploy/tools/workspace_checkpoint.py": "230209dc7a6972f17aa3e750b4ef60703729be59750adf2cd44f245716376afa",
         "infrastructure/deploy/tools/workspace_isolation.py": "497bf27802131f15226982085735bfc54363587fefc9a12eb7fb201d3bab44f9",
-        "infrastructure/deploy/tools/workspace_layout.py": "3ec928166b9154ee186746f1b8ae2e3c4b18b3027b3ff304ac6b40e8ddf128b8",
+        "infrastructure/deploy/tools/workspace_layout.py": "abe202a1a0e21676e58bb8864c595ffd680987b2ffc8e02809e84b862ce3e74e",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
-        "infrastructure/deploy/tools/workspace_task.py": "6f54b6595da47d9d0e991c1cc2b54d13a4be84e2ea48b50e4a29b90de2648fa4",
+        "infrastructure/deploy/tools/workspace_task.py": "5f0d5c0b74968b922c0db55078804d63bfbb253f04ae8799b179bcd178207237",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "ec4ebb03830c1fbcb661b407518b621a115ffeb1e6eacaef92ec46bc72988317"
       },
-      "checkedAt": "2026-12-16T12:07:16.549071+00:00",
+      "checkedAt": "2026-12-16T12:15:57.144556+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed task-only evidence leaf and manifest delta validation, Git index guard, retained working and staged Dolt roots and empty task cleanup."
+        "Reviewed pinned task context, serialized journal writes and preservation of staged and working native rows."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -565,7 +565,7 @@
         "infrastructure/deploy/tools/project_module.py": "c63d51c63e2cf08ff648af5f3763676492ae29de444cd0e23619bc03a7dd2090",
         "infrastructure/deploy/tools/resource_manager.py": "169f1dc5356f4b1b256f71093b68be75d14dd1f2b6f0c6dc6e94e2154dcaca57",
         "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
-        "infrastructure/deploy/tools/scoped_save.py": "38745b4ff05c2f7df9c33981da644f955f27b6316f323ea61ae23b5e0bc41194",
+        "infrastructure/deploy/tools/scoped_save.py": "81bd2487ae10c0ee4e5231bcd33f36cd0bcab0a74f960b35d2c0caa1fbffb8ad",
         "infrastructure/deploy/tools/session_control.py": "268f09a765cf1447e786de34721db0f41d0de504ef17dd9315784a156a3a214c",
         "infrastructure/deploy/tools/session_drafts.py": "6ab1ee0175e55e03c207c3ac103c330ecdec1458a264678a3c107941466b75b4",
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
@@ -575,21 +575,21 @@
         "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "7ebd9c27ad9d71049cc69d9fb15dcce525ac7bbe2770f65dd8a11960d0028a04",
         "infrastructure/deploy/tools/workspace.py": "e697ef577eb4f1fa771671529167b86096e28b63d83058eea26e69ce3ccf29c5",
-        "infrastructure/deploy/tools/workspace_checkpoint.py": "989838bf5802e1b19105954baef42a214593fbdedad9d046e1cc4105e2e20c22",
+        "infrastructure/deploy/tools/workspace_checkpoint.py": "230209dc7a6972f17aa3e750b4ef60703729be59750adf2cd44f245716376afa",
         "infrastructure/deploy/tools/workspace_isolation.py": "497bf27802131f15226982085735bfc54363587fefc9a12eb7fb201d3bab44f9",
-        "infrastructure/deploy/tools/workspace_layout.py": "3ec928166b9154ee186746f1b8ae2e3c4b18b3027b3ff304ac6b40e8ddf128b8",
+        "infrastructure/deploy/tools/workspace_layout.py": "abe202a1a0e21676e58bb8864c595ffd680987b2ffc8e02809e84b862ce3e74e",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
-        "infrastructure/deploy/tools/workspace_task.py": "6f54b6595da47d9d0e991c1cc2b54d13a4be84e2ea48b50e4a29b90de2648fa4",
+        "infrastructure/deploy/tools/workspace_task.py": "5f0d5c0b74968b922c0db55078804d63bfbb253f04ae8799b179bcd178207237",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "ec4ebb03830c1fbcb661b407518b621a115ffeb1e6eacaef92ec46bc72988317"
       },
-      "checkedAt": "2026-12-16T12:07:16.727583+00:00",
+      "checkedAt": "2026-12-16T12:15:57.325853+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed task-only evidence leaf and manifest delta validation, Git index guard, retained working and staged Dolt roots and empty task cleanup."
+        "Reviewed pinned task context, serialized journal writes and preservation of staged and working native rows."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

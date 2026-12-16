@@ -233,7 +233,7 @@ class Layout:
         if dolt:
             from dolt_project import ProjectStore
             database = ProjectStore(journal,self.project)
-            database.require_readable()
+            database.require_checkpoint()
             if database.point_at(facts['journal']['head'])!=dolt or database.native.head()!=dolt:
                 issues.append('dolt-pin')
         lock = journal/'architecture-lock.json'

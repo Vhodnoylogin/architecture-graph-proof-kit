@@ -164,9 +164,7 @@ class FederatedGraphTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'revision'):
             journal_readback(self.journal, 'demo', args)
 
-    def test_journal_and_product_navigation_uses_pinned_records(self):
-        from federated_graph_structure import structure, structure_path
-        from federated_graph_view import path
+    def test_journal_index_preserves_product_graph(self):
         original = self.read()
         self.assertNotIn('journalGraph', original)
         revision = self.save_index(self.journal_index())
@@ -175,6 +173,11 @@ class FederatedGraphTest(unittest.TestCase):
         self.assertEqual(original['edges'], full['edges'])
         index = full['journalGraph']
         self.assertEqual(index['issues'], [])
+
+    def test_navigation_route_and_source(self):
+        from federated_graph_structure import structure, structure_path
+        revision = self.save_index(self.journal_index())
+        full = self.read(revision)
         topology = structure(full)
         self.assertEqual((topology['journalNodeCount'], topology['journalEdgeCount']), (3, 3))
         route = structure_path(topology, '@journal/check', 'work')
@@ -189,12 +192,26 @@ class FederatedGraphTest(unittest.TestCase):
                                   'path': 'projects/demo/index/journal-graph.json',
                                   'blob': self.git(self.journal, 'rev-parse', revision + ':projects/demo/index/journal-graph.json')})
         self.assertEqual(structure_path(topology, 'work', '@journal/check')['edges'][0]['direction'], 'reverse')
+
+    def test_runtime_navigation_follows_directed_links(self):
+        from federated_graph_structure import structure, structure_path
+        from federated_graph_view import path
+        revision = self.save_index(self.journal_index())
+        full = self.read(revision)
+        topology = structure(full)
+        route = structure_path(topology, '@journal/check', 'work')
+        origin, = route['edges'][0]['origins']
         nav = path(full, '@journal/check', 'api')
         self.assertEqual([e['relation'] for e in nav['edges']], ['contains','references','uses-runtime'])
         self.assertEqual(nav['origins']['nodes']['@journal/work'], [origin])
         self.assertFalse(path(full, '@journal/work', 'work', ['requires'])['reachable'])
         self.assertFalse(path(full, 'work', '@journal/work')['reachable'])
         self.assertTrue(path(full, 'work', 'api', ['uses-runtime'])['reachable'])
+
+    def test_navigation_pins_survive_drafts_and_new_commits(self):
+        original = self.read()
+        revision = self.save_index(self.journal_index())
+        full = self.read(revision)
         self.put(self.journal, 'projects/demo/chats/check/report.json', {'result': 'newer draft'})
         self.assertEqual(full, self.read(revision))
         moved = self.read(self.commit(self.journal))

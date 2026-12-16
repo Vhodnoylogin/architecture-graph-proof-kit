@@ -35,15 +35,20 @@ def fixture():
 
 
 class GraphStructureTest(unittest.TestCase):
-    def test_all_vertices_have_short_concrete_paths_and_distinct_relations(self):
+    def test_structural_counts_and_namespace(self):
         federation = fixture()
-        original = deepcopy(federation)
         topology = structure(federation)
         self.assertEqual((4, 3, 8), tuple(topology[k] for k in ('nativeNodeCount', 'sourceCount', 'structuralEdgeCount')))
         keys = {(e['relation'], e['source_id'], e['target_id']): e for e in topology['edges']}
         self.assertFalse(set(RELATIONS) & {key[0] for key in keys})
         nodes = {n['id'] for n in topology['nodes']}
         self.assertNotIn('archived', nodes)
+
+    def test_every_path_has_bounded_concrete_witness(self):
+        federation = fixture()
+        topology = structure(federation)
+        keys = {(e['relation'], e['source_id'], e['target_id']): e for e in topology['edges']}
+        nodes = {n['id'] for n in topology['nodes']}
         for source, target in product(nodes, repeat=2):
             witness = structure_path(topology, source, target)
             visits = [node['id'] for node in witness['nodes']]
@@ -56,21 +61,51 @@ class GraphStructureTest(unittest.TestCase):
                 edge = keys[step['relation'], step['source_id'], step['target_id']]
                 self.assertEqual((left, right) if step['direction'] == 'forward' else (right, left),
                                  (edge['source_id'], edge['target_id']))
+
+    def test_membership_requires_evidence(self):
+        federation = fixture()
+        topology = structure(federation)
+        keys = {(e['relation'], e['source_id'], e['target_id']): e for e in topology['edges']}
         evidence = keys[('recorded-in', 'cap', '@source/product/app')]['origins']
         self.assertEqual({item['kind'] for item in evidence}, {'snapshot', 'fragment'})
         self.assertNotIn(('recorded-in', 'empty', '@source/product/empty'), keys)
+
+    def test_build_preserves_input(self):
+        federation = fixture()
+        original = deepcopy(federation)
+        topology = structure(federation)
         self.assertEqual(federation, original)
+
+    def test_structure_is_deterministic_under_reordering(self):
+        federation = fixture()
+        topology = structure(federation)
         self.assertEqual(topology, structure(federation))
         federation['nodes'].reverse()
         federation['sources']['products'].reverse()
         federation['origins']['nodes']['cap'].reverse()
         self.assertEqual(topology, structure(federation))
+
+    def test_runtime_path_is_directed(self):
+        federation = fixture()
+        topology = structure(federation)
         self.assertTrue(path(federation, 'use', 'cap', ['uses-operations'])['reachable'])
         self.assertFalse(path(federation, 'cap', 'use')['reachable'])
+
+    def test_reject_structural_relations_in_runtime_path(self):
+        federation = fixture()
+        topology = structure(federation)
         with self.assertRaisesRegex(ValueError, 'relation types'):
             path(federation, 'cap', 'use', ['recorded-in'])
+
+    def test_reject_structural_root_in_runtime_path(self):
+        federation = fixture()
+        topology = structure(federation)
         with self.assertRaisesRegex(ValueError, 'original graph node'):
             path(federation, 'use', topology['root'])
+
+    def test_reject_archived_identifier(self):
+        federation = fixture()
+        topology = structure(federation)
         with self.assertRaisesRegex(ValueError, 'two identifiers'):
             structure_path(topology, 'use', 'archived')
 

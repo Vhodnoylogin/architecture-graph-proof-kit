@@ -178,25 +178,40 @@ class AuthorityCollectorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'owner baseline file changed'):
             self.collect('billing')
 
-    def test_two_sessions_exact_owner_state_and_replay(self):
+    def test_independent_product_bindings(self):
         first = self.collect('billing')
         second = self.collect('bridge')
         independent = [first, second, *(self.collect(f'product-{index}') for index in range(3))]
         self.assertEqual(len({record['binding']['bindingSha256'] for record in independent}), 5)
+
+    def test_supporting_quote_adds_one_binding(self):
         extra_source = {'thread': THREAD, 'message': 'msg_00000000-0000-0000-0000-000000000005',
                         'quote': 'primary model prepares the plan'}
         multi = self.collect('billing', source=[self.source, extra_source])
         self.assertEqual(len(multi['supportingBindings']), 1)
-        self.assertNotEqual(first['binding']['bindingSha256'], second['binding']['bindingSha256'])
+
+    def test_owner_baseline_shared_between_products(self):
+        first = self.collect('billing')
+        second = self.collect('bridge')
         self.assertEqual(first['ownerBaseline'], second['ownerBaseline'])
+
+    def test_collect_is_repeatable(self):
+        first = self.collect('billing')
         self.assertEqual(first, self.collect('billing'))
+
+    def test_reject_wrong_session(self):
         with self.assertRaisesRegex(ValueError, 'Start this product'):
             self.collect('billing', session=SESSION_B)
+
+    def test_reject_different_plan_product(self):
         with self.assertRaisesRegex(ValueError, 'different product'):
             self.collect('billing', plan_id='plan-bridge')
+
+    def test_reject_missing_source(self):
         with self.assertRaisesRegex(ValueError, 'source user message'):
             self.collect('billing', source={**self.source, 'message': 'msg_00000000-0000-0000-0000-000000000099'})
 
+    def test_technical_inputs_change_collected_record(self):
         extended = {'version': 1, 'entries': self.requirements['entries'] + [
             {'id': 'model-assumption', 'kind': 'assumption', 'document': 'knowledge/new-domain.md'},
             {'id': 'model-root', 'kind': 'requirement', 'document': 'knowledge/new-root.md',
@@ -213,16 +228,21 @@ class AuthorityCollectorTests(unittest.TestCase):
             self.write(path, original)
         self.write(self.manifest, json.dumps(self.requirements))
 
+    def test_index_rejects_deleted(self):
         # A deleted tracked owner path must not fall back to package bytes.
         for path in (self.rule, self.manifest):
             self.git(self.repo, 'update-index', '--force-remove', '--', path)
             with self.assertRaisesRegex(ValueError, 'deleted from the Git index'):
                 collector._index_blob(self.repo, path, package=b'projected package bytes')
             self.git(self.repo, 'reset', '-q', 'HEAD', '--', path)
+
+    def test_index_rejects_mode(self):
         self.git(self.repo, 'update-index', '--chmod=+x', '--', self.rule)
         with self.assertRaisesRegex(ValueError, 'mode or tracked identity changed'):
             collector._index_blob(self.repo, self.rule, package=None)
         self.git(self.repo, 'reset', '-q', 'HEAD', '--', self.rule)
+
+    def test_index_rejects_unmerged(self):
         blob = self.git(self.repo, 'rev-parse', 'HEAD:' + self.rule)
         self.git(self.repo, 'update-index', '--force-remove', '--', self.rule)
         entries = ''.join(f'100644 {blob} {stage}\t{self.rule}\n' for stage in (1, 2))
@@ -231,6 +251,8 @@ class AuthorityCollectorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unmerged index entries'):
             collector._index_blob(self.repo, self.rule, package=b'projected package bytes')
         self.git(self.repo, 'reset', '-q', 'HEAD', '--', self.rule)
+
+    def test_index_rejects_oversize(self):
         huge = self.root / 'large-owner-input.bin'
         huge.write_bytes(b'x' * (1024 * 1024 + 1))
         oversized = self.git(self.repo, 'hash-object', '-w', str(huge))
@@ -239,6 +261,8 @@ class AuthorityCollectorTests(unittest.TestCase):
             collector._index_blob(self.repo, self.rule, package=None)
         self.git(self.repo, 'reset', '-q', 'HEAD', '--', self.rule)
 
+    def test_owner_rule_checks_index_and_worktree(self):
+        first = self.collect('billing')
         self.write(self.rule, 'changed owner rule\n')
         with self.assertRaisesRegex(ValueError, 'owner baseline file changed'):
             self.collect('billing')
@@ -249,9 +273,11 @@ class AuthorityCollectorTests(unittest.TestCase):
         self.git(self.repo, 'reset', '-q', 'HEAD', '--', self.rule)
         self.assertEqual(first, self.collect('billing'))
 
-        # The experimental writer verifies the quote before a plan decision ID
-        # exists, saves only its own rows, and leaves the live route disabled.
+    def test_decision_quote_hash(self):
+        first = self.collect('billing')
         self.assertEqual(first['decision']['textSha256'], sha256(b'both products').hexdigest())
+
+    def test_record_decision_scoped_retry(self):
         foreign = 'projects/demo/knowledge/foreign-draft.md'
         self.write(foreign, 'Another chat draft\n')
         store = ProjectStore(self.repo, 'demo')
@@ -280,6 +306,12 @@ class AuthorityCollectorTests(unittest.TestCase):
                                                            store.native.working_snapshot())), {'1'})
         self.assertEqual((self.repo / foreign).read_text(encoding='utf8'), 'Another chat draft\n')
 
+    def test_archived_receipts_keep_their_technical_revision(self):
+        first = self.collect('billing')
+        second = self.collect('bridge')
+        extra_source = {'thread': THREAD, 'message': 'msg_00000000-0000-0000-0000-000000000005',
+                        'quote': 'primary model prepares the plan'}
+        multi = self.collect('billing', source=[self.source, extra_source])
         receipts = []
         for product, record in (('billing', first), ('bridge', second), ('multi', multi)):
             name = 'projects/demo/knowledge/product-evidence/authority-' + product + '.json'

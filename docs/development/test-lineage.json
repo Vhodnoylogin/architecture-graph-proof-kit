@@ -1,1 +1,37 @@
-{}
+{
+  "test_experimental_authority_collector.AuthorityCollectorTests.test_two_sessions_exact_owner_state_and_replay": [
+    "test_experimental_authority_collector.AuthorityCollectorTests.test_independent_product_bindings",
+    "test_experimental_authority_collector.AuthorityCollectorTests.test_supporting_quote_adds_one_binding",
+    "test_experimental_authority_collector.AuthorityCollectorTests.test_owner_baseline_shared_between_products",
+    "test_experimental_authority_collector.AuthorityCollectorTests.test_collect_is_repeatable",
+    "test_experimental_authority_collector.AuthorityCollectorTests.test_reject_wrong_session",
+    "test_experimental_authority_collector.AuthorityCollectorTests.test_reject_different_plan_product",
+    "test_experimental_authority_collector.AuthorityCollectorTests.test_reject_missing_source",
+    "test_experimental_authority_collector.AuthorityCollectorTests.test_technical_inputs_change_collected_record",
+    "test_experimental_authority_collector.AuthorityCollectorTests.test_index_rejects_deleted",
+    "test_experimental_authority_collector.AuthorityCollectorTests.test_index_rejects_mode",
+    "test_experimental_authority_collector.AuthorityCollectorTests.test_index_rejects_unmerged",
+    "test_experimental_authority_collector.AuthorityCollectorTests.test_index_rejects_oversize",
+    "test_experimental_authority_collector.AuthorityCollectorTests.test_owner_rule_checks_index_and_worktree",
+    "test_experimental_authority_collector.AuthorityCollectorTests.test_decision_quote_hash",
+    "test_experimental_authority_collector.AuthorityCollectorTests.test_record_decision_scoped_retry",
+    "test_experimental_authority_collector.AuthorityCollectorTests.test_archived_receipts_keep_their_technical_revision"
+  ],
+  "test_federated_graph_structure.GraphStructureTest.test_all_vertices_have_short_concrete_paths_and_distinct_relations": [
+    "test_federated_graph_structure.GraphStructureTest.test_structural_counts_and_namespace",
+    "test_federated_graph_structure.GraphStructureTest.test_every_path_has_bounded_concrete_witness",
+    "test_federated_graph_structure.GraphStructureTest.test_membership_requires_evidence",
+    "test_federated_graph_structure.GraphStructureTest.test_build_preserves_input",
+    "test_federated_graph_structure.GraphStructureTest.test_structure_is_deterministic_under_reordering",
+    "test_federated_graph_structure.GraphStructureTest.test_runtime_path_is_directed",
+    "test_federated_graph_structure.GraphStructureTest.test_reject_structural_relations_in_runtime_path",
+    "test_federated_graph_structure.GraphStructureTest.test_reject_structural_root_in_runtime_path",
+    "test_federated_graph_structure.GraphStructureTest.test_reject_archived_identifier"
+  ],
+  "test_federated_graph_sources.FederatedGraphTest.test_journal_and_product_navigation_uses_pinned_records": [
+    "test_federated_graph_sources.FederatedGraphTest.test_journal_index_preserves_product_graph",
+    "test_federated_graph_sources.FederatedGraphTest.test_navigation_route_and_source",
+    "test_federated_graph_sources.FederatedGraphTest.test_runtime_navigation_follows_directed_links",
+    "test_federated_graph_sources.FederatedGraphTest.test_navigation_pins_survive_drafts_and_new_commits"
+  ]
+}

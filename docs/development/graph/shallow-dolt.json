@@ -7,13 +7,13 @@
     "windows-dolt-transport"
   ],
   "requirements": [
-    "agpk-recoverable-working-state"
+    "REQ-SHALLOW-DOLT"
   ],
   "obligations": [
-    "exact-historical-pin",
-    "preserve-shallow-source",
-    "reject-missing-pin",
-    "preserve-working-head"
+    "EXACT-HISTORICAL-PIN",
+    "PRESERVE-SHALLOW-SOURCE",
+    "REJECT-MISSING-PIN",
+    "PRESERVE-WORKING-HEAD"
   ],
   "graph": {
     "nodes": [
@@ -24,6 +24,10 @@
       {
         "id": "windows-dolt-transport",
         "kind": "feature"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
       }
     ],
     "edges": [
@@ -31,10 +35,16 @@
         "source_id": "agpk-recoverable-working-state",
         "relation": "specifies",
         "target_id": "windows-dolt-transport"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "windows-dolt-transport",
+        "target_id": "architecture-toolkit"
       }
-    ]
+    ],
+    "removeEdges": []
   },
-  "files": [
+  "implementationPaths": [
     "infrastructure/deploy/tools/dolt_native.py",
     "infrastructure/admin/tools/tests/test_dolt_native.py",
     "infrastructure/deploy/knowledge/dolt-storage.md"

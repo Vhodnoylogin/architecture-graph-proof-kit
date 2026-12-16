@@ -202,6 +202,10 @@ def _state(layout, stage, pins, source, *, original):
 
 
 def _pair(old,new,source,target, *, relocate=False):
+    def enrollment(state):
+        return {k:v for k,v in state['bindings'].items() if k.startswith('product-authority/')}
+    if enrollment(source)!=enrollment(target):
+        raise ValueError('Preserve the project owner enrollment during upgrade and relocation')
     previous = source['audit']['repos']
     candidate = target['audit']['repos']
     if source['client'].get('supervised') and not target['client'].get('supervised'):
@@ -373,7 +377,7 @@ def stage(candidate, *, originalMachine, receipt, sha256, apply=False, originalM
             if packages.journal_transport(src,optional=True):
                 git(repo,'remote','add','origin',git(src,'remote','get-url','origin'))
             for k,v in trial._inputs(src.parent/'local',pid).items():
-                if k.parts[0]=='product-identities':
+                if k.parts[0] in ('product-identities','product-authority'):
                     trial.durable_bytes(child(local,k.as_posix()),v)
             write(child(local,'graph-bindings/'+pid+'.json'),paths)
             values = {}

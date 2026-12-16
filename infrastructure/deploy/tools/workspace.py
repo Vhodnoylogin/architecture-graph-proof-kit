@@ -60,14 +60,14 @@ def command(args):
     cli.add_argument('--apply',action='store_true')
     cli.add_argument('--all-sessions',action='store_true')
     cli.add_argument('--input',type=Path)
-    cli.add_argument('operation',choices=['retain-revision','proof-debt','preflight','objects','retention-review','effective','import-local','operation','inspect-links','deploy','audit','activate','stage-upgrade','stage-relocation','switch','replace-client','migration-status','assignment','test-design','test-create','test-author','test-return','test-review','test-vectors','test-history','test-code','start','resume','status','register','run','resource','recheck','checkpoint','end',
+    cli.add_argument('operation',choices=['workflow-readiness','owner-review','owner-register','retain-revision','proof-debt','preflight','objects','retention-review','effective','import-local','operation','inspect-links','deploy','audit','activate','stage-upgrade','stage-relocation','switch','replace-client','migration-status','assignment','test-design','test-create','test-author','test-return','test-review','test-vectors','test-history','test-code','start','resume','status','register','run','resource','recheck','checkpoint','end',
                                          'monitor','doctor','review','transport','promote','pool','cache','fold','media','temporary'])
     opts = cli.parse_args(args)
     if opts.all_sessions and (opts.operation!='temporary' or not opts.project):
         raise ValueError('Use --all-sessions with --project <id> temporary')
     if opts.project:
         from workspace_layout import active
-        if opts.manifest or opts.machine or opts.operation not in ('assignment','retain-revision','proof-debt','preflight','start','resume','status','objects','retention-review','effective','temporary','media','monitor','replace-client','migration-status'):
+        if opts.manifest or opts.machine or opts.operation not in ('workflow-readiness','owner-review','owner-register','assignment','retain-revision','proof-debt','preflight','start','resume','status','objects','retention-review','effective','temporary','media','monitor','replace-client','migration-status'):
             raise ValueError('Use a supported active project operation or provide manifest and machine')
         layout = active(opts.project)
         if not layout:
@@ -78,6 +78,9 @@ def command(args):
         raise ValueError('Use --project for inventory or provide --manifest and --machine')
     op = opts.operation
     spec = read(opts.input.absolute()) if opts.input else {}
+    if op in ('workflow-readiness','owner-review','owner-register'):
+        from product_baselines import operation
+        return operation(layout,op,spec,opts.apply)
     if op == 'proof-debt':
         from workflow_entry import deferred
         return [row for p in layout.manifest['products'] for row in deferred(layout,p)]
@@ -99,22 +102,32 @@ def command(args):
         original = Layout(spec.get('originalManifest', layout.manifest), spec['originalMachine'])
         _independent(original,layout)
         return inspect_links(original,layout,report=True)
+    if op in ('deploy','audit','activate','switch','migration-status','stage-upgrade','stage-relocation'):
+        from product_baselines import inspect
+        def observed(result):
+            if not isinstance(result,dict):
+                return result
+            return dict(result,workflowReadiness=inspect(layout.paths['journal'],layout.project,
+                                                        layout.manifest['products']))
     if op == 'deploy':
-        return layout.deploy() if opts.apply else layout.paths
+        return observed(layout.deploy()) if opts.apply else layout.paths
     if op == 'audit':
-        return layout.audit()
+        return observed(layout.audit())
     if op in ('stage-upgrade','stage-relocation'):
         from workspace_upgrade import stage
-        return stage(layout,apply=opts.apply,relocate=op=='stage-relocation',**spec)
+        return observed(stage(layout,apply=opts.apply,relocate=op=='stage-relocation',**spec))
     if op == 'replace-client':
         from workspace_clients import replace_client
         return replace_client(layout,apply=opts.apply,**spec)
     if op == 'migration-status':
         from workspace_clients import status
-        return status(layout,**spec)
+        return observed(status(layout,**spec))
     if op == 'switch':
         from workspace_upgrade import switch
-        return switch(layout,apply=opts.apply,**spec)
+        result = switch(layout,apply=opts.apply,**spec)
+        if spec.get('direction')=='rollback':
+            layout = Layout(spec.get('originalManifest',layout.manifest),spec['originalMachine'])
+        return observed(result)
     if op == 'activate':
         if 'clients' in spec:
             from workspace_clients import expected
@@ -123,8 +136,8 @@ def command(args):
             roster = expected(layout,spec['clients'])
             if not opts.apply:
                 return dict(layout.audit(),expectedClients=roster)
-            return layout.activate(spec.get('previous'),clients=spec['clients'])
-        return layout.activate(spec) if opts.apply else layout.audit()
+            return observed(layout.activate(spec.get('previous'),clients=spec['clients']))
+        return observed(layout.activate(spec) if opts.apply else layout.audit())
     if op == 'doctor':
         from workspace_review import doctor
         return doctor(layout)

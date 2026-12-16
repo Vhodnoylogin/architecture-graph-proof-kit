@@ -66,6 +66,10 @@ def prepare(repo, project, *, session, product, checkout, plan_id, sessions, sou
         plan = product_plan.read_plan(repo, project, plan_path)
         if plan['version'] != 4 or plan['product'] != product:
             raise ValueError('This experiment requires the exact Workflow 4 product plan')
+        from product_baselines import AREA
+        from workspace_layout import git
+        if git(repo,'ls-tree',revision,'--',project_relative(project)+'/'+AREA+product+'.json'):
+            raise ValueError('Use the signed product baseline through workspace preflight')
         base = evidence['binding']['consumer']['productCommit']
         scope, repository = product_plan._scope(plan, *store.native.graph_snapshot(pointer))
         if product_plan._scope(plan, *store.native.graph_snapshot()) != (scope, repository):

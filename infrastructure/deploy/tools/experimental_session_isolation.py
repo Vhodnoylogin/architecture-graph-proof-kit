@@ -278,7 +278,7 @@ def _copy_project_authority(source_local, target_local, project):
         raise ValueError('Invalid project authority identifier')
     source = _direct(Path(source_local)/'product-authority')
     target = _direct(Path(target_local)/'product-authority')
-    names = {project+'.json', project+'.allowed-signers'}
+    names = {project+'.json', project+'.allowed-signers', project+'.products.allowed-signers'}
     if target.exists() and (not target.is_dir() or any(p.name not in names for p in target.iterdir())):
         raise ValueError('The session authority area contains unrelated data; preserve it')
     for name in sorted(names):

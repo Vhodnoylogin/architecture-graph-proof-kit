@@ -36,7 +36,7 @@ TEST_VERIFIERS = ('product_test_efficacy.py', 'product_source_graph.py', 'produc
                   'agent_review.py', 'agent_workflow.py', 'agent_capture.py')
 VERIFIER_PATHS = {'infrastructure/deploy/tools/' + name for name in
                   (*VERIFIER_FILES, *ARCHITECTURE_VERIFIERS, *TEST_VERIFIERS, 'product_identity.py',
-                   'product_authority.py', 'product_cpp_oracle.py', 'product_structured_oracle.py', 'agent_composition.py')}
+                   'product_authority.py', 'product_baselines.py', 'product_cpp_oracle.py', 'product_structured_oracle.py', 'agent_composition.py')}
 VERIFIER_PATHS.update('infrastructure/admin/tools/' + name for name in ADMIN_VERIFIERS)
 
 
@@ -370,7 +370,7 @@ def verify_saved_architecture(repo, pid, revision, plan, receipt):
     if 'requirementsCommit' in receipt['inputs']:
         _verify_pinned_inputs(repo, pid, receipt['journalCommit'], receipt['inputs']['requirementsCommit'],
                               plan, receipt['inputs']['files'],
-                              primary=provenance is not None and provenance.get('mode') == 'primary-model')
+                              scoped_manifest=True, primary=provenance is not None and provenance.get('mode') == 'primary-model')
     with snapshot_members(repo, revision, pid) as read_package:
         def read(name, *, approved):
             path = prefix + name
@@ -466,6 +466,10 @@ def _file_inputs(repo, pid, plan, revision, read_package, *, minimum_architectur
         verifiers += ('product_identity.py',)
     if architecture:
         verifiers += ARCHITECTURE_VERIFIERS
+        baseline_tool = 'infrastructure/deploy/tools/product_baselines.py'
+        if (not historical_verifiers or read_package(baseline_tool,cli.MAX_FILE) is not None
+                or not cli.git(repo,'cat-file','-e',revision+':'+baseline_tool,check=False).returncode):
+            verifiers += ('product_baselines.py',)
         if architecture[0]['version'] == 2:
             verifiers += ('product_authority.py',)
         from product_cpp_oracle import SUFFIXES
@@ -630,7 +634,9 @@ def _fingerprint(repo, pid, store, plan, rows, edges, revision, product_commit, 
     if provenance is not None:
         raise ValueError('Unverified primary-model authority cannot establish a plan')
     if check_impact and plan['version'] >= 3:
-        approval = configured(repo, pid)
+        from product_baselines import resolve
+        approval = resolve(repo,pid,plan,current,store,rows,edges)
+        scoped_manifest = True
         active_pin = approval.get('commit')
         assignment = approval.get('primaryAssignments', {}).get(plan['product'])
         if assignment is not None:

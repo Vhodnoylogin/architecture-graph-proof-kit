@@ -695,6 +695,11 @@ def refresh_cloud_workspace(store: Path, root: Path, cur: str, pid: str) -> bool
     return False
 
 
+def report_workflows(repo,pid):
+    from product_baselines import inspect
+    print('Workflow readiness',json.dumps(inspect(repo,pid),ensure_ascii=True))
+
+
 def cloud(a) -> int:
     """Cloud session: deploy on a clean machine with the clone already in the session root."""
     store = store_dir()
@@ -740,6 +745,7 @@ def cloud(a) -> int:
     for line in goals:
         print("   " + line)
     print('\ndone: project %s, working branch %s; save.py delivers it to projects/%s.' % (pid, cur, pid))
+    report_workflows(store,pid)
     print('Project map: %s; project knowledge: %s/knowledge (entity files: ledger.py find сущность).' % (store / "projects" / pid / "CLAUDE.md", pid))
     return 0
 
@@ -1031,10 +1037,11 @@ def main() -> int:
         return saved
 
     print('\ndone: branch %s, worktree %s; open sessions in %s.' % (bra, wt, root))
+    report_workflows(wt,pid)
     if not new_project:
         print('Existing project attached. Run save.py --push explicitly to publish committed local changes.')
         return 0
-    print('The workspace is ready; fill in the content:')
+    print('Workspace created. Review product readiness separately and fill in the content:')
     print('  1. %s - project purpose, data locations, external resources and rules' % repo_map)
     print('  2. project paths (if any): %s' % (repo_project / "tools" / "paths_ext.py"))
     print('  3. project tags: %s' % (repo_project / "knowledge" / "tags.md"))

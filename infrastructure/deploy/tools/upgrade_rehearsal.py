@@ -38,6 +38,8 @@ def _digest(value):
 def _inputs(local, pid):
     # Do not export client secrets, profile settings or product worktrees.
     files = [local / 'graph-bindings' / (pid + '.json')]
+    files.extend(local/'product-authority'/(pid+suffix) for suffix in
+                 ('.json','.allowed-signers','.products.allowed-signers'))
     files.extend(sorted((local / 'product-identities').glob('*.json')))
     for path in files:
         if path.resolve() != path or path.is_symlink():

@@ -105,6 +105,9 @@ def verify_signed(repo, pid, ref, *, required=()):
 def preserve(repo, pid, staged):
     prefix = project_relative(pid) + '/'
     changed = {name.removeprefix(prefix) for name in staged if name.startswith(prefix)}
+    if any(name.startswith('knowledge/owner-approvals/') for name in changed):
+        from product_baselines import preserve as preserve_products
+        preserve_products(repo,pid,changed)
     if not changed or configured(repo, pid).get('mode') != 'signed':
         return
     old = _read(repo, 'HEAD', prefix + MANIFEST)

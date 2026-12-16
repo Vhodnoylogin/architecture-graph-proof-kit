@@ -645,7 +645,7 @@ def _fingerprint(repo, pid, store, plan, rows, edges, revision, product_commit, 
         elif provenance is not None:
             raise ValueError('The plan primary-model authority is no longer configured')
         if active_pin is None and approval.get('mode') != 'signed':
-            raise ValueError(f'Pin the owner-approved journal commit in local/product-authority/{pid}.json')
+            raise ValueError(f'Run workspace.py --project {pid} workflow-readiness and request signed owner review')
         if not historical_verifiers:
             pin = revision if primary_selected else active_pin
     if provenance is not None:

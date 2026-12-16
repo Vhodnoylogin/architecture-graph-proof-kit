@@ -44,7 +44,7 @@ def guidance(policy, product):
     wf = policy.get('workflow', 1)
     result = dict(product=product, workflow=wf, requiredChecks=policy['requiredChecks'])
     if wf >= 3:
-        result.update(next='Prepare accepted requirements, decisions, dependency impact, model and negative controls. '
+        result.update(next='Run workspace.py workflow-readiness. Prepare missing requirements, decisions, dependency impact, model and negative controls. Only the owner signs owner-review. '
                       'Use workspace.py preflight with product and plan ID before implementation, including drafts '
                       'and internal refactors. Missing requirements mean prepare. Assignment is not proof.',
                       after='Check staged source correspondence, tests, independent reviews and exact saved change.',

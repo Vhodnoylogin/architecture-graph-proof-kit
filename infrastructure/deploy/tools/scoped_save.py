@@ -107,6 +107,9 @@ def _review_digest(paths, reviewed):
 
 def _retained_report(project, paths):
     prefix = project_relative(project) + '/'
+    if paths and all(re.fullmatch(re.escape(prefix)+r'knowledge/owner-approvals/[a-z0-9][a-z0-9-]{0,95}\.json',p)
+                     for p in paths):
+        return None
     if paths == [prefix + 'index/graph-sources.json']:
         return None
     name = prefix + 'index/journal-graph.json'
@@ -267,6 +270,9 @@ def check_retained_commit(repo, project, store, staged, declaration, run):
         raise ValueError('The temporary index contains unreviewed paths')
     if pair:
         _check_report(repo, project, git_base, pair, files, reviewed[0])
+    elif staged[0].startswith(project_relative(project)+'/knowledge/owner-approvals/'):
+        from product_baselines import preserve
+        preserve(repo,project,{name.removeprefix(project_relative(project)+'/') for name in staged})
     else:
         validate_manifest(parse(files[staged[0]]), project)
     check_retained(store,git_base,roots)

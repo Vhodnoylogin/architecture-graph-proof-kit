@@ -1,7 +1,9 @@
 """Per-product owner review. Never sign or infer consent from a checkout."""
 from functools import cached_property
 from pathlib import Path
+import json
 import subprocess
+import re
 import sys
 from tempfile import TemporaryDirectory
 
@@ -96,13 +98,16 @@ class Snapshot:
         self.repo,self.pid,self.head,self.store = repo,pid,head,store
         self.prefix = project_relative(pid)+'/'
         self.cli,self.requirements,_ = plans.tools()
+        self.raw = {}
         self.paths = set(git(repo,'ls-tree','-r','--name-only',head,'--',self.prefix+'knowledge').splitlines())
         name = self.prefix+product_controls.POLICY
         self.policy = product_controls.check_policy(graph.parse(self.blob(name))) if name in self.paths else {}
         self.cache = {}
 
     def blob(self,name):
-        return self.cli.blob(self.repo,self.head,name)
+        if name not in self.raw:
+            self.raw[name] = self.cli.blob(self.repo,self.head,name)
+        return self.raw[name]
 
     @cached_property
     def rows(self):
@@ -142,6 +147,9 @@ class Snapshot:
         if not requirements or self.prefix+authority.REQUIREMENTS not in self.paths:
             raise ValueError('requirements-missing')
         entries,files,contracts,required = {},{},{},set()
+        documents = {}
+        if own - {b for r,a,b in links if r=='specifies'}:
+            raise ValueError('Link each product feature to its requirements')
         for n,node in nodes.items():
             if node['kind']!='requirement':
                 continue
@@ -162,6 +170,9 @@ class Snapshot:
                         or not isinstance(item['assumptions'],str)
                         or not any(r=='checked-by' and a==c and nodes[b]['payload']['entry']==ob for r,a,b in links)):
                     raise ValueError('Incomplete contract or obligation '+path)
+                from contract_correspondence import _assertions
+                _assertions(dict(approved=item['approved'],candidate=item['approved'],
+                                 assumptions=item['assumptions'],witness=item['witness']))
                 if n in requirements:
                     required.add((ob,req))
                 files[path] = graph.digest(raw)
@@ -175,6 +186,7 @@ class Snapshot:
                         if not raw.strip():
                             raise ValueError('Empty requirement source '+path)
                         files[path] = graph.digest(raw)
+                documents[entry['document']] = self.blob(entry['document']).decode('utf-8-sig')
         models,covered = {},set()
         for path,model in self.models.get(p,{}).items():
             pairs = set(plans._architecture_pairs(product_architecture.topology(model)).items())
@@ -189,7 +201,7 @@ class Snapshot:
                                 claims=[j for j in model['judgments'] if 'obligation' in j])
         if covered != required:
             raise ValueError('Missing architecture model for '+str(sorted(required-covered)))
-        return dict(policy=policy,entries=entries,files=files,models=models,contracts=contracts,
+        return dict(policy=policy,entries=entries,files=files,models=models,contracts=contracts,documents=documents,
                     dependencies=plans.sha(dict(nodes=nodes,links=links)),features=sorted(own))
 
     def record(self,p):
@@ -202,13 +214,15 @@ class Snapshot:
     def approved(self,p,plan=None):
         raw = self.record(p)
         if raw is None:
+            if git(self.repo,'log','-1','--format=%H',self.head,'--',self.prefix+AREA+p+'.json'):
+                raise ValueError('Recover the removed signed approval before use')
             return authority.configured(self.repo,self.pid)
         body = verify(self.repo,self.pid,graph.parse(raw))
         pin = body['commit']
         git(self.repo,'merge-base','--is-ancestor',pin,self.head)
         signed = body['products'][p]['baseline']
         now = self.baseline(p)
-        if signed != now:
+        if graph.compact(signed) != graph.compact(now):
             if signed['dependencies']!=now['dependencies'] or signed['contracts']!=now['contracts']:
                 raise ValueError('dependencies-changed')
             raise ValueError('approval-stale')
@@ -223,6 +237,8 @@ class Snapshot:
 def resolve(repo,pid,plan,head,store,rows,edges):
     name = project_relative(pid)+'/'+AREA+plan['product']+'.json'
     if not git(repo,'ls-tree',head,'--',name):
+        if git(repo,'log','-1','--format=%H',head,'--',name):
+            raise ValueError('Recover the removed signed approval before use')
         config = authority.configured(repo,pid)
         if config.get('commit'):
             policy = project_relative(pid)+'/'+product_controls.POLICY
@@ -231,6 +247,9 @@ def resolve(repo,pid,plan,head,store,rows,edges):
                 before = product_controls.check_policy(graph.parse(old)) if old else {}
                 if before.get(plan['product'],{}).get('workflow',1)<3:
                     raise ValueError('Review requirements for the newly enrolled product')
+                if getattr(store,'direct',False):
+                    saved = Snapshot(repo,pid,head,store)
+                    legacy(saved,plan['product'],config,saved.baseline(plan['product']))
         return config
     snap = Snapshot(repo,pid,head,store)
     p = plan['product']
@@ -255,7 +274,7 @@ def current(repo,pid):
 def prepare(snap,products):
     body = review(snap,products)
     raw = graph.compact(body).encode()
-    if len(raw)>700000:
+    if len(raw)>700000 or len(json.dumps(body,indent=2))>950000:
         raise ValueError('Split this large selection into separate owner reviews')
     path = child(snap.repo.parent/'local','owner-reviews/'+plans.sha(body)+'.json')
     path.parent.mkdir(parents=True,exist_ok=True)
@@ -280,14 +299,20 @@ def register(repo,pid,token):
     snap = current(repo,pid)
     git(repo,'merge-base','--is-ancestor',body['commit'],snap.head)
     products = list(body['products'])
-    if body != review(Snapshot(repo,pid,body['commit']),products):
+    if all(snap.record(p) and graph.parse(snap.record(p))==record for p in products):
+        for p in products:
+            snap.approved(p)
+        return dict(status='registered',commit=snap.head,approved=body['commit'],products=products,
+                    readiness=inspect(repo,pid))
+    if body != review(snap if body['commit']==snap.head else Snapshot(repo,pid,body['commit']),products):
         raise ValueError('Invalid selection at the signed revision')
     if body['products'] != review(snap,products)['products']:
         raise ValueError('Selected inputs changed, prepare a fresh owner review')
     paths = [snap.prefix+AREA+p+'.json' for p in products]
     with TemporaryDirectory() as folder:
         manifest = Path(folder)/'save.json'
-        write(manifest,dict(version=1,gitHead=snap.head,paths=paths))
+        roots = ProjectStore(repo,pid).native.retained_position()
+        write(manifest,dict(version=1,gitHead=snap.head,paths=paths,preserveDolt=roots))
         from save_lock import SaveLock
         with SaveLock(repo.parent/'local/save.lock',report=False):
             if git(repo,'rev-parse','HEAD')!=snap.head:
@@ -346,8 +371,29 @@ def inspect(repo,pid,products=()):
         return dict(status='pending',reason=str(exc),products={})
 
 
-def _inspect(snap,products):
+def inventory_for(repo,pid,version):
     from workflow_entry import probe
+    from resource_manager import run, Resources
+    found = probe(repo,version)
+    status = {k:v[0] for k,v in found.items()}
+    if status['lean']=='available':
+        try:
+            exe = found['lean'][1]['path']
+            result = run('lean',[exe,'--version'],timeout=20,project_id=pid,
+                         resources=Resources(cpu_slots=1,ram_mib=128,vram_mib=0),
+                         capture_output=True,stdin=subprocess.DEVNULL,check=True)
+            if not re.match(r'Lean \(version '+re.escape(version)+r'[, )]',result.stdout.decode()):
+                status['lean']='inaccessible'
+        except ERRORS:
+            status['lean']='broken'
+    if status['z3']=='available':
+        smoke = plans.compare(repo,'(declare-const x Int)','(= x 1)','(= x 1)','(= x 1)')
+        if smoke['status']!='covers':
+            status['z3']='broken'
+    return status
+
+
+def _inspect(snap,products):
     result,waiting,inventory = {},[],{}
     names = set(products)|set(snap.policy)
     try:
@@ -371,7 +417,7 @@ def _inspect(snap,products):
             for model in baseline['models'].values():
                 version = model['lean']
                 if version not in inventory:
-                    inventory[version]={k:v[0] for k,v in probe(snap.repo,version).items()}
+                    inventory[version]=inventory_for(snap.repo,snap.pid,version)
                 row['tools'][version]=inventory[version]
             config = snap.approved(p)
             pin = config['commit'] if config['version']==2 else legacy(snap,p,config,baseline)
@@ -391,8 +437,11 @@ def _inspect(snap,products):
     report = dict(commit=snap.head,products=result,status='ready' if result and
                   all(r['status']=='ready' for r in result.values()) else 'pending')
     if waiting:
-        request = prepare(snap,waiting)
-        report['ownerReview']={k:v for k,v in request.items() if k!='products'}
+        try:
+            request = prepare(snap,waiting)
+            report['ownerReview']={k:v for k,v in request.items() if k!='products'}
+        except ERRORS as exc:
+            report['reviewIssue']=str(exc)
     if git(snap.repo,'rev-parse','HEAD')!=snap.head:
         raise ValueError('Journal changed during readiness inspection, repeat')
     return report
@@ -406,5 +455,15 @@ def operation(layout,op,spec,apply):
         return prepare(current(repo,pid),spec['products'])
     if not apply:
         raise ValueError('Use --apply with an independently signed review')
-    layout.require_current()
-    return register(repo,pid,spec['review'])
+    from workspace_storage import route_lease
+    from workspace_checkpoint import refresh
+    from types import SimpleNamespace
+    with route_lease(pid):
+        layout.require_current()
+        result = register(repo,pid,spec['review'])
+        try:
+            result['generation'] = refresh(SimpleNamespace(layout=layout),result['commit'])['generation']
+        except ERRORS as exc:
+            result.update(status='pending',registered=True,repair='Repeat owner-register for graph refresh',
+                          reason=str(exc))
+        return result

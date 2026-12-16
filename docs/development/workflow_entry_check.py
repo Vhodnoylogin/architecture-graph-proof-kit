@@ -67,10 +67,13 @@ def exercise(root,args):
     gen=federated_graph.build(repo,'demo',head,{'counter':str(product),'counter-reader':str(reader)},store)['generation']
     store.switch(gen,None,repo)
     layout.activate(clients={'one':'counter','two':'counter-reader'})
-    def command(op,data,session='one',task='alpha'):
+    def command(op,data,session='one',task='alpha',apply=False):
         write_json(root/'request.json',data)
         return json.loads(fixture.python(repo,TOOLS/'workspace.py','--project','demo',op,'--session',session,
-                         '--task',task,'--input',root/'request.json',env=env))
+                         '--task',task,'--input',root/'request.json',*(['--apply'] if apply else []),env=env))
+    if os.environ.get('AGPK_TEST_SIGNED_COUNTER')=='1':
+        from product_baselines_check import installed
+        installed(root,repo,command)
     def hook(event,session='one',**kw):
         packet=dict(hook_event_name=event,session_id=session,turn_id='turn',cwd=str(repo.parent),**kw)
         run=subprocess.run([sys.executable,repo/TOOLS/'hooks/cycle-client-hook.py','--journal',repo,

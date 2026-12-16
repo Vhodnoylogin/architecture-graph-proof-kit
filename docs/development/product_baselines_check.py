@@ -28,12 +28,21 @@ def single(root,repo):
     os.environ['AI_TOOL_RUNTIME_CONFIG']=str(repo.parent/'local/z3.json')
     keys(root,repo)
     report = pb.inspect(repo,'demo')
-    print('single',report,flush=True)
+    check('runtime smoke',report['products']['counter']['status']=='ready',report)
     check('legacy',report['products']['counter']['source']=='legacy')
-    request = pb.prepare(pb.current(repo,'demo'),['counter'])
+    import upgrade_rehearsal
+    inputs=upgrade_rehearsal._inputs(repo.parent/'local','demo')
+    check('rehersal copies enrollment',Path('product-authority/demo.json') in inputs and
+          Path('product-authority/demo.products.allowed-signers') in inputs)
+
+
+def installed(root,repo,command):
+    request=command('owner-review',dict(products=['counter']))
     sign(root,request)
-    result = pb.register(repo,'demo',request['token'])
-    check('single W4',result['readiness']['products']['counter']['source']=='signed-product',result)
+    result=command('owner-register',dict(review=request['token']),apply=True)
+    check('single W4',result['readiness']['products']['counter']['source']=='signed-product' and
+          result.get('generation'),result)
+    check('installed readback',command('workflow-readiness',{})['status']=='ready')
 
 
 
@@ -51,6 +60,7 @@ def many(root,args):
     product.mkdir()
     seed(f,repo,product,scope)
     os.environ.update(f.env)
+    os.environ['AI_TOOL_RUNTIME_CONFIG']=str(repo.parent/'local/z3.json')
     keys(root,repo)
     legacy=repo.parent/'local/product-authority/demo.json'
     old=legacy.read_bytes()
@@ -105,12 +115,24 @@ def many(root,args):
     denied('agent signature',lambda:register(batch))
     Path(batch['signature']).rename(root/'invalid')
     sign(root,batch)
+    draft=knowledge/'parallel-draft.md'
+    write(draft,'staged')
+    f.git(repo,'add',draft)
+    write(draft,'working')
+    from dolt_project import ProjectStore
+    native=ProjectStore(repo,'demo').native
+    f.python(repo,DEPENDENCY,'apply',write_json(root/'draft.json',dict(version=1,nodes=[
+        node('later','product',title='Later',repository='https://example.invalid/acceptance/later')],edges=[])))
+    before=native.retained_position()
     rows=register(batch)
+    check('Dolt draft',before==native.retained_position())
+    check('Git draft',draft.read_text()=='working' and f.git(repo,'show',':projects/demo/knowledge/parallel-draft.md')=='staged')
     check('one batch',all(rows[p]['commit']==batch['commit'] for p in formal),rows)
     first=request(['third'])
     second=request(['fourth'])
     sign(root,first)
     sign(root,second)
+    f.git(repo,'restore','--staged','--',draft)
     write(knowledge/'third.md','Updated third')
     save()
     denied('stale concurrent signature',lambda:register(first))
@@ -133,13 +155,17 @@ def many(root,args):
     check('trusted readback',status()['third']['commit']==third['commit'])
     policy[basic[-1]]['workflow']=4
     write_json(knowledge/'product-controls.json',dict(version=1,products=policy))
-    f.python(repo,DEPENDENCY,'apply',write_json(root/'added.json',dict(version=1,nodes=[
-        node('later','product',title='Later',repository='https://example.invalid/acceptance/later')],edges=[])))
+    check('new product detected',status()['later']['status']=='prepare')
     save()
     rows=status()
     check('new and promoted pending',rows['later']['status']=='prepare' and
           rows[basic[-1]]['reason']=='requirements-missing',rows)
     check('historical batch',pb.Snapshot(repo,'demo',rows['fourth']['commit']).approved('third')['commit']==batch['commit'])
+    from unittest.mock import patch
+    with patch('workflow_entry.probe',return_value={'lean':('absent',None),'z3':('absent',None)}):
+        check('unverified only',status()['third']['status']=='unverified-only')
+    key.write_text('invalid')
+    check('invalid enrollment',status()['third']['approval']=='invalid')
     check('clean journal',not f.git(repo,'status','--porcelain'))
 
 

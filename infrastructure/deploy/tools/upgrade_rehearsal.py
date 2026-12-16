@@ -369,7 +369,9 @@ def rehearse(repo, pid, pin, release_dir, output, *, archive=None, relocate=Fals
     native_replay = _restore_native_drafts(drafts, backup, native.executable, pid, state['dolt'])
     reread, _, _ = _snapshot(repo, pid, drafts)
     _compare(stages['before'], stages['candidate'], stages['rollback'], state, reread)
+    from product_baselines import inspect
     result = dict(version=1, status='rehearsed', scope='committed-checkpoint-only',
+                  workflowReadiness=inspect(root/'candidate'/'journal',pid),
                   activated=False, activationReady=False,
                   draftRestoreVerified=(git_replay['status'] in ('verified', 'empty')
                                         and native_replay['position'] == state['dolt']),

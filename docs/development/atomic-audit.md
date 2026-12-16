@@ -9,8 +9,13 @@ test-lineage.json maps eight large methods to 53 narrower methods, including
 new fixtures for graph revisions and journal-only reads. 1,237 IDs remain
 stable. The only assertion removed in this split compares a pair among
 five digests already required to be distinct. Replaying a write to detect
-an idempotence failure is deliberate. The 1,290 current methods include 252
+an idempotence failure is deliberate. The 1,290 current methods include 248
 single-site methods. Stateful scenario methods may remain multi-site.
+After ad6678d, 37 tuple equalities in 19 modules were split into
+individual field checks. Expanding the previous tuple expressions
+pairwise gives the same multiset of 4,853 assertions by test ID.
+This comparison is syntactic. The passing independent run checks the
+actual evaluation on the fixture inputs.
 
 ## Read a fact
 

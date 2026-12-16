@@ -272,6 +272,16 @@ class Task:
                 raise ValueError('Wait for registered process and release its resources')
         if t['resources']:
             raise ValueError('Release registered resources before cleanup')
+        from federated_graph_sources import GitTree
+        import json
+        journal = self.layout.paths['journal']
+        intents = child(self.layout.paths['state'],'transactions/'+t['instance'])
+        if intents.exists():
+            tree = GitTree(journal,git(journal,'rev-parse','HEAD'))
+            for file in intents.glob('*.json'):
+                receipt = tree.blob('projects/'+self.layout.project+'/knowledge/transactions/'+file.name,optional=True)
+                if not receipt or json.loads(receipt)['intent']!=read(file):
+                    raise ValueError('Resume pending transaction '+file.stem+' before ending the task')
         current = self.layout.audit(t['products'])
         if current['issues']:
             raise ValueError(current['issues'])

@@ -3,10 +3,7 @@
 Only append proposals and observations. Never grant authority or edit product files.
 """
 from datetime import datetime, timezone
-from hashlib import sha256
 import os
-import subprocess
-from types import SimpleNamespace
 
 import dependency_graph as graph
 from dolt_native import literal, quote_id, revision_hash
@@ -39,7 +36,7 @@ def intent(task, spec):
     product = key(spec['product'])
     if state['phase'] != 'active' or product not in state['products']:
         raise ValueError('Use an active task for the selected product')
-    if set(spec) - {'product','id','proposal','observation'} or not ('proposal' in spec or 'observation' in spec):
+    if set(spec) - {'product','id','proposal','observation','title'} or not ('proposal' in spec or 'observation' in spec or 'title' in spec):
         raise ValueError('Expected a proposal or an observation')
     if 'proposal' in spec:
         item = spec['proposal']
@@ -88,16 +85,37 @@ def _changes(store, op, head, base):
     if product not in current or current[product]['kind']!='product':
         raise ValueError('Missing enrolled product')
     result = {}
+    if 'title' in spec:
+        change = spec['title']
+        if set(change)!= {'feature','value'} or not isinstance(change['value'],str) or not change['value'].strip():
+            raise ValueError('Supply feature and replacement title')
+        feature = change['feature']
+        prior = store.point_at(op['base'])
+        previous, previous_edges = store.native.graph_snapshot(prior)
+        original = graph.validate(previous,previous_edges)[feature]
+        if (original['kind']!='feature' or graph.links(previous_edges,feature,'belongs-to')!=[product]
+                or graph.links(edges,feature,'belongs-to')!=[product]):
+            raise ValueError('Only change a feature of this product')
+        updated = dict(original,payload=dict(original['payload'],title=change['value']))
+        if current.get(feature) not in (original,updated):
+            raise ValueError('Conflicting feature revision. Coordinator must compare both intents')
+        graph.patch(nodes,edges,dict(version=1,nodes=[updated],edges=[]))
+        if current[feature]!=updated:
+            sql.append('UPDATE dependency_nodes SET payload='+literal(graph.node_row(updated)['payload'])+
+                       ' WHERE id='+literal(feature))
+        result.update(feature=feature)
     if 'proposal' in spec:
         item = spec['proposal']
         start = int(read(store.local/'paths.json')['idPrefix'])*1000000
         at = op['created']
         ref = item['source']+'\nAGPK transaction: '+op['token']
+        from retained_journal import reserved_ids
+        floor = max(reserved_ids(store,start),default=start)
         ids = []
         for table in ('decisions','decision_events'):
             rows, = store.native._queries([f"SELECT MAX(id) AS n FROM {table} AS OF '{base}' "
                                           f"WHERE id > {start} AND id < {start+1000000}"])
-            number = (rows[0].get('n') or start)+1
+            number = max(rows[0].get('n') or start,floor)+1
             if number >= start+1000000:
                 raise ValueError('Exhausted machine ID range')
             ids.append(number)
@@ -142,9 +160,11 @@ def candidate(store, op, head, base):
     db = store.native
     sql, result = _changes(store,op,head,base)
     if not sql:
-        return base,result
+        return base,result,None
     branch = 'txn-'+op['token']+'-'+base
-    db._run('branch',branch,base,check=False)
+    from uuid import uuid4
+    branch += '-'+uuid4().hex[:12]
+    db._run('branch',branch,base)
     def tip():
         rows, = db._queries([f"SELECT HASHOF('{branch}') AS revision"])
         return revision_hash(rows[0]['revision'])
@@ -158,7 +178,7 @@ def candidate(store, op, head, base):
     validate_changed_decisions(db.snapshot(base),db.snapshot(target))
     db.validate_graph_merge(target,base)
     db.validate_subject_checks(target)
-    return target,result
+    return target,result,branch
 
 def _receipt(store, token):
     return project_relative(store.pid)+'/knowledge/transactions/'+token+'.json'
@@ -197,7 +217,7 @@ def _finish(store, path, fail):
         raise ValueError('Journal transaction readback mismatch')
     path.unlink()
     if base!=target:
-        db._run('branch','-d','txn-'+op['token']+'-'+base,check=False)
+        db._run('branch','-d',pending['branch'],check=False)
 
 
 def marker(store):
@@ -228,16 +248,20 @@ def publish(store,op,fail=lambda _:None):
         base = store.point_at(head)
         if db.head()!=base:
             raise ValueError('Reconcile the committed Git/Dolt pair')
+        from retained_journal import retain
+        retain(store)
         db.assert_clean()
         pointer = project_relative(store.pid)+'/'+POINTER
         if git(repo,'status','--porcelain','--',pointer,name):
             raise ValueError('Preserve pending receipt or checkpoint draft')
-        target,result = candidate(store,op,head,base)
+        target,result,branch = candidate(store,op,head,base)
         fail('before-compare')
         if git(repo,'rev-parse','HEAD')!=head or db.head()!=base:
+            if branch:
+                db._run('branch','-D',branch,check=False)
             continue
         db.assert_clean()
-        write(path,dict(intent=op,before=base,after=target,result=result,gitBase=head))
+        write(path,dict(intent=op,before=base,after=target,result=result,gitBase=head,branch=branch))
         _finish(store,path,fail)
         return dict(result,journalCommit=git(repo,'rev-parse','HEAD'),doltPin=target,persistence='saved')
     raise ValueError('Coordinator retry required after concurrent journal movement')

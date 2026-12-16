@@ -59,6 +59,12 @@ def main():
     if not store.direct:
         raise ValueError('Decision operations require direct Dolt storage')
     from task_journal import proposal
+    if not intent.exists():
+        from durable_file import durable_bytes
+        intents.mkdir(parents=True,exist_ok=True)
+        durable_bytes(intent,raw)
+    if intent.is_symlink() or intent.read_bytes()!=raw:
+        raise ValueError('Operation body changed')
     result = proposal(P.repo,args.project,data['goal'],data['text'],data['source'],args.product,key)
     if result:
         print(json.dumps(result))

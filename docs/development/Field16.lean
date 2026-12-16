@@ -17,3 +17,12 @@ def observe (reads : List (Nat × Bool)) (key : Nat) (allow : Bool) (data expect
 theorem exact (r : List (Nat × Bool)) (k : Nat) (b : Bool) (x y : List UInt8)
     (h : observe r k b x y) : x = y := h.2
 theorem doubleRead (k : Nat) : ¬ observe [(k,true),(k,true)] k true [] [] := by simp [observe]
+
+-- Inputs are the observed generation IDs and a flag for query before Stop.
+abbrev cycle (first query live : Nat) (ordered : Bool) :=
+  first = live ∧ query = live ∧ ordered = true
+theorem coherent (f q g : Nat) (b : Bool) (h : cycle f q g b) : f = q :=
+  h.1.trans h.2.1.symm
+example : cycle 1 1 1 true := by decide
+example : ¬ cycle 1 2 2 true := by decide
+example : ¬ cycle 2 2 2 false := by decide

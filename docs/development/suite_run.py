@@ -8,7 +8,9 @@ import unittest
 
 import os
 
-if os.environ.get('AGPK_ORACLE_AUDIT') == '1':
+atomic = os.environ.get('AGPK_ORACLE_AUDIT') == '1'
+if atomic:
+    import trace_receipt
     import atomic_probe as suite_probe
 else:
     import suite_probe
@@ -16,6 +18,8 @@ else:
 
 def run(folder, modules):
     folder.mkdir()
+    if atomic:
+        initial = trace_receipt.revision()
     sys.path.insert(0, str(Path.cwd() / 'infrastructure/admin/tools/tests'))
     suite_probe.install(folder / 'actual.jsonl')
     suite = unittest.defaultTestLoader.loadTestsFromNames(modules)
@@ -32,7 +36,10 @@ def run(folder, modules):
     result = unittest.TextTestRunner(resultclass=Result).run(suite)
     if not result.wasSuccessful() or result.skipped or result.expectedFailures:
         raise SystemExit(1)
-    (folder / 'actual.json').write_text(json.dumps(dict(success=successful)), encoding='utf8')
+    worker = dict(success=successful)
+    if atomic:
+        worker['traceReceipt'] = trace_receipt.finish(folder, initial)
+    (folder / 'actual.json').write_text(json.dumps(worker), encoding='utf8')
 
 
 def seal(folder):
@@ -42,8 +49,11 @@ def seal(folder):
     doc = json.loads(inventory.read_bytes())
     ids, runs = [], []
     for path in sorted(folder.glob('u*/actual.json')):
-        ids.extend(json.loads(path.read_bytes())['success'])
-        runs.append(dict(actual=path.as_posix(), actualSha256=digest(path)))
+        run = dict(actual=path.as_posix(), actualSha256=digest(path))
+        worker = (trace_receipt.checked(folder, run, doc['commit'])[0] if atomic
+                  else json.loads(path.read_bytes()))
+        ids.extend(worker['success'])
+        runs.append(run)
     if not ids or len(set(ids)) != len(ids) or Counter(ids) != Counter(doc['ids']):
         raise ValueError('Incomplete or duplicate coverage')
     (folder / 'manifest.json').write_text(json.dumps(dict(

@@ -48,7 +48,8 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
-def traces(folder):
+def traces(folder, parts_by_run=None):
+    from trace_receipt import checked
     manifest = read(folder/'manifest.json')
     inv = folder/'discovery.json'
     ids = read(inv)['ids']
@@ -57,10 +58,11 @@ def traces(folder):
             and sha256(inv.read_bytes()).hexdigest() == manifest['discoverySha256'], 'bad run')
     rows = {}
     for run in manifest['runs']:
-        actual = folder/Path(run['actual']).parent.name/'actual.json'
-        require(sha256(actual.read_bytes()).hexdigest() == run['actualSha256'], 'bad shard')
-        records = [json.loads(line) for line in actual.with_suffix('.jsonl').read_bytes().splitlines()]
-        require(Counter(k for k, _ in records) == Counter(read(actual)['success']), 'wrong tests')
+        worker, parts = checked(folder, run, manifest['commit'])
+        if parts_by_run is not None:
+            parts_by_run.append(parts)
+        records = [json.loads(line) for line in parts['jsonl'].splitlines()]
+        require(Counter(k for k, _ in records) == Counter(worker['success']), 'wrong tests')
         for key, sites in records:
             require(key not in rows and sites, key)
             rows[key] = sites

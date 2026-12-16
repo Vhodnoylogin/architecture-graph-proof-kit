@@ -4,17 +4,15 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import sys
-import subprocess
-import re
+from trace_receipt import verify_source
 
-from oracle_links import HERE, TESTS, RULES, build, read, require, traces
+from oracle_links import HERE, RULES, build, read, require, traces
 
 
-def records(folder, suffix):
+def records(parts_by_run, suffix):
     rows = {}
-    for run in read(folder/'manifest.json')['runs']:
-        path = folder/Path(run['actual']).parent.name/('actual.'+suffix)
-        for line in path.read_bytes().splitlines():
+    for parts in parts_by_run:
+        for line in parts[suffix].splitlines():
             key, data = json.loads(line)
             require(key not in rows and data, key)
             row = {}
@@ -38,29 +36,16 @@ def valid_control(method, mode):
     return mode == 'relation'
 
 
-def verify_source(commit):
-    require(re.fullmatch('[0-9a-f]{40}', commit), 'Invalid source revision')
-    root = HERE.parents[1]
-    scope = [TESTS.relative_to(root).as_posix(), 'infrastructure/deploy/tools',
-             'infrastructure/admin/tools', 'docs/development/atomic_probe.py',
-             'docs/development/oracle_control.py', 'docs/development/oracle_links.py',
-             'docs/development/test-lineage.json', 'docs/development/graph-snapshot.json']
-    result = subprocess.run(['git', 'diff', '--quiet', commit, '--', *scope], cwd=root)
-    require(result.returncode == 0, 'Run predates changed source or runner')
-    extra = subprocess.check_output(['git', 'ls-files', '--others', '--exclude-standard',
-                                     '--', *scope], cwd=root)
-    require(not extra, 'Untracked inputs in audited scope')
-
-
 def verify(folder):
     verify_source(read(folder/'manifest.json')['commit'])
-    raw = traces(folder)
+    parts_by_run = []
+    raw = traces(folder, parts_by_run)
     registry = (HERE/'oracle-links.jsonl').read_bytes()
     expected = [json.loads(line) for line in registry.splitlines()]
     actual = json.loads(json.dumps(list(build(raw))))
     require(actual == expected, 'Recheck changed predicates or module bytes')
-    atoms = records(folder, 'atoms')
-    bad = records(folder, 'controls')
+    atoms = records(parts_by_run, 'atoms')
+    bad = records(parts_by_run, 'controls')
     require(raw.keys() == atoms.keys() == bad.keys(), 'Unmatched methods')
     totals = Counter()
     for key, sites in raw.items():

@@ -288,7 +288,8 @@ class ExternalTests(unittest.TestCase):
     def test_nonzero_exit_is_failure(self):
         profile = {"executable": "python", "argv": ["-c", "raise SystemExit(7)"]}
         result, _ = external.execute("bad", profile, {}, self.root, self.root, {})
-        self.assertEqual((result["status"], result["exitCode"]), ("error", 7))
+        self.assertEqual(result['status'], 'error')
+        self.assertEqual(result['exitCode'], 7)
 
     def test_check_detects_missing_python_module(self):
         good, message = external.check({"executable": "python", "requiresModule": "project_meta_missing_module_for_test"})
@@ -299,7 +300,8 @@ class ExternalTests(unittest.TestCase):
         profile = {"executable": "python", "argv": ["-c", "import time;time.sleep(30)"], "timeout": .15}
         start = time.monotonic()
         result, _ = external.execute("wait", profile, {}, self.root, self.root, {})
-        self.assertEqual((result["status"], result["exitCode"]), ("timeout", 124))
+        self.assertEqual(result['status'], 'timeout')
+        self.assertEqual(result['exitCode'], 124)
         self.assertLess(time.monotonic() - start, 5)
 
     def test_missing_artifact_does_not_report_success(self):

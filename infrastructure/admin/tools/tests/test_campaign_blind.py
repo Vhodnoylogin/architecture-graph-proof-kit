@@ -173,7 +173,8 @@ class CampaignBlind(unittest.TestCase):
         state = model["initial"]
         for index, inputs in zip(indices, model["typical"], strict=True):
             case = result["cases"][index]
-            self.assertEqual((case["state"], case["inputs"]), (state, inputs))
+            self.assertEqual(case['state'], state)
+            self.assertEqual(case['inputs'], inputs)
             state = case["next"]
 
     def check_model(self, name, rows, prefixes, boundaries):

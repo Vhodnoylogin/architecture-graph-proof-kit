@@ -51,7 +51,8 @@ class SaveRecovery(unittest.TestCase):
         self.assertIn("fixture incoming rejected", output)
         self.assertEqual(git(self.box.wt, "rev-parse", "HEAD"), incoming)
         state = json.loads(self.marker.read_text(encoding="utf-8"))
-        self.assertEqual((state["fromCommit"], state["source"]), (base, "project"))
+        self.assertEqual(state['fromCommit'], base)
+        self.assertEqual(state['source'], 'project')
         export = self.box.wt / "projects/demo/index/db-text/runs.jsonl"
         original = export.read_bytes()
         self.save("pc", "fixture: save while restore still fails", succeeds=False)

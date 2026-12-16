@@ -58,7 +58,8 @@ class GraphViewTest(unittest.TestCase):
                 'view:archive' if e[k] in members else e[k] for k in ('source_id','target_id')])
                 == (bundle['relation'],bundle['from'],bundle['to'])]
             self.assertTrue(exact)
-            self.assertEqual((len(exact),view.digest(exact)),(bundle['count'],bundle['edgesSha256']))
+            self.assertEqual(len(exact), bundle['count'])
+            self.assertEqual(view.digest(exact), bundle['edgesSha256'])
         self.assertEqual(before,(self.rows,self.edges,self.review))
         self.rows.reverse();self.edges.reverse();self.review['groups'][0]['members'].reverse()
         self.assertEqual(self.render(self.review),summary)

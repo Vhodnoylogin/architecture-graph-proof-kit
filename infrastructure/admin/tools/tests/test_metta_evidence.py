@@ -76,10 +76,13 @@ class EvidenceTests(unittest.TestCase):
             'no-receipts': 'unknown',
         })
         stale, alternative = cases['approved-alternative']['routes']
-        self.assertEqual((stale['kind'], stale['outcome'], stale['mismatches']), ('test', 'passed', ['provider']))
+        self.assertEqual(stale['kind'], 'test')
+        self.assertEqual(stale['outcome'], 'passed')
+        self.assertEqual(stale['mismatches'], ['provider'])
         self.assertEqual(stale['scopes']['provider'], {'expected': 'v2', 'observed': 'v1'})
-        self.assertEqual((alternative['kind'], alternative['outcome'], alternative['status']),
-                         ('proof', 'proved', 'applicable'))
+        self.assertEqual(alternative['kind'], 'proof')
+        self.assertEqual(alternative['outcome'], 'proved')
+        self.assertEqual(alternative['status'], 'applicable')
         self.assertEqual(cases['missing-provider-pin']['routes'][0]['missing'], ['provider'])
         self.assertEqual(cases['rejected-alternative']['routes'][0]['status'], 'rejected')
 

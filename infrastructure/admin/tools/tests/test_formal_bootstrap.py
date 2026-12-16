@@ -167,7 +167,8 @@ class FormalBootstrapTests(unittest.TestCase):
 
         self.save.side_effect = fail_installer
         code, prompts, error = self.bootstrap(tty=True, answers=['yes'])
-        self.assertEqual((code, prompts), (0, 1))
+        self.assertEqual(code, 0)
+        self.assertEqual(prompts, 1)
         self.assertIn('--formal-tools install', error)
         self.assertEqual(self.config()['formalVerification'], 'auto')
         self.assertEqual(self.installed(), ['auto'])
@@ -189,7 +190,8 @@ class FormalBootstrapTests(unittest.TestCase):
         self.add_installer()
 
         code, prompts, error = self.bootstrap('--formal-tools', 'install')
-        self.assertEqual((code, prompts), (1, 0))
+        self.assertEqual(code, 1)
+        self.assertEqual(prompts, 0)
         self.assertIn('installer is missing', error)
         self.assertEqual(self.config()['formalVerification'], 'auto')
         self.assertEqual(self.installed(), [])
@@ -200,7 +202,8 @@ class FormalBootstrapTests(unittest.TestCase):
 
     def test_missing_installer_reports_unavailable(self):
         code, prompts, error = self.bootstrap('--formal-tools', 'install')
-        self.assertEqual((code, prompts), (1, 0))
+        self.assertEqual(code, 1)
+        self.assertEqual(prompts, 0)
         self.assertIn('installer is missing', error)
         self.assertEqual(self.config()['formalVerification'], 'auto')
         self.assertEqual(self.installed(), [])
@@ -212,7 +215,8 @@ class FormalBootstrapTests(unittest.TestCase):
         failure.touch()
 
         code, prompts, error = self.bootstrap('--formal-tools', 'install')
-        self.assertEqual((code, prompts), (1, 0))
+        self.assertEqual(code, 1)
+        self.assertEqual(prompts, 0)
         self.assertIn('--formal-tools install', error)
         self.assertEqual(self.installed(), ['auto'])
         failure.unlink()

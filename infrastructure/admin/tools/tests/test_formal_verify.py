@@ -33,7 +33,9 @@ class FormalVerifyTests(unittest.TestCase):
             self.assertEqual(len(declared), 15)
         report, code = formal.verify(formal.REPO, shared=True, mode='auto',
                                      selected=['decision-transitions', 'missing'])
-        self.assertEqual((report['status'], code, report['results']), ('no-claims', 1, []))
+        self.assertEqual(report['status'], 'no-claims')
+        self.assertEqual(code, 1)
+        self.assertEqual(report['results'], [])
         self.assertIn('missing', report['detail'])
 
     def test_saved_off_needs_no_git_or_solver_and_cannot_pass_strict(self):
@@ -44,7 +46,8 @@ class FormalVerifyTests(unittest.TestCase):
             settings.write_text('{"formalVerification": "off"}', encoding='utf-8')
             with patch.object(formal, 'git', side_effect=AssertionError('Git must not start')):
                 report, code = formal.verify(root / 'checkout', strict=True)
-            self.assertEqual((report['status'], code), ('disabled', 1))
+            self.assertEqual(report['status'], 'disabled')
+            self.assertEqual(code, 1)
 
     def test_committed_claim_reads_git_not_worktree_and_cannot_leave_project(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -72,8 +75,10 @@ class FormalVerifyTests(unittest.TestCase):
         with patch.object(formal, 'solver', return_value=None):
             normal, normal_code = formal.verify(formal.REPO, shared=True, mode='auto')
             strict, strict_code = formal.verify(formal.REPO, shared=True, mode='auto', strict=True)
-        self.assertEqual((normal['status'], normal_code), ('unavailable', 0))
-        self.assertEqual((strict['status'], strict_code), ('unavailable', 1))
+        self.assertEqual(normal['status'], 'unavailable')
+        self.assertEqual(normal_code, 0)
+        self.assertEqual(strict['status'], 'unavailable')
+        self.assertEqual(strict_code, 1)
 
     def test_worker_cannot_override_provenance(self):
         result = subprocess.CompletedProcess([], 0,
@@ -110,14 +115,16 @@ class FormalVerifyTests(unittest.TestCase):
             source.write_bytes(b'example = 2')
             with patch.object(formal, 'solver', return_value=None):
                 report, code = formal.verify(root, revision='HEAD', mode='auto')
-                self.assertEqual((report['status'], code), ('unavailable', 0))
+                self.assertEqual(report['status'], 'unavailable')
+                self.assertEqual(code, 0)
                 self.assertEqual(report['results'][0]['inputs']['infrastructure/example.py'],
                                  formal.digest(b'example = 1'))
                 oid = formal.git(root, 'hash-object', '-w', str(source)).stdout.decode('ascii').strip()
                 formal.git(root, 'update-index', '--cacheinfo', f'120000,{oid},infrastructure/example.py')
                 formal.git(root, *commit, 'Source replaced with a non-regular Git entry')
                 report, code = formal.verify(root, revision='HEAD', mode='auto')
-                self.assertEqual((report['status'], code), ('invalid', 1))
+                self.assertEqual(report['status'], 'invalid')
+                self.assertEqual(code, 1)
                 self.assertIn('non-regular file', report['detail'])
 
     def test_package_replay_uses_pinned_shared_and_extension_bytes_with_exact_journal_git(self):
@@ -161,12 +168,15 @@ class FormalVerifyTests(unittest.TestCase):
                 path.write_bytes(b'unverified projected input')
 
             def read_pin(repo, commit):
-                self.assertEqual((repo, commit), (root, expected))
+                self.assertEqual(repo, root)
+                self.assertEqual(commit, expected)
                 return json.loads(formal.git(root, 'show', f'{commit}:architecture-lock.json').stdout)
 
             @contextmanager
             def snapshot_members(repo, commit, *, pid):
-                self.assertEqual((repo, commit, pid), (root, expected, 'demo'))
+                self.assertEqual(repo, root)
+                self.assertEqual(commit, expected)
+                self.assertEqual(pid, 'demo')
                 yield lambda name, limit: release.get(name)
 
             package_runtime = SimpleNamespace(read_pin=read_pin, snapshot_members=snapshot_members)
@@ -174,7 +184,8 @@ class FormalVerifyTests(unittest.TestCase):
                   patch.object(formal, 'TOOLS', package / formal.TOOL_DIR),
                   patch.object(formal, 'solver', return_value=None)):
                 report, code = formal.verify(root, revision='HEAD', mode='auto')
-            self.assertEqual((report['status'], code), ('unavailable', 0))
+            self.assertEqual(report['status'], 'unavailable')
+            self.assertEqual(code, 0)
             self.assertEqual(report['architecturePackage'], pin)
             self.assertEqual(report['commit'], expected)
             self.assertEqual(report['results'][0]['inputs'][journal_source], formal.digest(journal[journal_source]))
@@ -186,7 +197,9 @@ class FormalVerifyTests(unittest.TestCase):
                                side_effect=ValueError('The locked architecture package is unavailable')),
                   patch.object(formal, 'solver', side_effect=AssertionError('Solver must not start'))):
                 error, exit_code = formal.verify(root, revision='HEAD', mode='auto')
-            self.assertEqual((error['status'], exit_code, error['results']), ('invalid', 1, []))
+            self.assertEqual(error['status'], 'invalid')
+            self.assertEqual(exit_code, 1)
+            self.assertEqual(error['results'], [])
             self.assertEqual(error['architecturePackage'], pin)
             self.assertIn('architecture package is unavailable', error['detail'])
 
@@ -199,7 +212,8 @@ class FormalVerifyTests(unittest.TestCase):
         for option in ({'revision': ''}, {'selected': ''}):
             with self.subTest(option=option):
                 receipt, code = formal.verify(formal.REPO, shared=True, strict=True, mode='auto', **option)
-                self.assertEqual((receipt['status'], code), ('invalid', 1))
+                self.assertEqual(receipt['status'], 'invalid')
+                self.assertEqual(code, 1)
 
     def test_receipts_are_distinct_and_stored_beside_checkout(self):
         with tempfile.TemporaryDirectory() as folder:

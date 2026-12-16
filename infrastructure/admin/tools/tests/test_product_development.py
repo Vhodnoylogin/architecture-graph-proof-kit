@@ -111,7 +111,8 @@ class ProductDevelopmentTests(unittest.TestCase):
             'role': 'uses-test', 'previous': 'tool-v1', 'candidate': 'tool-v2'}])
         result = development.inspect(graph.validate(rows, edges), edges, 'billing')
         incoming, = result['incomingChanges']
-        self.assertEqual((incoming['previous']['id'], incoming['candidate']['id']), ('tool-v1', 'tool-v2'))
+        self.assertEqual(incoming['previous']['id'], 'tool-v1')
+        self.assertEqual(incoming['candidate']['id'], 'tool-v2')
         self.assertEqual(incoming['changes'][0]['payload']['path'], 'knowledge/product-changes/provider-release.json')
         self.assertEqual(incoming['status'], 'review-required')
         self.assertEqual(incoming['obligations'][0]['evidence'][0]['id'], 'old-proof')

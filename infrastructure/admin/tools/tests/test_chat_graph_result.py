@@ -95,7 +95,8 @@ class ChatGraphResultTests(unittest.TestCase):
 
         first = self.result()
         second = self.result()
-        self.assertEqual((first['status'], second['status']), ('working', 'unchanged'))
+        self.assertEqual(first['status'], 'working')
+        self.assertEqual(second['status'], 'unchanged')
         self.assertEqual(first['observation'], second['observation'])
         self.assertEqual(first['persistence'], 'working')
         self.assertEqual(first['doltPin'], self.pin)

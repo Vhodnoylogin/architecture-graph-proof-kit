@@ -52,7 +52,8 @@ class GraphStructureTest(unittest.TestCase):
         for source, target in product(nodes, repeat=2):
             witness = structure_path(topology, source, target)
             visits = [node['id'] for node in witness['nodes']]
-            self.assertEqual((source, target), (visits[0], visits[-1]))
+            self.assertEqual(source, visits[0])
+            self.assertEqual(target, visits[-1])
             self.assertTrue(witness['reachable'])
             self.assertEqual(len(witness['edges']), len(visits) - 1)
             self.assertLessEqual(len(witness['edges']), 4)

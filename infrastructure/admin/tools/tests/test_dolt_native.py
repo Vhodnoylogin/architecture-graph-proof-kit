@@ -148,7 +148,8 @@ class DoltNativeTests(unittest.TestCase):
         merged = pc.merge_checkpoint(right)
         self.assertTrue(pc.contains(left, merged) and pc.contains(right, merged))
         row = pc.snapshot()['journal'][0]
-        self.assertEqual((row['owner'], row['note']), ('PC edit', 'Other edit'))
+        self.assertEqual(row['owner'], 'PC edit')
+        self.assertEqual(row['note'], 'Other edit')
 
         pc.publish_checkpoint(merged)
         other.merge_checkpoint(other.fetch_checkpoint(merged))

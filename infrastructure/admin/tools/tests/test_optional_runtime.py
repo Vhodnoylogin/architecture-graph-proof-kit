@@ -40,7 +40,8 @@ class OptionalRuntimeTests(unittest.TestCase):
         worker = b'import sys; print(__file__); print(sys.stdin.read()); sys.exit(8)'
         result = run_worker(worker, b'fixture', runtime=Runtime(sys.executable), timeout=3)
         path, text = result.stdout.decode().splitlines()
-        self.assertEqual((result.returncode, text), (8, 'fixture'))
+        self.assertEqual(result.returncode, 8)
+        self.assertEqual(text, 'fixture')
         self.assertFalse(Path(path).exists())
         with self.assertRaises(subprocess.TimeoutExpired):
             run_worker(b'import time; time.sleep(10)', b'', runtime=Runtime(sys.executable), timeout=0.1)

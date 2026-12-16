@@ -317,7 +317,8 @@ class NativeSessionPrefixTests(unittest.TestCase):
             with patch.object(isolation.secrets, 'randbelow', side_effect=[0, 1, 2, 2, 3]):
                 a = isolation._prefix(source, host, 'a' * 64)
                 b = isolation._prefix(source, host, 'b' * 64)
-            self.assertEqual((a, b), (first + 2, first + 3))
+            self.assertEqual(a, first + 2)
+            self.assertEqual(b, first + 3)
             self.assertEqual(isolation._prefix(source, host, 'a' * 64, expected=a), a)
             self.assertEqual(native.scope_position(), position)
 

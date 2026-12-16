@@ -264,8 +264,8 @@ class ProductPlanTests(unittest.TestCase):
         self.assertEqual(proof['journalCommit'], self.git('rev-parse', 'HEAD'))
         self.assertEqual(proof['productCommit'], BASE)
         self.assertEqual(proof['doltRevision'], DOLT)
-        self.assertEqual((proof['checks'][0]['candidate']['status'], proof['checks'][0]['negative']['status']),
-                         ('covers', 'weaker'))
+        self.assertEqual(proof['checks'][0]['candidate']['status'], 'covers')
+        self.assertEqual(proof['checks'][0]['negative']['status'], 'weaker')
         path = self.journal('knowledge/product-plans/counter-task.receipt.json', json.dumps(proof))
         self.assertEqual(proof, product_plan.read_receipt(self.repo, 'demo', path))
         self.assertIn(self.repo / 'projects/demo/knowledge/requirements.json',

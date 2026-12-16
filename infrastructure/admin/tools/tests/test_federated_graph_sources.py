@@ -169,7 +169,8 @@ class FederatedGraphTest(unittest.TestCase):
         rev, full, store, gen = self.saved_journal()
         args = ['graph-result','@journal/check',rev,'@journal/work']
         value = journal_readback(self.journal, 'demo', args)
-        self.assertEqual((value['persistence'],value['scope']), ('saved','journal'))
+        self.assertEqual(value['persistence'], 'saved')
+        self.assertEqual(value['scope'], 'journal')
 
     def test_journal_rejects_mismatched_result(self):
         from chat_activity import journal_readback
@@ -212,7 +213,8 @@ class FederatedGraphTest(unittest.TestCase):
         revision = self.save_index(self.journal_index())
         full = self.read(revision)
         topology = structure(full)
-        self.assertEqual((topology['journalNodeCount'], topology['journalEdgeCount']), (3, 3))
+        self.assertEqual(topology['journalNodeCount'], 3)
+        self.assertEqual(topology['journalEdgeCount'], 3)
         route = structure_path(topology, '@journal/check', 'work')
         self.assertEqual([n['id'] for n in route['nodes']], ['@journal/check', '@journal/work', 'work'])
         self.assertEqual([e['relation'] for e in route['edges']], ['contains', 'references'])

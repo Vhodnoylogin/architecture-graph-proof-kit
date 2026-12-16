@@ -186,7 +186,8 @@ class IntervalDesign(unittest.TestCase):
         from workspace import error_report
         for text in ('Re-read', 'A different message'):
             error = error_report(designs.StaleTestInputs(text))
-            self.assertEqual((error['status'],error['code']),('stale','test-inputs-changed'))
+            self.assertEqual(error['status'], 'stale')
+            self.assertEqual(error['code'], 'test-inputs-changed')
             self.assertEqual(error['detail'],text)
             self.assertTrue(error['repair'])
             self.assertEqual(error_report(ValueError(text)),dict(status='pending',detail=text))

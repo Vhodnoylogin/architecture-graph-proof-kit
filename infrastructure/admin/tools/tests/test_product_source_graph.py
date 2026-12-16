@@ -201,7 +201,8 @@ class ProductSourceGraphTests(unittest.TestCase):
             {'relation': 'verifies', 'source_id': 'test-workflow', 'target_id': 'workflow-contract'},
         ])
         node, = data['tests']['nodes']
-        self.assertEqual((node['kind'], node['obligation']), ('test', 'demo-obligation'))
+        self.assertEqual(node['kind'], 'test')
+        self.assertEqual(node['obligation'], 'demo-obligation')
         self.assertEqual(node['binding']['testSource']['sha256'], sha256(test.read_bytes()).hexdigest())
         self.assertEqual(node['binding']['functionSource']['symbol'], 'run')
         self.git('add', '--', self.artifact)

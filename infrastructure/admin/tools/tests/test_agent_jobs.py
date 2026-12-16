@@ -78,7 +78,8 @@ class DurableWorkerTests(unittest.TestCase):
         self.launch.assert_called_once()
         self.exit_worker(submitted[0], 'interrupted')
         response = self.request('agent-retry', submitted[0], 1)
-        self.assertEqual((response['attempt'], response['ticket']), (2, submitted[0]))
+        self.assertEqual(response['attempt'], 2)
+        self.assertEqual(response['ticket'], submitted[0])
         with jobs._database() as db:
             self.assertEqual(json.loads(db.execute('SELECT request FROM jobs').fetchone()[0])['origin'],
                              self.origin.return_value)
@@ -163,7 +164,8 @@ class DurableWorkerTests(unittest.TestCase):
         ticket, staging, expected = self.blocked_terminal()
         with patch.object(jobs, '_verify_restored') as verify:
             status = self.request('agent-retry', ticket, 2)
-            self.assertEqual((status['attempt'], status['status']), (2, 'pending-review'))
+            self.assertEqual(status['attempt'], 2)
+            self.assertEqual(status['status'], 'pending-review')
             self.assertEqual(status['runId'], expected['runId'])
             self.assertEqual(status['receiptSha256'], expected['receiptSha256'])
             self.assertEqual(self.request('agent-job', ticket), status)
@@ -262,7 +264,8 @@ class DurableWorkerTests(unittest.TestCase):
         self.exit_worker(ticket, 'blocked')
         self.assertEqual(self.request('agent-submit', 'feature')['status'], 'blocked')
         response = self.request('agent-retry', ticket, 1)
-        self.assertEqual((response['ticket'], response['attempt']), (ticket, 2))
+        self.assertEqual(response['ticket'], ticket)
+        self.assertEqual(response['attempt'], 2)
         self.assertEqual(self.launch.call_count, 2)
 
     def test_hook_dispatches_ticket_in_running_and_paused_chats(self):

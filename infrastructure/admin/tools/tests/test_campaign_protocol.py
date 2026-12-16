@@ -133,7 +133,9 @@ class Replay(unittest.TestCase):
         seen = []
 
         def observe(key, control, variant, source):
-            self.assertEqual((key, control, source), (self.key, self.control, self.source))
+            self.assertEqual(key, self.key)
+            self.assertEqual(control, self.control)
+            self.assertEqual(source, self.source)
             seen.append(variant)
             return deepcopy(runs[variant])
 

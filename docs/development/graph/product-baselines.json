@@ -69,6 +69,8 @@
     "infrastructure/deploy/tools/experimental_split_plan.py",
     "infrastructure/deploy/components/start.md",
     "infrastructure/deploy/knowledge/product-controls.md",
-    "docs/development/workflow_entry_check.py"
+    "docs/development/workflow_entry_check.py",
+    "docs/development/baseline_restore_check.py",
+    "docs/development/product-baselines-review.md"
   ]
 }

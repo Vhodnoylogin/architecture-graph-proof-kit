@@ -277,7 +277,8 @@ class Task:
             from dolt_project import ProjectStore
             database = ProjectStore(journal,self.layout.project)
             # Empty task areas cannot contain a file referenced by an unpublished row.
-            if t.get('checkout') or t.get('groups') or scan(child(self.layout.paths['tmp'],t['instance'])):
+            root = child(self.layout.paths['tmp'],t['instance'])
+            if t.get('checkout') or t.get('groups') or (root.exists() and scan(root)):
                 database.native.assert_clean()
             else:
                 database.native._working_changes()  # still reject an unresolved merge

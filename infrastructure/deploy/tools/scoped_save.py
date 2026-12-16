@@ -170,7 +170,7 @@ def _check_report(repo, project, base, pair, files, reviewed):
     from federated_graph_sources import GitTree
 
     chat, report, graph = pair
-    if _review_digest([report, graph], {path: digest(raw) for path, raw in files.items()}) != reviewed:
+    if _review_digest(list(files) if chat is None else [report, graph], {path: digest(raw) for path, raw in files.items()}) != reviewed:
         raise ValueError('The report or journal graph changed after review')
     tree = GitTree(repo, base)
     if chat is None:

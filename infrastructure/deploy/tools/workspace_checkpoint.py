@@ -70,6 +70,9 @@ def _save_local(repo, scope, message, updates):
                 if store and store.direct and store.native._working_changes():
                     pair = _retained_report(save.P.project_id,paths)
                     if pair and pair[0] is None:
+                        from scoped_save import _task_delta
+                        _task_delta(GitTree(repo,spec['gitHead']),save.P.project_id,pair[1],pair[2],
+                                    {k:updates[k] for k in paths})
                         spec.update(preserveDolt=store.native.retained_position(),
                                     reviewedFiles={k:sha256(updates[k]).hexdigest() for k in paths})
             _apply(repo,updates,spec['gitHead'])

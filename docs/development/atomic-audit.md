@@ -115,3 +115,26 @@ algorithm still detected the alias. The journal is included through Layout.repos
 Uncertain file identity matters for relocation and is independent of Git delivery.
 The installation trials cover identical session IDs in a real CLI with a local
 fixture response provider. Desktop attachment and trust remain client decisions.
+
+## Independent identity controls for candidate d7bd3b9
+
+The packaged workspace enrolled the kit itself, read the pinned feature,
+saved an assignment, ran the researcher, Lean, developer and critic, ended
+the task twice and checked product, journal and Dolt pins on a disposable
+project. Review run 793221016f7f4696a332377ebecd3f2d has receipt SHA-256
+64dd639be5fdd1681b36f6b1bbc0206b76e18fe13805a265aec7cf914500df70.
+The first two proof attempts did not pass. The lead supplied a conjunction
+proof for the final run. The proof distinguishes joint premises from a
+repeated premise and assumes accurate file observations.
+
+The critic returned ready. Running the proposal separately on Windows
+exposed literal slash expectations. The lead rejected that proposal as
+written. Keep the existing real alias test with native paths. Supplement
+it with two independent synthetic key controls, one per component.
+Run python -B docs/development/isolation_check.py and then
+python -B docs/development/alias_faults.py. The former runs ten checks.
+The latter requires the two new controls to pass on the full key and
+reject only their own fault when either component is discarded.
+These checks are separate from the 1,292 discovered methods. The package
+code was unchanged. The d7bd3b9 worker-bound run reproduced all 4,860
+assertion locations and 10,036 occurrences with zero skipped methods.

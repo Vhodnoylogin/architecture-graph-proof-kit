@@ -4,10 +4,26 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'infrastructure/deploy/tools'))
 from workspace_layout import Layout
 from workspace_isolation import inspect_links, require_separate
+
+
+class VolumeIdentity(unittest.TestCase):
+    """Provide the cross-volume cases that a single temporary volume cannot supply."""
+    def compare(self, key):
+        left = iter([((1, 2), Path('source')/'a.txt')])
+        right = iter([(key, Path('destination')/'b.txt')])
+        with patch('workspace_isolation._linked', side_effect=[left, right]):
+            return inspect_links('source', 'destination')['paths']
+
+    def test_same_inode_on_another_volume(self):
+        self.assertEqual(self.compare((2, 2)), [])
+
+    def test_same_volume_different_inode(self):
+        self.assertEqual(self.compare((1, 3)), [])
 
 
 class Isolation(unittest.TestCase):

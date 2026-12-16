@@ -65,7 +65,8 @@ def test(box, args):
     draft(book)
     def layout(repo):
         policy=dict(version=1,project='demo',products=[product],cacheBytes=1024,paths=dict(journal=repo.name,**{product:'Repo'},state='local/state',tmp='local/tmp',cache='local/cache',recovery='local/recovery',tools='tools'))
-        binding=dict(version=1,root=str(repo.parent),entrypoints=['client'],checks=dict(client=dict(role='journal',file='infrastructure/deploy/tools/workspace.py',sha256=digest(repo/TOOLS/'workspace.py'))))
+        entry = 'workspace.py' if (repo/TOOLS/'workspace.py').is_file() else 'hooks/cycle-client-hook.py'
+        binding=dict(version=1,root=str(repo.parent),entrypoints=['client'],checks=dict(client=dict(role='journal',file=(TOOLS/entry).as_posix(),sha256=digest(repo/TOOLS/entry))))
         binding['sharedGit']=[str(Path(fix.git(repo,'rev-parse','--path-format=absolute',arg))) for arg in ('--git-common-dir','--absolute-git-dir')]
         x=Layout(policy,binding)
         x.deploy()
@@ -174,7 +175,7 @@ def test(box, args):
         assert 'Stale journal' in retired and context['generation'] not in retired, retired
         wrong = prompt(target,root,'wrong-directory')
         assert 'outside active workspace' in wrong, wrong
-    assert request({},operation='migration-status')['status']=='pending'
+    assert request({},operation='migration-status')['status']=='awaiting-prompts'
     delivered = prompt(target,other.root,'destination')
     assert context['generation'] in delivered and context['journalCommit'] in delivered, delivered
     assert context['pinnedProductCommit'] in delivered, delivered

@@ -687,7 +687,7 @@ clients in the switch preview and apply requests, after staging. Include
 it for rollback too. A new activation invalidates earlier observations.
 
 Run python workspace.py --project PROJECT migration-status. Unconfigured
-means no roster. Pending means one or more sessions have no matching
+means no roster. The awaiting-prompts status means one or more sessions have no matching
 prompt yet. Stale entries require a new graph read after reconciling pins.
 Observed means each listed session's hook produced the expected context
 from the selected root on a prompt with cwd. Session IDs are SHA-256
@@ -701,3 +701,9 @@ Dolt positions first. Reconcile unique work without overwriting the target.
 Activate the reconciled installation only after verifying its data and
 routes. Use a separate empty staging location for a version change.
 A legacy client needs the new adapter before it can report delivery.
+
+For packages predating workspace.py use the candidate launcher outside
+both roots. In originalMachine pin the installed hooks/cycle-client-hook.py
+as the client check if that is the actual managed entrypoint. Use the new
+workspace.py pin only in the target machine file. An unrelated custom
+router still needs explicit reconciliation before adopting the new route.

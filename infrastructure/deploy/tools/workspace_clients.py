@@ -79,5 +79,5 @@ def status(layout):
                              state='observed' if match else 'pending' if value is None else 'stale'))
         return dict(project=layout.project,root=str(layout.root),clients=rows,
                     status='unconfigured' if not rows else 'observed' if all(
-                        row['state']=='observed' for row in rows) else 'pending',
+                        row['state']=='observed' for row in rows) else 'awaiting-prompts',
                     evidence='prompt-hook-output-only',clientTrust='verify-in-client')

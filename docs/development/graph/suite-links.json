@@ -5,7 +5,9 @@
   "product": "architecture-toolkit",
   "features": [
     "test-semantic-review",
-    "test-requirement-coverage"
+    "test-requirement-coverage",
+    "test-requirement-traceability",
+    "test-oracle-model-check"
   ],
   "obligations": [
     "every-discovered-id-has-observed-property",
@@ -14,7 +16,8 @@
     "preserve-distinct-inputs-and-historical-replay"
   ],
   "requirements": [
-    "agpk-lead-model-ownership"
+    "agpk-lead-model-ownership",
+    "agpk-exact-verification-evidence"
   ],
   "graph": {
     "nodes": [
@@ -33,6 +36,18 @@
       {
         "id": "test-requirement-coverage",
         "kind": "feature"
+      },
+      {
+        "id": "agpk-exact-verification-evidence",
+        "kind": "requirement"
+      },
+      {
+        "id": "test-requirement-traceability",
+        "kind": "feature"
+      },
+      {
+        "id": "test-oracle-model-check",
+        "kind": "feature"
       }
     ],
     "edges": [
@@ -42,9 +57,19 @@
         "target_id": "test-semantic-review"
       },
       {
-        "source_id": "agpk-lead-model-ownership",
+        "source_id": "agpk-exact-verification-evidence",
         "relation": "specifies",
         "target_id": "test-requirement-coverage"
+      },
+      {
+        "source_id": "agpk-exact-verification-evidence",
+        "relation": "specifies",
+        "target_id": "test-requirement-traceability"
+      },
+      {
+        "source_id": "agpk-exact-verification-evidence",
+        "relation": "specifies",
+        "target_id": "test-oracle-model-check"
       }
     ],
     "removeEdges": []
@@ -52,6 +77,11 @@
   "implementationPaths": [
     "docs/development/Oracle.lean",
     "docs/development/oracle_probe.py",
-    "docs/development/oracle_links.py"
+    "docs/development/oracle_links.py",
+    "docs/development/oracle-links.jsonl",
+    "docs/development/atomic_report.py",
+    "docs/development/atomic_probe.py",
+    "docs/development/oracle_control.py",
+    "docs/development/test-lineage.json"
   ]
 }

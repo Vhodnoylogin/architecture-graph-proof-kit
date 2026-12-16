@@ -1,0 +1,14 @@
+{
+  "commit": "b2841e655b7c03ac8a5b5c03c133b18b39b60425",
+  "tests": 1290,
+  "sites": 4804,
+  "occurrences": 9856,
+  "challenges": {
+    "distinct-identity": 994,
+    "expected-literal": 2893,
+    "missing-exception": 1447,
+    "relation": 4325,
+    "wrong-call-count": 197
+  },
+  "registry": "db31d87f1208d95a91a398a4d2bc654a8f63c9f51f99f670337736839a022952"
+}

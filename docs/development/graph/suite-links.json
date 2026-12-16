@@ -13,7 +13,10 @@
     "every-discovered-id-has-observed-property",
     "reject-falsifying-observation",
     "separate-oracle-from-implementation-evidence",
-    "preserve-distinct-inputs-and-historical-replay"
+    "preserve-distinct-inputs-and-historical-replay",
+    "bind-traces-before-shard-aggregation",
+    "reject-correlated-count-drift",
+    "reject-mixed-checkouts"
   ],
   "requirements": [
     "agpk-lead-model-ownership",
@@ -82,6 +85,9 @@
     "docs/development/atomic_report.py",
     "docs/development/atomic_probe.py",
     "docs/development/oracle_control.py",
-    "docs/development/test-lineage.json"
+    "docs/development/test-lineage.json",
+    "docs/development/suite_run.py",
+    "docs/development/trace_receipt.py",
+    "docs/development/trace_check.py"
   ]
 }

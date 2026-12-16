@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "id": "session-route",
+  "base": "225d2ed4c02f49981504047917a38203e20b42bf",
+  "product": "architecture-toolkit",
+  "features": [
+    "managed-project-upgrade"
+  ],
+  "requirements": [
+    "agpk-recoverable-working-state"
+  ],
+  "obligations": [
+    "no-stale-managed-graph-before-prompt-or-tool",
+    "protect-graph-operation-during-switch",
+    "retain-ordinary-commands-and-draft-recovery"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "managed-project-upgrade",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-recoverable-working-state",
+        "kind": "requirement"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-recoverable-working-state",
+        "relation": "specifies",
+        "target_id": "managed-project-upgrade"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/SessionRoute.lean",
+    "docs/development/session_route_check.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/tools/workspace_layout.py",
+    "infrastructure/deploy/tools/graph-chat.py"
+  ]
+}

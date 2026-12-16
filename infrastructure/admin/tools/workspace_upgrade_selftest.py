@@ -125,6 +125,13 @@ def test(box, args):
     print('staged',staged,flush=True)
     request({},True,operation='deploy')
     assert ProjectStore(target,'demo').native.retained_position()==native.retained_position()
+    from workspace_upgrade import compare_destination
+    comparison=compare_destination(orig,other)
+    assert comparison['history']['journal']==('same' if args.relocate else 'destination-ahead')
+    assert comparison['source']['dolt']==comparison['destination']['dolt']
+    assert comparison['source']['repos'][product]['index']==comparison['destination']['repos'][product]['index']
+    assert not comparison['applied']
+    print('occupied destination comparison passed',flush=True)
     assert (target/'AI.md').as_posix() in (target.parent/'AGENTS.md').read_text(encoding='utf8')
     assert Path(fix.git(target,'rev-parse','--path-format=absolute','--git-path','hooks'))==target/TOOLS/'hooks'
 

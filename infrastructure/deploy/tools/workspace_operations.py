@@ -334,6 +334,7 @@ def review(layout,event,*,apply=False,preview=None):
         busy=any(t['phase']!='done' for t in records)
         rows=[]
         seen={}
+        locations=None
         for t in records:
             for name,item in t.get('imports',{}).items():
                 path=target(layout,name)
@@ -346,7 +347,12 @@ def review(layout,event,*,apply=False,preview=None):
                 if prior.get('result'):
                     reason=prior['result'] if not info else 'replaced'
                 elif info is None:
-                    reason='missing'
+                    if locations is None:
+                        from workspace_storage import scan
+                        locations={tuple(v[:3]+v[4:5]+v[-1:]):n for n,v in scan(layout.paths['operations']).items()}
+                    v=item['stamp']
+                    moved=locations.get(tuple(v[:3]+v[4:5]+v[-1:]))
+                    reason='moved' if moved else 'uncertain' if prior.get('intent') else 'missing'
                 elif info!=item['stamp']:
                     reason='changed'
                 elif busy or item['consumers'] or item['hold']:
@@ -357,6 +363,8 @@ def review(layout,event,*,apply=False,preview=None):
                       and t['binding']==fingerprint([layout.manifest,layout.machine])):
                     reason='remove'
                 rows.append(dict(name=name,task=t['id'],instance=t['instance'],reason=reason,stamp=info))
+                if reason=='moved':
+                    rows[-1]['foundAt']=moved
         for row in rows:
             if row['reason']=='remove' and len(seen[target(layout,row['name'])])!=1:
                 row['reason']='multiple-registrations'

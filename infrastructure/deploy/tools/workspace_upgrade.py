@@ -259,6 +259,57 @@ def _publish(registry,layout,snapshot,route,record,verify):
     _ack(record,route)
 
 
+def _history(left,right,a,b):
+    if a==b:
+        return 'same'
+    from federated_graph_sources import GitTree
+    for repo,base,tip,result in ((right,a,b,'destination-ahead'),(left,b,a,'source-ahead')):
+        tree=GitTree(repo,tip)
+        if tree.run('merge-base','--is-ancestor',base,tip,check=False).returncode==0:
+            return result
+    return 'diverged-or-incomplete'
+
+
+def compare_destination(old,new):
+    """Never merge, fetch, or activate either side. Unknown inputs stay pending."""
+    _independent(old,new)
+    pid=old.project
+    def snapshot(layout):
+        repo=layout.paths['journal']
+        values={}
+        for role in layout.repos:
+            root=direct(layout.paths[role])
+            if not root.is_dir() or not (root/'.git').exists():
+                raise ValueError('Missing checkout: '+role)
+            from workspace_layout import identity
+            fact=identity(root)
+            drafts=_drafts(root)
+            if fact['head']!=drafts['head']:
+                raise ValueError('Checkout moved during comparison')
+            values[role]=dict(head=fact['head'],branch=fact['branch'],remotes=fact['remotes'],
+                              index=drafts['index'],changes=drafts['changes'],common=fact['common'])
+        store=ProjectStore(repo,pid)
+        if not store.direct or store.native_pending.exists():
+            raise ValueError('Preserve pending database recovery')
+        pins=packages.package_pins(repo,'HEAD',pid)
+        if not pins:
+            raise ValueError('Unknown package')
+        bindings=trial._inputs(repo.parent/'local',pid)
+        actual=trial.graph.parse(bindings.get(Path('graph-bindings')/(pid+'.json'),b'{}').decode('utf-8-sig'))
+        return dict(repos=values,dolt=store.native.retained_position(),packages=pins,
+                    clients=_client_files(repo,pid),bindingsMatch=actual=={
+                        k:str(layout.paths[k]) for k in layout.manifest['products']})
+    with route_lease(pid,exclusive=True), _offline():
+        left,right=snapshot(old),snapshot(new)
+        history={role:_history(old.paths[role],new.paths[role],left['repos'][role]['head'],
+                               right['repos'][role]['head']) for role in old.repos}
+        if left!=snapshot(old) or right!=snapshot(new):
+            raise ValueError('Comparison inputs changed. Keep both roots and retry')
+    return dict(status='pending',reason='occupied-destination',history=history,
+                source=left,destination=right,applied=False,
+                repair='Preserve both roots. Reconcile history and draft layers or stage in a fresh slot')
+
+
 def stage(candidate, *, originalMachine, receipt, sha256, apply=False, originalManifest=None, relocate=False):
     """Restore into a fresh root without network access or activating clients."""
     from dolt_native import DoltNative, WORK_BRANCH
@@ -272,6 +323,8 @@ def stage(candidate, *, originalMachine, receipt, sha256, apply=False, originalM
     local = direct(repo.parent/'local')
     folder = direct(Path(receipt)).parent
     pid = candidate.project
+    if repo.exists() and (repo/'.git').exists():
+        return compare_destination(old,candidate)
     if any(child(repo.parent,name).exists() for name in ('AGENTS.md','.agents','.claude','.codex')):
         raise ValueError('Use a new client directory. Preserve existing maps, hooks and settings')
     if repo.exists() or local.exists() or repo==local:

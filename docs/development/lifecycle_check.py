@@ -148,6 +148,20 @@ class Lifecycle(unittest.TestCase):
         self.task.end(self.results,apply=True)
         self.assertTrue(self.f.exists())
 
+    def test_moved_import_never_inherits_delete_right(self):
+        self.ingest('dump')
+        self.task.end(self.results,apply=True)
+        self.f.rename(self.f.with_name('renamed'))
+        row=review(self.layout,'release')['objects'][0]
+        self.assertEqual(row['reason'],'moved')
+        self.assertEqual(row['foundAt'],'renamed')
+
+    def test_missing_import(self):
+        self.ingest('dump')
+        self.task.end(self.results,apply=True)
+        self.f.unlink()
+        self.assertEqual(review(self.layout,'release')['objects'][0]['reason'],'missing')
+
     def test_live_consumer(self):
         self.ingest('dump',['open-defect'])
         self.task.end(self.results,apply=True)

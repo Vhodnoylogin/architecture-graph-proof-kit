@@ -18,7 +18,9 @@
     "repeat-and-recover-after-interruption",
     "exact-import-policy-at-registration",
     "external-reference-count-and-copy-isolation",
-    "clean-idle-lease-retirement"
+    "clean-idle-lease-retirement",
+    "compare-occupied-destination-without-activation",
+    "never-transfer-cleanup-authority-on-rename"
   ],
   "graph": {
     "nodes": [

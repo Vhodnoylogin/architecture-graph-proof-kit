@@ -77,6 +77,58 @@ class Migration(unittest.TestCase):
         w.write(cfg,{'hooks':{'Stop':[]}})
         self.assertEqual(self.row()['hookCycle'],'pending')
 
+    def cycle_event(self,event,*,generation=None,turn='turn'):
+        import json
+        data=dict(session_id='one',turn_id=turn,hook_event_name=event,cwd=str(self.new.root))
+        output={}
+        if event=='UserPromptSubmit':
+            data['prompt']='help'
+            output=self.hook.handle(self.repo,'demo','codex',data)
+        elif generation is not None:
+            output=self.hook.deny(json.dumps(dict(product=self.product,generation=generation)))
+        clients.hook_event(self.repo,'demo',data,output)
+
+    def start_cycle(self):
+        w.write(self.new.root/'.codex/hooks.json',{'hooks':{}})
+        self.cycle_event('SessionStart')
+        self.cycle_event('UserPromptSubmit')
+
+    def test_wrong_query_generation(self):
+        self.start_cycle()
+        self.cycle_event('PreToolUse',generation='c'*64)
+        self.cycle_event('Stop')
+        self.assertEqual(self.row()['hookCycle'],'pending')
+
+    def test_new_prompt_cannot_update_first_tool_generation(self):
+        self.start_cycle()
+        self.cycle_event('PreToolUse')
+        self.store.current.return_value='c'*64
+        self.cycle_event('UserPromptSubmit')
+        self.cycle_event('PreToolUse',generation='c'*64)
+        self.cycle_event('Stop')
+        self.assertEqual(self.row()['hookCycle'],'pending')
+
+    def test_late_query_cannot_complete_stopped_cycle(self):
+        self.start_cycle()
+        self.cycle_event('PreToolUse')
+        self.cycle_event('Stop')
+        self.cycle_event('PreToolUse',generation='a'*64)
+        self.assertEqual(self.row()['hookCycle'],'pending')
+
+    def test_repeat_same_generation_keeps_intercept(self):
+        self.start_cycle()
+        self.cycle_event('PreToolUse',generation='a'*64)
+        self.cycle_event('UserPromptSubmit')
+        self.cycle_event('Stop')
+        self.assertEqual(self.row()['hookCycle'],'observed')
+
+    def test_foreign_turn_query_cannot_complete_cycle(self):
+        self.start_cycle()
+        self.cycle_event('PreToolUse')
+        self.cycle_event('PreToolUse',generation='a'*64,turn='foreign')
+        self.cycle_event('Stop')
+        self.assertEqual(self.row()['hookCycle'],'pending')
+
     def test_both_subjects(self):
         self.assertIn(self.product,self.prompt())
         self.assertIn(self.chat,self.prompt('two'))

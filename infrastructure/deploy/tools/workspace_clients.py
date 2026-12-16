@@ -183,6 +183,16 @@ def status(layout, *, cwd=_UNSPECIFIED, clientProject=None, handler=None, truste
                 evidence={'issue':'unreadable-hook-evidence'}
             missing=[e for e in ('SessionStart','UserPromptSubmit','PreToolUse','Stop',
                                  'beforeFirstTool','queryIntercepted') if evidence.get(e) is not True]
+            first = evidence.get('firstTool')
+            prompt = first.get('prompt') if isinstance(first,dict) else None
+            if isinstance(prompt,dict):
+                if (not generation or prompt.get('generation')!=generation or
+                        prompt.get('journal')!=head or prompt.get('product')!=pin):
+                    missing.append('currentFirstPrompt')
+            elif evidence.get('beforeFirstTool'):
+                missing.append('firstPrompt')
+            if evidence.get('queryIntercepted') and evidence.get('queryGeneration')!=generation:
+                missing.append('currentQuery')
             rows.append(dict(session=key,subject=subject,reasons=reasons,hookEvidence=evidence,
                              awaiting=missing,hookCycle='observed' if not missing and not reasons
                              and not evidence.get('issue') and not evidence.get('unmatchedEvent') else 'pending',
@@ -242,11 +252,15 @@ def hook_event(repo,project,data,output):
                 if prior.get('PreToolUse'):
                     row.update(PreToolUse=True,beforeFirstTool=prior.get('beforeFirstTool',False),
                                firstTool=prior.get('firstTool'),queryIntercepted=prior.get('queryIntercepted',False))
+                    for field in ('queryGeneration','unmatchedEvent'):
+                        if field in prior:
+                            row[field]=prior[field]
                     if prior.get('Stop'):
                         row['Stop']=True
             row['lastEventAt']=stamp
             if event in ('Stop','PreToolUse'):
-                if not turn or row.get('turn')!=turn or not row.get('UserPromptSubmit'):
+                if (not turn or row.get('turn')!=turn or not row.get('UserPromptSubmit')
+                        or (event=='PreToolUse' and row.get('Stop'))):
                     row['unmatchedEvent']=event
                     write(path,row)
                     return

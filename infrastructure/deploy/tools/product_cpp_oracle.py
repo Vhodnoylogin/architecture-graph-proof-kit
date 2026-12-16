@@ -35,7 +35,7 @@ def _masked(original):
             raise ValueError(f'Invalid or unterminated C++ raw literal at line {line}')
         if token.lastgroup in ('raw', 'comment', 'literal'):
             for pos in range(token.start(),token.end()):
-                if masked[pos] == '#':
+                if masked[pos] == '#' or (token.lastgroup == 'comment' and masked[pos] not in '\r\n'):
                     masked[pos] = ' '
     return ''.join(masked)
 

@@ -114,8 +114,8 @@ def test(box, args):
         if apply:
             cmd.append('--apply')
         proc=subprocess.run(cmd+[operation],cwd=launcher,env=fix.env,capture_output=True,timeout=360)
-        if not ok:
-            assert proc.returncode and b'draft changed' in proc.stderr,proc.stderr
+        if ok is not True:
+            assert proc.returncode and (b'draft changed' if ok is False else ok) in proc.stderr,proc.stderr
             return proc.stderr.decode()
         if proc.returncode:
             raise RuntimeError(proc.stderr.decode(errors='replace')[-1100:])
@@ -131,6 +131,17 @@ def test(box, args):
     assert active('demo').root==root
     if args.relocate:
         assert fix.git(book,'rev-parse','HEAD')==fix.git(target,'rev-parse','HEAD')
+    alias = productCopy/'other'
+    original = alias.read_bytes()
+    alias.unlink()
+    os.link(app/'other',alias)
+    report = request(spec,operation='inspect-links')
+    assert any(Path(row['destination'])==alias for row in report['paths'])
+    request(dict(spec,direction='relocate' if args.relocate else 'upgrade'), ok=b'Shared migration files')
+    assert active('demo').root==root
+    alias.unlink()
+    alias.write_bytes(original)
+    assert not request(spec,operation='inspect-links')['sharedFiles']
     spec.update(direction='relocate' if args.relocate else 'upgrade')
     if not args.relocate:
         spec.update(clients=clients)
@@ -186,6 +197,8 @@ def test(box, args):
     assert context['generation'] in delivered and context['journalCommit'] in delivered, delivered
     assert context['pinnedProductCommit'] in delivered, delivered
 
+    assert request({},operation='migration-status')['status']=='observed'
+    assert request(spec,True)['recovered']
     assert request({},operation='migration-status')['status']=='observed'
     spec.pop('clients',None)
     spec.update(direction='rollback')

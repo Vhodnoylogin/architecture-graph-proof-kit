@@ -16,7 +16,11 @@
     "require-fresh-per-session-prompt-output-for-each-activation",
     "inherit-registered-clients-unless-explicitly-replaced",
     "reset-observation-on-rollback-even-when-pins-match",
-    "replay-acknowledgement-retains-current-epoch"
+    "replay-acknowledgement-retains-current-epoch",
+    "detect renamed mutable aliases across roots before staging or switching",
+    "repeat at activation publication",
+    "report candidate paths for independent restoration without modifying originals",
+    "exclude unrelated external storage and independent byte copies"
   ],
   "graph": {
     "nodes": [
@@ -50,6 +54,10 @@
     "infrastructure/deploy/tools/graph-chat.py",
     "infrastructure/deploy/tools/workspace_clients.py",
     "infrastructure/deploy/tools/workspace_upgrade.py",
-    "infrastructure/admin/tools/workspace_upgrade_selftest.py"
+    "infrastructure/admin/tools/workspace_upgrade_selftest.py",
+    "docs/development/RouteIsolation.lean",
+    "docs/development/isolation_check.py",
+    "infrastructure/deploy/tools/workspace_isolation.py",
+    "infrastructure/deploy/tools/workspace.py"
   ]
 }

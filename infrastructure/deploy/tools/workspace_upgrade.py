@@ -16,6 +16,7 @@ import session_drafts
 import upgrade_rehearsal as trial
 from workspace_layout import Layout, active, child, digest, direct, git, read, write
 from workspace_storage import route_lease
+from workspace_isolation import require_separate
 
 
 @contextmanager
@@ -294,6 +295,7 @@ def stage(candidate, *, originalMachine, receipt, sha256, apply=False, originalM
         if any(d['path'] in (packages.LOCK,packages.extension_pin_path(pid)) for d in source['changes']):
             raise ValueError('Preserve draft package pins separately')
         with SaveLock(direct(src.parent/'local/save.lock'),report=False):
+            require_separate(old,candidate)
             left = _state(old,before,r['originalPackages'],source,original=True)
             paths = {k:str(candidate.paths[k]) for k in candidate.manifest['products']}
             for k in paths:
@@ -387,6 +389,7 @@ def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=Fals
                 and live.manifest==end.manifest):
             record = child(registry.parent,'switches/'+preview+'.json')
             live.require_current()
+            require_separate(old,candidate)
             _ack(record,current)
             return _observe(end,dict(status='activated',recovered=True,root=str(end.root),
                                      preview=preview,clientTrust='verify-in-client'))
@@ -401,6 +404,7 @@ def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=Fals
             raise ValueError('Use the direction matching the rehearsal')
         pins = r['originalPackages']
         def inspect():
+            require_separate(old,candidate)
             left = _state(old,r['stages']['before'],pins,source,original=True)
             right = _state(candidate,r['stages']['candidate'],[r['candidatePackage'],*pins[1:]],
                            source,original=False)
@@ -427,6 +431,7 @@ def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=Fals
                     or read(end.paths['state']/'activation.json')!=snapshot
                     or digest(Path(receipt))!=sha256):
                 raise ValueError('Inputs changed during activation. Preserve both roots and preview again')
+            require_separate(old,candidate)
         for layout in (old,candidate):
             graph = local_store(layout.paths['journal'],pid,layout.paths.get('graph'))
             locks.enter_context(SaveLock(direct(graph.root/'publication.lock'),report=False))

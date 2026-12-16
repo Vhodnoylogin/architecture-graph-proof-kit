@@ -290,6 +290,13 @@ class Layout:
             from workspace_clients import transition
             from uuid import uuid4
             roster = transition(self, old or {}, clients)
+            if previous and previous['root'] != str(self.root):
+                from workspace_isolation import require_separate
+                if not old:
+                    raise ValueError('Activate the original root before relocating it')
+                if previous['root'] != old['root']:
+                    raise ValueError('Check the active root before relocation')
+                require_separate(Layout(old['manifest'],old['machine']),self)
             mark_managed(self)
             write(self.paths['state'] / 'activation.json', snapshot)
             write(registry,dict(project=self.project,root=str(self.root),journal=str(self.paths['journal']),

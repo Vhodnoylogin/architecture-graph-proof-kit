@@ -709,3 +709,27 @@ both roots. In originalMachine pin the installed hooks/cycle-client-hook.py
 as the client check if that is the actual managed entrypoint. Use the new
 workspace.py pin only in the target machine file. An unrelated custom
 router still needs explicit reconciliation before adopting the new route.
+
+### Check hard links before moving a project
+
+Stop writers for the comparison and switch. Run this read-only operation from
+the candidate launcher with destination bindings and a request containing
+originalMachine and optionally originalManifest. It needs no active registry.
+
+    python workspace.py --manifest next.json --machine machine.json --input request.json inspect-links
+
+The result lists destination files with a matching volume and file identifier
+in the original managed trees, including renamed files. One source name is
+shown per destination. The scan covers repositories including in-tree Git
+metadata, sibling local state including Dolt, client files, managed state,
+graph, worktrees, tools and declared internal check files. It rejects redirected
+paths. External managers, external Git directories and arbitrary directories
+outside this scope need separate review. Keep caches and media outside scanned
+trees where intentional sharing is required.
+
+Preserve both drafts. Restore affected repositories in fresh directories
+using independent Git clones (--no-local for local sources), replay saved
+changes and verify the index and file hashes. Restore databases through
+their backup tools. Repeat inspect-links and the rehearsal before switching.
+No file is split or deleted by this operation. Stage and switch check again.
+This assumes reliable local file IDs and stable directories during each scan.

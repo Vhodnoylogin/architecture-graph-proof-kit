@@ -30,7 +30,7 @@ def _extended(path):
 def _linked(layout, report=None):
     if report is None:
         report = {}
-    report.update(files=0,directories=0,absent=[],errors=[],skipped=[])
+    report.update(files=0,directories=0,roots=[],absent=[],errors=[],skipped=[])
     seen = []
     def failure(path,reason):
         report['errors'].append(dict(path=str(path),reason=str(reason)))
@@ -39,6 +39,7 @@ def _linked(layout, report=None):
         return (info.st_dev,info.st_ino,info.st_mode,info.st_nlink,info.st_size,info.st_mtime_ns,
                 getattr(info,'st_file_attributes',0))
     for root in _managed(layout):
+        report['roots'].append(str(root))
         try:
             direct(root.parent)
             _extended(root).lstat()

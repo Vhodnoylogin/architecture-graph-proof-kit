@@ -50,6 +50,14 @@ def status_options(repo):
             raise ValueError('Unsupported offline Git profile: '+k+' in '+str(repo))
         if k.startswith('core.'):
             args.extend(['-c',k+'='+v])
+    if 'filter.lfs.clean' not in cfg and 'filter.lfs.process' not in cfg:
+        def query(*params,data=None):
+            return subprocess.run(['git','-C',str(repo),*params],env=_env(),input=data,
+                                  check=True,capture_output=True,timeout=30,
+                                  creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).stdout
+        attrs = query('check-attr','--stdin','-z','filter',data=query('ls-files','-z'))
+        if b'lfs' in attrs.split(bytes([0]))[2::3]:
+            raise ValueError('Missing LFS clean profile for tracked files in '+str(repo))
     if 'filter.lfs.clean' in cfg or 'filter.lfs.process' in cfg:
         import sys,shlex
         # Compare hydrated bytes without running Git LFS or modifying its cache.

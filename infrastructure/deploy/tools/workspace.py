@@ -60,14 +60,14 @@ def command(args):
     cli.add_argument('--apply',action='store_true')
     cli.add_argument('--all-sessions',action='store_true')
     cli.add_argument('--input',type=Path)
-    cli.add_argument('operation',choices=['inspect-links','deploy','audit','activate','stage-upgrade','stage-relocation','switch','migration-status','assignment','test-design','test-create','test-author','test-return','test-review','test-vectors','test-history','test-code','start','resume','status','register','run','resource','recheck','checkpoint','end',
+    cli.add_argument('operation',choices=['inspect-links','deploy','audit','activate','stage-upgrade','stage-relocation','switch','replace-client','migration-status','assignment','test-design','test-create','test-author','test-return','test-review','test-vectors','test-history','test-code','start','resume','status','register','run','resource','recheck','checkpoint','end',
                                          'monitor','doctor','review','transport','promote','pool','cache','fold','media','temporary'])
     opts = cli.parse_args(args)
     if opts.all_sessions and (opts.operation!='temporary' or not opts.project):
         raise ValueError('Use --all-sessions with --project <id> temporary')
     if opts.project:
         from workspace_layout import active
-        if opts.manifest or opts.machine or opts.operation not in ('temporary','media','monitor','migration-status'):
+        if opts.manifest or opts.machine or opts.operation not in ('temporary','media','monitor','replace-client','migration-status'):
             raise ValueError('Use the active project for inventory, maintenance or monitoring only')
         layout = active(opts.project)
         if not layout:
@@ -91,6 +91,9 @@ def command(args):
     if op in ('stage-upgrade','stage-relocation'):
         from workspace_upgrade import stage
         return stage(layout,apply=opts.apply,relocate=op=='stage-relocation',**spec)
+    if op == 'replace-client':
+        from workspace_clients import replace_client
+        return replace_client(layout,apply=opts.apply,**spec)
     if op == 'migration-status':
         from workspace_clients import status
         return status(layout,**spec)

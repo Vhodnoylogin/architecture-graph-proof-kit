@@ -53,7 +53,9 @@ def _snapshot(repo, pid, drafts):
         raise ValueError('Rehearsal needs an attached direct Dolt journal without a pending merge')
     if not (store.native.home / '.dolt/config_global.json').is_file():
         raise ValueError('Initialize the source session before rehearsal')
-    state = session_drafts._snapshot(repo, drafts, time.monotonic() + 60, [0])
+    from experimental_checkpoint_lfs import migration_profile
+    with migration_profile():
+        state = session_drafts._snapshot(repo, drafts, time.monotonic() + 60, [0])
     position = store.native.retained_position()
     if store.point_at(state['head']) != position['base']:
         raise ValueError('Recheck the Git and Dolt checkpoint pair after the concurrent save')
@@ -241,7 +243,9 @@ def _restore_git_drafts(repo, pid, folder, state):
     _import(repo, dest, pid, state['head'])
 
     _apply_drafts(dest, folder, state)
-    actual = session_drafts._snapshot(dest, folder / 'readback', time.monotonic()+60, [0])
+    from experimental_checkpoint_lfs import migration_profile
+    with migration_profile():
+        actual = session_drafts._snapshot(dest, folder / 'readback', time.monotonic()+60, [0])
     if (actual != {k: state[k] for k in ('head','changes')}
             or packages.digest(_git(dest, 'ls-files', '--stage', '-z')) != state['index']):
         raise ValueError('Restored Git index or working drafts differ from capture')

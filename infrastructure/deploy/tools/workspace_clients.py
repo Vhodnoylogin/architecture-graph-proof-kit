@@ -3,6 +3,8 @@ from hashlib import sha256
 from pathlib import Path
 import re
 import uuid
+import subprocess
+import sqlite3
 
 from resource_manager import host_state
 from workspace_layout import active, child, direct, git, read, session_issue, write
@@ -86,7 +88,29 @@ def observe(repo, project, data, context):
                     product=context.get('pinnedProductCommit')))
 
 
-def status(layout, *, cwd=None, clientProject=None, handler=None, trusted=None):
+def replace_client(layout, *, previous, replacement, activation, apply=False):
+    """Change one roster key, retaining the original draft and every other binding."""
+    from workspace_storage import route_lease
+    with route_lease(layout.project,exclusive=True):
+        layout.require_current()
+        route = registry(layout.project)
+        roster = route['expectedClients']
+        key = identity(replacement)
+        if route['activationId']!=activation or previous not in roster or key in roster:
+            raise ValueError('Review current activation, original digest and unused replacement ID')
+        summary = dict(previous=previous,replacement=key,subject=roster[previous])
+        if apply:
+            roster[key] = roster.pop(previous)
+            route['activationId'] = str(uuid.uuid4())
+            route.setdefault('clientTransitions',[]).append(dict(summary,activation=activation))
+            write(direct(host_state()/'workspaces'/(layout.project+'.json')),route)
+        return dict(summary,activation=route['activationId'],applied=apply)
+
+
+_UNSPECIFIED = object()
+
+
+def status(layout, *, cwd=_UNSPECIFIED, clientProject=None, handler=None, trusted=None):
     from workspace_storage import route_lease
     from federated_graph import local_store
     with route_lease(layout.project):
@@ -100,13 +124,15 @@ def status(layout, *, cwd=None, clientProject=None, handler=None, trusted=None):
         if trusted is False:
             issues.append('client-reports-untrusted')
         expected = repo/'infrastructure/deploy/tools/hooks/cycle-client-hook.py'
+        if not expected.is_file() and (repo/'architecture-lock.json').is_file():
+            issues.append('missing-handler')
         if handler is not None and Path(handler).resolve()!=expected.resolve():
             issues.append('different-handler')
-        if cwd is not None and (issue:=session_issue(repo,layout.project,cwd=cwd)):
+        if cwd is not _UNSPECIFIED and (issue:=session_issue(repo,layout.project,cwd=cwd)):
             issues.append(issue)
         if issue:=session_issue(repo,layout.project):
             issues.append(issue)
-        errors = (OSError,ValueError,KeyError,TypeError,RuntimeError,subprocess.SubprocessError)
+        errors = (sqlite3.Error,OSError,ValueError,KeyError,TypeError,RuntimeError,subprocess.SubprocessError)
         try:
             head = git(repo,'rev-parse','HEAD')
             store = local_store(repo,layout.project,layout.paths.get('graph'))
@@ -148,7 +174,7 @@ def status(layout, *, cwd=None, clientProject=None, handler=None, trusted=None):
                 reasons.append('stale-receipt')
             rows.append(dict(session=key,subject=subject,reasons=reasons,
                              state='observed' if not reasons else 'pending' if value is None or 'problem' in value else 'stale'))
-        return dict(project=layout.project,root=str(layout.root),clients=rows,
+        return dict(project=layout.project,root=str(layout.root),clients=rows,activation=route['activationId'],
                     expectedHandler=str(expected),issues=issues,generation=generation,
                     status='unconfigured' if not rows else 'observed' if all(
                         row['state']=='observed' for row in rows) else 'awaiting-prompts',

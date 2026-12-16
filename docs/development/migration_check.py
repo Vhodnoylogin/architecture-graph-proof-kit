@@ -1,0 +1,189 @@
+"""Local, synthetic migration controls. Never select a real project or session."""
+import os
+import sys
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch,Mock
+from uuid import uuid4
+from importlib import import_module
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'infrastructure/deploy/tools'))
+import workspace_layout as w
+import workspace_clients as clients
+import cycle_supervisor as sup
+import workspace_isolation as links
+import chat_activity as activity
+
+
+class Migration(unittest.TestCase):
+    def setUp(self):
+        self.box=Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.enterContext(patch.dict(os.environ,AGPK_HOST_STATE=str(self.box/'host')))
+        self.product='body-slots'
+        self.chat='@journal/skyrim-foundation'
+        policy=dict(version=1,project='demo',products=[self.product],cacheBytes=0,
+                    paths={k:k for k in ('state','journal','tmp','cache','recovery',self.product)})
+        self.old,self.new=[w.Layout(policy,dict(version=1,root=str(self.box/n),checks={},entrypoints=[]))
+                           for n in ('old','new')]
+        self.repo=self.new.paths['journal']
+        self.repo.mkdir(parents=True)
+        self.old.root.mkdir()
+        state=dict(project='demo',root=str(self.new.root),package=None,pins={})
+        w.write(self.new.paths['state']/'activation.json',state)
+        self.registry=self.box/'host/workspaces/demo.json'
+        w.write(self.registry,dict(state,manifest=policy,machine=self.new.machine,journal=str(self.repo),
+                activationId=str(uuid4()),expectedClients=clients.expected(self.new,{'one':self.product,'two':self.chat})))
+        self.store=Mock()
+        self.store.current.return_value='a'*64
+        self.store.get.return_value=dict(journalCommit='b'*40,graph=dict(
+            nodes=[dict(id=self.product,kind='product')],edges=[],
+            sources=dict(products=[dict(id=self.product,commit='b'*40)]),
+            journalGraph=dict(nodes=[dict(id=self.chat,title='fixture',kind='chat',
+                sourceStatus='verified',source=dict(path='demo'))],edges=[])))
+        for name,value in [('federated_graph.local_store',self.store),('workspace_layout.git','b'*40),
+                           ('workspace_clients.git','b'*40),('session_drafts.context_route',None),
+                           ('session_drafts.is_paused',False),('chat_activity.observe',None),
+                           ('cycle_supervisor.client_event','')]:
+            self.enterContext(patch(name,return_value=value))
+        sys.path.insert(0,str(Path(activity.__file__).parent/'hooks'))
+        self.addCleanup(sys.path.pop,0)
+        self.hook=import_module('cycle-client-hook')
+
+    def prompt(self,session='one',cwd=True):
+        d=dict(session_id=session,turn_id=str(uuid4()),hook_event_name='UserPromptSubmit',prompt='help')
+        if cwd:
+            d['cwd']=str(self.new.root if cwd is True else cwd)
+        return self.hook.handle(self.repo,'demo','codex',d)['hookSpecificOutput']['additionalContext']
+
+    def row(self,**args):
+        return next(r for r in clients.status(self.new,**args)['clients'] if r['subject']==self.product)
+
+    def test_both_subjects(self):
+        self.assertIn(self.product,self.prompt())
+        self.assertIn(self.chat,self.prompt('two'))
+        self.assertEqual(clients.status(self.new)['status'],'observed')
+
+    def test_restart_after_wrong_directory(self):
+        self.prompt()
+        self.prompt(cwd=self.old.root)
+        self.assertIn('outside',self.row()['reasons'][0])
+        self.prompt()
+        self.assertEqual(self.row()['state'],'observed')
+
+    def test_missing_cwd(self):
+        self.assertIn('Missing client cwd',self.prompt(cwd=None))
+
+    def test_interrupted(self):
+        self.prompt()
+        clients.attempt('demo',dict(session_id='one'),None)
+        self.assertEqual(self.row()['reasons'],['prompt-started-no-output'])
+
+    def test_replacement(self):
+        status=clients.status(self.new)
+        spec=dict(previous=clients.identity('one'),replacement='three',activation=status['activation'])
+        clients.replace_client(self.new,**spec)
+        self.assertIn(clients.identity('one'),w.read(self.registry)['expectedClients'])
+        clients.replace_client(self.new,apply=True,**spec)
+        self.prompt('three')
+        self.assertEqual(self.row()['state'],'observed')
+        self.assertEqual(w.read(self.registry)['expectedClients'][clients.identity('two')],self.chat)
+
+    def test_generation(self):
+        self.prompt()
+        self.store.current.return_value='c'*64
+        self.assertEqual(self.row()['state'],'stale')
+
+    def test_legacy_router(self):
+        self.assertIn('different-handler',self.row(handler=str(self.old.root/'router'))['reasons'])
+
+    def test_trust_unknown(self):
+        self.assertEqual(self.row()['reasons'],['no-prompt-evidence'])
+
+    def test_explicit_trust_loss(self):
+        self.assertIn('client-reports-untrusted',self.row(trusted=False)['reasons'])
+
+    def test_project(self):
+        self.assertIn('project-mismatch',self.row(clientProject='other')['reasons'])
+
+    def test_sha(self):
+        self.store.get.return_value['graph']['sources']['products'][0]['commit']='0'*40
+        self.assertIn('product-sha-mismatch',self.row()['reasons'])
+
+    def test_unavailable(self):
+        self.store.current.return_value=None
+        self.assertIn('graph-unavailable',self.row()['reasons'])
+
+    def test_administration(self):
+        import_module('graph-chat').execute(self.repo,'demo',['admin-context',self.chat],None)
+        self.assertEqual(self.row()['state'],'pending')
+
+    def test_old_write(self):
+        with patch.object(Path,'cwd',return_value=self.old.root),self.assertRaisesRegex(ValueError,'outside'):
+            import_module('graph-chat').execute(self.repo,'demo',['graph-result','demo'],'one')
+
+    def test_long_link(self):
+        src=self.old.paths['journal']/('long'*41)/('long'*41)
+        links._extended(src).mkdir(parents=True)
+        import shutil
+        self.addCleanup(shutil.rmtree,links._extended(src))
+        link=links._extended(src/'file')
+        link.write_bytes(b'bytes')
+        os.link(link,links._extended(src/'alias'))
+        os.link(link,self.repo/'renamed')
+        self.assertEqual(len(links.inspect_links(self.old,self.new)['paths'][0]['sources']),2)
+
+    def test_external_and_missing(self):
+        for name in ['outside','broken']:
+            dst=self.box/name
+            dst.mkdir()
+            if os.name=='nt':
+                import _winapi
+                _winapi.CreateJunction(str(dst),str(self.repo/name))
+            else:
+                (self.repo/name).symlink_to(dst,target_is_directory=True)
+            if name=='broken':
+                dst.rmdir()
+        result=links.inspect_links(self.old,self.new,report=True)
+        self.assertEqual(len(result['coverage']['destination']['skipped']),2)
+        with self.assertRaises(ValueError):
+            links.require_separate(self.old,self.new)
+
+    def test_mutation(self):
+        f=self.repo/'file'
+        f.write_bytes(b'v')
+        saved=links._extended
+        def change(p):
+            if p==f:
+                p.write_bytes(p.read_bytes()+b'x')
+            return saved(p)
+        with patch.object(links,'_extended',change),self.assertRaisesRegex(ValueError,'changed'):
+            links.require_separate(self.old,self.new)
+
+    def target(self):
+        sup.enable(self.repo,'demo')
+        sup.register(self.repo,'demo','app',self.old.root,'a'*40,False)
+        return sup.observations(self.repo,'demo')[0]['id']
+
+    def test_reversible(self):
+        target=self.target()
+        def run(action,token=None):
+            return sup.observations(self.repo,'demo',target=target,action=action,preview=token)
+        token=run('suspend')['preview']
+        run('suspend',token)
+        self.assertEqual(run('suspend',token)['status'],'unchanged')
+        self.assertEqual(sup.status(self.repo,'demo')['products'],[])
+        run('resume',run('resume')['preview'])
+        self.assertEqual(len(sup.status(self.repo,'demo')['products']),1)
+
+    def test_competing_session(self):
+        target=self.target()
+        token=sup.observations(self.repo,'demo',target=target,action='suspend')['preview']
+        with sup.database() as db:
+            db.execute("INSERT INTO sessions VALUES(?,?,?,?,?,?,?)",(sup._path(self.repo),'demo','codex','s','t','UserPromptSubmit',1))
+        with self.assertRaisesRegex(ValueError,'Open client'):
+            sup.observations(self.repo,'demo',target=target,action='suspend',preview=token)
+
+
+if __name__=='__main__':
+    unittest.main(verbosity=2)

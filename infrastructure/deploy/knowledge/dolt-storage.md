@@ -29,6 +29,19 @@ Direct Dolt projects can add the [dependency graph](../../admin/knowledge/depend
 The two graph tables join the same native history at the first saved graph edit. Older checkpoints
 retain their existing schema. Save and synchronization validate the merged graph before publication.
 
+### Restore from a shallow local mirror
+
+Fetch both `refs/heads/projects/<id>` and `refs/dolt/projects/<id>` under their
+original names. A depth of one on both refs suffices when the native tree still
+contains the requested checkpoint. A normal single-branch clone omits the second ref.
+During clone and fetch AGPK reads the local shallow transport into temporary storage,
+checks the tree ID and serves that tree from a parentless Git commit to Dolt.
+The temporary commit has no authority over the pin. The journal selects the exact
+Dolt revision. The mirror, its shallow boundaries and the configured origin stay intact.
+Allow space for one additional copy of the transport tree during this operation.
+If the checkpoint is absent, recover the matching native ref from another backup.
+Keep full archives for Git history, ancestry checks and publication.
+
 ### Project-owned tables
 
 A direct Dolt project can keep additional tables and views in the same database and history.

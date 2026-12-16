@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "shallow-dolt",
+  "product": "architecture-toolkit",
+  "base": "8ad83c12b4906185a32de5c4972c500e18101d12",
+  "features": [
+    "windows-dolt-transport"
+  ],
+  "requirements": [
+    "agpk-recoverable-working-state"
+  ],
+  "obligations": [
+    "exact-historical-pin",
+    "preserve-shallow-source",
+    "reject-missing-pin",
+    "preserve-working-head"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "agpk-recoverable-working-state",
+        "kind": "requirement"
+      },
+      {
+        "id": "windows-dolt-transport",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-recoverable-working-state",
+        "relation": "specifies",
+        "target_id": "windows-dolt-transport"
+      }
+    ]
+  },
+  "files": [
+    "infrastructure/deploy/tools/dolt_native.py",
+    "infrastructure/admin/tools/tests/test_dolt_native.py",
+    "infrastructure/deploy/knowledge/dolt-storage.md"
+  ]
+}

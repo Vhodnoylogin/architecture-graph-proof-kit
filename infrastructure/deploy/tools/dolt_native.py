@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+from copy import copy
 import hashlib
 import json
 import os
@@ -10,6 +11,7 @@ import re
 import subprocess
 import tempfile
 from urllib.parse import unquote, urlsplit
+from urllib.request import url2pathname
 from uuid import uuid4
 
 from dolt_projection import DOLT_DDL, TABLES, normalize, validate_changed_decisions
@@ -190,6 +192,7 @@ class DoltNative:
         self.home = self.local / 'dolt' / 'home'
         self.repo = self.local / 'dolt' / 'projects' / project_id / 'repository'
         self.transport_ref = f'refs/dolt/projects/{project_id}'
+        self._local_origin = None
         self.git_url_aliases = []
         if self.repo.resolve() != self.repo or self.home.resolve() != self.home:
             raise DoltError('Dolt data and configuration must remain in the local project directory')
@@ -233,9 +236,54 @@ class DoltNative:
             raise DoltError(f'dolt {args[0]} failed (exit {result.returncode}): {detail}')
         return result
 
+    @contextmanager
+    def _read_origin(self, operation):
+        # A nested Git fetch can exit zero while rejecting a shallow source ref.
+        # Only redirect reads, never publications. Dolt stores its own history
+        # in the tip tree, independently of the Git transport commit parents.
+        url = self._local_origin
+        if operation not in ('clone', 'fetch') or not url:
+            yield self
+            return
+
+        def git(repo, *args):
+            try:
+                result = subprocess.run(['git', '--no-replace-objects', '-C', str(repo), *args],
+                                        stdin=subprocess.DEVNULL, capture_output=True, timeout=120,
+                                        env=self._environment())
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                raise DoltError('Cannot prepare local Dolt transport') from exc
+            if result.returncode:
+                raise DoltError('Local Dolt transport: ' + diagnostic(result.stderr))
+            return result.stdout.strip()
+
+        source = Path(url2pathname(urlsplit(url).path))
+        if git(source, 'rev-parse', '--is-shallow-repository') != b'true':
+            yield self
+            return
+        ref = self.transport_ref
+        tree = git(source, 'rev-parse', '--verify', ref + '^{tree}').decode('ascii')
+        with _RestoreTemporaryDirectory(dir=self.home) as tmp:
+            git(tmp, 'init', '--bare', '--quiet')
+            git(tmp, 'fetch', '--no-tags', '--depth=1', '--update-shallow', url, ref + ':' + ref)
+            if git(tmp, 'rev-parse', '--verify', ref + '^{tree}') != tree.encode('ascii'):
+                raise DoltError('Dolt transport tree changed during restore; retry')
+            tip = git(tmp, '-c', 'user.name=AGPK', '-c', 'user.email=restore@local.invalid',
+                      'commit-tree', tree, '-m', 'Temporary Dolt transport').decode('ascii')
+            git(tmp, 'update-ref', ref, tip)
+            git(tmp, 'update-ref', 'HEAD', tip)
+            reader = copy(self)
+            alias = 'url.' + Path(tmp).as_uri() + '.insteadOf'
+            patterns = [url] + [pattern for _, pattern in self.git_url_aliases]
+            if os.name == 'nt':
+                patterns.append('file://' + urlsplit(url).path.lstrip('/'))
+            reader.git_url_aliases = [(alias, pattern) for pattern in patterns]
+            yield reader
+
     def _transport(self, *args, cwd=None, clone_name=None):
-        with git_transport_cwd(cwd or self.repo, clone_name) as (directory, config):
-            return self._run(*args, cwd=directory, timeout=120, early_git_config=config)
+        with self._read_origin(args[0]) as client:
+            with git_transport_cwd(cwd or self.repo, clone_name) as (directory, config):
+                return client._run(*args, cwd=directory, timeout=120, early_git_config=config)
 
     def _queries(self, statements: list[str], *, cwd=None, revision=None, timeout=60):
         options = () if revision is None else ('--branch', revision_hash(revision))
@@ -555,6 +603,7 @@ class DoltNative:
         url = git_remote_url(git_origin)
         self.git_url_aliases = []
         parsed = urlsplit(url.removeprefix('git+'))
+        self._local_origin = url.removeprefix('git+') if parsed.scheme == 'file' else None
         if parsed.scheme == 'ssh' and '://' not in git_origin:
             # SCP paths relative to the SSH home are not absolute SSH URL paths.
             # Dolt stores the URL form. Restore the exact Git spelling in its child only.

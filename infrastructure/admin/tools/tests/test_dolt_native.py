@@ -59,6 +59,48 @@ class DoltNativeTests(unittest.TestCase):
     def client(self, workspace):
         return DoltNative(Path(DOLT), self.root / workspace, 'demo')
 
+    def shallow_checkpoints(self):
+        writer = self.client('publisher')
+        first = writer.initialize()
+        writer.configure_remote(str(self.origin))
+        writer.publish_checkpoint(first)
+        data = writer.snapshot()
+        data['chats'] = [{'name': 'added', 'subject': None, 'startedAt': None}]
+        second = writer.stage(data, 'Add chat')
+        writer.publish_checkpoint(second)
+        ref = writer.transport_ref
+        self.git(self.origin, 'rev-parse', '--verify', ref + '^')
+        shallow = self.root / 'shallow origin.git'
+        self.git(self.root, 'init', '--bare', str(shallow))
+        self.git(shallow, 'fetch', '--depth=1', '--no-tags', self.origin.as_uri(), 'main:main', f'{ref}:{ref}')
+        self.assertEqual(self.git(shallow, 'rev-list', '--count', ref).stdout.strip(), b'1')
+        return shallow, first, second
+
+    def test_depth_one_clone_restores_requested_historical_checkpoint(self):
+        shallow, first, _ = self.shallow_checkpoints()
+        reader = self.client('reader')
+        before = self.git(shallow, 'show-ref').stdout, (shallow / 'shallow').read_bytes()
+        self.assertEqual(reader.clone_checkpoint(str(shallow), first), first)
+        self.assertEqual(before, (self.git(shallow, 'show-ref').stdout, (shallow / 'shallow').read_bytes()))
+        self.assertEqual(reader.head(), first)
+
+    def test_depth_one_fetch_preserves_working_checkpoint(self):
+        shallow, first, second = self.shallow_checkpoints()
+        reader = self.client('reader')
+        reader.clone_checkpoint(str(shallow), first)
+        reader = self.client('reader')
+        reader.configure_remote(str(shallow))
+        self.assertEqual(reader.fetch_checkpoint(second), second)
+        self.assertEqual(reader.head(), first)
+
+    def test_depth_one_missing_checkpoint_leaves_no_repository(self):
+        shallow, first, _ = self.shallow_checkpoints()
+        self.client('control').clone_checkpoint(str(shallow), first)
+        reader = self.client('reader')
+        with self.assertRaises(DoltError):
+            reader.clone_checkpoint(str(shallow), '0' * 32)
+        self.assertFalse(reader.repo.exists())
+
     def test_restore_refuses_published_storage_without_a_checkpoint(self):
         writer = self.root / 'writer' / 'checkout'
         writer.parent.mkdir()

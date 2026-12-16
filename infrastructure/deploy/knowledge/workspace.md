@@ -719,8 +719,8 @@ originalMachine and optionally originalManifest. It needs no active registry.
     python workspace.py --manifest next.json --machine machine.json --input request.json inspect-links
 
 The result lists destination files with a matching volume and file identifier
-in the original managed trees, including renamed files. One source name is
-shown per destination. The scan covers repositories including in-tree Git
+in the original managed trees, including renamed files. Each destination lists all matching source names in sources.
+The first sorted name is also available as source. The scan covers repositories including in-tree Git
 metadata, sibling local state including Dolt, client files, managed state,
 graph, worktrees, tools and declared internal check files. It rejects redirected
 paths. External managers, external Git directories and arbitrary directories

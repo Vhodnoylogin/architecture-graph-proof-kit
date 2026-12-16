@@ -9,7 +9,7 @@ test-lineage.json maps eight large methods to 53 narrower methods, including
 new fixtures for graph revisions and journal-only reads. 1,237 IDs remain
 stable. The only assertion removed in this split compares a pair among
 five digests already required to be distinct. Replaying a write to detect
-an idempotence failure is deliberate. The 1,290 current methods include 248
+an idempotence failure is deliberate. The 1,290 methods at that revision include 248
 single-site methods. Stateful scenario methods may remain multi-site.
 After ad6678d, 37 tuple equalities in 19 modules were split into
 individual field checks. Expanding the previous tuple expressions
@@ -74,3 +74,44 @@ the worker receipt. This covers accidental corruption after worker exit.
 An actor able to rewrite the entire manifest and all associated evidence
 is outside this trust model. A matching start and end commit also cannot
 detect a transient change reverted during execution.
+
+## Pre-release review at 512a644
+
+Run necessity.py docs/development/oracle-links.jsonl from the repository root.
+The input is the registry rebuilt from the nine workers, checked by atomic_report.
+Every one of the 1,292 methods resolved to a definition and at least one executed
+assertion. There were 4,860 locations and 10,036 observed comparisons. Only 249
+methods had one location. A scenario may still test several independent properties.
+The 170 repeated expressions in 150 methods merit review on future edits.
+
+* Split four combined predicates in Dolt ancestry and search. No direct literal
+  truth checks, self-equalities or top-level conjunctions remain in the traced
+  assertions. More complex helpers and compound collection checks remain possible.
+* No identical method bodies. Five groups agree after replacing literals.
+  They vary SQL contract violations, rejection state, English and Russian
+  normalization, word boundaries or deferred cleanup. Retain the input distinctions.
+* Seventeen groups share assertion text. Shared exception guards do not identify
+  the same action. Examples include history at admission versus observation,
+  edited graph pins at different read boundaries, lock owners versus age, and
+  signed plans with and without isolation. Do not deduplicate by guard spelling.
+* The two widening scenarios share checks for stale expectations and new samples.
+  Changing previous is caught by only one. Keep both historical blind trials
+  reproducible. The three impact traversals still have zero repeated inputs
+  between the observation group and the other two.
+* suite_matrix tested 53 design methods against 30 changes and 29 generator
+  methods against 15 changes. All 45 changes caused at least one assertion
+  failure. Four design and twelve generator changes had exactly one detecting
+  method. Individual errors are inconclusive. suite_omissions detected eight
+  omissions. These experiments do not establish necessity of every other method.
+* The two new methods exercise distinct risks. One tests two tips with an
+  unavailable journal, the other delivers to a real local bare main and checks
+  both warning and remote SHA. Explicit verify remains strict. Pending telemetry
+  is checked separately in the identity tests.
+
+Review of the migration changes used the same source and diff digest for two
+local critics. Both identified loss of alternative source names in the diagnostic.
+Count destination paths and report every matching managed source. The previous
+algorithm still detected the alias. The journal is included through Layout.repos.
+Uncertain file identity matters for relocation and is independent of Git delivery.
+The installation trials cover identical session IDs in a real CLI with a local
+fixture response provider. Desktop attachment and trust remain client decisions.

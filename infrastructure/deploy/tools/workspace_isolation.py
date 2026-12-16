@@ -43,11 +43,14 @@ def _linked(layout):
 
 
 def inspect_links(source, destination):
-    owners = dict(_linked(source))
+    owners = {}
+    for key, path in _linked(source):
+        owners.setdefault(key, []).append(str(path))
     hits = []
     for key, path in _linked(destination):
         if key in owners:
-            hits.append(dict(source=str(owners[key]), destination=str(path)))
+            names = sorted(owners[key])
+            hits.append(dict(source=names[0], sources=names, destination=str(path)))
     return dict(sharedFiles=len(hits), paths=sorted(hits, key=lambda row: row['destination']))
 
 

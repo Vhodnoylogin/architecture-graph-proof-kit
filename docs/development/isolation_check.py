@@ -26,7 +26,24 @@ class Isolation(unittest.TestCase):
     def test_renamed_across_roles(self):
         os.link(self.src,self.dst)
         self.assertEqual(inspect_links(self.a,self.b)['paths'],
-                         [dict(source=str(self.src),destination=str(self.dst))])
+                         [dict(source=str(self.src),sources=[str(self.src)],destination=str(self.dst))])
+
+    def test_all_source_names(self):
+        alias = self.src.with_name('alias')
+        os.link(self.src,alias)
+        os.link(self.src,self.dst)
+        self.assertEqual(inspect_links(self.a,self.b)['paths'][0]['sources'],
+                         sorted([str(self.src),str(alias)]))
+
+    def test_redirected_subdirectory(self):
+        link = self.dst.parent/'redirect'
+        if os.name=='nt':
+            import _winapi
+            _winapi.CreateJunction(str(self.src.parent),str(link))
+        else:
+            link.symlink_to(self.src.parent,target_is_directory=True)
+        with self.assertRaisesRegex(ValueError,'redirected'):
+            inspect_links(self.a,self.b)
 
     def test_link_after_preview(self):
         self.dst.write_bytes(self.src.read_bytes())

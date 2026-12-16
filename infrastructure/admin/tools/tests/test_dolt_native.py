@@ -79,18 +79,34 @@ class DoltNativeTests(unittest.TestCase):
     def test_depth_one_clone_restores_requested_historical_checkpoint(self):
         shallow, first, _ = self.shallow_checkpoints()
         reader = self.client('reader')
-        before = self.git(shallow, 'show-ref').stdout, (shallow / 'shallow').read_bytes()
-        self.assertEqual(reader.clone_checkpoint(str(shallow), first), first)
-        self.assertEqual(before, (self.git(shallow, 'show-ref').stdout, (shallow / 'shallow').read_bytes()))
+
+        def mirror_state():
+            return (self.git(shallow, 'show-ref').stdout, (shallow / 'HEAD').read_bytes(),
+                    (shallow / 'shallow').read_bytes())
+
+        before = mirror_state()
+        with patch.dict(os.environ, {'GIT_DIR': str(shallow)}):
+            restored = reader.clone_checkpoint(str(shallow), first)
+        self.assertEqual(before, mirror_state())
+        self.assertEqual(restored, first)
         self.assertEqual(reader.head(), first)
 
     def test_depth_one_fetch_preserves_working_checkpoint(self):
-        shallow, first, second = self.shallow_checkpoints()
+        shallow, first, _ = self.shallow_checkpoints()
         reader = self.client('reader')
         reader.clone_checkpoint(str(shallow), first)
+        writer = self.client('publisher')
+        writer.configure_remote(str(self.origin))
+        data = writer.snapshot()
+        data['chats'].append({'name': 'later', 'subject': None, 'startedAt': None})
+        fresh = writer.stage(data, 'Add chat after clone')
+        writer.publish_checkpoint(fresh)
+        ref = writer.transport_ref
+        self.git(shallow, 'fetch', '--depth=1', '--no-tags', self.origin.as_uri(), f'+{ref}:{ref}')
+        self.assertEqual(self.git(shallow, 'rev-list', '--count', ref).stdout.strip(), b'1')
         reader = self.client('reader')
         reader.configure_remote(str(shallow))
-        self.assertEqual(reader.fetch_checkpoint(second), second)
+        self.assertEqual(reader.fetch_checkpoint(fresh), fresh)
         self.assertEqual(reader.head(), first)
 
     def test_depth_one_missing_checkpoint_leaves_no_repository(self):

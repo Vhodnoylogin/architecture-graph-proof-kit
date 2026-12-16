@@ -204,6 +204,14 @@ class DoltNative:
                                              'user.email': 'project-meta@local.invalid'}) + '\n')
         env = dict(os.environ, DOLT_ROOT_PATH=str(self.home), DOLT_DISABLE_EVENT_FLUSH='true',
                    DOLT_DISABLE_VERSION_CHECKS='true', GIT_TERMINAL_PROMPT='0')
+        # Git hooks export repository selectors that override even an explicit
+        # git -C. Neither the temporary transport nor Dolt's own cache may
+        # inherit them. Keep protocol restrictions and injected config intact.
+        for key in ('GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE', 'GIT_IMPLICIT_WORK_TREE',
+                    'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+                    'GIT_QUARANTINE_PATH', 'GIT_SHALLOW_FILE', 'GIT_GRAFT_FILE',
+                    'GIT_REPLACE_REF_BASE', 'GIT_PREFIX', 'GIT_NAMESPACE'):
+            env.pop(key, None)
         options = [('core.longpaths', 'true')] if os.name == 'nt' else []
         options.extend(self.git_url_aliases)
         count = int(env.get('GIT_CONFIG_COUNT', '0'))

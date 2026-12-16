@@ -231,7 +231,7 @@
         "infrastructure/deploy/tools/dependency-graph.py": "2956fa4380fb74ccab0750ad0c3e972248361440855fe364e9c9e7b4a3639a73",
         "infrastructure/deploy/tools/dependency_graph.py": "450811a0a9307c657f39a43a627ac3a6dad016897cf4cdb208b5c4d1ba3d6d94",
         "infrastructure/deploy/tools/dolt_contract.py": "76b296be895969b44c351372b8fab77d6a35a8eebb7f3e1965b88ed38763be02",
-        "infrastructure/deploy/tools/dolt_native.py": "d27b91c52c8eb7c260ac4abf573ae53657a4b1245b833409c492c2eed9872a14",
+        "infrastructure/deploy/tools/dolt_native.py": "b2caca118c81b39499a55f7372ce48c7b9f5933824eb61a7581774a3ddbf05d3",
         "infrastructure/deploy/tools/dolt_project.py": "e8c66fd1a78e277d65d0deda35b087b052ba972a8337ec5ef52542a1a4c17af1",
         "infrastructure/deploy/tools/dolt_projection.py": "a22b7c10af4395d62df9e88a921ed8169b1328797c1ddef11f4fc0f304151a71",
         "infrastructure/deploy/tools/dolt_runtime.py": "79acb5052190279b06a6142c28a018d66d8ba437141771fd7ee032b4d294e7d4",
@@ -339,10 +339,10 @@
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2",
         "infrastructure/deploy/tools/product_cpp_ast.py": "54d918f693a1df5ed6e1ba0be3e4a1e92082e5d21037e239ee8d9f20a9e940aa"
       },
-      "checkedAt": "2026-12-16T21:53:07.545079+00:00",
+      "checkedAt": "2026-12-16T22:07:06.493018+00:00",
       "actor": "Codex",
       "evidence": [
-        "Reviewed shallow mirror reads against unchanged journal pin and publication rules. Depth-one remote replay restored the exact native pin and preserved refs and shallow boundaries."
+        "Reviewed repository environment isolation for the Dolt transport. The exact checkpoint and journal identity rules are unchanged."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -526,7 +526,7 @@
         "infrastructure/deploy/tools/cycle_supervisor.py": "486216562f69b27a9badd751c2336ef5c2dee4e1913016e231619d92e10276bd",
         "infrastructure/deploy/tools/dependency-graph.py": "2956fa4380fb74ccab0750ad0c3e972248361440855fe364e9c9e7b4a3639a73",
         "infrastructure/deploy/tools/dependency_graph.py": "450811a0a9307c657f39a43a627ac3a6dad016897cf4cdb208b5c4d1ba3d6d94",
-        "infrastructure/deploy/tools/dolt_native.py": "d27b91c52c8eb7c260ac4abf573ae53657a4b1245b833409c492c2eed9872a14",
+        "infrastructure/deploy/tools/dolt_native.py": "b2caca118c81b39499a55f7372ce48c7b9f5933824eb61a7581774a3ddbf05d3",
         "infrastructure/deploy/tools/dolt_runtime.py": "79acb5052190279b06a6142c28a018d66d8ba437141771fd7ee032b4d294e7d4",
         "infrastructure/deploy/tools/durable_file.py": "136018e4a58bea7656a5d903c432be32987b6f4fd1b6a0e043c8a19948a2488f",
         "infrastructure/deploy/tools/experimental_chat_history.py": "993b3f6b71b710a1639991ff0613c9e1a77223720fd2ace8456883e0c3895bf3",
@@ -626,10 +626,10 @@
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2",
         "infrastructure/deploy/tools/product_cpp_ast.py": "54d918f693a1df5ed6e1ba0be3e4a1e92082e5d21037e239ee8d9f20a9e940aa"
       },
-      "checkedAt": "2026-12-16T21:53:07.943316+00:00",
+      "checkedAt": "2026-12-16T22:07:07.105210+00:00",
       "actor": "Codex",
       "evidence": [
-        "Reviewed shallow mirror reads against unchanged journal pin and publication rules. Depth-one remote replay restored the exact native pin and preserved refs and shallow boundaries."
+        "Reviewed repository environment isolation for the Dolt transport. The exact checkpoint and journal identity rules are unchanged."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

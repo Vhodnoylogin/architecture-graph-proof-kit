@@ -6,6 +6,7 @@ from heapq import nsmallest
 import json
 import re
 import sqlite3
+import subprocess
 import time
 
 import cycle_supervisor as supervisor
@@ -414,6 +415,13 @@ def graph_context(repo, project, values, *, product=None, automatic=False, promp
         raise ValueError('No published graph generation; inspect or refresh the graph independently')
     saved = store.get(generation, max_bytes=16 * 1024 * 1024 if automatic else None)
     full = saved['graph']
+    if automatic:
+        from workspace_layout import active, git
+        from pathlib import Path
+        live = active(project)
+        if live and (live.paths['journal']!=Path(repo).resolve()
+                     or git(repo,'rev-parse','HEAD')!=saved['journalCommit']):
+            raise ValueError('Refresh the active journal graph')
     nodes = {node['id']: node for node in full['nodes']}
     if ('journalGraph' in full and requested is not None and requested not in nodes
             and (requested.startswith('@journal/') or product is None and not automatic)):
@@ -429,6 +437,9 @@ def graph_context(repo, project, values, *, product=None, automatic=False, promp
         raise ValueError('The selected product is absent from this graph generation')
     source = next((item for item in full['sources']['products'] if item['id'] == requested), {})
     pinned = source.get('commit')
+    if automatic and live and (requested not in live.manifest['products']
+                               or git(live.paths[requested],'rev-parse','HEAD')!=pinned):
+        raise ValueError('Refresh the selected product graph')
     implementation = source.get('implementationCommit',pinned)
     query = values[2] if len(values) == 3 else prompt
     context = {'product': requested, 'generation': generation, 'journalCommit': saved['journalCommit'],
@@ -512,7 +523,7 @@ def prompt_context(repo, project, data, product, *, binding_valid=True, event='p
     result = None
     text = CONTEXT_NOTE
     if binding_valid:
-        with suppress(OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        with suppress(OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError, subprocess.SubprocessError):
             context = graph_context(repo, project, ['graph-context', product], automatic=True,
                                     prompt=data.get('prompt'))
             journal = context.get('scope') == 'journal'

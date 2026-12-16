@@ -240,6 +240,8 @@ def _ack(record,route):
 
 def _publish(registry,layout,snapshot,route,record,verify):
     # The previous root remains usable until the single registry replacement.
+    from workspace_layout import mark_managed
+    mark_managed(layout)
     write(layout.paths['state']/'activation.json',snapshot)
     verify()
     write(registry,route)

@@ -160,6 +160,24 @@ def test(box, args):
     assert context['pinnedProductCommit']==commit
     assert context['journalCommit']==fix.git(target,'rev-parse','HEAD')
 
+    def prompt(repo, cwd, turn):
+        event = dict(hook_event_name='UserPromptSubmit',session_id='upgrade-reader',
+                     turn_id=turn,cwd=str(cwd),prompt='Read this project')
+        result = subprocess.run([sys.executable,'-B',str(repo/TOOLS/'hooks/cycle-client-hook.py'),
+                                 '--journal',str(repo),'--project','demo','--client','codex'],
+                                input=json.dumps(event).encode(),capture_output=True,check=True,
+                                env=fix.env,cwd=cwd,timeout=30)
+        return json.loads(result.stdout)['hookSpecificOutput']['additionalContext']
+
+    if args.relocate:
+        retired = prompt(book,root,'retired')
+        assert 'Stale journal' in retired and context['generation'] not in retired, retired
+        wrong = prompt(target,root,'wrong-directory')
+        assert 'outside active workspace' in wrong, wrong
+    delivered = prompt(target,other.root,'destination')
+    assert context['generation'] in delivered and context['journalCommit'] in delivered, delivered
+    assert context['pinnedProductCommit'] in delivered, delivered
+
     spec.update(direction='rollback')
     spec.update(preview=request(spec)['preview'])
     (target/'note').write_bytes(b'changed')
@@ -175,7 +193,7 @@ def test(box, args):
     assert session_issue(target,'demo') and not session_issue(book,'demo')
     assert not monitor.status(book,'demo')['watcherPid']
     print('rollback',back,flush=True)
-    return dict(context=context,staged=staged,commit=commit,rehearsal=r,preview=preview,
+    return dict(context=context,promptVerified=True,staged=staged,commit=commit,rehearsal=r,preview=preview,
                 activation=switched,rollback=back,lateSource=failure,lateCandidate=late,
                 tool=digest(launcher/TOOLS/'workspace_upgrade.py'),commands=fix.commands,
                 originalPackage=pin,candidatePackage=candidate,passiveObservation=True,

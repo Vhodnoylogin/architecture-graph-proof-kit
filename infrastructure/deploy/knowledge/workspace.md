@@ -663,3 +663,16 @@ from approved controls and verify its own inputs, without trusting the critic's
 logs. See docs/development/campaign_controls.py for a project adapter. Keep
 the report with the assignment. Missing controls remain open. Neither span
 alignment nor a replayed assertion implies complete behavioral coverage.
+
+### Existing client sessions after changing roots
+
+Activation records managed status under the journal's sibling local directory.
+A missing registry for a marked journal requires an audit and reactivation.
+Unregistered legacy journals without a marker retain their original behavior.
+Check the actual client working directory and hook target. A route switch
+does not rewrite desktop chat metadata or grant trust. Reopen the destination
+and compare the first prompt's journal, generation and product pin with the
+destination before treating client cutover as complete. A stale managed
+hook reports the mismatch without redirecting graph writes or denying
+ordinary commands. Keep old drafts available for save and recovery.
+Old custom launchers must adopt the managed adapter to get these checks.

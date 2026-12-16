@@ -287,6 +287,7 @@ class Layout:
                     fresh = source.audit()
                     if any(previous[k]!=fresh[k] for k in ('project','repos','generation','dolt','package','pins')):
                         raise ValueError('Previous root changed. Refresh the relocation snapshot')
+            mark_managed(self)
             write(self.paths['state'] / 'activation.json', snapshot)
             write(registry,dict(project=self.project,root=str(self.root),journal=str(self.paths['journal']),
                                 package=snapshot['package'],pins=snapshot['pins'],
@@ -318,12 +319,27 @@ def active(project):
     return layout
 
 
-def session_issue(repo,project):
+def route_marker(repo, project):
+    return Path(repo).resolve().parent/'local'/'managed-workspaces'/(key(project)+'.json')
+
+
+def mark_managed(layout):
+    repo = layout.paths['journal']
+    write(direct(route_marker(repo,layout.project)), dict(project=layout.project,journal=str(repo)))
+
+
+def session_issue(repo,project,*,cwd=None):
     layout = active(project)
     if layout is None:
+        if route_marker(repo,project).exists():
+            return 'Missing host route for managed journal. Audit and reactivate the selected workspace.'
         return None
     if Path(repo).resolve() != layout.paths['journal']:
         return 'Stale journal. Reopen ' + str(layout.root) + ' and verify the workspace activation.'
+    if cwd is not None:
+        directory = Path(cwd)
+        if not directory.is_absolute() or not directory.resolve().is_relative_to(layout.root):
+            return 'Client directory outside active workspace. Reopen ' + str(layout.root)
     saved = read(layout.paths['state']/'activation.json')
     if 'clientFiles' in saved:
         from workspace_upgrade import _client_files

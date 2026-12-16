@@ -32,6 +32,39 @@ def explicit_command(data):
 def handle(repo, project, client, data, *, prompt_product=None):
     event = data.get('hook_event_name')
     command = explicit_command(data)
+    # Session recovery always uses its original draft location. Never redirect
+    # a write to another journal based on a thread ID or the caller's cwd.
+    import session_control
+    if event == 'UserPromptSubmit' and session_control.stop_requested(data.get('prompt')):
+        return _handle(repo, project, client, data, prompt_product=prompt_product)
+    if command:
+        try:
+            request = product_bootstrap.request(command)
+        except ValueError:
+            request = None
+        if not request or not request[0].startswith('graph-'):
+            return _handle(repo, project, client, data, prompt_product=prompt_product)
+    if event not in ('SessionStart','UserPromptSubmit','PreToolUse'):
+        return _handle(repo, project, client, data, prompt_product=prompt_product)
+    from contextlib import ExitStack
+    from workspace_layout import session_issue
+    from workspace_storage import route_lease
+    with ExitStack() as stack:
+        try:
+            stack.enter_context(route_lease(project))
+            issue = session_issue(repo,project,cwd=data.get('cwd'))
+        except (OSError,ValueError,KeyError,RuntimeError,TypeError,subprocess.SubprocessError):
+            issue = 'AGPK route unavailable. Verify workspace activation and retry graph context.'
+        if issue:
+            if command:
+                return deny(issue)
+            return {'hookSpecificOutput': {'hookEventName':event,'additionalContext':issue}}
+        return _handle(repo, project, client, data, prompt_product=prompt_product)
+
+
+def _handle(repo, project, client, data, *, prompt_product=None):
+    event = data.get('hook_event_name')
+    command = explicit_command(data)
     if event == 'Stop' or (event == 'PreToolUse' and command is None):
         extra = None
         if client == 'codex':
@@ -258,13 +291,6 @@ def handle(repo, project, client, data, *, prompt_product=None):
             output = f'AGPK request rejected: {error}'
         # The requested operation already ran through Python. The input is never passed to a shell.
         return deny(output)
-    if codex_prompt:
-        with suppress(OSError,ValueError,KeyError,RuntimeError,TypeError):
-            from workspace_layout import session_issue
-            issue = session_issue(original_repo,project)
-            if issue:
-                chat_activity.observe(original_repo,project,client,data,'prompt')
-                return {'systemMessage': issue, 'hookSpecificOutput': {'hookEventName': event, 'additionalContext': issue}}
     if codex_prompt:
         context = chat_activity.prompt_context(original_repo, project, data,
                                                route['product'] if route else prompt_product)

@@ -12,6 +12,12 @@ from federated_graph import graph_request
 
 
 def execute(repo, project, values, session, turn=None):
+    from workspace_storage import route_lease
+    with route_lease(project):
+        return _execute(repo, project, values, session, turn)
+
+
+def _execute(repo, project, values, session, turn):
     if not values or not session:
         raise ValueError('Provide a graph operation and the current CODEX_THREAD_ID')
     import session_drafts

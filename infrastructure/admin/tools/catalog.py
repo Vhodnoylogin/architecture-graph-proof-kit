@@ -372,6 +372,10 @@ def search_inputs(found=None, knowledge=None):
         folder = Path(base)
         parts = folder.relative_to(P.repo).parts
         dirs[:] = sorted(d for d in dirs if d not in SEARCH_SKIP)
+        if not parts:
+            # Full clones also contain source-only material outside journal knowledge.
+            dirs[:] = [d for d in dirs if d in {'infrastructure', '.agents', '.claude', '.github', 'projects'}]
+            names = [n for n in names if n in {'AI.md', 'CLAUDE.md', 'AGENTS.md', 'README.md'}]
         if parts == ('projects',):
             dirs[:] = [d for d in dirs if P.project_id and d == P.project_id]
             continue

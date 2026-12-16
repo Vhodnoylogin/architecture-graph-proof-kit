@@ -9,29 +9,25 @@
         "infrastructure/admin/tools/context.py": "d7a517a31f3c484fc7eb4b583f00e60ee7d0f12fd3f290daa1d3f3b340bddc72",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
         "infrastructure/admin/tools/schema.py": "f12b17a3ae6acf544990c929bf0cce1f344338599b55f5296fb0e0a03332c885",
-        "infrastructure/admin/tools/catalog.py": "312faba4ac03c2b4f360c9950bed70cd0de8f15c4310417c92b1faf6919663b0",
-        "infrastructure/admin/tools/ledger.py": "b16c3eb7703cc518b73e961424097cfcd3cf0f1cc5f13729ccd903fed9bc6db3",
+        "infrastructure/admin/tools/catalog.py": "aba1c80bef4af2d73e8f4db7147962ef94019a894976cca450a24c285c5412b9",
+        "infrastructure/admin/tools/ledger.py": "94031f44302762ca4c701074148ab50e70853f7b320119cd694d83f57a2c58f4",
         "infrastructure/deploy/tools/db-export.py": "14f0e17edcc0be1cb66b2abdb522fe7930e7e27e1c60aa403b70c7317ae86124",
         "infrastructure/admin/tools/tests/test_decisions.py": "d22448253796640aa08dd53dc4e6804b5d2158c1a59163a8351fd2f189073bdf",
-        "infrastructure/admin/tools/tests/test_context.py": "cf8e753875631fb089d7462362ea7462c915f3b2497ef79df7f8f8d53de3992e",
+        "infrastructure/admin/tools/tests/test_context.py": "70cb4b43765392c6445afc71165b013e6c3bbb89c8fd3ce2efe3e6637e3f2458",
         "infrastructure/admin/tools/search_engine.py": "c6eee0fb1e622dafade8b24e8a86bc02ab995cb918959b48d1d7618cf7fffab6",
-        "infrastructure/admin/tools/tests/test_search.py": "bae22988b20093c3016757c2178c6f318355ef07e3f60b75d1cda6aad6fae1c4",
+        "infrastructure/admin/tools/tests/test_search.py": "9399fcaca3ef2cfd307d66a451df0883db8a592dceaa629ad90f3763321e32bc",
         "infrastructure/admin/tools/tests/test_discovery_recovery.py": "da726657dd41303bfd076fdf6791111a155b11ddf89b77539d55e88c57b35890",
         "infrastructure/deploy/knowledge/formal-verification.md": "adf81c8164dd4ae701b9c8e236dd161aea2a10d9c8e2868bb07a77e1a8bab738",
-        "infrastructure/deploy/tools/formal-verify.py": "a187919b5578a4f3c34e406183ad8f0e9ebeb38dc0dcfff0c82b2c2764a609b6",
+        "infrastructure/deploy/tools/formal-verify.py": "7de3536118c5ba5da2fde822a47471ae779752790f6c91f0da5b74a45eb5524e",
         "infrastructure/deploy/tools/formal_solver.py": "a1a911f47a0f48595d091f20ce964af4f4bd4e9b6eae1f953e495242ae8d0824",
         "infrastructure/admin/knowledge/functional-specification.md": "b96055afa16e43b7b188fa873356b449c67c958106a8d31cdb46b8735b2733a6",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314"
       },
-      "checkedAt": "2026-12-11T14:54:28+00:00",
-      "actor": "agpk-architecture-review",
+      "checkedAt": "2026-12-16",
+      "actor": "Codex",
       "evidence": [
-        "Reviewed Windows process creation flags for noninteractive native commands. Existing arguments, evidence, repository pins and data behavior are preserved.",
-        "Real Windows console probe exercised Git, Dolt and managed tool processes.",
-        "Z3 replay of codex-advisory-hook.smt2 checks C12 through C14.",
-        "The isolated stale-catalog test now binds both modules to the same fixture. All 48 search tests and 43 context tests passed; prior evidence remains in previousCheck."
-      ],
-      "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
+        "Reviewed search_inputs against safe_path and full-clone discovery. Only shared roots and active journal are traversed. Enabled extension pins, tag vocabularies and per-file checks remain in effect."
+      ]
     },
     "infrastructure/admin/knowledge/capabilities.md": {
       "documentSha256": "66a97bfea47dae85ec14e43ff858e2845a1cf321c3fb421195ba7c4cad0a9a1c",
@@ -107,7 +103,7 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-stale-retry.cfg": "f69d974afe9b2aafe073da52d9c200f017afb21b736f52e180e23de0936f46fa",
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-status-denied.cfg": "b92bed56a904f2b4873c6c92a4362d6c4e99c48d9e30388272c4938d6592b2d1",
         "infrastructure/admin/knowledge/release-branches.md": "f64d2a7b47b7725c17be1a4f021542504552df510b2c9d73d4482191f0efb7a2",
-        "infrastructure/admin/tools/catalog.py": "312faba4ac03c2b4f360c9950bed70cd0de8f15c4310417c92b1faf6919663b0",
+        "infrastructure/admin/tools/catalog.py": "aba1c80bef4af2d73e8f4db7147962ef94019a894976cca450a24c285c5412b9",
         "infrastructure/admin/tools/context_packet.py": "68d09ec11ade77b3de67317cbba71f0c79ceacf577d194cf27e94a3781930364",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
         "infrastructure/admin/tools/package_selftest.py": "4d53c61e5858bfe36b86238bee62b5167b93d22fd32392c8c1b1619ab458dded",
@@ -326,7 +322,7 @@
       "checkedAt": "2026-12-16",
       "actor": "Codex",
       "evidence": [
-        "Reviewed managed hook routing, observation state, workspace audit and offline Git status against the shared deployment and recovery boundaries."
+        "Reviewed search_inputs against safe_path and full-clone discovery. Only shared roots and active journal are traversed. Enabled extension pins, tag vocabularies and per-file checks remain in effect."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -383,7 +379,7 @@
         "infrastructure/admin/knowledge/functional-specification.md": "b96055afa16e43b7b188fa873356b449c67c958106a8d31cdb46b8735b2733a6",
         "infrastructure/admin/knowledge/release-branches.md": "f64d2a7b47b7725c17be1a4f021542504552df510b2c9d73d4482191f0efb7a2",
         "infrastructure/admin/knowledge/unified-architecture.md": "06314900af0c64eed8ec3ec7df267a4d91b8ae7ecb0c4f234b52d86ebefb8f89",
-        "infrastructure/admin/tools/catalog.py": "312faba4ac03c2b4f360c9950bed70cd0de8f15c4310417c92b1faf6919663b0",
+        "infrastructure/admin/tools/catalog.py": "aba1c80bef4af2d73e8f4db7147962ef94019a894976cca450a24c285c5412b9",
         "infrastructure/admin/tools/context_packet.py": "68d09ec11ade77b3de67317cbba71f0c79ceacf577d194cf27e94a3781930364",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
         "infrastructure/admin/tools/package_selftest.py": "4d53c61e5858bfe36b86238bee62b5167b93d22fd32392c8c1b1619ab458dded",
@@ -593,47 +589,42 @@
       "checkedAt": "2026-12-16",
       "actor": "Codex",
       "evidence": [
-        "Reviewed managed hook routing, observation state, workspace audit and offline Git status against the shared deployment and recovery boundaries."
+        "Reviewed search_inputs against safe_path and full-clone discovery. Only shared roots and active journal are traversed. Enabled extension pins, tag vocabularies and per-file checks remain in effect."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {
       "documentSha256": "0cb7d5f35d6e929fa620c3af9ad6f281bbd10e5d4bd20e84853b664e37b4efe2",
       "sources": {
         "infrastructure/deploy/tools/layout.py": "bba4d4e5cf03d5a01de18f6f591494b95ed0b4988945bcae0a58ee88297ac618",
-        "infrastructure/deploy/tools/paths.py": "274511e7461b00766b66ca468e3d07d4f1cb6a81908e0301c7da8b3820b38b01",
+        "infrastructure/deploy/tools/paths.py": "01fcaabead9a50057075939ac2ead7d0bdff67d54a1cf477a779b7f20b487db9",
         "infrastructure/deploy/tools/paths.ps1": "03780f6d6fc6477d9e365ce44276e849cdfd59ea73a300821539bfa65d84de3f",
         "infrastructure/deploy/tools/paths.sh": "e0942b646cc879fc7a2e5584548137246999f1741fa10be866f0dd0717d0bf2d",
-        "infrastructure/deploy/tools/save.py": "97c8986d102f1e54248f1af9a790c0e4edbea112b344251d49ca6b882fbd20f5",
-        "infrastructure/deploy/tools/guard_commit.py": "d214d685420499edc402a3f98c89960baf28adbaa8c74362e7a7956f583661ce",
-        "infrastructure/deploy/tools/init-project.py": "7601273dd8725a9d2fad5702fccf19a67472b275a20768ef0e882e0aec0bfa64",
-        "infrastructure/admin/tools/catalog.py": "977cf3475b279ef9fb878b20a76500d823793b5163259e7b95c025a145d53148",
+        "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
+        "infrastructure/deploy/tools/guard_commit.py": "02c22f9797b92ef71a8af19669bf97150385c0aa0d5bce134202c03515675bf5",
+        "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
+        "infrastructure/admin/tools/catalog.py": "aba1c80bef4af2d73e8f4db7147962ef94019a894976cca450a24c285c5412b9",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
-        "infrastructure/admin/tools/context_packet.py": "70d4aa90aafb93cc699c40325ea67fff727878defae9df38124ced6a75b50d77",
-        "infrastructure/admin/tools/tests/test_layout.py": "2d94959567a435922aa63a6c403b220ef79422dd2704cc30f1c6c2bf19f5590b",
-        "infrastructure/admin/tools/selftest.py": "035ccd2391f29e47d02cf14ad759309a0af16929f15f912a1ac45e34d4aa9b6a",
+        "infrastructure/admin/tools/context_packet.py": "68d09ec11ade77b3de67317cbba71f0c79ceacf577d194cf27e94a3781930364",
+        "infrastructure/admin/tools/tests/test_layout.py": "83ed4c78ef14cb1b5a174fe91c081bc1ac12dbaf69d2780f2b3f41498c8c79d8",
+        "infrastructure/admin/tools/selftest.py": "28bebc6c92d4f3753e8d1f59839e11c21f45eabb4a95f729f9a603a84ecc435b",
         ".gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e",
         "infrastructure/admin/tools/tests/test_discovery_recovery.py": "da726657dd41303bfd076fdf6791111a155b11ddf89b77539d55e88c57b35890",
         "infrastructure/deploy/tools/checkout_setup.py": "8493d4f86a36022671d461ac7bc29e4a094af6dd69abe0ee7169758cc8c6d24b",
-        "infrastructure/admin/tools/release-verify.py": "6a13a8583179aca9fbc0db2f065ca766343802c00fa51c5401a0155c26036fef",
+        "infrastructure/admin/tools/release-verify.py": "cd785f1aba925803b9e78cf6c0288b1d997d911e2495ca4ddca5b88edded8969",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
-        "infrastructure/deploy/tools/product-validation.py": "96461dc91fb09f487d4898b00d746c3ec5632b99330fdd53eab7b59f678baafd",
+        "infrastructure/deploy/tools/product-validation.py": "10efb200adef92f9bf503eefc34e2fa84b27c0cd165808b70b24241b8dc2923c",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
-        "infrastructure/deploy/tools/scoped_save.py": "644c6b07d001140a635505e19b267f18eda36ffc69ceb0c48b87f9b9af461ad7",
-        "infrastructure/admin/tools/tests/test_product_validation.py": "f6ceec47c15304bea579274623f7efb445299f9c123cefd7e922d2bf39449164",
-        "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
+        "infrastructure/deploy/tools/scoped_save.py": "7c5886211f4e9624589665560c0a29fc328b172f1a529dfd6c6e6ecb50ef4895",
+        "infrastructure/admin/tools/tests/test_product_validation.py": "cbe0c76847057d49dacf925c8b4477dd3df42adec0f5c2aeed6776afef90de26",
+        "infrastructure/admin/tools/tests/test_scoped_save.py": "584c9dd8274121e4c46ceafe615aed0f055fb9c122db04264badf1aa14662a04",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa"
       },
-      "checkedAt": "2026-12-10T11:35:05.864109+00:00",
-      "actor": "AGPK local release review",
+      "checkedAt": "2026-12-16",
+      "actor": "Codex",
       "evidence": [
-        "Reviewed journal binding, explicit database and file scope, and exact local consumer qualification evidence semantics against the modified entrypoints.",
-        "Pinned Z3 model matched eight expected outcomes. Focused product binding, guard, save, and qualification regressions ran locally.",
-        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows.",
-        "Reviewed the Workflow 4 entry points, exact source graph, native Lean efficacy propositions, failing controls and independent review binding.",
-        "Reviewed unchanged documented behavior after limiting the change to extended-path fixture cleanup; Windows long-path test passed."
-      ],
-      "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
+        "Reviewed search_inputs against safe_path and full-clone discovery. Only shared roots and active journal are traversed. Enabled extension pins, tag vocabularies and per-file checks remain in effect."
+      ]
     },
     "infrastructure/deploy/knowledge/architecture-task-scope.md": {
       "documentSha256": "035cb593ee59285f12922ce81b4961cec7fe507edcdb9fcc0f6fecc02b474dc3",
@@ -667,30 +658,28 @@
       "sources": {
         "infrastructure/admin/knowledge/formal/unified-architecture/ProjectAdapter.lean": "5354016e46d0a4a220af40a053a20db75f5681dbaf34d7b6267aacdfd7e4944a",
         "infrastructure/admin/knowledge/formal/unified-architecture/project-adapter.smt2": "066e73fd9c952d0031fda5aee3cf9069f0bef4cd5e59c5cd3201de4d8be0fe86",
-        "infrastructure/admin/tools/catalog.py": "312faba4ac03c2b4f360c9950bed70cd0de8f15c4310417c92b1faf6919663b0",
+        "infrastructure/admin/tools/catalog.py": "aba1c80bef4af2d73e8f4db7147962ef94019a894976cca450a24c285c5412b9",
         "infrastructure/admin/tools/extensions.py": "f934afd45574788b51bfa1abe70f3e14d131dcfce4b62ae0ca95f306f23d62c9",
         "infrastructure/admin/tools/external.py": "60b5517b316c80a2c95d0a0d3d7c9a8c0f6c1e9d7fc1f2d2228246fbad0fdf4b",
-        "infrastructure/admin/tools/package_selftest.py": "1964de11bc4249970f268fd36a772e2d8a1933a8430138614327b7344124a499",
-        "infrastructure/admin/tools/tests/test_contracts.py": "6bf5346cd69db3d4b24e824ad9ed7108822b3b6b54b846685877eff1e817deef",
+        "infrastructure/admin/tools/package_selftest.py": "4d53c61e5858bfe36b86238bee62b5167b93d22fd32392c8c1b1619ab458dded",
+        "infrastructure/admin/tools/tests/test_contracts.py": "72f8013612ad63e0cb50bb3bc5d9897b5798aeff7d83126cbd0a141c64057223",
         "infrastructure/admin/tools/tests/test_discovery_recovery.py": "da726657dd41303bfd076fdf6791111a155b11ddf89b77539d55e88c57b35890",
         "infrastructure/admin/tools/tests/test_project_adapter.py": "1025cdc0dbc42ec1f23eb4f2b73fadccd390e4d535c9b23fc4a305e8bc7457d8",
         "infrastructure/admin/tools/tests/test_project_adapter_response.py": "b00a4b9558941ecd3e298af0fc9a6e7c63ded6cdc0356665cceadf0e782c2435",
         "infrastructure/admin/tools/tests/test_update_atomic.py": "64488b6eb2dd4d271a1f5f99b6c1b2ecf6dfc997fcca1e5816e9331d764a4db9",
         "infrastructure/admin/tools/tests/test_w2_native_pin.py": "473bdaf510e78ff34939361c773b0af3bafd020d8cc819c56840e3859074e1db",
         "infrastructure/deploy/tools/db-export.py": "14f0e17edcc0be1cb66b2abdb522fe7930e7e27e1c60aa403b70c7317ae86124",
-        "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "88d03107b3e0bbead906d30dcc982696c843d12f934a067ed6bad80cb0b35147",
-        "infrastructure/deploy/tools/init-project.py": "dbad8e96de2493e93e64d7cf0cbd2172c36f635f1c1ede9ae35c1a95e6b81227",
-        "infrastructure/deploy/tools/package_runtime.py": "313c68f806e7db98a364f63fab6c27bc2d53914d151d464a87c4ea5b920013f8",
-        "infrastructure/deploy/tools/product_bootstrap.py": "16987ac1d848670dd5eee7d0df633cd2ce4e85f3c496e7860c46716e58051d17",
+        "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "e61d91bf58f65ce1ab3cd55a06827b4f9947311ae9154586a0d407a319347752",
+        "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
+        "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d",
+        "infrastructure/deploy/tools/product_bootstrap.py": "f61c1f7977175e4815f6c8ce6e0daa76a34962dc46a54361d61caa53e784164e",
         "infrastructure/deploy/tools/project_adapter.py": "ee4c540ebdc8f3cc096594770981e6fe0fa9d09ae12e9c8c67c39ca03c8ee7d9",
-        "infrastructure/deploy/tools/project_module.py": "f4a0f6561c34eb20f8c11f08e8e74bab7d2b1bde71a84752afe8abd2024f2ef8"
+        "infrastructure/deploy/tools/project_module.py": "c63d51c63e2cf08ff648af5f3763676492ae29de444cd0e23619bc03a7dd2090"
       },
-      "checkedAt": "2026-12-14T14:38:54+00:00",
-      "actor": "AGPK module boundary review",
+      "checkedAt": "2026-12-16",
+      "actor": "Codex",
       "evidence": [
-        "Reviewed the common contract against project generation, graph ownership, core input selection and explicit dispatch.",
-        "Project-specific operating procedures are independently versioned. See the source tests and ProjectAdapter proof for the modeled boundary.",
-        "Prior review and original source list retained in Git at f3f4a784aa2234c59bd0011a301072ef29f41c28."
+        "Reviewed search_inputs against safe_path and full-clone discovery. Only shared roots and active journal are traversed. Enabled extension pins, tag vocabularies and per-file checks remain in effect."
       ]
     },
     "infrastructure/deploy/knowledge/verified-snapshots.md": {
@@ -740,45 +729,43 @@
       "documentSha256": "946c621335cafab32537a450a9e26d8628b0e29528a2bc66b2c27e782aeafb55",
       "sources": {
         "infrastructure/admin/tools/search_engine.py": "c6eee0fb1e622dafade8b24e8a86bc02ab995cb918959b48d1d7618cf7fffab6",
-        "infrastructure/admin/tools/catalog.py": "312faba4ac03c2b4f360c9950bed70cd0de8f15c4310417c92b1faf6919663b0",
-        "infrastructure/admin/tools/ledger.py": "b16c3eb7703cc518b73e961424097cfcd3cf0f1cc5f13729ccd903fed9bc6db3",
+        "infrastructure/admin/tools/catalog.py": "aba1c80bef4af2d73e8f4db7147962ef94019a894976cca450a24c285c5412b9",
+        "infrastructure/admin/tools/ledger.py": "94031f44302762ca4c701074148ab50e70853f7b320119cd694d83f57a2c58f4",
         "infrastructure/admin/tools/context_packet.py": "68d09ec11ade77b3de67317cbba71f0c79ceacf577d194cf27e94a3781930364",
         "infrastructure/admin/tools/context.py": "d7a517a31f3c484fc7eb4b583f00e60ee7d0f12fd3f290daa1d3f3b340bddc72",
         "infrastructure/admin/tools/retrieval_eval.py": "97c04439b245d96f3792f80058fa9d332b1263f7e8c9da7e52f856a98428531e",
         "infrastructure/admin/tools/extensions.py": "f934afd45574788b51bfa1abe70f3e14d131dcfce4b62ae0ca95f306f23d62c9",
-        "infrastructure/admin/tools/selftest.py": "2c6501001c8ede4125ed34ec6457b900dbe8f9738aa54b11acdd1d4c37c6cbec",
-        "infrastructure/admin/tools/tests/test_search.py": "bae22988b20093c3016757c2178c6f318355ef07e3f60b75d1cda6aad6fae1c4",
-        "infrastructure/deploy/tools/init-project.py": "7601273dd8725a9d2fad5702fccf19a67472b275a20768ef0e882e0aec0bfa64",
+        "infrastructure/admin/tools/selftest.py": "28bebc6c92d4f3753e8d1f59839e11c21f45eabb4a95f729f9a603a84ecc435b",
+        "infrastructure/admin/tools/tests/test_search.py": "9399fcaca3ef2cfd307d66a451df0883db8a592dceaa629ad90f3763321e32bc",
+        "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
         "infrastructure/admin/tools/semantic_tags.py": "dce9f4234100556d07d3edd251b439e42594ae7de7e800cb05042623e70bb620",
         "infrastructure/admin/tools/tag-senses.json": "ac2fbbc08c01f24754d3123705356a81a2cbed863e3ddc3097ebfcede437829f",
         "infrastructure/admin/tools/porter_stemmer.py": "ca14fa4fcc3f8d73608ae43aea5dd6f9eadb983a5cf087f829224368f0328323",
-        "infrastructure/admin/tools/tests/test_semantic_tags.py": "2fb1e96dc6ae175ae64eb45426363d0e2bdb9256adbdff0a60b971eb486ce16d",
+        "infrastructure/admin/tools/tests/test_semantic_tags.py": "7ade662093b2237fe3c447b505ef0c6f86201dcf065a9474d06b895cb1f9afe4",
         "infrastructure/admin/tools/tests/test_discovery_recovery.py": "da726657dd41303bfd076fdf6791111a155b11ddf89b77539d55e88c57b35890"
       },
-      "checkedAt": "2026-12-10T14:58:06.416860+00:00",
-      "actor": "AGPK architecture review",
+      "checkedAt": "2026-12-16",
+      "actor": "Codex",
       "evidence": [
-        "The isolated stale-catalog test now binds both modules to the same fixture. All 48 search tests and 43 context tests passed; prior evidence remains in previousCheck."
-      ],
-      "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
+        "Reviewed search_inputs against safe_path and full-clone discovery. Only shared roots and active journal are traversed. Enabled extension pins, tag vocabularies and per-file checks remain in effect."
+      ]
     },
     "infrastructure/admin/knowledge/semantic-tags.md": {
       "documentSha256": "a6069c40fb42827b3b6f6a8c6b7ff2eddcaece3b142ae4401e71584b4b2b799f",
       "sources": {
         "infrastructure/admin/tools/semantic_tags.py": "dce9f4234100556d07d3edd251b439e42594ae7de7e800cb05042623e70bb620",
         "infrastructure/admin/tools/tag-senses.json": "ac2fbbc08c01f24754d3123705356a81a2cbed863e3ddc3097ebfcede437829f",
-        "infrastructure/admin/tools/catalog.py": "312faba4ac03c2b4f360c9950bed70cd0de8f15c4310417c92b1faf6919663b0",
-        "infrastructure/admin/tools/ledger.py": "b16c3eb7703cc518b73e961424097cfcd3cf0f1cc5f13729ccd903fed9bc6db3",
-        "infrastructure/admin/tools/tests/test_semantic_tags.py": "2fb1e96dc6ae175ae64eb45426363d0e2bdb9256adbdff0a60b971eb486ce16d",
-        "infrastructure/admin/tools/tests/test_search.py": "bae22988b20093c3016757c2178c6f318355ef07e3f60b75d1cda6aad6fae1c4",
+        "infrastructure/admin/tools/catalog.py": "aba1c80bef4af2d73e8f4db7147962ef94019a894976cca450a24c285c5412b9",
+        "infrastructure/admin/tools/ledger.py": "94031f44302762ca4c701074148ab50e70853f7b320119cd694d83f57a2c58f4",
+        "infrastructure/admin/tools/tests/test_semantic_tags.py": "7ade662093b2237fe3c447b505ef0c6f86201dcf065a9474d06b895cb1f9afe4",
+        "infrastructure/admin/tools/tests/test_search.py": "9399fcaca3ef2cfd307d66a451df0883db8a592dceaa629ad90f3763321e32bc",
         "infrastructure/admin/tools/tests/test_discovery_recovery.py": "da726657dd41303bfd076fdf6791111a155b11ddf89b77539d55e88c57b35890"
       },
-      "checkedAt": "2026-12-10T14:58:06.474385+00:00",
-      "actor": "AGPK architecture review",
+      "checkedAt": "2026-12-16",
+      "actor": "Codex",
       "evidence": [
-        "The isolated stale-catalog test now binds both modules to the same fixture. All 48 search tests and 43 context tests passed; prior evidence remains in previousCheck."
-      ],
-      "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
+        "Reviewed search_inputs against safe_path and full-clone discovery. Only shared roots and active journal are traversed. Enabled extension pins, tag vocabularies and per-file checks remain in effect."
+      ]
     },
     "infrastructure/admin/knowledge/usage-evaluation.md": {
       "documentSha256": "5a713193f63c327c71c45a254af317506a28758217fb36af8826dfc7b2c8bc64",

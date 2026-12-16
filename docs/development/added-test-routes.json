@@ -1,4 +1,7 @@
 {
   "test_product_gate.ProductGateTest.test_unavailable_journal_preserves_other_tip_verification": "agpk-exact-verification-evidence",
-  "test_product_identity.LocalProductIdentityTest.test_real_main_push_reports_missing_verification_without_rejection": "agpk-remote-checkpoints"
+  "test_product_identity.LocalProductIdentityTest.test_real_main_push_reports_missing_verification_without_rejection": "agpk-remote-checkpoints",
+  "test_upgrade_references.UpgradeReferencesTest.test_local_artifact_is_never_opened": "agpk-recoverable-working-state",
+  "test_upgrade_references.UpgradeReferencesTest.test_missing_archive_is_distinct_from_missing_blob": "agpk-recoverable-working-state",
+  "test_upgrade_references.UpgradeReferencesTest.test_project_relative_path": "agpk-recoverable-working-state"
 }

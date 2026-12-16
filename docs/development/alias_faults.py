@@ -12,7 +12,7 @@ def run(projection):
     scope = {}
     # Project both lookup keys identically. Preserve all the traversal and reporting code.
     for side in ("source", "destination"):
-        line = f"for key, path in _linked({side}):"
+        line = f"for key, path in _linked({side},coverage['{side}']):"
         if original.count(line) != 1:
             raise RuntimeError("Review identity projection targets")
         original = original.replace(line, line+"\n        key = "+projection)

@@ -318,7 +318,7 @@
         "infrastructure/deploy/tools/tool_hub.py": "98e957acc3aad1a3366a266776ad2d84ca2fb7fbba164a03a01927bd16c5e2f4",
         "infrastructure/deploy/tools/upgrade_references.py": "31896fdd570f6505a268173348d62a9b37075259789c92925541ecaa2d7d2810",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "078040480a421ff2862674bf73bbc894d646151d3119971f5fccf5a8c4890253",
-        "infrastructure/deploy/tools/workflow_client.py": "d5a1e1998c7a2055bfc26b540442e70e02c20bde611a05967271628cc4a0e0ac",
+        "infrastructure/deploy/tools/workflow_client.py": "c5562b9a5363cb33b3d3e4eaa773757e09527a34b01d89a6f0fa6d3de68f0c7f",
         "infrastructure/deploy/tools/workflow_entry.py": "8729d5dc47ea222b076c64b5c2258b87d5f1d94588e75f0db43ddf1e76884949",
         "infrastructure/deploy/tools/workspace.py": "d3ed3f4d6c161f2e8569311d6ccf36fad135fb0f02412f506093d532961f5b9c",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "c799bdcaad24da47493aec8a57102684dc8073e0a632031de609e765e43d1911",
@@ -341,7 +341,8 @@
       "checkedAt": "2026-12-16",
       "actor": "Codex",
       "evidence": [
-        "Reviewed field16 scoped preflight, parent imports, locked-read source pins, transaction recovery and first-tool generation. Hook evidence remains separate from Desktop trust, approval and release."
+        "Reviewed field16 scoped preflight, parent imports, locked-read source pins, transaction recovery and first-tool generation. Hook evidence remains separate from Desktop trust, approval and release.",
+        "Unmanaged directories and read-only commands do not need the legacy supervisor database. Managed write checks still use enrollment."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -604,7 +605,7 @@
         "infrastructure/deploy/tools/tool_hub.py": "98e957acc3aad1a3366a266776ad2d84ca2fb7fbba164a03a01927bd16c5e2f4",
         "infrastructure/deploy/tools/upgrade_references.py": "31896fdd570f6505a268173348d62a9b37075259789c92925541ecaa2d7d2810",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "078040480a421ff2862674bf73bbc894d646151d3119971f5fccf5a8c4890253",
-        "infrastructure/deploy/tools/workflow_client.py": "d5a1e1998c7a2055bfc26b540442e70e02c20bde611a05967271628cc4a0e0ac",
+        "infrastructure/deploy/tools/workflow_client.py": "c5562b9a5363cb33b3d3e4eaa773757e09527a34b01d89a6f0fa6d3de68f0c7f",
         "infrastructure/deploy/tools/workflow_entry.py": "8729d5dc47ea222b076c64b5c2258b87d5f1d94588e75f0db43ddf1e76884949",
         "infrastructure/deploy/tools/workspace.py": "d3ed3f4d6c161f2e8569311d6ccf36fad135fb0f02412f506093d532961f5b9c",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "c799bdcaad24da47493aec8a57102684dc8073e0a632031de609e765e43d1911",
@@ -627,7 +628,8 @@
       "checkedAt": "2026-12-16",
       "actor": "Codex",
       "evidence": [
-        "Reviewed field16 scoped preflight, parent imports, locked-read source pins, transaction recovery and first-tool generation. Hook evidence remains separate from Desktop trust, approval and release."
+        "Reviewed field16 scoped preflight, parent imports, locked-read source pins, transaction recovery and first-tool generation. Hook evidence remains separate from Desktop trust, approval and release.",
+        "Unmanaged directories and read-only commands do not need the legacy supervisor database. Managed write checks still use enrollment."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

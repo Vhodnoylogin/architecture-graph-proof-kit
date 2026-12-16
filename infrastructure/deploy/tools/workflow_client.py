@@ -152,7 +152,12 @@ def check(repo, project, data):
     if layout:
         return enforce(layout,data.get('session_id'),data)
     # Older installs without an active workspace still have enrolled product targets.
-    if not Path(repo).is_dir() or not supervisor._database_exists(None):
+    # A host database may exist for an entirely different project. A passive
+    # hook outside a journal has no product scope to resolve.
+    from layout import project_relative
+    if not (Path(repo)/project_relative(project)).is_dir() or not supervisor._database_exists(None):
+        return
+    if supervisor.command_tool(data.get('tool_name')) and targets(data)==[]:
         return
     eligible=[r for r in supervisor.protected_targets() if (r['repo'],r['project'])==
               (supervisor._path(repo),project)]

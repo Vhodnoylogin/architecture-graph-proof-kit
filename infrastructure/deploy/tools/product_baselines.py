@@ -305,10 +305,12 @@ def register(repo,pid,token):
                     raise ValueError('Preserve pending approval '+name)
             for name in paths:
                 write(child(repo,name),record)
-        subprocess.run([sys.executable,str(Path(__file__).with_name('save.py')),'--local-only',
+        saved_run = subprocess.run([sys.executable,str(repo/'infrastructure/deploy/tools/save.py'),'--local-only',
                         '--scope='+str(manifest),'Record signed product requirement selections'],
-                       cwd=repo,check=True,capture_output=True,timeout=240,
+                       cwd=repo,capture_output=True,timeout=240,
                        creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+    if saved_run.returncode:
+        raise ValueError((saved_run.stdout+saved_run.stderr).decode('utf8','replace')[-1300:])
     saved = current(repo,pid)
     for p in products:
         if saved.approved(p)['commit']!=body['commit']:
@@ -331,7 +333,7 @@ def legacy(snap,p,config,baseline):
     old = Snapshot(snap.repo,snap.pid,pin,snap.store)
     if p not in old.policy or old.policy[p].get('workflow',1)<3:
         raise ValueError('Product not enrolled at legacy approval')
-    if old.baseline(p)!=baseline:
+    if dict(old.baseline(p),policy=baseline['policy'])!=baseline:
         raise ValueError('approval-stale')
     return pin
 

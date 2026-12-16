@@ -44,6 +44,10 @@ def exercise(root,args):
     write_json(scope/'index/graph-sources.json',federated_graph.manifest_template('demo',[
         ('counter','fragments',base),('counter-reader','fragments',fixture.git(reader,'rev-parse','HEAD'))]))
     fixture.python(repo,TOOLS/'save.py','--local-only','Select workflows')
+    if os.environ.get('AGPK_TEST_SIGNED_COUNTER')=='1':
+        from product_baselines_check import single
+        os.environ.update(fixture.env)
+        single(root,repo)
     fixture.python(repo,GATE,'install','counter','--product-checkout',product)
     env=dict(fixture.env,AI_TOOL_RUNTIME_CONFIG=str(repo.parent/'local/z3.json'),CODEX_THREAD_ID='one')
     os.environ.update(env)

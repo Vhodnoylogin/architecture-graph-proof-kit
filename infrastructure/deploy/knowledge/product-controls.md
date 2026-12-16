@@ -107,7 +107,7 @@ product work when that task is authorized.
 ### Development branches and delivery evidence
 
 The product `pre-push` hook checks each destination separately. Every tag and the
-branches `main` and `master` (including case variants) always require delivery evidence.
+branches `main` and `master` (including case variants) receive an advisory evidence check.
 All other branches, including `develop`, accept work in progress by default. An authorized
 push to a development branch can share several commits and a graph snapshot while
 verification is pending. It creates no release claim or delivery receipt. Keep these
@@ -118,12 +118,17 @@ still apply. AGPK grants no network authority.
 To narrow the set of development branches, add `"developmentBranches": ["develop", "draft/integration"]`
 to the product in `knowledge/product-controls.json`. Use a nonempty list of distinct exact
 short names. The names `main`, `master` and `HEAD` are reserved. With this list, all unlisted
-branches require delivery evidence. Save the journal, reinstall the product gate on each
+branches receive the same advisory check. Save the journal, reinstall the product gate on each
 enrolled checkout and check the installed list with `audit`. Remove the field, save and
 reinstall to restore the default. The list leaves plan selectors and tested tree seals
 unchanged. Changes to verification policy or proof inputs still require verification.
 
-For a push with several destinations, every strict destination must pass. The hook
+A product release delivers tested code to main. A release page and an archive
+are optional. The lead checks the intended revision and resolves findings before
+calling it tested. Missing evidence or an unavailable journal produces a warning
+and a pending observation per tip. It does not veto Git delivery. A successful
+push alone never proves verification. Use verify for a strict evidence verdict.
+For a push with several destinations, review each tip independently. The hook
 checks the final commit of each such branch or tag against the saved journal Git and
 Dolt pair. Intermediate drafts need no separate records. An exact change record for
 the tip takes precedence. If none exists, the gate can verify a separate graph snapshot

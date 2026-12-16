@@ -104,6 +104,9 @@ def build(rows):
         for child in children:
             require(child not in prior, child)
             prior[child] = parent
+    for key, route in read(HERE/'added-test-routes.json').items():
+        require(key not in prior, key)
+        prior[key] = dict(route=route, controls=[])
     require(set(prior) == set(rows), 'unaccounted test change')
     files = {}
     for key, sites in sorted(rows.items()):

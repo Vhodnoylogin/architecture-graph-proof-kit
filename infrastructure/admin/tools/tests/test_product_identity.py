@@ -176,6 +176,14 @@ class LocalProductIdentityTest(unittest.TestCase):
         self.assertFalse(checkout.plan_path.exists())
         self.verify()
 
+    def test_real_main_push_reports_missing_verification_without_rejection(self):
+        self.install_gate()
+        self.git(self.checkout, 'commit', '-qm', 'Test transport only', '--allow-empty')
+        pushed = self.git(self.checkout, 'push', 'origin', 'HEAD:refs/heads/main')
+        tip = self.git(self.checkout, 'rev-parse', 'HEAD').stdout.strip()
+        self.assertIn(b'AGPK: unverified delivery ' + tip, pushed.stderr)
+        self.assertEqual(self.git(self.origin, 'rev-parse', 'refs/heads/main').stdout.strip(), tip)
+
     def test_local_identity_never_grants_delivery_evidence(self):
         checkout = self.install_gate()
         for remote, destination, ref in [('origin', self.origin.as_uri(), 'refs/heads/main'),
@@ -183,8 +191,10 @@ class LocalProductIdentityTest(unittest.TestCase):
                                          ('https://example.invalid/demo', 'https://example.invalid/demo', 'refs/tags/v1')]:
             refs = f'HEAD {self.anchor} {ref} {"0" * len(self.anchor)}\n'.encode()
             with patch.object(gate, 'verify_saved', side_effect=ValueError('missing evidence')) as verify:
-                with self.assertRaisesRegex(ValueError, 'missing evidence'):
+                with patch.object(gate.supervisor, 'record') as record:
                     gate.pre_push(checkout, remote, destination, refs)
+                self.assertEqual([c.args[4:6] for c in record.call_args_list],
+                                 [('delivery-gate','pending')])
                 verify.assert_called_once_with(checkout, self.journal, 'test', 'demo', {self.anchor})
 
     def test_installed_hook_refuses_rewritten_or_substituted_destination(self):

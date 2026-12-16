@@ -4,6 +4,7 @@ from importlib import import_module
 from io import StringIO
 from types import SimpleNamespace
 import os
+from contextlib import redirect_stderr
 from pathlib import Path
 import subprocess
 import sys
@@ -228,8 +229,9 @@ class ProductGateTest(unittest.TestCase):
         self.assertEqual(self.checkout.head(), self.baseline)
         refs = f'refs/heads/main {self.baseline} refs/heads/main {self.baseline}\n'.encode()
         with patch.object(gate, 'verify_saved', side_effect=ValueError('AGPK delivery check refused')) as verify:
-            with self.assertRaisesRegex(ValueError, 'AGPK delivery check refused'):
+            with redirect_stderr(StringIO()) as warning:
                 gate.pre_push(self.checkout, 'origin', ORIGIN, refs)
+            self.assertIn('AGPK delivery check refused', warning.getvalue())
             verify.assert_called_once()
         self.assertEqual((self.product / 'preserved-push-input').read_bytes(), refs)
         self.assertEqual((self.product / 'preserved-push-args').read_text().splitlines(), ['origin', ORIGIN])
@@ -262,9 +264,12 @@ class ProductGateTest(unittest.TestCase):
                 patch.object(gate, 'verify_saved', return_value=('a' * 40, {self.baseline: self.baseline}),
                              side_effect=ValueError('missing record')) as verify, \
                 patch.object(gate.subprocess, 'run', return_value=Mock(returncode=0)) as runner:
-            with self.assertRaisesRegex(ValueError, 'missing record'):
+            with redirect_stderr(StringIO()) as warning:
                 gate.pre_push(self.checkout, 'origin', ORIGIN, raw)
-            runner.assert_not_called()
+            self.assertIn('missing record', warning.getvalue())
+            runner.assert_called_once_with(['git', 'lfs', 'pre-push', 'origin', ORIGIN],
+                                           input=raw, cwd=self.product)
+            runner.reset_mock()
             verify.side_effect = None
             gate.pre_push(self.checkout, 'origin', ORIGIN, raw)
             runner.assert_called_once_with(['git', 'lfs', 'pre-push', 'origin', ORIGIN],
@@ -485,8 +490,9 @@ class ProductGateTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gate.pre_push(self.checkout, 'origin', 'https://github.com/example/other.git', draft)
             verify.assert_not_called()
-            with self.assertRaisesRegex(ValueError, 'missing record'):
+            with redirect_stderr(StringIO()) as warning:
                 gate.pre_push(self.checkout, 'origin', ORIGIN, draft + strict)
+            self.assertIn('missing record', warning.getvalue())
             verify.assert_called_once_with(self.checkout, self.journal, PROJECT, PRODUCT, {self.baseline})
             self.assertFalse(any(call.args[4:6] in (('saved', 'passed'), ('delivery-gate', 'passed'))
                                  for call in record.call_args_list))
@@ -494,6 +500,21 @@ class ProductGateTest(unittest.TestCase):
             with patch.object(gate.graph_cli, 'active_project', return_value=(PROJECT, {})), \
                     self.assertRaisesRegex(ValueError, 'missing record'):
                 gate.verify(self.checkout, self.journal, PRODUCT, tip)
+
+    def test_unavailable_journal_preserves_other_tip_verification(self):
+        with self.available_journal():
+            self.install()
+        self.file.write_text('unattested\n')
+        self.commit(self.product, 'draft')
+        tips = sorted([self.baseline, self.checkout.head()])
+        refs = ''.join(f'HEAD {tip} refs/heads/{branch} {"0"*40}\n'
+                       for tip, branch in zip(tips, ('main', 'master'))).encode()
+        with patch.object(gate, 'verify_saved', side_effect=[
+                OSError('journal unavailable'), ('a'*40, {tips[1]: tips[1]})]), \
+                patch.object(gate.supervisor, 'record') as record, redirect_stderr(StringIO()):
+            gate.pre_push(self.checkout, 'origin', ORIGIN, refs)
+        self.assertEqual([(c.kwargs['revision'], c.args[5]) for c in record.call_args_list
+                          if c.args[4]=='delivery-gate'], [(tips[0], 'pending'), (tips[1], 'passed')])
 
     def test_draft_matching_preserves_unicode_in_the_destination_ref(self):
         with self.available_journal(development_branches=['develop']):
@@ -503,8 +524,9 @@ class ProductGateTest(unittest.TestCase):
             self.git(self.product, 'check-ref-format', destination)
             refs = f'HEAD {self.baseline} {destination} {"0" * 40}\n'.encode()
             with patch.object(gate, 'verify_saved', side_effect=ValueError('strict destination')) as verify:
-                with self.assertRaisesRegex(ValueError, 'strict destination'):
+                with redirect_stderr(StringIO()) as warning:
                     gate.pre_push(self.checkout, 'origin', ORIGIN, refs)
+                self.assertIn('strict destination', warning.getvalue())
                 verify.assert_called_once()
 
     def test_draft_destination_preserves_the_local_execution_contract(self):
@@ -531,8 +553,9 @@ class ProductGateTest(unittest.TestCase):
             for destination in ('refs/heads/main', 'refs/heads/master', 'refs/heads/MAIN', 'refs/tags/develop'):
                 with self.subTest(destination=destination):
                     strict = f'HEAD {self.baseline} {destination} {"0" * 40}\n'.encode()
-                    with self.assertRaisesRegex(ValueError, 'legacy delivery refused'):
+                    with redirect_stderr(StringIO()) as warning:
                         gate.pre_push(self.checkout, 'origin', ORIGIN, draft + strict)
+                    self.assertIn('legacy delivery refused', warning.getvalue())
                     verify.assert_called_once_with(self.checkout, self.journal, PROJECT, PRODUCT, {self.baseline})
                     verify.reset_mock()
         old = gate.binding(self.checkout)

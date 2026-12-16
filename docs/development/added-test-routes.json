@@ -1,0 +1,4 @@
+{
+  "test_product_gate.ProductGateTest.test_unavailable_journal_preserves_other_tip_verification": "agpk-exact-verification-evidence",
+  "test_product_identity.LocalProductIdentityTest.test_real_main_push_reports_missing_verification_without_rejection": "agpk-remote-checkpoints"
+}

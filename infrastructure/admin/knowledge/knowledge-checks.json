@@ -161,8 +161,8 @@
         "infrastructure/admin/tools/tests/test_product_bootstrap.py": "2dcd7b7aedf042b77c66c5cba101231567bd827dca22fa92a2fc0bccb102f04e",
         "infrastructure/admin/tools/tests/test_product_candidate.py": "d5b6badcbb98a49279452deebe1f30a5cdc7ac4e4c8abb9bc3ea700083ce3ab2",
         "infrastructure/admin/tools/tests/test_product_development.py": "945970cc0c16eb4b35155b0d74d4e2fa5eed0c1cb11f3ce8124481871c85443e",
-        "infrastructure/admin/tools/tests/test_product_gate.py": "d177c5a440553934e06e1a3e40d3142be2bd64cd2988bd1cb63c556c3988605a",
-        "infrastructure/admin/tools/tests/test_product_identity.py": "7fef6f5944f00267ea82d83049f55114c99f2957f270b0daab5f20a27b893e98",
+        "infrastructure/admin/tools/tests/test_product_gate.py": "33d729f643db5fc1ff2de0f003d5fb8d02789d47f9e4b0db472c444af45b4c01",
+        "infrastructure/admin/tools/tests/test_product_identity.py": "b89e532944d68487534aac53e7f66ddb9693bdc76e576532c3990243ac81a6d9",
         "infrastructure/admin/tools/tests/test_product_plan.py": "54ad7e699c80286e983261f1bb86d36d305d8066dba7dcaf385d986d6b1f9792",
         "infrastructure/admin/tools/tests/test_product_source_graph.py": "6e063b402cf6bff3702b1d65faa6cd65a2ba5e5492ae92e23bfc971d59af145b",
         "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "6d3541fb7b88924968588f8eb1891640bf59a96d7100fe6c8074370f5cafc383",
@@ -201,7 +201,7 @@
         "infrastructure/deploy/knowledge/local-agents.md": "e7e1a877a0b07307185568e746f91b630348268220d4e0ddc89b9452bf9baec2",
         "infrastructure/deploy/knowledge/local-package.md": "e3c2231f7c4a6155a86c5b7623e7edd2f2db7037f2a2343ee3be5fa2bba30335",
         "infrastructure/deploy/knowledge/product-architecture.md": "b5bbff88cfb735ce4ab5620f8c468d271c39b93d043cf9f7892a5c90a755191e",
-        "infrastructure/deploy/knowledge/product-controls.md": "eb63cd33b625034a867ee95e9379e584616112202284c9c8e6bd293d375e0625",
+        "infrastructure/deploy/knowledge/product-controls.md": "86e61ff77ef8cca2ae94dfa90583f2217e8fbc5c2efd501772193f488b65cff2",
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
@@ -278,7 +278,7 @@
         "infrastructure/deploy/tools/primary_w4_package_replay.py": "e24998095498c3e143c90831b04c126f022a75e747ddc169feeac6fb75b91fb2",
         "infrastructure/deploy/tools/private_verifier_dispatch.py": "ffa8335e8bf6b484eea231d129e8a7044ba3365b45d8ef027572d7bcb99b160d",
         "infrastructure/deploy/tools/product-development.py": "462dabbcc50936dcce3edbbd4ae9280e38e342a3f2c2c66593a7559646aba103",
-        "infrastructure/deploy/tools/product-gate.py": "c63dc53b5651e77ffc0849c2a447d4d33c169fc6538a9457de6aed2d4981fbda",
+        "infrastructure/deploy/tools/product-gate.py": "9bdc431a444ddc8b555dcc20ca9692f18ee41f1b766389940c821e29ee4d79cc",
         "infrastructure/deploy/tools/product-validation.py": "10efb200adef92f9bf503eefc34e2fa84b27c0cd165808b70b24241b8dc2923c",
         "infrastructure/deploy/tools/product_acceptance.py": "2fb3f4b18fe91d97e9bacec38ee8d107ad5e1fef2ab1d44f089edb70e7778d75",
         "infrastructure/deploy/tools/product_architecture.py": "c6f2c7214d49137aa95cbc670b478657056a2671d040be1b05eff18a3ae6cffc",
@@ -321,10 +321,10 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "ec4ebb03830c1fbcb661b407518b621a115ffeb1e6eacaef92ec46bc72988317"
       },
-      "checkedAt": "2026-12-16T10:11:43.648985+00:00",
+      "checkedAt": "2026-12-16T10:13:09.694541+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed cross-root file identity checks under stable input assumptions, repeated before publication, exclusions for external managers and recovery by independent restore."
+        "Reviewed advisory evidence per delivery tip, preserved identity and Git LFS behavior, strict explicit verification and real local Git transport."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -437,8 +437,8 @@
         "infrastructure/admin/tools/tests/test_product_bootstrap.py": "2dcd7b7aedf042b77c66c5cba101231567bd827dca22fa92a2fc0bccb102f04e",
         "infrastructure/admin/tools/tests/test_product_candidate.py": "d5b6badcbb98a49279452deebe1f30a5cdc7ac4e4c8abb9bc3ea700083ce3ab2",
         "infrastructure/admin/tools/tests/test_product_development.py": "945970cc0c16eb4b35155b0d74d4e2fa5eed0c1cb11f3ce8124481871c85443e",
-        "infrastructure/admin/tools/tests/test_product_gate.py": "d177c5a440553934e06e1a3e40d3142be2bd64cd2988bd1cb63c556c3988605a",
-        "infrastructure/admin/tools/tests/test_product_identity.py": "7fef6f5944f00267ea82d83049f55114c99f2957f270b0daab5f20a27b893e98",
+        "infrastructure/admin/tools/tests/test_product_gate.py": "33d729f643db5fc1ff2de0f003d5fb8d02789d47f9e4b0db472c444af45b4c01",
+        "infrastructure/admin/tools/tests/test_product_identity.py": "b89e532944d68487534aac53e7f66ddb9693bdc76e576532c3990243ac81a6d9",
         "infrastructure/admin/tools/tests/test_product_plan.py": "54ad7e699c80286e983261f1bb86d36d305d8066dba7dcaf385d986d6b1f9792",
         "infrastructure/admin/tools/tests/test_product_source_graph.py": "6e063b402cf6bff3702b1d65faa6cd65a2ba5e5492ae92e23bfc971d59af145b",
         "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "6d3541fb7b88924968588f8eb1891640bf59a96d7100fe6c8074370f5cafc383",
@@ -474,7 +474,7 @@
         "infrastructure/deploy/knowledge/local-agents.md": "e7e1a877a0b07307185568e746f91b630348268220d4e0ddc89b9452bf9baec2",
         "infrastructure/deploy/knowledge/local-package.md": "e3c2231f7c4a6155a86c5b7623e7edd2f2db7037f2a2343ee3be5fa2bba30335",
         "infrastructure/deploy/knowledge/product-architecture.md": "b5bbff88cfb735ce4ab5620f8c468d271c39b93d043cf9f7892a5c90a755191e",
-        "infrastructure/deploy/knowledge/product-controls.md": "eb63cd33b625034a867ee95e9379e584616112202284c9c8e6bd293d375e0625",
+        "infrastructure/deploy/knowledge/product-controls.md": "86e61ff77ef8cca2ae94dfa90583f2217e8fbc5c2efd501772193f488b65cff2",
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
@@ -543,7 +543,7 @@
         "infrastructure/deploy/tools/primary_w4_package_replay.py": "e24998095498c3e143c90831b04c126f022a75e747ddc169feeac6fb75b91fb2",
         "infrastructure/deploy/tools/private_verifier_dispatch.py": "ffa8335e8bf6b484eea231d129e8a7044ba3365b45d8ef027572d7bcb99b160d",
         "infrastructure/deploy/tools/product-development.py": "462dabbcc50936dcce3edbbd4ae9280e38e342a3f2c2c66593a7559646aba103",
-        "infrastructure/deploy/tools/product-gate.py": "c63dc53b5651e77ffc0849c2a447d4d33c169fc6538a9457de6aed2d4981fbda",
+        "infrastructure/deploy/tools/product-gate.py": "9bdc431a444ddc8b555dcc20ca9692f18ee41f1b766389940c821e29ee4d79cc",
         "infrastructure/deploy/tools/product-validation.py": "10efb200adef92f9bf503eefc34e2fa84b27c0cd165808b70b24241b8dc2923c",
         "infrastructure/deploy/tools/product_acceptance.py": "2fb3f4b18fe91d97e9bacec38ee8d107ad5e1fef2ab1d44f089edb70e7778d75",
         "infrastructure/deploy/tools/product_architecture.py": "c6f2c7214d49137aa95cbc670b478657056a2671d040be1b05eff18a3ae6cffc",
@@ -586,10 +586,10 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "ec4ebb03830c1fbcb661b407518b621a115ffeb1e6eacaef92ec46bc72988317"
       },
-      "checkedAt": "2026-12-16T10:11:43.833164+00:00",
+      "checkedAt": "2026-12-16T10:13:09.886074+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed cross-root file identity checks under stable input assumptions, repeated before publication, exclusions for external managers and recovery by independent restore."
+        "Reviewed advisory evidence per delivery tip, preserved identity and Git LFS behavior, strict explicit verification and real local Git transport."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

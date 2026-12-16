@@ -773,9 +773,19 @@ def pre_push(checkout, remote, remote_url, raw_refs):
     run_preserved_hook(checkout, data, 'pre-push', (remote, remote_url), raw_refs)
     commits = push_commits(checkout, (line.decode('utf-8') for line in raw_refs.splitlines()),
                            development_branches=development_branches(data), verify_tip=verify_tip)
-    if commits:
-        revision, sources = verify_saved(checkout, repo, data['project'], data['product'], commits)
-        for tip, source in sources.items():
+    for tip in sorted(commits):
+        try:
+            revision, sources = verify_saved(checkout, repo, data['project'], data['product'], {tip})
+            source = sources[tip]
+        except Exception as error:
+            # Only the evidence lookup is advisory. Never convert an unavailable
+            # journal into a verified release or swallow a transport rejection.
+            reason = ' '.join(str(error).split())[:360]
+            print(f'AGPK: unverified delivery {tip} ({type(error).__name__}): {reason}. '
+                  'Inspect product-gate.py verify for the exact revision.', file=sys.stderr)
+            supervisor.record(repo, data['project'], data['product'], checkout.path, 'delivery-gate',
+                              'pending', revision=tip)
+        else:
             supervisor.record(repo, data['project'], data['product'], checkout.path, 'saved', 'passed',
                               revision=source, evidence=revision)
             supervisor.record(repo, data['project'], data['product'], checkout.path, 'delivery-gate', 'passed',

@@ -298,7 +298,7 @@
         "infrastructure/deploy/tools/product_plan.py": "8ffb08f343169aa479cfb88bd8f9c29da2f023a3066b8d48459609557c05f461",
         "infrastructure/deploy/tools/product_source_graph.py": "ffd127603258eff4793ef2225429856c09fae9e9252d52a8ca2100cf7c070062",
         "infrastructure/deploy/tools/product_structured_oracle.py": "ca529caf05ef1d299d7ce14c4ff6d16cde65e9ff0b2392a0c6aa0075c88b1e16",
-        "infrastructure/deploy/tools/product_test_efficacy.py": "693c14ad838215296c9dab367f381701a4a3d3c760a210d14574ee5e5e84084c",
+        "infrastructure/deploy/tools/product_test_efficacy.py": "8b319eb5533bbf248ce96d7221fc3815854bc7084e247b538844bbc95a638778",
         "infrastructure/deploy/tools/product_test_run.py": "38790931d98b2c6f2c37d881d04cc9b5cad3f4340e4f995e208ebb1eccd23922",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
         "infrastructure/deploy/tools/project_adapter.py": "ee4c540ebdc8f3cc096594770981e6fe0fa9d09ae12e9c8c67c39ca03c8ee7d9",
@@ -336,13 +336,13 @@
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
         "infrastructure/deploy/tools/workspace_task.py": "d1817e06c4c7d0d166aa02ea045073528ff1438049fc4d4d81dd2c2242133bf6",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
-        "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
+        "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2",
+        "infrastructure/deploy/tools/product_cpp_ast.py": "54d918f693a1df5ed6e1ba0be3e4a1e92082e5d21037e239ee8d9f20a9e940aa"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-16T21:11:31.620019+00:00",
+      "actor": "AGPK primary reviewer",
       "evidence": [
-        "Reviewed field16 scoped preflight, parent imports, locked-read source pins, transaction recovery and first-tool generation. Hook evidence remains separate from Desktop trust, approval and release.",
-        "Unmanaged directories and read-only commands do not need the legacy supervisor database. Managed write checks still use enrollment."
+        "Preflight and finish remain distinct. Locked-read exact snapshot checks now also require compiler evidence. See docs/development/field16.md, clang_ast_check.py and field16_native.py."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -585,7 +585,7 @@
         "infrastructure/deploy/tools/product_plan.py": "8ffb08f343169aa479cfb88bd8f9c29da2f023a3066b8d48459609557c05f461",
         "infrastructure/deploy/tools/product_source_graph.py": "ffd127603258eff4793ef2225429856c09fae9e9252d52a8ca2100cf7c070062",
         "infrastructure/deploy/tools/product_structured_oracle.py": "ca529caf05ef1d299d7ce14c4ff6d16cde65e9ff0b2392a0c6aa0075c88b1e16",
-        "infrastructure/deploy/tools/product_test_efficacy.py": "693c14ad838215296c9dab367f381701a4a3d3c760a210d14574ee5e5e84084c",
+        "infrastructure/deploy/tools/product_test_efficacy.py": "8b319eb5533bbf248ce96d7221fc3815854bc7084e247b538844bbc95a638778",
         "infrastructure/deploy/tools/product_test_run.py": "38790931d98b2c6f2c37d881d04cc9b5cad3f4340e4f995e208ebb1eccd23922",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
         "infrastructure/deploy/tools/project_adapter.py": "ee4c540ebdc8f3cc096594770981e6fe0fa9d09ae12e9c8c67c39ca03c8ee7d9",
@@ -623,13 +623,13 @@
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
         "infrastructure/deploy/tools/workspace_task.py": "d1817e06c4c7d0d166aa02ea045073528ff1438049fc4d4d81dd2c2242133bf6",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
-        "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
+        "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2",
+        "infrastructure/deploy/tools/product_cpp_ast.py": "54d918f693a1df5ed6e1ba0be3e4a1e92082e5d21037e239ee8d9f20a9e940aa"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-16T21:11:32.102085+00:00",
+      "actor": "AGPK primary reviewer",
       "evidence": [
-        "Reviewed field16 scoped preflight, parent imports, locked-read source pins, transaction recovery and first-tool generation. Hook evidence remains separate from Desktop trust, approval and release.",
-        "Unmanaged directories and read-only commands do not need the legacy supervisor database. Managed write checks still use enrollment."
+        "Preflight and finish remain distinct. Locked-read exact snapshot checks now also require compiler evidence. See docs/development/field16.md, clang_ast_check.py and field16_native.py."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

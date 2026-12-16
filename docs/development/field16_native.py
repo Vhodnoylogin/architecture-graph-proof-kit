@@ -60,6 +60,31 @@ def main(compiler):
         _architecture_sources(checkout,'HEAD',tree,plan,['read.cpp','read api.h','tests/test.cpp'])
         assert len(bind(checkout,tree,spec,topology)['nativeSources'])==3
         print('PASS staged source and ABI header')
+        from product_test_efficacy import run as verify, validate_run
+        from product_test_run import execute_snapshot
+        from copy import deepcopy
+        git(root,'-c','user.name=Example','-c','user.email=test@example.invalid','commit','-qm','adapter')
+        commit=checkout.head()
+        # Unit fixture for compiler integration only. No solver credit from this stub.
+        proof=dict(definitionSha256=bind(checkout,commit,spec,topology)['definitionSha256'],
+                   status='proved-model',profile=cpp.READ_PROFILE)
+        with tempfile.TemporaryDirectory() as logs:
+            _,receipt=verify(checkout,commit,spec,topology,proof,logs,
+                             execute_snapshot=execute_snapshot,compiler=binding)
+            validate_run(spec,bind(checkout,commit,spec,topology),proof,commit,receipt)
+            print('PASS exact Git AST',receipt['compilerAst']['definition'])
+            damaged=deepcopy(receipt)
+            import json
+            damaged['compilerAst']['definition']['body']+=1
+            forged=(json.dumps(damaged['compilerAst']['definition'],sort_keys=True)+'\n').encode()
+            damaged['compilerAst']['process']['stdoutSha256']=hashlib.sha256(forged).hexdigest()
+            try:
+                validate_run(spec,receipt['binding'],proof,commit,damaged)
+            except ValueError as error:
+                assert 'AST' in str(error)
+                print('PASS altered AST rejected')
+            else:
+                raise AssertionError('shifted body accepted')
         def run(label,text,expected):
             (root/'read.cpp').write_bytes(text.encode())
             r=subprocess.run(cmd,cwd=root,capture_output=True)

@@ -21,6 +21,17 @@ predicate. Field16.lean proves abstract implications. Neither proves the C++ mem
 real synchronization or complete C++23 parsing. Macros, overloads and arbitrary ABI adapters
 need separate qualification. Historical scalar tests retain their C++17 compiler mode.
 
+## C++23 compiler identity
+
+For new locked-read runs, pinned clang++ checks the whole C++23 translation unit
+in the managed Git snapshot before execution. The unique definition must agree
+with the byte offset used for mutation. Validate symbol, compiler, source digest,
+body position and observation log. Re-run historical checks to obtain AST evidence.
+Run docs/development/clang_ast_check.py and docs/development/field16_native.py with
+the absolute clang++ path. The latter uses a fixture proof object without Lean credit.
+Direct calls describe syntax only. inspect_unit supports qualified names. Managed
+mutation still needs a dedicated adapter. External SDK builds require additional flags.
+
 ## Adoption
 
 Use a clean pinned candidate on a disposable copy first. Save Git and Dolt together,

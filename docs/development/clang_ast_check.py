@@ -60,6 +60,10 @@ class CompilerAst(unittest.TestCase):
     def test_direct_calls_only(self):
         self.assertEqual([call.split('::')[-1] for call in selected()['calls']], ['read_bytes'])
 
+    def test_unused_lambda_is_not_a_direct_call(self):
+        source = b'int hidden(); int dispatch(){auto unused=[](){return hidden();};return 0;}'
+        self.assertEqual(inspect(source)['calls'], [])
+
     def test_missing_symbol(self):
         with self.assertRaises(ValueError):
             inspect(b'int dispatch_more() { return 1; }')

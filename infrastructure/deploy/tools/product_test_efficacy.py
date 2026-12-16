@@ -2,6 +2,7 @@
 import ast
 from importlib import import_module
 from io import BytesIO
+import json
 import keyword
 import os
 from pathlib import Path, PurePosixPath
@@ -417,6 +418,11 @@ def _material(checkout, tree, spec, topology):
         extra['nativeSources'] = {name: graph.digest(raw) for name, raw in sorted(blobs.items())}
         if mode == cpp.READ_PROFILE:
             cpp.check_read_header(blobs[native['header']],source['symbol'])
+            # Bind the byte position used for mutation independently of Clang.
+            entries = cpp.definitions(function_raw)[0].get(source['symbol'], [])
+            if len(entries) != 1:
+                raise ValueError('Use one named read adapter')
+            extra['bodyOffset'] = len(cpp.text(function_raw)[:entries[0][1]].encode()) - 1
         function_line = None
         mutants = (cpp.read_controls(function_raw, source['symbol'], cases) if mode == cpp.READ_PROFILE
                    else cpp.control(function_raw, source['symbol'], native['parameters'], cases))
@@ -612,6 +618,18 @@ def run(checkout, commit, spec, topology, proof, folder, *, execute_snapshot, ti
     options = {'timeout': timeout, 'project_id': project_id, 'resources': resources}
     is_native = mode in cpp.PROFILES
     command = _native_command(spec, compiler) if is_native else _command(binding, function_line)
+    if mode == cpp.READ_PROFILE:
+        import product_cpp_ast
+        source = binding['functionSource']
+        byte_offset = binding['bodyOffset'] + 1
+        inspect = [sys.executable, '-I', '-B', product_cpp_ast.__file__, compiler['path'],
+                   compiler['sha256'], source['path'], source['symbol'], str(byte_offset)]
+        ast_run = execute_snapshot(checkout, commit, folder / 'ast', inspect, **options)
+        if ast_run['exitCode']:
+            raise ValueError(f"C++23 AST check failed. See {ast_run['stderr']}")
+        observation = json.loads(Path(ast_run['stdout']).read_bytes())
+        if observation['sourceSha256'] != source['sha256'] or observation['body'] + 1 != byte_offset:
+            raise ValueError('AST does not identify the controlled Git definition')
     normal = execute_snapshot(checkout, commit, folder / 'original', command, **options)
     completed = _observed_marker(normal, 0, b'AGPK_EFFICACY_TEST_COMPLETED')
     controls = []
@@ -638,6 +656,8 @@ def run(checkout, commit, spec, topology, proof, folder, *, execute_snapshot, ti
               'binding': binding, 'original': {**_process(normal), 'completed': completed}, 'controls': controls}
     if is_native:
         result['clangCppSha256'] = compiler['sha256']
+    if mode == cpp.READ_PROFILE:
+        result['compilerAst'] = dict(process=_process(ast_run), definition=observation)
     return {**normal, 'command': command, 'exitCode': normal['exitCode'] or (0 if passed else 1)}, result
 
 
@@ -650,6 +670,26 @@ def _valid_process(record, status, fields):
                  and bool(record['resourceTicket'])))
 
 
+def _validate_ast(receipt, source, offset, compiler):
+    if (not isinstance(receipt, dict) or receipt.keys() != {'process', 'definition'}
+            or not _valid_process(receipt['process'], 0, PROCESS_FIELDS)):
+        raise ValueError('Missing successful compiler AST observation')
+    node = receipt['definition']
+    if (not isinstance(node, dict) or node.keys() != {'sourceSha256', 'definitionSha256', 'mangledName',
+            'signature', 'standard', 'body', 'start', 'end', 'calls', 'symbol', 'compilerSha256'}
+            or node['symbol'] != source['symbol'] or node['compilerSha256'] != compiler
+            or type(offset) is not int or node['body'] != offset
+            or node['standard'] != 'c++23' or node['sourceSha256'] != source['sha256']
+            or not isinstance(node['definitionSha256'], str) or not graph.DIGEST.fullmatch(node['definitionSha256'])
+            or any(type(node[k]) is not int for k in ('start', 'body', 'end'))
+            or not 0 <= node['start'] < node['body'] < node['end'] <= MAX_SOURCE
+            or any(not isinstance(node[k], str) or not node[k] for k in ('mangledName', 'signature'))
+            or not isinstance(node['calls'], list) or not all(isinstance(c, str) for c in node['calls'])
+            or receipt['process']['stdoutSha256'] not in {
+                graph.digest((json.dumps(node, sort_keys=True) + newline).encode()) for newline in ('\n', '\r\n')}):
+        raise ValueError('Invalid C++23 compiler AST binding')
+
+
 def validate_run(spec, binding, proof, commit, result):
     """Verify efficacy evidence; exact source binding is recomputed at the product delivery gate."""
     mode = profile(spec)
@@ -660,6 +700,9 @@ def validate_run(spec, binding, proof, commit, result):
     binding_fields = {'testSource', 'functionSource', 'assertionLines', 'definitionSha256', 'controlSourceSha256'}
     if is_native:
         fields.add('clangCppSha256')
+        if mode == cpp.READ_PROFILE:
+            fields.add('compilerAst')
+            binding_fields.add('bodyOffset')
         binding_fields.add('nativeSources')
     if (not isinstance(result, dict) or result.keys() != fields
             or type(result['version']) is not int or any(result[key] != value for key, value in expected.items())
@@ -690,6 +733,8 @@ def validate_run(spec, binding, proof, commit, result):
                 or any(sources.get(recorded[name]['path']) != recorded[name]['sha256']
                        for name in ('testSource', 'functionSource'))):
             raise ValueError('C++ test evidence lacks a pinned compiler and local source identities')
+    if mode == cpp.READ_PROFILE:
+        _validate_ast(result['compilerAst'], recorded['functionSource'], recorded['bodyOffset'], result['clangCppSha256'])
     count = len(spec['efficacy']['cases'])
     lines, controls, digests = recorded['assertionLines'], result['controls'], recorded['controlSourceSha256']
     if (not all(isinstance(items, list) and len(items) == count for items in (lines, controls, digests))

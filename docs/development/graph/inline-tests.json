@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "id": "inline-tests",
+  "base": "5ba6349c8142cee71ffdd81af3912656f080713f",
+  "product": "architecture-toolkit",
+  "features": [
+    "derive-test-boundaries",
+    "test-semantic-review",
+    "test-requirement-coverage",
+    "dependent-test-design-workflow"
+  ],
+  "requirements": [
+    "agpk-lead-model-ownership"
+  ],
+  "obligations": [
+    "one-property-per-test",
+    "retain-parent-during-design",
+    "atomic-parent-and-test-checkpoint",
+    "preserve-missing-premises",
+    "relocation-retains-package-and-head",
+    "upgrade-and-rollback-preserve-drafts"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "agpk-lead-model-ownership",
+        "kind": "requirement"
+      },
+      {
+        "id": "derive-test-boundaries",
+        "kind": "feature"
+      },
+      {
+        "id": "test-semantic-review",
+        "kind": "feature"
+      },
+      {
+        "id": "test-requirement-coverage",
+        "kind": "feature"
+      },
+      {
+        "id": "dependent-test-design-workflow",
+        "kind": "feature"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-lead-model-ownership",
+        "relation": "specifies",
+        "target_id": "test-semantic-review"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/Inline.lean",
+    "docs/development/inline_check.py",
+    "infrastructure/deploy/tools/journal_assignment.py",
+    "infrastructure/deploy/tools/workspace_upgrade.py"
+  ]
+}

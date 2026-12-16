@@ -1,7 +1,7 @@
 """One host catalogue and one existing queue. No resident service or periodic scan."""
 import argparse
 from dataclasses import asdict
-from importlib import import_module
+from importlib import import_module, util
 import json
 import os
 from pathlib import Path
@@ -17,10 +17,7 @@ from host_resources import snapshot
 from resource_manager import Resources, host_state, run, tickets
 from workspace_layout import child, digest, direct, key, read, write
 from local_execution import require_local_execution
-
-
 import product_architecture as architecture
-from importlib import util
 
 ERRORS = (OSError,ValueError,RuntimeError,TypeError,KeyError,subprocess.SubprocessError)
 
@@ -105,9 +102,10 @@ def bind(name,path,sha256,resources,lean_version=None):
 
 
 def launch(name,args,project,**kwargs):
+    initial=read(profile(name))
     exe,budget=resolve(name)
     def verify():
-        if resolve(name)!=(exe,budget):
+        if read(profile(name))!=initial or resolve(name)!=(exe,budget):
             raise ValueError('Tool changed while queued')
     return run(name,[str(exe),*args],resources=budget,project_id=project,prelaunch=verify,**kwargs)
 

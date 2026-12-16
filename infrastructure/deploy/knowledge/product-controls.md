@@ -250,21 +250,12 @@ manifest while both the Git head and reviewed Dolt root still match.
 
 ## Activate and check coverage
 
-Workflow 3–4 uses an owner-approved journal Git commit by default. Save proposed requirements
-in the journal and have the owner review the exact commit. In the session root beside the
-journal checkout, put `{"version":1,"commit":"<full journal commit SHA>"}` in
-`local/product-authority/<project-id>.json`. Enrol the reviewed SHA on each workstation.
-Use a commit in the journal's history. A ref, abbreviated SHA, missing approval or implicit
-selection of HEAD cannot authorize a plan. Keep approval updates under the owner's control.
-When the requirements change, save the proposal, review its commit and replace the local pin
-explicitly. An unrelated later journal commit can use the same approved baseline.
-
-`plan` checks the complete `knowledge/requirements.json` and the selected obligations' transitive
-requirement documents and sources, observable contracts, and Lean model. Their bytes must match
-the approved Git snapshot, current journal and working files. Staged changes to these inputs
-also block planning. The proof receipt records `inputs.requirementsCommit`. An in-progress
-plan must still match the local approval. Published or archived receipts retain their
-original approval and can be checked without the current workstation pin.
+Use [product intake and signed approval](product-intake.md) for new deployments.
+Existing project-level pins under local/product-authority remain readable for previously
+modeled products. Never set a local pin automatically. New W3 and W4 plans compare the
+selected obligation closures, their sources, contracts and models. Signed product reviews
+also bind the upstream dependency scope. Historical receipt replay retains original Git
+and Dolt identities. A legacy full-manifest signature still covers that entire manifest.
 
 Projects that require proof of the approver's identity can opt into SSH verification with
 `{"version":1,"mode":"signed"}` in the same local file. An existing

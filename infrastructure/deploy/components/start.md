@@ -55,6 +55,12 @@ facts only with the owner's authorization.
 
 For a configured project follow the [workspace deployment and lifecycle guide](../knowledge/workspace.md).
 
+## Product readiness
+
+Follow [product intake and owner review](../knowledge/product-intake.md). Check workflowReadiness
+for every product after installation, recovery, activation and switching. Present the selected
+guarantees to the owner. Preserve missing baselines as pending and run preflight per change.
+
 ## Test design in the main workflow
 
 During requirement analysis, derive typical inputs and boundaries. Include tests

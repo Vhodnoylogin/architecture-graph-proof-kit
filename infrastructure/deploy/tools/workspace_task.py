@@ -515,6 +515,10 @@ class Task:
                  freeBytesDelta=shutil.disk_usage(root.parent).free-before))
         if plan.get('workflow'):
             t['receipt']['workflow']=plan['workflow']
+            t['receipt']['plans']={p:dict(id=e.get('plan'),previous=e.get('previousPlan'),
+                sha256=e.get('fields',{}).get('planSha256'),baseline=e.get('baseline'),
+                productCommit=plan['products'].get(p,{}).get('commit'),modelStatus=e['status'])
+                for p,e in t.get('workflowEntry',{}).items()}
         if t.get('operations') or t.get('imports'):
             t['receipt']['backups']=plan['backups']
         if 'maintenance' in t:

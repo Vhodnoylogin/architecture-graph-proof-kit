@@ -105,7 +105,8 @@ def enforce(layout, session, data):
         if not cwd.is_absolute() or not name:
             raise ValueError('Supply the absolute working directory and target')
         path=(cwd/name).resolve()
-        if path.is_relative_to(layout.paths['journal'].parent/'local/product-authority'):
+        if (path.is_relative_to(layout.paths['journal'].parent/'local/product-authority')
+                or path.is_relative_to(layout.paths['journal']/'projects'/layout.project/'knowledge/owner-approvals')):
             raise ValueError('Only the owner manages trusted approval keys and legacy pins')
         destinations.append(path)
         if not roots:

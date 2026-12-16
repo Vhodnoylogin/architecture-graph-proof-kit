@@ -256,7 +256,8 @@ def task_command(task,op,spec,opts):
         from test_design import workflow
         from workflow_entry import policies,guidance
         policy=policies(task.layout.paths['journal'],task.layout.project)
-        return dict(state,testing=workflow(),workflows=[guidance(policy[p],p) for p in state['products'] if p in policy])
+        return dict(state,testing=workflow(),workflows=[guidance(policy[p],p) for p in state['products'] if p in policy],
+                    planner='primary-model',nextPlan='Create or revise a distinct plan per product. Preserve verified predecessors.')
     if op == 'recheck':
         return task.recheck()
     if op == 'status':

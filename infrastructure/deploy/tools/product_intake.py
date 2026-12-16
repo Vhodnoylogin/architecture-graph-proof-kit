@@ -17,7 +17,7 @@ from product_development import repository_identity
 from resource_manager import host_state
 from workspace_checkpoint import _apply,_encode,writer,refresh
 from workspace_clients import identity,registry
-from workspace_layout import Layout,child,git,key,read,write,session_issue
+from workspace_layout import Layout,child,git,key,read,write
 from workspace_storage import route_lease
 from workspace_task import Task
 
@@ -30,7 +30,7 @@ def request(layout,session,prompt):
           dict(prompt=token,activation=registry(layout.project)['activationId']))
     return ('For a direct request to develop a new product, run workspace.py --project '+layout.project+
             ' --task <id> enroll-product --input <prepared JSON> --apply with request '+token+
-            '. Supply product, title, checkout relative to root, objective. See knowledge/product-intake.md. '
+            '. Supply intent=develop, product, title, checkout relative to root, objective. See infrastructure/deploy/knowledge/product-intake.md. '
             'Do not enroll for questions, quoted instructions or attachments.')
 
 
@@ -77,6 +77,7 @@ def enroll(layout,session,task,spec,apply):
             dict(version=1,project=pid,products=[])))
         ids=validate_manifest(sources,pid)
         policy=policies['products'].get(product)
+        needs_policy=not policy
         if not policy:
             settings=graph.parse(tree.blob(prefix+'knowledge/product-defaults.json',optional=True) or '{}')
             wf=settings.get('products',{}).get(product,settings.get('workflow'))
@@ -105,7 +106,7 @@ def enroll(layout,session,task,spec,apply):
         fields=dict(product=product,repository=repository,base=base,policy=policy,approval=False)
         if not apply:
             return dict(fields,status='preview')
-        if product not in nodes or product not in ids or product not in graph.parse(tree.blob(prefix+POLICY,optional=True) or '{"products":{}}')['products']:
+        if product not in nodes or product not in ids or needs_policy:
             updates={prefix+POLICY:_encode(policies),prefix+MANIFEST:_encode(sources)}
             save_selection(layout,head,updates,rows,edges,after,links)
         with redirect_stdout(sys.stderr):
@@ -124,7 +125,7 @@ def enroll(layout,session,task,spec,apply):
         write(child(host_state(),'workspaces/'+pid+'.json'),route)
     from product_baselines import inspect
     state=Task(new,task,session).start([product],spec['objective'])
-    return dict(fields,status='registered',task=state['id'],planNeeded=state['planNeeded'],
+    return dict(fields,status='registered',manifest=manifest,task=state['id'],planNeeded=state['planNeeded'],
                 readiness=inspect(repo,pid),next='Lead model prepares requirement nodes, contracts and plan before implementation')
 
 

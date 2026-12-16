@@ -12,6 +12,7 @@ from layout import project_path
 from save_lock import SaveLock
 from workspace_layout import child, git, key, read, write, digest
 from workspace_task import fingerprint
+from tool_hub import probe
 
 ERRORS = (OSError, ValueError, RuntimeError, TypeError, KeyError, subprocess.SubprocessError)
 
@@ -48,9 +49,6 @@ def guidance(policy, product):
                       after='Check staged source correspondence, tests, independent reviews and exact saved change.',
                       formal=['lean','z3'])
     return result
-
-
-from tool_hub import probe
 
 
 def run_checks(repo, pid, plan, prepared, tools):
@@ -144,7 +142,7 @@ def preflight(task, product, plan):
         attempts = state.setdefault('workflowEntry',{})
         if attempts.get(product):
             state.setdefault('workflowHistory',[]).append(dict(product=product,entry=attempts[product]))
-        attempts[product] = dict(status='prepare',proof='pending',baseline=base)
+        attempts[product] = dict(status='prepare',proof='pending',baseline=base,plan=plan)
         task.save(state)
         path = child(project_path(repo,pid),plans.DIRECTORY+'/'+key(plan)+'.json')
         doc = plans.read_plan(repo,pid,path)
@@ -163,10 +161,14 @@ def preflight(task, product, plan):
         tools = probe(repo,version)
         states, details, result = run_checks(repo,pid,doc,prepared,tools)
         status = decide(True,states['lean'],states['z3'])
+        prior=next((x['entry'] for x in reversed(state.get('workflowHistory',[]))
+                    if x['product']==product and x['entry'].get('fields') and x['entry'].get('plan')!=plan),None)
         entry = dict(status=status,baseline=base,plan=plan,tools=states,fields=fields,policy=policy,
                      requirements=doc['requirements'],decisions=doc['decisions'],leanVersion=version,
                      paths=sorted({n['locator']['path'] for n in doc['architecture']['topology']['nodes']
                                    if n['kind']=='function'}))
+        if prior:
+            entry['previousPlan']=dict(id=prior['plan'],sha256=prior['fields']['planSha256'])
         with SaveLock(store.local/'save.lock',report=False):
             current, now = snapshot(repo,pid,store,doc,checkout,base,original=fields['journalCommit'])
             if current!=prepared or policy!=now or not gate.Checkout(checkout).clean():

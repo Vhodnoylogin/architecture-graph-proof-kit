@@ -13,12 +13,20 @@ def reserve(layout,session,paths,*,task=None,release=False):
     owner=session_id(session)
     with singleton('writes-'+layout.project):
         records={}
+        done=set()
         for path in direct(state/'tasks').glob('*.json'):
-            row=read(path)
-            if row.get('phase')!='done' and row.get('project')==layout.project:
+            try:
+                row=read(path)
+            except (ValueError,OSError):
+                continue
+            if not isinstance(row,dict) or row.get('project')!=layout.project or not row.get('instance'):
+                continue
+            if row.get('phase')=='done':
+                done.add(row['instance'])
+            else:
                 records[row['instance']]=row
         claims=read(ledger) if ledger.exists() else {}
-        claims={path:who for path,who in claims.items() if who in records}
+        claims={path:who for path,who in claims.items() if who not in done}
         changes={}
         for target in paths:
             physical=Path(target).resolve()
@@ -33,6 +41,8 @@ def reserve(layout,session,paths,*,task=None,release=False):
             role,base=max(hits,key=lambda pair:len(pair[1].parts))
             name=os.path.normcase(str(physical))
             prior=claims.get(name)
+            if prior and prior not in records:
+                raise ValueError('Recover the missing task before reusing its file')
             if prior and records[prior]['owner']!=owner:
                 raise ValueError('Shared path held by task '+records[prior]['id']+
                                  '. Coordinate release or use an isolated worktree: '+str(physical))
@@ -52,4 +62,4 @@ def reserve(layout,session,paths,*,task=None,release=False):
         claims.update(changes)
         if ledger.exists() or changes:
             write(ledger,claims)
-        return {name:records[i]['id'] for name,i in claims.items() if records[i]['owner']==owner}
+        return {name:records[i]['id'] for name,i in claims.items() if i in records and records[i]['owner']==owner}

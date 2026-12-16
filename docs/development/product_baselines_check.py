@@ -32,7 +32,7 @@ def single(root,repo):
     check('legacy',report['products']['counter']['source']=='legacy')
     import upgrade_rehearsal
     inputs=upgrade_rehearsal._inputs(repo.parent/'local','demo')
-    check('rehersal copies enrollment',Path('product-authority/demo.json') in inputs and
+    check('rehearsal copies enrollment',Path('product-authority/demo.json') in inputs and
           Path('product-authority/demo.products.allowed-signers') in inputs)
 
 
@@ -44,6 +44,48 @@ def installed(root,repo,command):
           result.get('generation'),result)
     check('installed readback',command('workflow-readiness',{})['status']=='ready')
 
+
+
+def parallel(repo,knowledge,formal,decision,base):
+    from concurrent.futures import ThreadPoolExecutor
+    from dolt_project import ProjectStore
+    from product_architecture import topology
+    import product_plan as plans
+    from save_lock import SaveLock
+    store=ProjectStore(repo,'demo')
+    test=dict(id='test-increment',locator=dict(path='tests/test_counter.py',symbol='test_increment'),
+              functions=['increment-function'],target='increment-req',
+              efficacy=dict(cases=[dict(args=[0],expected=1,violating=0),dict(args=[5],expected=6,violating=5)]))
+    write(knowledge/'candidate.smt2','(= y (+ x 1))')
+    write(knowledge/'negative.smt2','(>= y x)')
+    docs={}
+    for p in formal:
+        req='increment' if p in formal[:2] else p
+        name='counter-model' if p=='counter' else p
+        model='knowledge/product-architecture/'+name+'.json'
+        claim=topology(json.loads((knowledge.parent/model).read_bytes()))
+        ob=req+'-obligation'
+        contract='counter-contract' if p in formal[:2] else p
+        plan=dict(version=4,id=p+'-first',product=p,summary='increment',features=[p+'-api'],
+                  decisions=[decision],requirements=[req],impact=dict(nodes=[],edges=[],removeEdges=[]),
+                  models=[dict(obligation=ob,contract='knowledge/'+contract+'.json',
+                               candidate='knowledge/candidate.smt2',negative='knowledge/negative.smt2',evidence=[])],
+                  productAcceptance=ACCEPTANCE,architecture=dict(model=model,topology=claim,
+                        proofs='knowledge/product-architecture/counter-proofs.json'),tests=[dict(test,obligation=ob)])
+        write_json(knowledge/('product-plans/'+plan['id']+'.json'),plan)
+        docs[p]=plan
+    def prove(p):
+        with SaveLock(store.local/'save.lock',report=False):
+            prepared=plans.prepare_verification(repo,'demo',store,docs[p],*store.native.graph_snapshot(),base[p])
+        return plans.prove_prepared(repo,'demo',prepared)
+    with ThreadPoolExecutor(4) as pool:
+        receipts=dict(zip(formal,pool.map(prove,formal)))
+    def verify(p,other=None):
+        return plans.check_scope(repo,'demo',store,docs[p],receipts[other or p],*store.native.graph_snapshot(),base[p])
+    for p in formal:
+        check('W4 plan '+p,verify(p)['product']==p)
+    denied('crossed plans',lambda:verify('third','fourth'))
+    return verify
 
 
 def many(root,args):
@@ -58,7 +100,8 @@ def many(root,args):
     knowledge=scope/'knowledge'
     product=repo.parent/'Code'
     product.mkdir()
-    seed(f,repo,product,scope)
+    revision,decision,_,_=seed(f,repo,product,scope)
+    base={'counter':revision}
     os.environ.update(f.env)
     os.environ['AI_TOOL_RUNTIME_CONFIG']=str(repo.parent/'local/z3.json')
     keys(root,repo)
@@ -72,6 +115,14 @@ def many(root,args):
     basic=['counter-reader',*['reader-'+str(i) for i in range(6)]]
     policy={p:dict(workflow=4 if p in formal else 2,requiredChecks=['test']) for p in formal+basic}
     for p in formal[1:]+basic[1:]:
+        directory=root/p
+        directory.mkdir()
+        f.git(directory,'init','-b','develop')
+        f.git(directory,'remote','add','origin','https://example.invalid/acceptance/'+p)
+        write(directory/'counter.py','# '+p+'\ndef increment(value): return value\n')
+        f.git(directory,'add','counter.py')
+        f.git(directory,'commit','-m','Initial '+p)
+        base[p]=f.git(directory,'rev-parse','HEAD')
         nodes.append(node(p,'product',title=p,repository='https://example.invalid/acceptance/'+p))
         if p not in formal:
             continue
@@ -128,6 +179,7 @@ def many(root,args):
     check('Dolt draft',before==native.retained_position())
     check('Git draft',draft.read_text()=='working' and f.git(repo,'show',':projects/demo/knowledge/parallel-draft.md')=='staged')
     check('one batch',all(rows[p]['commit']==batch['commit'] for p in formal),rows)
+    verify=parallel(repo,knowledge,formal,decision,base)
     first=request(['third'])
     second=request(['fourth'])
     sign(root,first)
@@ -137,6 +189,8 @@ def many(root,args):
     save()
     denied('stale concurrent signature',lambda:register(first))
     rows=register(second)
+    check('unaffected plan remains valid',verify('counter')['product']=='counter')
+    denied('old third plan stale',lambda:verify('third'))
     check('only third stale',rows['third']['approval']=='approval-stale' and
           rows['counter']['commit']==batch['commit'] and rows['fourth']['commit']==second['commit'],rows)
     third=request(['third'])
@@ -146,6 +200,7 @@ def many(root,args):
     write(knowledge/'counter-contract.json',contract.replace('CLI result','API result'))
     save()
     rows=status()
+    denied('shared consumer stale',lambda:verify('second'))
     check('two consumers',all(rows[p]['approval']=='dependencies-changed' for p in formal[:2])
           and all(rows[p]['approval']=='approved' for p in formal[2:]),rows)
     key=pb.signer(repo,'demo')

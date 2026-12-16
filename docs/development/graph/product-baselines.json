@@ -16,7 +16,9 @@
     "inspect-installed-workflow",
     "restore-without-self-grant",
     "machine-wide-admission",
-    "cooperative-write-claims"
+    "cooperative-write-claims",
+    "start-new-product-from-direct-request",
+    "track-plan-revisions-by-product"
   ],
   "graph": {
     "nodes": [
@@ -50,6 +52,23 @@
     "docs/development/product_baselines_check.py",
     "docs/development/HubClaims.lean",
     "infrastructure/deploy/tools/tool_hub.py",
-    "infrastructure/deploy/tools/workspace_claims.py"
+    "infrastructure/deploy/tools/workspace_claims.py",
+    "infrastructure/deploy/tools/product_intake.py",
+    "infrastructure/deploy/tools/workspace_task.py",
+    "infrastructure/deploy/tools/workflow_entry.py",
+    "infrastructure/deploy/tools/workflow_client.py",
+    "infrastructure/deploy/tools/product_authority.py",
+    "infrastructure/deploy/tools/upgrade_rehearsal.py",
+    "infrastructure/deploy/tools/workspace_upgrade.py",
+    "infrastructure/deploy/tools/scoped_save.py",
+    "infrastructure/deploy/tools/init-project.py",
+    "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+    "infrastructure/deploy/knowledge/product-intake.md",
+    "docs/development/hub_claims_check.py",
+    "infrastructure/deploy/tools/experimental_session_isolation.py",
+    "infrastructure/deploy/tools/experimental_split_plan.py",
+    "infrastructure/deploy/components/start.md",
+    "infrastructure/deploy/knowledge/product-controls.md",
+    "docs/development/workflow_entry_check.py"
   ]
 }

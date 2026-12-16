@@ -279,11 +279,19 @@ def prepare(snap,products):
     path = child(snap.repo.parent/'local','owner-reviews/'+plans.sha(body)+'.json')
     path.parent.mkdir(parents=True,exist_ok=True)
     if not path.exists():
-        with path.open('xb') as out:
-            out.write(raw)
+        from durable_file import durable_bytes
+        durable_bytes(path,raw)
     if path.read_bytes()!=raw:
         raise ValueError('Preserve the changed review and regenerate')
-    return dict(status='awaiting-owner',token=plans.sha(body),review=str(path),signature=str(path)+'.sig',
+    summary = {}
+    for p,item in body['products'].items():
+        b=item['baseline']
+        summary[p]=dict(workflow=b['policy']['workflow'],features=b['features'],
+            requirements=sorted(b['entries']),documents=b['documents'],
+            guarantees=[dict(requirement=c['requirement'],observable=c['observable'],obligation=c['obligation'],
+                             assumptions=c['assumptions']) for c in b['contracts'].values()],
+            models=sorted(b['models']),limitations='Approval covers requirements only. Each change requires preflight.')
+    return dict(status='awaiting-owner',token=plans.sha(body),summary=summary,review=str(path),signature=str(path)+'.sig',
                 namespace=DOMAIN,commit=snap.head,products=body['products'])
 
 

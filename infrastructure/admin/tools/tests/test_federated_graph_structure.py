@@ -73,7 +73,7 @@ class GraphStructureTest(unittest.TestCase):
     def test_build_preserves_input(self):
         federation = fixture()
         original = deepcopy(federation)
-        topology = structure(federation)
+        structure(federation)
         self.assertEqual(federation, original)
 
     def test_structure_is_deterministic_under_reordering(self):
@@ -87,13 +87,11 @@ class GraphStructureTest(unittest.TestCase):
 
     def test_runtime_path_is_directed(self):
         federation = fixture()
-        topology = structure(federation)
         self.assertTrue(path(federation, 'use', 'cap', ['uses-operations'])['reachable'])
         self.assertFalse(path(federation, 'cap', 'use')['reachable'])
 
     def test_reject_structural_relations_in_runtime_path(self):
         federation = fixture()
-        topology = structure(federation)
         with self.assertRaisesRegex(ValueError, 'relation types'):
             path(federation, 'cap', 'use', ['recorded-in'])
 

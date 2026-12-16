@@ -65,10 +65,16 @@ class SemanticTagTests(unittest.TestCase):
         self.assertEqual(self.dictionary.resolve("building").canonical_id, "building")
         self.assertEqual(self.dictionary.expand_tag("no-such-id"), ())
 
-    def test_multilingual_phrases_are_exact_and_normalized(self):
+    def test_normalize_english_phrase(self):
         self.assertEqual(self.dictionary.resolve("  DOOR   LOCK ").canonical_id, "door-lock")
+
+    def test_resolve_russian_phrase(self):
         self.assertEqual(self.dictionary.resolve("дверной замок").canonical_id, "door-lock")
+
+    def test_no_partial_lock(self):
         self.assertEqual(self.dictionary.resolve("lock").status, "unknown")
+
+    def test_no_partial_castle(self):
         self.assertEqual(self.dictionary.resolve("small castle").status, "unknown")
 
     def test_unknown_and_ambiguous_explicit_tags_are_returned_for_diagnostics(self):

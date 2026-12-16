@@ -33,5 +33,39 @@
     "test_federated_graph_sources.FederatedGraphTest.test_navigation_route_and_source",
     "test_federated_graph_sources.FederatedGraphTest.test_runtime_navigation_follows_directed_links",
     "test_federated_graph_sources.FederatedGraphTest.test_navigation_pins_survive_drafts_and_new_commits"
+  ],
+  "test_semantic_tags.SemanticTagTests.test_multilingual_phrases_are_exact_and_normalized": [
+    "test_semantic_tags.SemanticTagTests.test_normalize_english_phrase",
+    "test_semantic_tags.SemanticTagTests.test_resolve_russian_phrase",
+    "test_semantic_tags.SemanticTagTests.test_no_partial_lock",
+    "test_semantic_tags.SemanticTagTests.test_no_partial_castle"
+  ],
+  "test_search.RetrievalTests.test_english_tags_and_legacy_vocabulary": [
+    "test_search.RetrievalTests.test_english_tag_prefix",
+    "test_search.RetrievalTests.test_legacy_tag_prefix"
+  ],
+  "test_interval_design.IntervalDesign.test_rejected_state_is_observable_and_no_diagnostic_is_needed": [
+    "test_interval_design.IntervalDesign.test_unchanged_rejected_state",
+    "test_interval_design.IntervalDesign.test_changed_rejected_state",
+    "test_interval_design.IntervalDesign.test_missing_rejected_state",
+    "test_interval_design.IntervalDesign.test_nonboolean_observation",
+    "test_interval_design.IntervalDesign.test_wrong_decision_without_state"
+  ],
+  "test_interval_design.IntervalDesign.test_preserve_prior_versions_and_recompute_only_relevant_differences": [
+    "test_interval_design.IntervalDesign.test_original_vectors",
+    "test_interval_design.IntervalDesign.test_amendment_preserves_old_assignment",
+    "test_interval_design.IntervalDesign.test_superseded_assignment_is_read_only",
+    "test_interval_design.IntervalDesign.test_export_recomputes_amendment_delta",
+    "test_interval_design.IntervalDesign.test_amendment_replaces_old_progress"
+  ],
+  "test_federated_graph_sources.FederatedGraphTest.test_journal_chat_context_saved_readback_and_provenance": [
+    "test_federated_graph_sources.FederatedGraphTest.test_journal_export_identity",
+    "test_federated_graph_sources.FederatedGraphTest.test_journal_origin",
+    "test_federated_graph_sources.FederatedGraphTest.test_journal_prompt_prefix",
+    "test_federated_graph_sources.FederatedGraphTest.test_journal_context_without_product",
+    "test_federated_graph_sources.FederatedGraphTest.test_journal_saved_readback",
+    "test_federated_graph_sources.FederatedGraphTest.test_journal_rejects_mismatched_result",
+    "test_federated_graph_sources.FederatedGraphTest.test_upgrade_preserves_journal_integration",
+    "test_federated_graph_sources.FederatedGraphTest.test_journal_readback_rejects_newer_commit"
   ]
 }

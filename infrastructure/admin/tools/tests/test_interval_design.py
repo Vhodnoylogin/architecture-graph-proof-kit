@@ -82,31 +82,56 @@ class IntervalDesign(unittest.TestCase):
                     self.assertIs(v['expected'],accepted)
                     self.assertIs(v['unchangedOnRejection'],not accepted)
 
-    def test_rejected_state_is_observable_and_no_diagnostic_is_needed(self):
+    def test_unchanged_rejected_state(self):
         self.assertIs(intervals.compare(False,False,b'x',b'x'),True)
+
+    def test_changed_rejected_state(self):
         self.assertIs(intervals.compare(False,False,b'x',b'y'),False)
+
+    def test_missing_rejected_state(self):
         self.assertIs(intervals.compare(False,False,b'x',None),None)
+
+    def test_nonboolean_observation(self):
         self.assertIs(intervals.compare(True,1,b'',b''),None)
+
+    def test_wrong_decision_without_state(self):
         self.assertIs(intervals.compare(True,False,None,None),False)
 
-    def test_preserve_prior_versions_and_recompute_only_relevant_differences(self):
+    def test_original_vectors(self):
         old = self.child(contract())
         data = self.export(old)
         self.assertEqual([v['expected'] for v in data['vectors']],[False,True,True,True,False])
+
+    def amended_interval(self):
+        old = self.child(contract())
         old_source = self.files['knowledge/assignments/attempts-tests.json']
         new = self.child(contract(hi=4,previous=old['contract']['parent']),'amendment')
+        return old, old_source, new
+
+    def test_amendment_preserves_old_assignment(self):
+        _, old_source, _ = self.amended_interval()
         self.assertEqual(self.files['knowledge/assignments/attempts-tests.json'],old_source)
+
+    def test_superseded_assignment_is_read_only(self):
+        old, _, _ = self.amended_interval()
         historical = self.export(old)
         self.assertTrue(historical['historical'])
         self.assertEqual(historical['vectors'],[])
         with self.assertRaisesRegex(ValueError,'applicable interval'):
             self.export(old,code=True)
+
+    def test_export_recomputes_amendment_delta(self):
+        _, _, new = self.amended_interval()
         replay = self.export(new)
         self.assertFalse(replay['acceptance'])
         self.assertEqual(replay['revision']['staleExpectations'],[4])
         self.assertEqual(replay['revision']['newSamples'],[5])
         self.assertEqual(replay['revision']['retiredSamples'],[])
         self.assertEqual([v['expected'] for v in replay['vectors']],[False,True,True,True,True,False])
+
+    def test_amendment_replaces_old_progress(self):
+        self.amended_interval()
+        self.files["index/journal-graph.json"] = json.dumps(self.graph).encode()
         view = {row['id']:row for row in progress(load(self,'demo',self.pins),'app')}
         self.assertEqual(view['@journal/attempts']['ready'],[])
         self.assertEqual(view['@journal/attempts-tests']['ready'],[])

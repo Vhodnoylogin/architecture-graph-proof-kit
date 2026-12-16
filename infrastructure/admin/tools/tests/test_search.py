@@ -234,8 +234,10 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(item['body'],'\n'.join(text.splitlines()[2:5]))
         self.assertEqual(item['spans'],[[3,5]])
 
-    def test_english_tags_and_legacy_vocabulary(self):
+    def test_english_tag_prefix(self):
         self.assertEqual(catalog.explicit_tags(['Tags: архитектура, инструменты']),['архитектура','инструменты'])
+
+    def test_legacy_tag_prefix(self):
         self.assertEqual(catalog.explicit_tags(['\u0422\u0435\u0433\u0438: \u0430\u0440\u0445\u0438\u0442\u0435\u043a\u0442\u0443\u0440\u0430']),['архитектура'])
 
     def test_tilde_and_long_backtick_fences_preserve_warning(self):

@@ -108,11 +108,9 @@ class FederatedGraphTest(unittest.TestCase):
         self.put(self.journal, 'projects/demo/index/journal-graph.json', doc)
         return self.commit(self.journal)
 
-    def test_journal_chat_context_saved_readback_and_provenance(self):
-        from chat_activity import graph_context, journal_readback, prompt_context, JOURNAL_PREFIX
-        from federated_graph import local_store, query
+    def saved_journal(self):
+        from federated_graph import local_store
         from federated_graph_view import build_view
-        from upgrade_rehearsal import _compare
         doc = self.journal_index()
         doc['nodes'][2]['kind'] = 'evidence'
         rev = self.save_index(doc)
@@ -121,7 +119,11 @@ class FederatedGraphTest(unittest.TestCase):
         saved = dict(project='demo', version=1, journalCommit=rev, graph=full, view=build_view(full))
         gen = store.put(saved)
         store.switch(gen, None, self.journal)
-        self.assertEqual(query(store, 'origin', gen, node='work')['node']['kind'], 'feature')
+        return rev, full, store, gen
+
+    def test_journal_export_identity(self):
+        from federated_graph import query
+        rev, full, store, gen = self.saved_journal()
         from federated_graph import SavedSnapshot
         export = self.root / (gen + '.json')
         export.write_bytes(store._file(gen).read_bytes())
@@ -135,30 +137,61 @@ class FederatedGraphTest(unittest.TestCase):
         export.write_bytes(export.read_bytes() + b' ')
         with self.assertRaisesRegex(ValueError, 'digest mismatch'):
             SavedSnapshot(export, 'demo')
+
+    def test_journal_origin(self):
+        from federated_graph import query
+        rev, full, store, gen = self.saved_journal()
+        self.assertEqual(query(store, 'origin', gen, node='work')['node']['kind'], 'feature')
         lookup = query(store, 'origin', gen, node='@journal/work')
         self.assertEqual(lookup['node']['kind'], 'evidence')
         self.assertEqual(lookup['origins'][0]['revision'], rev)
         self.assertEqual(query(store, 'show', gen)['journalGraph'], full['journalGraph'])
         self.assertEqual(query(store, 'origin', gen, node='check')['node']['id'], '@journal/check')
+
+    def test_journal_prompt_prefix(self):
+        from chat_activity import prompt_context, JOURNAL_PREFIX
+        self.saved_journal()
         with patch('chat_activity.observe'):
             automatic = prompt_context(self.journal, 'demo', {}, '@journal/check')
             self.assertTrue(automatic.startswith(JOURNAL_PREFIX))
+
+    def test_journal_context_without_product(self):
+        from chat_activity import graph_context
+        self.saved_journal()
         data = graph_context(self.journal, 'demo', ['graph-context','@journal/check'])
         self.assertEqual(data['targets'], ['@journal/work'])
         self.assertNotIn('pinnedProductCommit', data)
         with self.assertRaisesRegex(ValueError, 'selected product'):
             graph_context(self.journal, 'demo', ['graph-context','@journal/check'], product='app')
+
+    def test_journal_saved_readback(self):
+        from chat_activity import journal_readback
+        rev, full, store, gen = self.saved_journal()
         args = ['graph-result','@journal/check',rev,'@journal/work']
         value = journal_readback(self.journal, 'demo', args)
         self.assertEqual((value['persistence'],value['scope']), ('saved','journal'))
+
+    def test_journal_rejects_mismatched_result(self):
+        from chat_activity import journal_readback
+        rev, full, store, gen = self.saved_journal()
+        args = ['graph-result','@journal/check',rev,'@journal/work']
         for i, wrong in [(1,'@journal/demo'), (2,'0'*40), (3,'@journal/demo')]:
             with self.assertRaises(ValueError):
                 journal_readback(self.journal, 'demo', [*args[:i],wrong,*args[i+1:]])
+
+    def test_upgrade_preserves_journal_integration(self):
+        from upgrade_rehearsal import _compare
+        rev = self.rev
         newer = dict(head=rev, checked={}, journalIntegrated=True)
         old = dict(newer,journalIntegrated=False)
         _compare(old, newer, old, {}, {})
         with self.assertRaisesRegex(ValueError, 'integration'):
             _compare(newer, old, newer, {}, {})
+
+    def test_journal_readback_rejects_newer_commit(self):
+        from chat_activity import journal_readback
+        rev, full, store, gen = self.saved_journal()
+        args = ['graph-result','@journal/check',rev,'@journal/work']
         self.put(self.journal, 'projects/demo/chats/check/report.json', {'result': 'changed'})
         self.commit(self.journal)
         with self.assertRaisesRegex(ValueError, 'revision'):

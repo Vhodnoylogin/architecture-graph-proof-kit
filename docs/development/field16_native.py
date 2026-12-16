@@ -28,7 +28,8 @@ Bytes adapter(int key,int allow){
 policy=dict(profile=cpp.READ_PROFILE,native=dict(header='read api.h',sources=['read.cpp'],parameters=['int','int']),
     cases=[dict(args=[x,y],expected=1,violating=0) for x,y in [(1,0),(2,1),(3,1)]],
     payloads=[[1],[],[0,255]])
-spec=dict(efficacy=policy,locator=dict(path='test.cpp',symbol='main'))
+spec=dict(id='test-read',functions=['read-function'],target='read-contract',obligation='read-obligation',
+          efficacy=policy,locator=dict(path='tests/test.cpp',symbol='main'))
 
 
 def main(compiler):
@@ -38,7 +39,27 @@ def main(compiler):
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         (root/'read api.h').write_text(header)
-        (root/'test.cpp').write_text(cpp.template(spec,dict(symbol='adapter'))[0])
+        (root/'tests').mkdir()
+        (root/'tests/test.cpp').write_text(cpp.template(spec,dict(symbol='adapter'))[0])
+        from importlib import import_module
+        from product_test_efficacy import bind
+        from product_source_graph import _architecture_sources
+        from workspace_layout import git
+        git(root,'init','-q')
+        git(root,'-c','user.name=Example','-c','user.email=test@example.invalid','commit','--allow-empty','-qm','base')
+        (root/'read.cpp').write_text(src)
+        git(root,'add','.')
+        tree=git(root,'write-tree')
+        checkout=import_module('product-gate').Checkout(root)
+        topology=dict(nodes=[dict(id='read-function',kind='function',locator=dict(path='read.cpp',symbol='adapter')),
+                             dict(id='read-contract',kind='requirement')],
+                      judgments=[dict(id='function-claim',node='read-function',premises=[]),
+                                 dict(id='target-claim',node='read-contract',premises=['function-claim'],
+                                      obligation='read-obligation')])
+        plan=dict(version=4,architecture=dict(topology=topology),models=[dict(obligation='read-obligation')],tests=[spec])
+        _architecture_sources(checkout,'HEAD',tree,plan,['read.cpp','read api.h','tests/test.cpp'])
+        assert len(bind(checkout,tree,spec,topology)['nativeSources'])==3
+        print('PASS staged source and ABI header')
         def run(label,text,expected):
             (root/'read.cpp').write_bytes(text.encode())
             r=subprocess.run(cmd,cwd=root,capture_output=True)

@@ -4,10 +4,10 @@
   "base": "c2c2c56f969e8c41fc1cec4db9b6b1bf28ad18e9",
   "product": "architecture-toolkit",
   "features": [
-    "workflow-entry"
+    "test-oracle-model-check"
   ],
   "requirements": [
-    "agpk-proof-before-implementation"
+    "agpk-exact-verification-evidence"
   ],
   "obligations": [
     "unique-main-file-definition",
@@ -21,19 +21,19 @@
         "kind": "product"
       },
       {
-        "id": "workflow-entry",
+        "id": "test-oracle-model-check",
         "kind": "feature"
       },
       {
-        "id": "agpk-proof-before-implementation",
+        "id": "agpk-exact-verification-evidence",
         "kind": "requirement"
       }
     ],
     "edges": [
       {
-        "source_id": "agpk-proof-before-implementation",
+        "source_id": "agpk-exact-verification-evidence",
         "relation": "specifies",
-        "target_id": "workflow-entry"
+        "target_id": "test-oracle-model-check"
       }
     ],
     "removeEdges": []
@@ -42,6 +42,8 @@
     "docs/development/CompilerIdentity.lean",
     "docs/development/clang_ast_check.py",
     "infrastructure/deploy/tools/product_cpp_ast.py",
-    "infrastructure/deploy/tools/product_test_efficacy.py"
+    "infrastructure/deploy/tools/product_test_efficacy.py",
+    "docs/development/field16_native.py",
+    "docs/development/field16.md"
   ]
 }

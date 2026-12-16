@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "product-baselines",
+  "base": "1ddb462f6410a63e53d8ff42996947863e222bf4",
+  "product": "architecture-toolkit",
+  "features": [
+    "product-baselines"
+  ],
+  "requirements": [
+    "agpk-independent-owner-approval"
+  ],
+  "obligations": [
+    "signed-selection-only",
+    "invalidate-transitive-inputs",
+    "retain-independent-pins",
+    "inspect-installed-workflow",
+    "restore-without-self-grant"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "product-baselines",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-independent-owner-approval",
+        "kind": "requirement"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-independent-owner-approval",
+        "relation": "specifies",
+        "target_id": "product-baselines"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/ProductBaselines.lean",
+    "infrastructure/deploy/tools/product_baselines.py",
+    "infrastructure/deploy/tools/product_plan.py",
+    "infrastructure/deploy/tools/workspace.py",
+    "docs/development/product_baselines_check.py"
+  ]
+}

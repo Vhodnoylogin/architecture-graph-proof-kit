@@ -133,6 +133,26 @@ class UpgradeReferencesTest(unittest.TestCase):
         self.assertEqual(self.git('status', '--porcelain'), '')
         self.assertEqual(result, audit(self.repo, 'demo', new, rows[::-1], archive=(self.repo, old)))
 
+    def test_project_relative_path(self):
+        self.write('report.json')
+        rows = [node('a','evidence',path='projects/demo/knowledge/report.json')]
+        self.assertEqual(audit(self.repo,'demo',self.pin(),rows)['counts']['present'],1)
+
+    def test_local_artifact_is_never_opened(self):
+        self.write('report.json')
+        rows = [node('a','observation',locator='local/report.json')]
+        self.assertEqual(audit(self.repo,'demo',self.pin(),rows)['diagnostics'][0]['reason'],
+                         'local-artifact-unverified')
+
+    def test_missing_archive_is_distinct_from_missing_blob(self):
+        self.write('report.json')
+        current = self.pin()
+        rows = [node('a','observation',locator=f'meta@{current}:projects/demo/knowledge/lost.md')]
+        self.assertEqual(audit(self.repo,'demo',current,rows)['diagnostics'][0]['reason'],
+                         'archive-not-supplied')
+        self.assertEqual(audit(self.repo,'demo',current,rows,archive=(self.repo,current))['diagnostics'][0]['reason'],
+                         'absent-at-pinned-revision')
+
     def test_foreign_project_unselected_and_short_archive_pins_are_unknown(self):
         self.write('file.json')
         old = self.pin()

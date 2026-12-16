@@ -64,6 +64,19 @@ class Migration(unittest.TestCase):
         self.assertIn(self.chat,self.prompt('two'))
         self.assertEqual(clients.status(self.new)['status'],'observed')
 
+    def test_first_tool_fallback_is_separate(self):
+        context=activity.prompt_context(self.repo,'demo',dict(session_id='two',cwd=str(self.new.root)),
+                                       None,event='pre-tool')
+        self.assertIn(self.chat,context)
+        self.assertTrue(all(r['state']=='pending' for r in clients.status(self.new)['clients']))
+
+    def test_missing_graph_after_success(self):
+        self.prompt()
+        self.store.current.return_value=None
+        self.prompt()
+        self.store.current.return_value='a'*64
+        self.assertIn('context-unavailable',self.row()['reasons'])
+
     def test_restart_after_wrong_directory(self):
         self.prompt()
         self.prompt(cwd=self.old.root)
@@ -122,6 +135,59 @@ class Migration(unittest.TestCase):
         with patch.object(Path,'cwd',return_value=self.old.root),self.assertRaisesRegex(ValueError,'outside'):
             import_module('graph-chat').execute(self.repo,'demo',['graph-result','demo'],'one')
 
+    def git_fixture(self):
+        import subprocess
+        from hashlib import sha256
+        env={k:v for k,v in os.environ.items() if not k.upper().startswith('GIT_')}
+        self.enterContext(patch.dict(os.environ,env,clear=True))
+        def git(*args):
+            return subprocess.check_output(['git','-C',str(self.repo),'-c','core.hooksPath='+str(self.box/'unused'),
+                '-c','commit.gpgsign=false',*args],creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        git('init','-q')
+        git('config','core.autocrlf','true')
+        git('config','filter.lfs.clean','git-lfs clean -- %f')
+        raw=b'x'*4096
+        pointer=('version https://git-lfs.github.com/spec/v1\noid sha256:'+sha256(raw).hexdigest()+'\nsize 4096\n').encode()
+        (self.repo/'sample.bin').write_bytes(pointer)
+        (self.repo/'note').write_bytes(b'line\r\n')
+
+        (self.repo/'.gitattributes').write_bytes(b'*.bin filter=lfs -text\r\n')
+        git('add','.gitattributes','sample.bin','note')
+        git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','fixture')
+        (self.repo/'sample.bin').write_bytes(raw)
+        return git
+
+    def test_normalized(self):
+        from workspace_upgrade import _offline,_drafts
+        self.git_fixture()
+        with _offline():
+            self.assertEqual(_drafts(self.repo)['changes'],[])
+
+    def test_changed_lfs_bytes(self):
+        from workspace_upgrade import _offline,_drafts
+        self.git_fixture()
+        (self.repo/'sample.bin').write_bytes(b'y'*4096)
+        with _offline():
+            state=_drafts(self.repo)
+        self.assertEqual([(r['path'],r['xy']) for r in state['changes']],[('sample.bin',' M')])
+
+    def test_two_layers(self):
+        from workspace_upgrade import _offline,_drafts
+        git=self.git_fixture()
+        f=self.repo/'note'
+        f.write_bytes(b'staged')
+        git('add','note')
+        f.write_bytes(b'working')
+        with _offline():
+            state=_drafts(self.repo)
+        self.assertEqual([(r['path'],r['xy']) for r in state['changes']],[('note','MM')])
+
+    def test_unapproved_filter(self):
+        from workspace_upgrade import _offline,_drafts
+        self.git_fixture()('config','filter.untrusted.clean','false')
+        with _offline(),self.assertRaisesRegex(ValueError,'filter.untrusted.clean'):
+            _drafts(self.repo)
+
     def test_long_link(self):
         src=self.old.paths['journal']/('long'*41)/('long'*41)
         links._extended(src).mkdir(parents=True)
@@ -175,6 +241,25 @@ class Migration(unittest.TestCase):
         self.assertEqual(sup.status(self.repo,'demo')['products'],[])
         run('resume',run('resume')['preview'])
         self.assertEqual(len(sup.status(self.repo,'demo')['products']),1)
+
+    def test_open_job(self):
+        target=self.target()
+        with sup.database() as db:
+            sup._record(db,target,'local-agent','developer','running',None,None,'test')
+        with self.assertRaisesRegex(ValueError,'Open job'):
+            sup.observations(self.repo,'demo',target=target,action='suspend')
+
+    def test_retained_history(self):
+        target=self.target()
+        with sup.database() as db:
+            sup._record(db,target,'local-agent','developer','passed',None,None,'test')
+        def act(action):
+            spec=dict(target=target,action=action)
+            token=sup.observations(self.repo,'demo',**spec)['preview']
+            sup.observations(self.repo,'demo',**spec,preview=token)
+        act('suspend')
+        act('resume')
+        self.assertEqual(sup.status(self.repo,'demo')['products'][0]['events'][0]['run'],'test')
 
     def test_competing_session(self):
         target=self.target()

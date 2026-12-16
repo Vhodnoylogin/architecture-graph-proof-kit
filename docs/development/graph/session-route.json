@@ -20,7 +20,12 @@
     "detect-renamed-mutable-aliases-across-roots-before-staging-or-switching",
     "repeat-at-activation-publication",
     "report-candidate-paths-for-independent-restoration-without-modifying-originals",
-    "exclude-unrelated-external-storage-and-independent-byte-copies"
+    "exclude-unrelated-external-storage-and-independent-byte-copies",
+    "distinguish-admin-read-hook-output-and-unobserved-client",
+    "preserve-normalization-without-network-or-untrusted-filters",
+    "report-incomplete-alias-audit-before-switch",
+    "preserve-history-on-explicit-observation-suspension",
+    "distinguish-archive-absence-from-missing-pinned-blob"
   ],
   "graph": {
     "nodes": [
@@ -58,6 +63,12 @@
     "docs/development/RouteIsolation.lean",
     "docs/development/isolation_check.py",
     "infrastructure/deploy/tools/workspace_isolation.py",
-    "infrastructure/deploy/tools/workspace.py"
+    "infrastructure/deploy/tools/workspace.py",
+    "docs/development/migration_check.py",
+    "infrastructure/deploy/tools/cycle_supervisor.py",
+    "infrastructure/deploy/tools/architecture-supervisor.py",
+    "infrastructure/deploy/tools/upgrade_references.py",
+    "infrastructure/deploy/tools/experimental_checkpoint_lfs.py",
+    "infrastructure/deploy/tools/upgrade_rehearsal.py"
   ]
 }

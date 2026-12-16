@@ -90,7 +90,7 @@ def _git(repo, *args, data=None):
 def _bounded_git(repo, *args, maximum, allow_not_found=False, timeout=120):
     """Stream bounded Git output; timeout or overflow affects this worker only."""
     flags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
-    options = status_options(repo) if 'status' in args and '--' not in args else []
+    options = status_options(repo) if ('status' in args or 'diff' in args) and '--' not in args else []
     process = subprocess.Popen(['git', *options, '-c', 'core.longpaths=true', '--no-replace-objects', '--literal-pathspecs',
                                 '-C', str(repo), *args], env=_env(), stdin=subprocess.DEVNULL,
                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=flags)

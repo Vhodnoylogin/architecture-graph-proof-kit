@@ -185,7 +185,8 @@ def _git(repo, deadline, *args, limit=256*1024):
     remaining = deadline - time.monotonic()
     if remaining <= 0:
         raise ValueError("Draft scan time limit reached")
-    return _bounded_git(repo, *args, maximum=limit, timeout=min(remaining, 4))
+    from experimental_checkpoint_lfs import _migration
+    return _bounded_git(repo, *args, maximum=limit, timeout=remaining if _migration.get() else min(remaining,4))
 
 
 def _status(repo, deadline):
@@ -208,6 +209,17 @@ def _status(repo, deadline):
         if any(part in ("", ".", "..", ".git") for part in name.replace("\\", "/").split("/")):
             raise ValueError("Unexpected path in the draft status")
         changed.append({"path":name, "xy":line[:2].decode("ascii")})
+    from experimental_checkpoint_lfs import _migration
+    if _migration.get() and any(r['xy'] in (' M','MM','AM') for r in changed):
+        # A pointer-sized index entry may report M solely from a size mismatch.
+        # Compare normalized content against the index, retaining staged changes.
+        delta = _git(repo,deadline,'--no-optional-locks','diff','--no-ext-diff',
+                     '--no-textconv','--no-renames','--name-only','-z','--ignore-submodules=none')
+        paths = set(map(os.fsdecode,delta.split(bytes([0]))))
+        for row in changed:
+            if row['xy'] in (' M','MM','AM') and row['path'] not in paths:
+                row['xy'] = row['xy'][0]+' '
+        changed = [r for r in changed if r['xy']!='  ']
     return head, changed
 
 

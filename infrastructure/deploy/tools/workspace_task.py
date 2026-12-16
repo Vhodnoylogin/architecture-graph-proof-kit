@@ -232,6 +232,12 @@ class Task:
             if t['phase'] != 'active':
                 raise ValueError('Resume the task before running commands')
             root = self.root(t)
+            from workflow_client import targets
+            if targets(dict(tool_name='Bash',tool_input=dict(command=argv))) is None:
+                from workflow_entry import policies
+                policy=policies(self.layout.paths['journal'],self.layout.project)
+                if any(policy.get(p,{}).get('workflow',1)>=3 for p in t['products']):
+                    raise ValueError('Use explicit client patch paths for source writes')
             env = dict(os.environ, TMP=str(root),TEMP=str(root),TMPDIR=str(root),
                        AGPK_TASK_ROOT=str(root),AGPK_CACHE=str(self.layout.paths['cache']))
             if t.get('checkout'):

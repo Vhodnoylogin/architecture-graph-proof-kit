@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'infrastructure/admin/tools'),str(ROOT/'infrastructure/deploy/tools')]
 from package_selftest import Fixture,build_release,project_files,write_json,TOOLS
-from product_workflow_selftest import seed,ACCEPTANCE,write,GATE
+from product_workflow_selftest import seed,ACCEPTANCE,write,GATE,write_json
 from workspace_layout import Layout,digest
 import federated_graph
 
@@ -50,7 +50,9 @@ def exercise(root,args):
     manifest=dict(project='demo',version=1,products=['counter','counter-reader'],cacheBytes=0,
         paths={'journal':repo.name,'counter':'Code','counter-reader':'Reader','tmp':'Run/temp','state':'Run/state',
                'cache':'Run/cache','recovery':'Run/recovery','graph':'Run/view','tools':'Tools'})
-    machine=dict(root=str(repo.parent),version=1,checks={},entrypoints=['client'])
+    machine=dict(root=str(repo.parent),version=1,checks={},entrypoints=['client'],
+        sharedGit=[fixture.git(repo,'rev-parse','--path-format=absolute',option).replace('/',os.sep)
+                   for option in ('--git-common-dir','--git-dir')])
     layout=Layout(manifest,machine)
     paths=layout.deploy()
     client=paths['tools']/'client'

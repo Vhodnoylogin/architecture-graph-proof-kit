@@ -127,7 +127,7 @@ def snapshot(repo, pid, store, plan, checkout, base, *, original=None):
     gate = import_module('product-gate')
     store.require_readable()
     selected, settings=gate.graph_cli.active_project(repo)
-    if selected!=pid or settings.get('formalVerification')=='off':
+    if selected!=pid or settings.get('formalVerification')=='off' or os.getenv('AI_FORMAL_VERIFICATION')=='off':
         raise ValueError('Restore the project and enable formal verification. Disabled is not absent')
     if git(repo,'branch','--show-current') != 'projects/'+pid:
         raise ValueError('Restore the project journal branch')

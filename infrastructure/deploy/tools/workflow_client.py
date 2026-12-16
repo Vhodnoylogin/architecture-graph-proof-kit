@@ -1,7 +1,7 @@
 """Resolve client writes by destination, independently of the prompt's selected subject."""
 from pathlib import Path, PurePosixPath
 import re
-import subprocess
+import shlex
 
 from workspace_layout import active, git
 from workspace_task import Task, session_id
@@ -76,19 +76,30 @@ def enforce(layout, session, data):
     if not roots:
         return
     if names is None:
+        # Straight-line shell writes have a single destination. Resolve it like an editor
+        # target. Compound or dynamic commands cannot safely inherit that classification.
+        payload=data.get('tool_input',{})
+        cmd=payload.get('command',payload.get('cmd',''))
+        if isinstance(cmd,str) and not re.search(r'[;&|`$<>\r\n]',cmd):
+            words=shlex.split(cmd,posix=False)
+            if words and words[0].lower() in ('set-content','add-content','out-file','new-item','touch'):
+                i=2 if len(words)>1 and words[1].lower() in ('-path','-literalpath','-filepath') else 1
+                if len(words)>i and not words[i].startswith('-') and not re.search(r'[,?*\[\]]',words[i]):
+                    if words[0].lower()!='touch' or len(words)==2:
+                        names=[words[i].strip(chr(34)+chr(39))]
+    if names is None:
         raise ValueError('Use apply_patch with explicit destinations for writes in this workspace. '
                          'Diagnostics, model preparation and workspace.py preflight remain available.')
     payload=data.get('tool_input')
     cwd=Path((payload.get('workdir') if isinstance(payload,dict) else None) or data['cwd'])
     grouped={}
+    note=None
     for name in names:
         if not cwd.is_absolute() or not name:
             raise ValueError('Supply the absolute working directory and target')
         path=(cwd/name).resolve()
         matches=[root for root in roots if path.is_relative_to(root)]
         if not matches:
-            if path.is_relative_to(layout.paths['journal']) or path.is_relative_to(layout.paths['tmp']):
-                continue
             target=supervisor.matching_checkout(path,[dict(product=p,checkout=str(r),repo=str(layout.paths['journal']),
                 project=layout.project) for r,p in roots.items()])
             if not target:
@@ -118,7 +129,7 @@ def enforce(layout, session, data):
                 reason=str(exc)
         else:
             raise ValueError(product+' W'+str(policy[product]['workflow'])+': '+reason)
-    return locals().get('note')
+    return note
 
 
 def check(repo, project, data):

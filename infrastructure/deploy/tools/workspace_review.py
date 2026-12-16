@@ -72,6 +72,12 @@ def review(task,request,*,retry=False):
         if request['baseline']!=pin or git(checkout,'rev-parse','HEAD')!=pin:
             raise ValueError('Refresh the task source pin first')
         from workspace_task import fingerprint
+        from workflow_entry import policies,validate
+        from product_source_graph import _supporting_path
+        from pathlib import PurePosixPath
+        names=[n for n in request.get('allowedChanges',[]) if not _supporting_path(PurePosixPath(n))]
+        if names and policies(layout.paths['journal'],layout.project).get(role,{}).get('workflow',1)>=3:
+            validate(layout,state,role,checkout,names)
         token = fingerprint(request)
         prior = state.setdefault('reviews',{}).get(token)
         if prior and not retry:

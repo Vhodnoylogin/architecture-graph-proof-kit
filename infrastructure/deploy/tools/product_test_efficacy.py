@@ -87,7 +87,9 @@ def validate(spec, topology):
     if not isinstance(policy, dict):
         raise ValueError(f'{identifier}: specify an efficacy profile and cases')
     mode = profile(spec)
-    if mode == cpp.PROFILE and policy.keys() == {'profile', 'cases', 'native'}:
+    if mode == cpp.READ_PROFILE and policy.keys() == {'profile','cases','native','payloads'}:
+        suffixes = cpp.TRANSLATION_UNITS
+    elif mode == cpp.PROFILE and policy.keys() == {'profile', 'cases', 'native'}:
         suffixes = cpp.TRANSLATION_UNITS
     elif mode == structured.PROFILE and policy.keys() == {'profile', 'cases', 'projection'}:
         suffixes = {'.py'}
@@ -108,7 +110,7 @@ def validate(spec, topology):
             or target.get('kind') not in {'requirement', 'module-contract'}
             or source['path'] == location['path'] or source['symbol'] in {'observed', 'type', 'int', '_agpk_same', location['symbol']}):
         raise ValueError(f'{identifier}: use a distinct, importable tested function and a requirement or contract target')
-    if mode != cpp.PROFILE:
+    if mode not in cpp.PROFILES:
         _module_for(source['path'])
         if mode == structured.PROFILE and location['symbol'] == '_agpk_same':
             raise ValueError('Choose a test name distinct from the structured equality helper')
@@ -134,8 +136,10 @@ def validate(spec, topology):
             raise ValueError(f'{identifier}: cases need distinct input tuples and a consistent arity')
         inputs.add(args)
         arity = len(case['args'])
-    if mode == cpp.PROFILE:
+    if mode in cpp.PROFILES:
         _validate_native(policy, source, location, arity)
+        if mode == cpp.READ_PROFILE:
+            cpp.validate_read(policy)
     if mode == structured.PROFILE:
         structured.cases(policy, max_parameters=MAX_PARAMETERS, integer=_integer)
     return source
@@ -294,7 +298,7 @@ def verify(spec, topology, model, binding, *, project_id=None):
 
 def _template(spec, source):
     mode = profile(spec)
-    if mode == cpp.PROFILE:
+    if mode in cpp.PROFILES:
         return cpp.template(spec, source)[0]
     function = source['symbol']
     lines = [f"from {_module_for(source['path'])} import {function}", '']
@@ -403,7 +407,7 @@ def _material(checkout, tree, spec, topology):
     cases = spec['efficacy']['cases']
     mode = profile(spec)
     extra = {}
-    if mode == cpp.PROFILE:
+    if mode in cpp.PROFILES:
         native = spec['efficacy']['native']
         template, assertion_lines = cpp.template(spec, source)
         if cpp.text(test_raw).replace('\r\n', '\n') != template:
@@ -412,7 +416,8 @@ def _material(checkout, tree, spec, topology):
                                  lambda path: _blob(checkout, tree, path, optional=True))
         extra['nativeSources'] = {name: graph.digest(raw) for name, raw in sorted(blobs.items())}
         function_line = None
-        mutants = cpp.control(function_raw, source['symbol'], native['parameters'], cases)
+        mutants = (cpp.read_controls(function_raw, source['symbol'], cases) if mode == cpp.READ_PROFILE
+                   else cpp.control(function_raw, source['symbol'], native['parameters'], cases))
     else:
         assertion_lines = _assertions(spec, source, test_raw)
         function = _controlled_function(source, function_raw, len(cases[0]['args']))
@@ -491,7 +496,7 @@ def parent_imports(checkout, commit, plan, folder, project):
         except FileNotFoundError:
             results[path] = dict(status='new-source')
             continue
-        if profile(spec) == cpp.PROFILE:
+        if profile(spec) in cpp.PROFILES:
             cpp.symbols(raw)
             results[path] = dict(status='tokens-only', sha256=graph.digest(raw))
             continue
@@ -526,7 +531,7 @@ def _command(binding, function_line, assertion_line=0):
 
 
 def compiler_binding(local, spec):
-    if profile(spec) != cpp.PROFILE:
+    if profile(spec) not in cpp.PROFILES:
         return None
     path = Path(local) / 'product-oracle-tools.json'
     try:
@@ -551,7 +556,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-compiler, digest, *sources = sys.argv[1:]
+compiler, digest, standard, *sources = sys.argv[1:]
 with Path(compiler).open('rb') as stream:
     if file_digest(stream, 'sha256').hexdigest() != digest:
         raise RuntimeError('The pinned C++ compiler changed before execution')
@@ -562,7 +567,7 @@ with TemporaryDirectory(prefix='agpk-cpp-', dir=Path.cwd()) as output:
     binary = str(Path(output) / 'oracle.exe')
     options = {'env': environment, 'stdin': subprocess.DEVNULL,
                'creationflags': getattr(subprocess, 'CREATE_NO_WINDOW', 0)}
-    build = subprocess.run([compiler, '--no-default-config', '-std=c++17', '-iquote', '.', *sources, '-o', binary],
+    build = subprocess.run([compiler, '--no-default-config', standard, '-iquote', '.', *sources, '-o', binary],
                            stdout=sys.stderr, **options)
     if build.returncode:
         raise SystemExit(2)
@@ -575,6 +580,7 @@ def _native_command(spec, compiler):
         raise ValueError('Use the pinned local clang++ binding for a C++ oracle test')
     executable = import_module('local-agents').checked_file(compiler['path'], compiler['sha256'])
     return [sys.executable, '-I', '-B', '-c', _CPP_RUNNER, str(executable), compiler['sha256'],
+            '-std=c++23' if profile(spec)==cpp.READ_PROFILE else '-std=c++17',
             spec['locator']['path'], *spec['efficacy']['native']['sources']]
 
 
@@ -602,7 +608,7 @@ def run(checkout, commit, spec, topology, proof, folder, *, execute_snapshot, ti
         raise ValueError('Run only tests with a matching Lean efficacy proof')
     folder = Path(folder)
     options = {'timeout': timeout, 'project_id': project_id, 'resources': resources}
-    is_native = mode == cpp.PROFILE
+    is_native = mode in cpp.PROFILES
     command = _native_command(spec, compiler) if is_native else _command(binding, function_line)
     normal = execute_snapshot(checkout, commit, folder / 'original', command, **options)
     completed = _observed_marker(normal, 0, b'AGPK_EFFICACY_TEST_COMPLETED')
@@ -647,7 +653,7 @@ def validate_run(spec, binding, proof, commit, result):
     mode = profile(spec)
     expected = {'version': 1, 'profile': mode, 'test': spec['id'], 'commit': commit, 'status': 'passed',
                 'proofSha256': _fingerprint(proof)}
-    is_native = mode == cpp.PROFILE
+    is_native = mode in cpp.PROFILES
     fields = expected.keys() | {'binding', 'original', 'controls'}
     binding_fields = {'testSource', 'functionSource', 'assertionLines', 'definitionSha256', 'controlSourceSha256'}
     if is_native:

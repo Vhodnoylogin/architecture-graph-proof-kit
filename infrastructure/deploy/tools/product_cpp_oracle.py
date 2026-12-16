@@ -4,6 +4,8 @@ import re
 
 
 PROFILE = 'cpp-integer-oracle-v1'
+READ_PROFILE = 'cpp-locked-read-v1'
+PROFILES = (PROFILE, READ_PROFILE)
 SUFFIXES = {'.cpp', '.cc', '.cxx', '.h', '.hpp'}
 TRANSLATION_UNITS = {'.cpp', '.cc', '.cxx'}
 TYPES = {'int', 'float', 'double'}
@@ -178,7 +180,65 @@ def control(raw, symbol, parameter_types, cases):
     return variants
 
 
+def validate_read(policy):
+    native = policy['native']
+    if native['parameters'] != ['int','int'] or len(native['sources']) != 1:
+        raise ValueError('Use one adapter translation unit, integer ID and access flag')
+    payloads = policy['payloads']
+    if not isinstance(payloads,list) or len(payloads)!=len(policy['cases']):
+        raise ValueError('Supply one exact byte vector per read case')
+    covered = set()
+    for case, data in zip(policy['cases'],payloads):
+        key, allow = case['args']
+        if (allow not in (0,1) or case['expected']!=1 or case['violating']!=0
+                or not isinstance(data,list) or len(data)>4096
+                or any(type(x)!=int or not 0<=x<=255 for x in data)):
+            raise ValueError('Use a binary trace predicate and exact bounded octets')
+        covered.add((allow,bool(data)))
+    if not {(1,True),(1,False)} <= covered or not any(not a for a,_ in covered):
+        raise ValueError('Cover refusal, empty and nonempty reads')
+
+
+def read_template(spec, source):
+    policy = spec['efficacy']
+    lines = [f'#include "{policy["native"]["header"]}"', '#include <cstdio>', '#include <vector>',
+             'using Bytes = std::vector<unsigned char>;',
+             'static bool held, valid; static int reads, wanted; static Bytes payload;',
+             'void enter_lock(){valid &= !held; held=true;}',
+             'void leave_lock(){valid &= held; held=false;}',
+             'Bytes read_bytes(int id){++reads; valid &= held && id==wanted; return payload;}',
+             'int main(){']
+    assertions = []
+    for index,(case,data) in enumerate(zip(policy['cases'],policy['payloads'])):
+        key,allow = case['args']
+        lines.extend(['  {',f'    held=false; valid=true; reads=0; wanted={key};',
+                      '    payload={'+','.join(map(str,data))+'};',
+                      f'    auto actual={source["symbol"]}({key},{allow});'])
+        assertions.append(len(lines)+1)
+        lines.extend([f'    if (!valid || held || reads!={allow} || actual!='+
+                      ('payload' if allow else 'Bytes{}')+') {',
+                      f'      std::puts("AGPK_EFFICACY_ASSERTION:{index}"); return 86;', '    }','  }'])
+    lines.extend(['  std::puts("AGPK_EFFICACY_TEST_COMPLETED");','}', ''])
+    return '\n'.join(lines), assertions
+
+
+def read_controls(raw, symbol, cases):
+    entries = definitions(raw)[0].get(symbol,[])
+    if len(entries)!=1:
+        raise ValueError('Use one named read adapter')
+    tokens, offset, params = entries[0]
+    if (tokens[:3]!=['Bytes',symbol,'('] or len(params)!=5 or params[::2]!=['int',',','int']
+            or not ID.fullmatch(params[1]) or not ID.fullmatch(params[4])):
+        raise ValueError('Expected Bytes adapter(int key, int allow)')
+    original = text(raw)
+    return [(original[:offset]+f'\nif ({params[1]}=={key} && {params[4]}=={allow}) '
+             '{ (void)read_bytes(0); return {}; }\n'+original[offset:]).encode()
+            for key,allow in (case['args'] for case in cases)]
+
+
 def template(spec, source):
+    if spec['efficacy'].get('profile')==READ_PROFILE:
+        return read_template(spec, source)
     native = spec['efficacy']['native']
     cases = spec['efficacy']['cases']
     lines = [f'#include "{native["header"]}"', '#include <cstdio>', '#include <type_traits>', '', 'int main() {']

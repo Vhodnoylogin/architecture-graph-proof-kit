@@ -121,7 +121,7 @@ def blob(repo, revision, name):
     entry = git(repo, 'ls-tree', '-z', revision, '--', name).stdout
     match = re.fullmatch(rb'100(?:644|755) blob ([a-f0-9]+)\t' + re.escape(name.encode()) + rb'\0', entry)
     if not match:
-        raise ValueError(f'Missing or non-regular Git input: {name}')
+        raise ValueError(f'Missing or non-regular Git input: {name} (Git snapshot {revision})')
     oid = match[1].decode('ascii')
     if int(git(repo, 'cat-file', '-s', oid).stdout) > MAX_FILE:
         raise ValueError(f'Git input exceeds 1 MiB: {name}')

@@ -144,7 +144,8 @@ def compare(repo, assumptions, approved, candidate, witness, *, mode="auto") -> 
                                     timeout=TOTAL_SECONDS + 1, name=worker.name,
                                     dependencies={"formal_solver.py": files["formal_solver.py"]})
                 break
-            except subprocess.TimeoutExpired:
+            except subprocess.TimeoutExpired as error:
+                report.setdefault('timeouts', []).append(dict(attempt=attempt+1, error=str(error)[:600]))
                 if attempt + 1 == PROCESS_ATTEMPTS:
                     raise
         if result.returncode == 3:

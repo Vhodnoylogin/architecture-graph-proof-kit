@@ -51,6 +51,16 @@ def guidance(policy, product):
     return result
 
 
+def _bounded(details, name, action, *args, **kwargs):
+    for attempt in range(2):
+        try:
+            return action(*args, **kwargs)
+        except (subprocess.TimeoutExpired, TimeoutError) as error:
+            details.setdefault('timeouts', []).append(dict(check=name, attempt=attempt+1, error=str(error)[:600]))
+            if attempt:
+                raise
+
+
 def run_checks(repo, pid, plan, prepared, tools):
     fields, source, (model, terms) = prepared
     result = dict(fields)
@@ -59,14 +69,15 @@ def run_checks(repo, pid, plan, prepared, tools):
     if states['lean'] == 'available':
         binding = tools['lean'][1]
         try:
-            result['architecture'] = architecture.verify(model, terms, binding, project_id=pid)
+            result['architecture'] = _bounded(details, 'lean', architecture.verify, model, terms, binding, project_id=pid)
             if plan.get('tests'):
                 from product_test_efficacy import verify
-                result['testProofs'] = {item['id']:verify(item, plan['architecture']['topology'],
+                result['testProofs'] = {item['id']:_bounded(details, item['id'], verify, item, plan['architecture']['topology'],
                     model, binding, project_id=pid) for item in plan['tests']}
             states['lean'] = 'passed'
         except ERRORS as exc:
-            states['lean'] = ('inaccessible' if isinstance(exc, PermissionError) or 'version' in str(exc)
+            states['lean'] = ('timeout' if isinstance(exc,(subprocess.TimeoutExpired,TimeoutError)) else
+                              'inaccessible' if isinstance(exc, PermissionError) or 'version' in str(exc)
                               else 'broken' if isinstance(exc, (OSError, subprocess.SubprocessError))
                               else 'failed')
             details['lean'] = str(exc)[:600]
@@ -77,19 +88,24 @@ def run_checks(repo, pid, plan, prepared, tools):
             row = {'obligation':obligation}
             for variant, expected in [('candidate','covers'), ('negative','weaker')]:
                 try:
-                    report = plans.compare(repo, approved['assumptions'], approved['approved'],
+                    report = _bounded(details, obligation+"/"+variant, plans.compare, repo, approved['assumptions'], approved['approved'],
                                            sides[variant], approved['witness'], mode='auto')
                     status = report['status']
+                    if report.get('timeouts'):
+                        details.setdefault('timeouts', []).extend(dict(check=obligation+'/'+variant, **x)
+                                                                  for x in report['timeouts'])
                     if status != expected:
                         if states['z3'] != 'counterexample':
                             states['z3'] = ('counterexample' if variant=='candidate' and status=='weaker'
+                                else 'timeout' if status=='unknown' and report.get('timeouts')
                                 else 'broken' if status=='unavailable' else 'failed')
                         details[obligation+'/'+variant] = report
                     else:
                         row[variant] = {k:report[k] for k in ('status','solverVersion','inputs','checks','tools')}
                 except ERRORS as exc:
                     if states['z3'] != 'counterexample':
-                        states['z3'] = 'inaccessible' if isinstance(exc,PermissionError) else 'broken'
+                        states['z3'] = ('timeout' if isinstance(exc,(subprocess.TimeoutExpired,TimeoutError))
+                                        else 'inaccessible' if isinstance(exc,PermissionError) else 'broken')
                     details[obligation+'/'+variant] = str(exc)[:500]
             result['checks'].append(row)
     return states, details, result
@@ -193,6 +209,8 @@ def preflight(task, product, plan):
                     raise ValueError('Retain conflicting debt and investigate')
                 write(dest,debt)
                 entry.update(debt=dest.relative_to(repo).as_posix(),sha256=digest(dest))
+            if details:
+                entry['diagnostics']=details
             if status=='prepare':
                 entry['failureDigest']=fingerprint(details)
             attempts[product] = entry

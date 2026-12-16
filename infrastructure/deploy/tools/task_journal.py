@@ -104,7 +104,10 @@ def _changes(store, op, head, base):
             raise ValueError('Only change a feature of this product')
         updated = dict(original,payload=dict(original['payload'],title=change['value']))
         if current.get(feature) not in (original,updated):
-            raise ValueError('Conflicting feature revision. Coordinator must compare both intents')
+            raise ValueError('Conflicting feature revision. Coordinator: '+graph.compact(dict(
+                feature=feature, base=original, observed=current.get(feature), proposed=updated,
+                owner=op['owner'], task=op['task'], journal=head,
+                dependencies=[e for e in edges if feature in (e['source_id'],e['target_id'])])))
         graph.patch(nodes,edges,dict(version=1,nodes=[updated],edges=[]))
         if current[feature]!=updated:
             sql.append('UPDATE dependency_nodes SET payload='+literal(graph.node_row(updated)['payload'])+
@@ -269,9 +272,10 @@ def publish(store,op,fail=lambda _:None):
         pointer = project_relative(store.pid)+'/'+POINTER
         if git(repo,'status','--porcelain','--',pointer,name):
             raise ValueError('Preserve pending receipt or checkpoint draft')
+        position = db.retained_position()
         target,result,branch = candidate(store,op,head,base)
         fail('before-compare')
-        if git(repo,'rev-parse','HEAD')!=head or db.head()!=base:
+        if git(repo,'rev-parse','HEAD')!=head or db.retained_position()!=position:
             if branch:
                 db._run('branch','-D',branch,check=False)
             continue

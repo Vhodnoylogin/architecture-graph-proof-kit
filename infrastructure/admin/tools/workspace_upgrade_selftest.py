@@ -127,7 +127,7 @@ def test(box, args):
     assert active('demo').root==root
     if args.relocate:
         assert fix.git(book,'rev-parse','HEAD')==fix.git(target,'rev-parse','HEAD')
-    spec.update(direction='relocate' if args.relocate else 'upgrade')
+    spec.update(direction='relocate' if args.relocate else 'upgrade',clients={'upgrade-reader':product})
     preview=request(spec)
     spec.update(preview=preview['preview'])
     print('preview',preview,flush=True)
@@ -174,10 +174,12 @@ def test(box, args):
         assert 'Stale journal' in retired and context['generation'] not in retired, retired
         wrong = prompt(target,root,'wrong-directory')
         assert 'outside active workspace' in wrong, wrong
+    assert request({},operation='migration-status')['status']=='pending'
     delivered = prompt(target,other.root,'destination')
     assert context['generation'] in delivered and context['journalCommit'] in delivered, delivered
     assert context['pinnedProductCommit'] in delivered, delivered
 
+    assert request({},operation='migration-status')['status']=='observed'
     spec.update(direction='rollback')
     spec.update(preview=request(spec)['preview'])
     (target/'note').write_bytes(b'changed')

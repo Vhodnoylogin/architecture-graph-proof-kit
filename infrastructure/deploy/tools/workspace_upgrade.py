@@ -364,7 +364,7 @@ def _independent(old,new):
             raise ValueError('Do not share a workspace path across upgrade roots')
 
 
-def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=False, preview=None, originalManifest=None):
+def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=False, preview=None, originalManifest=None, clients=None):
     """Both directions use the original receipt and the same ordered pair of roots."""
     if direction not in ('upgrade','relocate','rollback'):
         raise ValueError('Select upgrade, relocate or rollback')
@@ -372,6 +372,9 @@ def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=Fals
     _independent(old,candidate)
     pid = candidate.project
     start,end = (old,candidate) if direction!='rollback' else (candidate,old)
+    from workspace_clients import expected
+    from uuid import uuid4
+    roster = expected(end,{} if clients is None else clients)
     registry = direct(host_state()/'workspaces'/(pid+'.json'))
     with route_lease(pid,exclusive=True), _offline(), ExitStack() as locks:
         live = active(pid)
@@ -379,7 +382,8 @@ def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=Fals
             raise ValueError('Activate the original project before using a managed switch')
         current = read(registry)
         if (apply and preview and current.get('switch')==preview and current.get('direction')==direction
-                and current.get('rehearsal')==sha256 and live.machine==end.machine
+                and current.get('rehearsal')==sha256 and current.get('expectedClients',{})==roster
+                and live.machine==end.machine
                 and live.manifest==end.manifest):
             record = child(registry.parent,'switches/'+preview+'.json')
             live.require_current()
@@ -404,7 +408,7 @@ def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=Fals
             return left,right
         left,right = inspect()
         token = trial._digest([direction,sha256,current,old.manifest,old.machine,
-                               candidate.manifest,candidate.machine,left,right])
+                               candidate.manifest,candidate.machine,left,right,roster])
         summary = dict(preview=token,root=str(end.root),direction=direction,project=pid,
                        clientTrust='verify-in-client',
                        package=end.machine.get('packageDigest') or (right if end is candidate else left)['audit']['package'])
@@ -414,7 +418,8 @@ def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=Fals
             raise ValueError('Preview changed. Inspect both roots before applying the new switch')
         destination = right if end is candidate else left
         snapshot = dict(destination['audit'],clientFiles=destination['client'])
-        route = dict(_route(end,snapshot),switch=token,direction=direction,rehearsal=sha256)
+        route = dict(_route(end,snapshot),switch=token,direction=direction,rehearsal=sha256,
+                     expectedClients=roster,activationId=str(uuid4()))
         record = child(registry.parent,'switches/'+token+'.json')
         write(record,dict(status='prepared',previous=current,route=route))
         def verify():
@@ -430,6 +435,7 @@ def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=Fals
 
 
 def _observe(layout, summary):
+    summary.setdefault('clientStatus','check-migration-status')
     # Routing has committed. Observation failures remain repairable on replay.
     try:
         repo = layout.paths['journal']

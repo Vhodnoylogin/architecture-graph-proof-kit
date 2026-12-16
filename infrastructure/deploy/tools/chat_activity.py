@@ -522,6 +522,14 @@ def prompt_context(repo, project, data, product, *, binding_valid=True, event='p
     """Build model context from the exact published view, independently of telemetry."""
     result = None
     text = CONTEXT_NOTE
+    if binding_valid and product is None and event=='prompt' and data.get('session_id'):
+        with suppress(OSError,ValueError,KeyError,TypeError,RuntimeError):
+            from workspace_clients import identity, registry
+            from workspace_layout import active
+            from pathlib import Path
+            live = active(project)
+            if live and live.paths['journal']==Path(repo).resolve():
+                product = registry(project).get('expectedClients',{}).get(identity(data['session_id']))
     if binding_valid:
         with suppress(OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError, subprocess.SubprocessError):
             context = graph_context(repo, project, ['graph-context', product], automatic=True,
@@ -552,6 +560,10 @@ def prompt_context(repo, project, data, product, *, binding_valid=True, event='p
                     context['journalLinks'].pop()
                 else:
                     break
+    if event=='prompt' and result:
+        with suppress(OSError,ValueError,KeyError,TypeError,RuntimeError,subprocess.SubprocessError):
+            from workspace_clients import observe as observe_client
+            observe_client(repo,project,data,result)
     observe(repo, project, 'codex', data, event, result=result)
     return text
 

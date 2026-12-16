@@ -12,7 +12,8 @@
   "obligations": [
     "no-stale-managed-graph-before-prompt-or-tool",
     "protect-graph-operation-during-switch",
-    "retain-ordinary-commands-and-draft-recovery"
+    "retain-ordinary-commands-and-draft-recovery",
+    "require-fresh-per-session-prompt-output-for-each-activation"
   ],
   "graph": {
     "nodes": [
@@ -43,6 +44,7 @@
     "docs/development/session_route_check.py",
     "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
     "infrastructure/deploy/tools/workspace_layout.py",
-    "infrastructure/deploy/tools/graph-chat.py"
+    "infrastructure/deploy/tools/graph-chat.py",
+    "infrastructure/deploy/tools/workspace_clients.py"
   ]
 }

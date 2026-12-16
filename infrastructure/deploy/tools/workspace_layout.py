@@ -248,7 +248,7 @@ class Layout:
                     generation=generation, dolt=dolt,
                     entrypoints=self.machine['entrypoints'],issues=issues)
 
-    def activate(self, previous=None):
+    def activate(self, previous=None, *, clients=None):
         """Publish a routing receipt after staging. Never rewrite an old checkout."""
         from workspace_storage import route_lease
         with route_lease(self.project,exclusive=True):
@@ -287,11 +287,16 @@ class Layout:
                     fresh = source.audit()
                     if any(previous[k]!=fresh[k] for k in ('project','repos','generation','dolt','package','pins')):
                         raise ValueError('Previous root changed. Refresh the relocation snapshot')
+            from workspace_clients import expected
+            from uuid import uuid4
+            roster = (expected(self,clients) if clients is not None else
+                      (old or {}).get('expectedClients',{}))
             mark_managed(self)
             write(self.paths['state'] / 'activation.json', snapshot)
             write(registry,dict(project=self.project,root=str(self.root),journal=str(self.paths['journal']),
                                 package=snapshot['package'],pins=snapshot['pins'],
-                                manifest=self.manifest,machine=self.machine))
+                                manifest=self.manifest,machine=self.machine,
+                                activationId=str(uuid4()),expectedClients=roster))
             # An older installation may still be polling this host. Do not
             # invalidate a successful route switch if telemetry is unavailable.
             import sqlite3

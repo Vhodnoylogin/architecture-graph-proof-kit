@@ -676,3 +676,28 @@ destination before treating client cutover as complete. A stale managed
 hook reports the mismatch without redirecting graph writes or denying
 ordinary commands. Keep old drafts available for save and recovery.
 Old custom launchers must adopt the managed adapter to get these checks.
+
+### Verify existing Codex sessions
+
+Use an operator-local JSON object with a clients map from session ID to
+product ID or @journal/subject. Do not commit this file. For a new or
+already reconciled installation pass it as --input to activate, optionally
+with the previous activation under previous. For a rehearsed switch put
+clients in the switch preview and apply requests, after staging. Include
+it for rollback too. A new activation invalidates earlier observations.
+
+Run python workspace.py --project PROJECT migration-status. Unconfigured
+means no roster. Pending means one or more sessions have no matching
+prompt yet. Stale entries require a new graph read after reconciling pins.
+Observed means each listed session's hook produced the expected context
+from the selected root on a prompt with cwd. Session IDs are SHA-256
+digests. A saved roster selects a subject when the session has no other
+selection. It never redirects an old journal or transfers a private draft.
+Confirm client trust, attached directory and actual delivery independently.
+
+When the destination already contains newer work, compare both histories,
+all refs, staged and unstaged files, untracked and ignored material and
+Dolt positions first. Reconcile unique work without overwriting the target.
+Activate the reconciled installation only after verifying its data and
+routes. Use a separate empty staging location for a version change.
+A legacy client needs the new adapter before it can report delivery.

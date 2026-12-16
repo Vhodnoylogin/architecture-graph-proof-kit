@@ -35,17 +35,19 @@ def handle(repo, project, client, data, *, prompt_product=None):
     # Session recovery always uses its original draft location. Never redirect
     # a write to another journal based on a thread ID or the caller's cwd.
     import session_control
+    request = None
     if event == 'UserPromptSubmit' and session_control.stop_requested(data.get('prompt')):
-        return _handle(repo, project, client, data, prompt_product=prompt_product)
-    if command:
+        return _handle(repo, project, client, data, prompt_product=prompt_product, request=request)
+    if command is not None:
         try:
             request = product_bootstrap.request(command)
         except ValueError:
-            request = None
+            return deny('AGPK request rejected: send one JSON array after AGPK as the entire command. '
+                        'For example, AGPK ["enrolled-products"]. The command may use up to 4096 characters.')
         if not request or not request[0].startswith('graph-'):
-            return _handle(repo, project, client, data, prompt_product=prompt_product)
+            return _handle(repo, project, client, data, prompt_product=prompt_product, request=request)
     if event not in ('SessionStart','UserPromptSubmit','PreToolUse'):
-        return _handle(repo, project, client, data, prompt_product=prompt_product)
+        return _handle(repo, project, client, data, prompt_product=prompt_product, request=request)
     from contextlib import ExitStack
     from workspace_layout import session_issue
     from workspace_storage import route_lease
@@ -59,10 +61,10 @@ def handle(repo, project, client, data, *, prompt_product=None):
             if command:
                 return deny(issue)
             return {'hookSpecificOutput': {'hookEventName':event,'additionalContext':issue}}
-        return _handle(repo, project, client, data, prompt_product=prompt_product)
+        return _handle(repo, project, client, data, prompt_product=prompt_product, request=request)
 
 
-def _handle(repo, project, client, data, *, prompt_product=None):
+def _handle(repo, project, client, data, *, prompt_product=None, request=None):
     event = data.get('hook_event_name')
     command = explicit_command(data)
     if event == 'Stop' or (event == 'PreToolUse' and command is None):
@@ -83,13 +85,7 @@ def _handle(repo, project, client, data, *, prompt_product=None):
     original_repo = repo
     route = None
     session = data.get('session_id')
-    request = None
-    if command is not None:
-        try:
-            request = product_bootstrap.request(command)
-        except ValueError:
-            return deny('AGPK request rejected: send one JSON array after AGPK as the entire command. '
-                        'For example, AGPK ["enrolled-products"]. The command may use up to 4096 characters.')
+    if request is not None:
         if request == ['graph-activity']:
             try:
                 return deny(json.dumps(chat_activity.report(repo, project, client=client, data=data),

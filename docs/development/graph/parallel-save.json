@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "parallel-save",
+  "base": "f148caada358c4ac6ab0141725d18eec467098cc",
+  "product": "architecture-toolkit",
+  "features": [
+    "task-journal-save"
+  ],
+  "requirements": [
+    "agpk-journal-isolation"
+  ],
+  "obligations": [
+    "preserve-peer-writes",
+    "idempotent-recovery",
+    "no-approval-on-save"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "task-journal-save",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-journal-isolation",
+        "kind": "requirement"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-journal-isolation",
+        "relation": "specifies",
+        "target_id": "task-journal-save"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "docs/development/ParallelSave.lean",
+    "infrastructure/deploy/tools/task_journal.py"
+  ]
+}

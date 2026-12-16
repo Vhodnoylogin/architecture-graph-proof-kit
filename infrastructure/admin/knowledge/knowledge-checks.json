@@ -139,9 +139,9 @@
         "infrastructure/admin/tools/tests/test_experimental_checkpoint_scheduler.py": "e5b8f0b212c5dc44829bae6946efabadc4873291992d14a1257605a4e9f514ca",
         "infrastructure/admin/tools/tests/test_experimental_session_isolation_lfs.py": "be8a9902f7f8553c4329d25d7b615dba3270f544879ae9aba6b3cdada9f77cae",
         "infrastructure/admin/tools/tests/test_experimental_session_router.py": "0913f0be759cb50e7990d7876b9936e0e146b97eb647d21761bf66c6b8fb9faa",
-        "infrastructure/admin/tools/tests/test_federated_graph_sources.py": "a20616d8ceb1f85698c796c09f3b7b24c0c1b29d3411ab62d4c715f3ba89c731",
+        "infrastructure/admin/tools/tests/test_federated_graph_sources.py": "4e80557789bc746a6cdd2f6b791d296ef1c2b218df1e1c45c20087b5b50d444e",
         "infrastructure/admin/tools/tests/test_federated_graph_store.py": "a40cf0dfb57bf1fb49a86860bdda8e45161a8b3ff2b36305c4fa92e6ecc1c96e",
-        "infrastructure/admin/tools/tests/test_federated_graph_structure.py": "98e93712d7377c0c8620669066aa593e554114bce7f6193a878827666227f7b9",
+        "infrastructure/admin/tools/tests/test_federated_graph_structure.py": "21a5d256042c2a3de8c0f2a0e42fae52711406de5d18c966092027cfbf6817cc",
         "infrastructure/admin/tools/tests/test_federated_graph_view.py": "d6fc47ff34c01191a3f298810cf473f7aae8011a0983021ee352448acdd2bec7",
         "infrastructure/admin/tools/tests/test_first_selection_publication.py": "dec69f00d5633f8d31b6b64e6e44728ca5732c175d5ca16fb2255f9bcbd14ffb",
         "infrastructure/admin/tools/tests/test_formal_bootstrap.py": "f31d16001ac689f1cb2da56405eb36db597b8bec83a4bce911b7719383cb42f6",
@@ -319,10 +319,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T23:56:51.373179+00:00",
+      "checkedAt": "2026-12-16T00:10:09.009980+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed test_layout optimized child. Lazy project extensions still preserve core identity, both layout references remain valid."
+        "Reviewed split navigation, journal-only provenance and bilingual search fixtures. Exact Git and Dolt scope and legacy vocabulary rules unchanged."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -413,9 +413,9 @@
         "infrastructure/admin/tools/tests/test_experimental_checkpoint_scheduler.py": "e5b8f0b212c5dc44829bae6946efabadc4873291992d14a1257605a4e9f514ca",
         "infrastructure/admin/tools/tests/test_experimental_session_isolation_lfs.py": "be8a9902f7f8553c4329d25d7b615dba3270f544879ae9aba6b3cdada9f77cae",
         "infrastructure/admin/tools/tests/test_experimental_session_router.py": "0913f0be759cb50e7990d7876b9936e0e146b97eb647d21761bf66c6b8fb9faa",
-        "infrastructure/admin/tools/tests/test_federated_graph_sources.py": "a20616d8ceb1f85698c796c09f3b7b24c0c1b29d3411ab62d4c715f3ba89c731",
+        "infrastructure/admin/tools/tests/test_federated_graph_sources.py": "4e80557789bc746a6cdd2f6b791d296ef1c2b218df1e1c45c20087b5b50d444e",
         "infrastructure/admin/tools/tests/test_federated_graph_store.py": "a40cf0dfb57bf1fb49a86860bdda8e45161a8b3ff2b36305c4fa92e6ecc1c96e",
-        "infrastructure/admin/tools/tests/test_federated_graph_structure.py": "98e93712d7377c0c8620669066aa593e554114bce7f6193a878827666227f7b9",
+        "infrastructure/admin/tools/tests/test_federated_graph_structure.py": "21a5d256042c2a3de8c0f2a0e42fae52711406de5d18c966092027cfbf6817cc",
         "infrastructure/admin/tools/tests/test_federated_graph_view.py": "d6fc47ff34c01191a3f298810cf473f7aae8011a0983021ee352448acdd2bec7",
         "infrastructure/admin/tools/tests/test_first_selection_publication.py": "dec69f00d5633f8d31b6b64e6e44728ca5732c175d5ca16fb2255f9bcbd14ffb",
         "infrastructure/admin/tools/tests/test_formal_bootstrap.py": "f31d16001ac689f1cb2da56405eb36db597b8bec83a4bce911b7719383cb42f6",
@@ -450,7 +450,7 @@
         "infrastructure/admin/tools/tests/test_resource_manager.py": "a4f90b248a74176b4fd1775bd54e384ce6db6a4a64e9df777705c6cc7f1a9097",
         "infrastructure/admin/tools/tests/test_resume_after_fault.py": "ed6d10a260e0e7dcd17820bc9b464c719872985fdf7023fc09ded187415550da",
         "infrastructure/admin/tools/tests/test_scoped_save.py": "584c9dd8274121e4c46ceafe615aed0f055fb9c122db04264badf1aa14662a04",
-        "infrastructure/admin/tools/tests/test_search.py": "bae22988b20093c3016757c2178c6f318355ef07e3f60b75d1cda6aad6fae1c4",
+        "infrastructure/admin/tools/tests/test_search.py": "b97760ca65eafeea1769fe34ac5de284c7c4967c88fc2f0f2d0593f44bb9110a",
         "infrastructure/admin/tools/tests/test_session_copy_privacy.py": "f185877f0a38ee681d0bc91f840de94ed2239866d4af606689c0bbbdca043e35",
         "infrastructure/admin/tools/tests/test_supervisor_recovery.py": "edce940b9fc01ab209257d3ff1a4f665161d2940e80780497bdf772d7ecdc548",
         "infrastructure/admin/tools/tests/test_update_atomic.py": "64488b6eb2dd4d271a1f5f99b6c1b2ecf6dfc997fcca1e5816e9331d764a4db9",
@@ -582,10 +582,10 @@
         "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-15T23:56:51.541354+00:00",
+      "checkedAt": "2026-12-16T00:10:09.197867+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed test_layout optimized child. Lazy project extensions still preserve core identity, both layout references remain valid."
+        "Reviewed split navigation, journal-only provenance and bilingual search fixtures. Exact Git and Dolt scope and legacy vocabulary rules unchanged."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

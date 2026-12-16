@@ -372,15 +372,15 @@ def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=Fals
     _independent(old,candidate)
     pid = candidate.project
     start,end = (old,candidate) if direction!='rollback' else (candidate,old)
-    from workspace_clients import expected
+    from workspace_clients import transition
     from uuid import uuid4
-    roster = expected(end,{} if clients is None else clients)
     registry = direct(host_state()/'workspaces'/(pid+'.json'))
     with route_lease(pid,exclusive=True), _offline(), ExitStack() as locks:
         live = active(pid)
         if live is None:
             raise ValueError('Activate the original project before using a managed switch')
         current = read(registry)
+        roster = transition(end,current,clients)
         if (apply and preview and current.get('switch')==preview and current.get('direction')==direction
                 and current.get('rehearsal')==sha256 and current.get('expectedClients',{})==roster
                 and live.machine==end.machine
@@ -409,7 +409,7 @@ def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=Fals
         left,right = inspect()
         token = trial._digest([direction,sha256,current,old.manifest,old.machine,
                                candidate.manifest,candidate.machine,left,right,roster])
-        summary = dict(preview=token,root=str(end.root),direction=direction,project=pid,
+        summary = dict(preview=token,clientCount=len(roster),root=str(end.root),direction=direction,project=pid,
                        clientTrust='verify-in-client',
                        package=end.machine.get('packageDigest') or (right if end is candidate else left)['audit']['package'])
         if not apply:

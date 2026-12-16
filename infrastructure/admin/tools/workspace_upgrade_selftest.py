@@ -74,7 +74,8 @@ def test(box, args):
     monitor.enable(book,'demo')
     monitor.configure_client(book,'demo','codex')
     orig=layout(book)
-    orig.activate()
+    clients = {'upgrade-reader':product}
+    orig.activate(clients=clients if args.relocate else None)
     assert monitor.enabled(book,'demo')
     print('source',orig.audit()['issues'],flush=True)
     write(box/'candidate.json',candidate)
@@ -108,6 +109,8 @@ def test(box, args):
         write(box/'spec.json',args)
         cmd = [sys.executable,'-B',str(launcher/TOOLS/'workspace.py'),'--manifest',
                str(box/'policy.json'),'--machine',str(box/'machine.json'),'--input',str(box/'spec.json')]
+        if operation=='migration-status':
+            cmd = cmd[:3]+['--project','demo']
         if apply:
             cmd.append('--apply')
         proc=subprocess.run(cmd+[operation],cwd=launcher,env=fix.env,capture_output=True,timeout=360)
@@ -128,8 +131,11 @@ def test(box, args):
     assert active('demo').root==root
     if args.relocate:
         assert fix.git(book,'rev-parse','HEAD')==fix.git(target,'rev-parse','HEAD')
-    spec.update(direction='relocate' if args.relocate else 'upgrade',clients={'upgrade-reader':product})
+    spec.update(direction='relocate' if args.relocate else 'upgrade')
+    if not args.relocate:
+        spec.update(clients=clients)
     preview=request(spec)
+    assert preview['clientCount']==1
     spec.update(preview=preview['preview'])
     print('preview',preview,flush=True)
     (book/'note').write_bytes(b'changed')
@@ -181,6 +187,7 @@ def test(box, args):
     assert context['pinnedProductCommit'] in delivered, delivered
 
     assert request({},operation='migration-status')['status']=='observed'
+    spec.pop('clients',None)
     spec.update(direction='rollback')
     spec.update(preview=request(spec)['preview'])
     (target/'note').write_bytes(b'changed')
@@ -189,6 +196,8 @@ def test(box, args):
     (target/'note').write_bytes(b'unsaved')
     back=request(spec,True)
     assert active('demo').root==root
+    assert read(registry)['expectedClients']==read(registry.parent/'switches'/(spec['preview']+'.json'))['previous']['expectedClients']
+    assert request({},operation='migration-status')['status']=='awaiting-prompts'
     assert preserved()==expected and read(registry)['pins']==previous['pins']
     assert request(spec,True)['recovered'] and preserved()==expected
     for repo in [book,target,app,productCopy]:

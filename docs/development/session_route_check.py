@@ -36,6 +36,26 @@ class Route(unittest.TestCase):
         return hook.handle(repo,'demo','codex',dict(hook_event_name=event,
             session_id='same-session',turn_id='turn',**extra))['hookSpecificOutput']
 
+    def test_inherit_without_rehashing(self):
+        from workspace_clients import identity, transition
+        saved = {identity("thread"): "@journal/demo"}
+        self.assertEqual(transition(self.new, {"expectedClients": saved}, None), saved)
+
+    def test_explicit_empty_replaces(self):
+        from workspace_clients import identity, transition
+        saved = {identity("thread"): "@journal/demo"}
+        self.assertEqual(transition(self.new, {"expectedClients": saved}, {}), {})
+
+    def test_removed_product_needs_reconciliation(self):
+        from workspace_clients import identity, transition
+        with self.assertRaisesRegex(ValueError, "subject"):
+            transition(self.new, {"expectedClients": {identity("thread"): "retired"}}, None)
+
+    def test_invalid_saved_key(self):
+        from workspace_clients import transition
+        with self.assertRaisesRegex(ValueError, "digest"):
+            transition(self.new, {"expectedClients": {"../oops": "@journal/demo"}}, None)
+
     def test_no_stale_prompt(self):
         with patch.object(hook.chat_activity,'prompt_context',side_effect=AssertionError):
             self.assertIn('Stale journal',self.event(self.old)['additionalContext'])

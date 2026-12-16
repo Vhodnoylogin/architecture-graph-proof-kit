@@ -13,7 +13,10 @@
     "no-stale-managed-graph-before-prompt-or-tool",
     "protect-graph-operation-during-switch",
     "retain-ordinary-commands-and-draft-recovery",
-    "require-fresh-per-session-prompt-output-for-each-activation"
+    "require-fresh-per-session-prompt-output-for-each-activation",
+    "inherit-registered-clients-unless-explicitly-replaced",
+    "reset-observation-on-rollback-even-when-pins-match",
+    "replay-acknowledgement-retains-current-epoch"
   ],
   "graph": {
     "nodes": [
@@ -45,6 +48,8 @@
     "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
     "infrastructure/deploy/tools/workspace_layout.py",
     "infrastructure/deploy/tools/graph-chat.py",
-    "infrastructure/deploy/tools/workspace_clients.py"
+    "infrastructure/deploy/tools/workspace_clients.py",
+    "infrastructure/deploy/tools/workspace_upgrade.py",
+    "infrastructure/admin/tools/workspace_upgrade_selftest.py"
   ]
 }

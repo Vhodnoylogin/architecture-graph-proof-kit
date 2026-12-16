@@ -682,9 +682,11 @@ Old custom launchers must adopt the managed adapter to get these checks.
 Use an operator-local JSON object with a clients map from session ID to
 product ID or @journal/subject. Do not commit this file. For a new or
 already reconciled installation pass it as --input to activate, optionally
-with the previous activation under previous. For a rehearsed switch put
-clients in the switch preview and apply requests, after staging. Include
-it for rollback too. A new activation invalidates earlier observations.
+with the previous activation under previous. Activation, upgrade, relocation and rollback inherit the
+currently registered sessions when clients is omitted. To change the roster,
+supply the complete replacement map in both preview and apply after staging.
+An explicit empty object clears the roster. Check clientCount in the switch
+preview. Reconcile removed subjects before switching. A new activation invalidates earlier observations.
 
 Run python workspace.py --project PROJECT migration-status. Unconfigured
 means no roster. The awaiting-prompts status means one or more sessions have no matching

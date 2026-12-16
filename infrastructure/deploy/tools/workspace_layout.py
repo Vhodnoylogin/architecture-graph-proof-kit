@@ -287,10 +287,9 @@ class Layout:
                     fresh = source.audit()
                     if any(previous[k]!=fresh[k] for k in ('project','repos','generation','dolt','package','pins')):
                         raise ValueError('Previous root changed. Refresh the relocation snapshot')
-            from workspace_clients import expected
+            from workspace_clients import transition
             from uuid import uuid4
-            roster = (expected(self,clients) if clients is not None else
-                      (old or {}).get('expectedClients',{}))
+            roster = transition(self, old or {}, clients)
             mark_managed(self)
             write(self.paths['state'] / 'activation.json', snapshot)
             write(registry,dict(project=self.project,root=str(self.root),journal=str(self.paths['journal']),

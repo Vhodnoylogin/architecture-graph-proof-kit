@@ -205,7 +205,7 @@
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
-        "infrastructure/deploy/knowledge/workspace.md": "fe5a9125cc297452edbce2fa920841afb1338ece23596da1ab2225bd7122893f",
+        "infrastructure/deploy/knowledge/workspace.md": "744fae5abaa35cc096413fdf77b9798ee6db49bf870645cc08ff7c9cfe3a05c3",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/agent_capture.py": "8cd81852d04272c1bc5018780e3894d6eac806210a3a1eae1bf752dcc88051ae",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -311,19 +311,19 @@
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "7ebd9c27ad9d71049cc69d9fb15dcce525ac7bbe2770f65dd8a11960d0028a04",
         "infrastructure/deploy/tools/workspace.py": "bca26c3d615426a7afce0315fbf848347e6216feae5de7b0d6953e05638646e3",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "04b7e067be62ba835e91fd264e91a65618054e9fced2e9b866cdb4be03a14a80",
-        "infrastructure/deploy/tools/workspace_layout.py": "a1abfc350990616d83e1118fd0fa829bf74de94f30cf3d3c1d4b581eabd20603",
+        "infrastructure/deploy/tools/workspace_layout.py": "cbce9049325d3fddfb33b6f7945879452779919a2125d59e0fd527d8fa78fe82",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
         "infrastructure/deploy/tools/workspace_task.py": "0e74f78920b725a497b0280a7456d45d7dbb66e19ed22a570b6f8ffc075f1ad3",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
-        "infrastructure/deploy/tools/workspace_upgrade.py": "b1e343a369063e1eddda9f8d7777ad37fbf8a9298d1dffb49c3f07886d05d107"
+        "infrastructure/deploy/tools/workspace_upgrade.py": "d0b2854a44e2e99e643ef7df9c48d9af1f1d9390714310ca5d4a2a3458564a57"
       },
-      "checkedAt": "2026-12-16T09:19:46.312961+00:00",
+      "checkedAt": "2026-12-16T09:50:19.558096+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed early managed session routing, root mismatch diagnosis, automatic Git pin checks, preserved recovery and read-only lifecycle observation."
+        "Reviewed roster inheritance under the project route lease, explicit replacement, fresh activation identity, preview digest and replay of the switched route."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -478,7 +478,7 @@
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
         "infrastructure/deploy/knowledge/tool-runtime-placement.md": "5f0c59889682716125bc1672504c6cec2a17d0af410e0458c6872a2731f05125",
-        "infrastructure/deploy/knowledge/workspace.md": "fe5a9125cc297452edbce2fa920841afb1338ece23596da1ab2225bd7122893f",
+        "infrastructure/deploy/knowledge/workspace.md": "744fae5abaa35cc096413fdf77b9798ee6db49bf870645cc08ff7c9cfe3a05c3",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/agent_capture.py": "8cd81852d04272c1bc5018780e3894d6eac806210a3a1eae1bf752dcc88051ae",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -575,19 +575,19 @@
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "7ebd9c27ad9d71049cc69d9fb15dcce525ac7bbe2770f65dd8a11960d0028a04",
         "infrastructure/deploy/tools/workspace.py": "bca26c3d615426a7afce0315fbf848347e6216feae5de7b0d6953e05638646e3",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "04b7e067be62ba835e91fd264e91a65618054e9fced2e9b866cdb4be03a14a80",
-        "infrastructure/deploy/tools/workspace_layout.py": "a1abfc350990616d83e1118fd0fa829bf74de94f30cf3d3c1d4b581eabd20603",
+        "infrastructure/deploy/tools/workspace_layout.py": "cbce9049325d3fddfb33b6f7945879452779919a2125d59e0fd527d8fa78fe82",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
         "infrastructure/deploy/tools/workspace_task.py": "0e74f78920b725a497b0280a7456d45d7dbb66e19ed22a570b6f8ffc075f1ad3",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
-        "infrastructure/deploy/tools/workspace_upgrade.py": "b1e343a369063e1eddda9f8d7777ad37fbf8a9298d1dffb49c3f07886d05d107"
+        "infrastructure/deploy/tools/workspace_upgrade.py": "d0b2854a44e2e99e643ef7df9c48d9af1f1d9390714310ca5d4a2a3458564a57"
       },
-      "checkedAt": "2026-12-16T09:19:46.490893+00:00",
+      "checkedAt": "2026-12-16T09:50:19.732837+00:00",
       "actor": "AGPK lead",
       "evidence": [
-        "Reviewed early managed session routing, root mismatch diagnosis, automatic Git pin checks, preserved recovery and read-only lifecycle observation."
+        "Reviewed roster inheritance under the project route lease, explicit replacement, fresh activation identity, preview digest and replay of the switched route."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

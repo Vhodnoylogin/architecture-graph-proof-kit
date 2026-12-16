@@ -1,6 +1,7 @@
 """Observe output from the selected project hook. No background task or chat control."""
 from hashlib import sha256
 from pathlib import Path
+import re
 import uuid
 
 from resource_manager import host_state
@@ -13,15 +14,30 @@ def identity(value):
     return sha256(value.encode()).hexdigest()
 
 
+def transition(layout, current, clients):
+    """Inherit hashed session keys unless the caller supplies a replacement."""
+    if clients is not None:
+        return expected(layout, clients)
+    saved = current.get('expectedClients', {})
+    if not isinstance(saved, dict) or any(
+            not isinstance(k, str) or not re.fullmatch('[0-9a-f]{64}', k) for k in saved):
+        raise ValueError('Invalid session digest. Supply a replacement clients map')
+    return _validated(layout, saved, lambda digest: digest)
+
+
 def expected(layout, clients):
+    return _validated(layout, clients, identity)
+
+
+def _validated(layout, clients, encode):
     if not isinstance(clients,dict):
         raise ValueError('Map each client session to its product or journal subject')
     result = {}
     for session, subject in clients.items():
         if not isinstance(subject,str) or not (subject in layout.manifest['products']
                 or subject.startswith('@journal/') and len(subject)>9):
-            raise ValueError('Unknown migration subject')
-        result[identity(session)] = subject
+            raise ValueError('Unknown migration subject. Review the destination and supply a replacement clients map')
+        result[encode(session)] = subject
     return result
 
 

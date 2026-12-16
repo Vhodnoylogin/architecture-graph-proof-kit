@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 import sys
-import tempfile
+import tempfile, shutil
 import unittest
 from unittest.mock import patch
 
@@ -62,6 +62,7 @@ class BackupTests(unittest.TestCase):
         backup.create('own-session', self.old, self.archive)
         parent = self.root / ('a' * 50); parent.mkdir()
         deep = parent / 'host'; deep.mkdir()
+        self.addCleanup(shutil.rmtree, witness._native(deep))
         self.assertEqual(backup.restore('own-session', deep, self.archive)['status'], 'restored')
         self.assertEqual(witness.verify('w2-review', 'own-session', b'claim', self.envelope, deep), 'verified')
 

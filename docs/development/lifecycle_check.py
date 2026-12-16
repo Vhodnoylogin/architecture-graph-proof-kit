@@ -118,6 +118,26 @@ class Lifecycle(unittest.TestCase):
         p=register_external(self.task,files)
         register_external(self.task,files,apply=True,preview=p['preview'])
 
+    def test_replacement_after_planning(self):
+        from workspace_operations import release,plan_release
+        self.ingest()
+        state=self.task.load()
+        state['cleanup']=dict(backups=plan_release(self.task,state,{}))
+        self.f.write_bytes(b'foreign')
+        with self.assertRaisesRegex(ValueError,'changed'):
+            release(self.task,state)
+        self.assertEqual(self.f.read_bytes(),b'foreign')
+
+    def test_changed_approval(self):
+        from workspace_operations import release,plan_release
+        self.reserve()
+        self.restore()
+        state=self.task.load()
+        state['cleanup']=dict(backups=plan_release(self.task,state,{}))
+        self.layout.machine['acceptedPolicy']='0'*64
+        with self.assertRaisesRegex(ValueError,'policy'):
+            release(self.task,state)
+
     def test_import_only(self):
         self.ingest()
         self.task.end(self.results,apply=True)

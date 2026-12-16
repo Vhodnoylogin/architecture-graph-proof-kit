@@ -367,8 +367,10 @@ def _independent(old,new):
         raise ValueError('Keep the same project and enrolled products during a package update')
     # Only an explicit, otherwise unused sibling of the managed roles may
     # contain another installation. Never exclude any part of local from audit.
-    nested = new.root.is_relative_to(old.root)
-    if nested:
+    slot = False
+    if old.root.is_relative_to(new.root) or new.root.is_relative_to(old.root):
+        if old.root.is_relative_to(new.root):
+            raise ValueError('Use independent, non-nested workspace roots')
         from workspace_isolation import _managed
         if old.root.parent.name.casefold()=='migration-slots':
             raise ValueError('Do not nest additional migration slots')
@@ -382,12 +384,11 @@ def _independent(old,new):
                 raise ValueError('Migration slot overlaps an existing role')
         if any(not p.is_relative_to(new.root) for p in new.paths.values()):
             raise ValueError('Isolate every slot role')
-    elif old.root.is_relative_to(new.root):
-        raise ValueError('Do not stage over the source root')
+        slot = True
     if 'graph' in new.paths and not new.paths['graph'].is_relative_to(new.root):
         raise ValueError('Stage the graph in the independent candidate root')
     for layout,other in ((old,new),(new,old)):
-        if nested and layout is new:
+        if slot and layout is new:
             continue
         if any(path.is_relative_to(other.root) for path in layout.paths.values()):
             raise ValueError('Do not share a workspace path across upgrade roots')

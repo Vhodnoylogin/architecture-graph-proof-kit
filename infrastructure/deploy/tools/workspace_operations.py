@@ -217,6 +217,15 @@ def register_external(task,files,*,apply=False,preview=None):
             raise ValueError('Select an idle active task and classified inputs')
         policy=effective(task.layout)
         plan={}
+        occupied=set()
+        for f in direct(task.layout.paths['state']/'tasks').glob('*.json'):
+            other=read(f)
+            for name,record in other.get('imports',{}).items():
+                if other['phase']!='done' or not other['receipt']['backups']['external/'+name].get('result'):
+                    occupied.add(target(task.layout,name))
+            if other['phase']!='done':
+                for op in other.get('operations',{}).values():
+                    occupied.update(target(task.layout,n) for n in op['rows'])
         for name,row in files.items():
             path=target(task.layout,name)
             role=row['role']
@@ -228,15 +237,9 @@ def register_external(task,files,*,apply=False,preview=None):
                 raise ValueError('Unknown class')
             if not row.get('purpose') or not isinstance(row.get('consumers'),list):
                 raise ValueError('Supply purpose and consumers')
-            for f in direct(task.layout.paths['state']/'tasks').glob('*.json'):
-                other=read(f)
-                names=list(other.get('imports',{}))
-                for op in other.get('operations',{}).values():
-                    names.extend(op['rows'])
-                if any(target(task.layout,n)==path for n in names) and other['phase']!='done':
-                    raise ValueError('Already registered')
-            if any(target(task.layout,n)==path for n in plan.keys()):
-                raise ValueError('Duplicate path')
+            if path in occupied:
+                raise ValueError('Already registered')
+            occupied.add(path)
             event=rule['review'].get(kind,'manual')
             if kind in ('diagnostic','dump','qualification') and not all(
                     isinstance(row.get(k),str) and row[k].strip() for k in ('diagnosis','inputs','example')):

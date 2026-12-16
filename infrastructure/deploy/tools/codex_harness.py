@@ -83,7 +83,8 @@ def sync_root(root, repo, pid: str, *, hooks=False, push=False, python=None):
         text = text.rstrip() + ('\n\n' if text.strip() else '') + block + '\n'
     targets.append((map_path, text))
     targets.append((cfg_path, json.dumps(cfg, ensure_ascii=False, indent=2) + '\n'))
-    supervise = cycle_supervisor.enabled(repo, pid) or bool(read_policy(repo, pid))
+    supervise = ((repo/'architecture-lock.json').is_file() or
+                 cycle_supervisor.enabled(repo, pid) or bool(read_policy(repo, pid)))
     if hooks or supervise:
         hook_path = root / '.codex/hooks.json'
         data = json.loads(hook_path.read_text(encoding='utf-8-sig')) if hook_path.exists() else {'hooks': {}}

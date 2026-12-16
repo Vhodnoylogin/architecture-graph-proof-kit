@@ -90,7 +90,7 @@ def _check_destination(root, repo, releases, inputs, pid, archive=None):
     if archive:
         protected.append(Path(archive[0]).resolve())
     if root.exists() or root.is_symlink() or any(root.is_relative_to(p) for p in protected):
-        raise ValueError('Use a fresh local/recovery/rehearsals/ID or independent directory outside session, products and releases')
+        raise ValueError('Use a new private rehearsal directory in local/recovery/rehearsals/ID or an independent directory outside session, products and releases')
 
 
 def _import(repo, dest, pid, head):

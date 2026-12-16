@@ -172,10 +172,83 @@ def status(layout, *, cwd=_UNSPECIFIED, clientProject=None, handler=None, truste
                     activation=route['activationId'],session=key,subject=subject,
                     journal=head,generation=generation,product=pin):
                 reasons.append('stale-receipt')
-            rows.append(dict(session=key,subject=subject,reasons=reasons,
+            events=path.with_suffix('.events')
+            try:
+                evidence=read(events) if events.is_file() else {}
+                from workspace_layout import digest
+                config=child(repo.parent,'.codex/hooks.json')
+                if evidence and (not config.is_file() or evidence.get('definition')!=digest(config)):
+                    evidence={'issue':'changed-definition'}
+            except errors:
+                evidence={'issue':'unreadable-hook-evidence'}
+            missing=[e for e in ('SessionStart','UserPromptSubmit','PreToolUse','Stop',
+                                 'beforeFirstTool','queryIntercepted') if evidence.get(e) is not True]
+            rows.append(dict(session=key,subject=subject,reasons=reasons,hookEvidence=evidence,
+                             awaiting=missing,hookCycle='observed' if not missing and not reasons
+                             and not evidence.get('issue') and not evidence.get('unmatchedEvent') else 'pending',
                              state='observed' if not reasons else 'pending' if value is None or 'problem' in value else 'stale'))
         return dict(project=layout.project,root=str(layout.root),clients=rows,activation=route['activationId'],
                     expectedHandler=str(expected),issues=issues,generation=generation,
                     status='unconfigured' if not rows else 'observed' if all(
                         row['state']=='observed' for row in rows) else 'awaiting-prompts',
-                    evidence='prompt-hook-output-only',clientTrust='verify-in-client')
+                    evidence='prompt-hook-output-only',clientTrust='verify-in-client',
+                    reportedTrust='unknown' if trusted is None else 'trusted' if trusted else 'declined',
+                    trustSource=str(repo.parent/'.codex/hooks.json'),desktopDelivery='independent-confirmation-required')
+
+def hook_event(repo,project,data,output):
+    # This is local hook evidence only. It cannot identify a parent Desktop
+    # process, prove UI trust or demonstrate that the user saw the output.
+    import json
+    from workspace_storage import route_lease
+    from workspace_layout import digest
+    from resource_manager import singleton
+    event=data.get('hook_event_name')
+    if event not in ('SessionStart','UserPromptSubmit','PreToolUse','Stop') or not data.get('session_id'):
+        return
+    with route_lease(project):
+        layout=active(project)
+        if not layout or layout.paths['journal']!=Path(repo).resolve():
+            return
+        key=identity(data['session_id'])
+        route=registry(project)
+        if key not in route.get('expectedClients',{}):
+            return
+        path=receipt(layout,route,key).with_suffix('.events')
+        config=child(repo.parent,'.codex/hooks.json')
+        if not config.is_file():
+            return
+        current=digest(config)
+        turn=identity(data['turn_id']) if data.get('turn_id') else None
+        with singleton('client-events-'+key):
+            row=read(path) if path.is_file() else {}
+            issue=session_issue(repo,project,cwd=data.get('cwd'))
+            if issue or row.get('definition')!=current or event=='SessionStart':
+                row=dict(definition=current)
+            if issue:
+                write(path,dict(row,issue=issue))
+                return
+            row.pop('issue',None)
+            if event=='UserPromptSubmit':
+                prompt=receipt(layout,route,key)
+                pin=read(prompt) if prompt.is_file() else {}
+                row=dict(definition=current,turn=turn,SessionStart=row.get('SessionStart',False),
+                         rendered=bool(pin.get('activation')==route['activationId'] and
+                                       output.get('hookSpecificOutput',{}).get('additionalContext')))
+            if event in ('Stop','PreToolUse'):
+                if not turn or row.get('turn')!=turn or not row.get('UserPromptSubmit'):
+                    row['unmatchedEvent']=event
+                    write(path,row)
+                    return
+                if event=='PreToolUse':
+                    row.setdefault('beforeFirstTool',bool(row.get('rendered') and not row.get('Stop')))
+                    details=output.get('hookSpecificOutput',{})
+                    if details.get('permissionDecision')=='deny':
+                        try:
+                            result=json.loads(details.get('permissionDecisionReason',''))
+                        except (ValueError,TypeError):
+                            result=None
+                        if (isinstance(result,dict) and result.get('generation') and
+                                result.get('product')==route['expectedClients'][key]):
+                            row['queryIntercepted']=True
+            row[event]=True
+            write(path,row)

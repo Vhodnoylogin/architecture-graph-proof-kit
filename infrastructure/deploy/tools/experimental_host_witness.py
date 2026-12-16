@@ -50,7 +50,15 @@ def _message(domain, session, payload):
     return b'AGPK-HOST-WITNESS\x00v2\x00' + domain.encode('ascii') + b'\x00' + identity + b'\x00' + payload
 
 
+def _native(path):
+    if os.name=='nt':
+        from workspace_isolation import _extended
+        return _extended(path)
+    return path
+
+
 def _read_key(path, key_id):
+    path=_native(path)
     if path.is_symlink() or not path.is_file() or path.stat().st_size != 32:
         raise ValueError('Witness key is invalid or redirected')
     key = path.read_bytes()
@@ -60,7 +68,7 @@ def _read_key(path, key_id):
 
 
 def _publish_key(path, key):
-    # Keep the temporary basename short enough for Windows' legacy path limit.
+    path=_native(path)
     temporary = path.parent / ('.k-' + secrets.token_hex(8) + '.tmp')
     fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
@@ -86,7 +94,7 @@ def _signing_key(directory):
             key_id = current['keyId']
             if not isinstance(key_id, str) or not _HASH.fullmatch(key_id):
                 raise ValueError('Witness key identity is malformed')
-            key_path = directory / (key_id + '.key')
+            key_path = _native(directory / (key_id + '.key'))
             if key_path.exists() or key_path.is_symlink():
                 return key_id, _read_key(key_path, key_id)
             # A missing key leaves old observations unverifiable, without
@@ -113,7 +121,7 @@ def verify(domain, session, canonical_payload, envelope, host_root):
             or not isinstance(envelope['keyId'], str) or not _HASH.fullmatch(envelope['keyId'])
             or not isinstance(envelope['mac'], str) or not _HASH.fullmatch(envelope['mac'])):
         raise ValueError('Witness envelope is malformed')
-    key_path = directory / (envelope['keyId'] + '.key')
+    key_path = _native(directory / (envelope['keyId'] + '.key'))
     if not key_path.exists() and not key_path.is_symlink():
         return 'unavailable-anchor'
     key = _read_key(key_path, envelope['keyId'])

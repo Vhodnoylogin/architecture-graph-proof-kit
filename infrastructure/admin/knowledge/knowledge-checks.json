@@ -217,7 +217,7 @@
         "infrastructure/deploy/tools/chat_graph_result.py": "bec9e64519b22ca4bec60942f3c908764c47e2271cbc2553c2e6d7ac340c02d7",
         "infrastructure/deploy/tools/checkout_setup.py": "8493d4f86a36022671d461ac7bc29e4a094af6dd69abe0ee7169758cc8c6d24b",
         "infrastructure/deploy/tools/claude_harness.py": "cecf4d9654d090eed528902940214d18a0394d9bd29180c875e526f38c98ee17",
-        "infrastructure/deploy/tools/codex_harness.py": "2db1ffe85eb6b83b13d4f04bda4dd4ccd921cba57aba8ecee26b7e767a58bdef",
+        "infrastructure/deploy/tools/codex_harness.py": "07f60b322cdff26c0a68d128f4e96f521c7d8586311ddbf2873414883fc9c0cf",
         "infrastructure/deploy/tools/codex_rollout.py": "93a3d75699dda7014a54a41dd7d120d0dbaa2968bf66189046ddfd42d7c7bcf3",
         "infrastructure/deploy/tools/context_delivery.py": "a3e173b72453858568122927c8457e483f15816f105708bd0b198263965b1a8a",
         "infrastructure/deploy/tools/cycle_supervisor.py": "47a90a92d043971ee2df58ad197685adc88e70dfb6c2a1c00c807dbb422a2774",
@@ -255,7 +255,7 @@
         "infrastructure/deploy/tools/graph-chat.py": "07cf3998e016e9afc2894acec964594e6c4c4007785a4b171f31ffe01a626e97",
         "infrastructure/deploy/tools/guard_commit.py": "02c22f9797b92ef71a8af19669bf97150385c0aa0d5bce134202c03515675bf5",
         "infrastructure/deploy/tools/hooks/codex_autosave.py": "1d3af992915f75303e113782bcca0906b53a8bc525a8d67e3683680347ed40f5",
-        "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "e61d91bf58f65ce1ab3cd55a06827b4f9947311ae9154586a0d407a319347752",
+        "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "450497a417b871b40f789f516c9fe96e436a37fe276692989aa6ba969a6e086d",
         "infrastructure/deploy/tools/host_resources.py": "78c0a08c9d41f0ee8e736a3ceda0fd8a17a3727fe2223ccef36623837663f0d4",
         "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
         "infrastructure/deploy/tools/journal_assignment.py": "919c12ac55e78afcc8436261553ca6674c1361af791fe5afe9001563f82a1e89",
@@ -304,7 +304,7 @@
         "infrastructure/deploy/tools/test_create.py": "6795a7acabfd7cb94456c45d5f65b55b058fb6d09303932168e82d4c6db4bf21",
         "infrastructure/deploy/tools/test_design.py": "1a21dd0d63f8f70ba5a4a25c42d0691500ecabc8d6553f7cad05988cb4c563be",
         "infrastructure/deploy/tools/upgrade_references.py": "31896fdd570f6505a268173348d62a9b37075259789c92925541ecaa2d7d2810",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "7f70357f0ec655726c5743fb345ac56a36d9448fa980cf0403b6179dd82f10dd",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "4a6ae2d189c61939bb829eb1319eafa79ded0d36bf7b8ab2447e14ed70479208",
         "infrastructure/deploy/tools/workspace.py": "aac42c240186a5357d452efb64651d64809cd6bd6fba4ee62d8290c963f4c469",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "f409f15913d398d2fe8b6388414efb9a6ade5249c5ede6341c9408182bd7797e",
         "infrastructure/deploy/tools/workspace_isolation.py": "6b8a38adeaa8022471f34ea407318f423f0011237a853dfcdaaf1ad0ac177642",
@@ -315,18 +315,18 @@
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
         "infrastructure/deploy/tools/workspace_task.py": "672076412fb79e80019b85813afd2720869f53f925f057ae5900c251d5fada2a",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
-        "infrastructure/deploy/tools/workspace_upgrade.py": "34fde10fc86cb77f9f3c411e0aa70d4cee71bef144d5e433a31027fac54456b2",
-        "infrastructure/deploy/tools/workspace_clients.py": "26ea79490011e8c23042dbb6be84910552d973b91fe70326c0e4da36fe096f54",
+        "infrastructure/deploy/tools/workspace_upgrade.py": "2fadccc2f4f06ef1c8fbddabbdb0b5886aa8b55315e7017ea14a8970bf355796",
+        "infrastructure/deploy/tools/workspace_clients.py": "09773ff711a66bc8b3e43781e6f481e388cbdfccd023bb27b46136c1be9d6554",
         "infrastructure/deploy/tools/architecture-supervisor.py": "4d8e8c1b3787e35a6b854d676e98ddcb6b25315724d39ffc9cd8d63c1957da4c",
         "infrastructure/deploy/tools/workspace_policy.py": "5c2543d18ac086b145b6bd5ec8b0696bb77c2233bddbff9190d28321d68fedb2",
-        "infrastructure/deploy/tools/workspace_operations.py": "15758fd5cd3548af2ac815d5ec15424f43dda905e5bc156ce8099b4883387e1a",
+        "infrastructure/deploy/tools/workspace_operations.py": "903ac0f21037247f7c9af08920b5bf32fc47feadf4dafe9010b5a820f3143c0a",
         "infrastructure/deploy/tools/workspace_media.py": "b4bfd956f745a33e1e341aa138ab925332908d8ee42bedf12b54370e7c1d26b5",
         "infrastructure/deploy/tools/workspace_objects.py": "930f2381d2e490242f64eea4d5eac757a9b90667ce924db526b14b8d9067a443"
       },
       "checkedAt": "2026-12-16",
       "actor": "Codex",
       "evidence": [
-        "Reviewed policy origins and activation, checkout ownership, media readback, event and reference checks, verified recovery and isolated migration slots."
+        "Reviewed fresh package hook generation, receipt separation, Windows long path key handling, policy authorization and slot alias guards against managed project boundaries."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -497,7 +497,7 @@
         "infrastructure/deploy/tools/chat_graph_result.py": "bec9e64519b22ca4bec60942f3c908764c47e2271cbc2553c2e6d7ac340c02d7",
         "infrastructure/deploy/tools/checkout_setup.py": "8493d4f86a36022671d461ac7bc29e4a094af6dd69abe0ee7169758cc8c6d24b",
         "infrastructure/deploy/tools/claude_harness.py": "cecf4d9654d090eed528902940214d18a0394d9bd29180c875e526f38c98ee17",
-        "infrastructure/deploy/tools/codex_harness.py": "2db1ffe85eb6b83b13d4f04bda4dd4ccd921cba57aba8ecee26b7e767a58bdef",
+        "infrastructure/deploy/tools/codex_harness.py": "07f60b322cdff26c0a68d128f4e96f521c7d8586311ddbf2873414883fc9c0cf",
         "infrastructure/deploy/tools/codex_rollout.py": "93a3d75699dda7014a54a41dd7d120d0dbaa2968bf66189046ddfd42d7c7bcf3",
         "infrastructure/deploy/tools/context_delivery.py": "a3e173b72453858568122927c8457e483f15816f105708bd0b198263965b1a8a",
         "infrastructure/deploy/tools/cycle_supervisor.py": "47a90a92d043971ee2df58ad197685adc88e70dfb6c2a1c00c807dbb422a2774",
@@ -528,7 +528,7 @@
         "infrastructure/deploy/tools/graph-chat.py": "07cf3998e016e9afc2894acec964594e6c4c4007785a4b171f31ffe01a626e97",
         "infrastructure/deploy/tools/guard_commit.py": "02c22f9797b92ef71a8af19669bf97150385c0aa0d5bce134202c03515675bf5",
         "infrastructure/deploy/tools/hooks/codex_autosave.py": "1d3af992915f75303e113782bcca0906b53a8bc525a8d67e3683680347ed40f5",
-        "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "e61d91bf58f65ce1ab3cd55a06827b4f9947311ae9154586a0d407a319347752",
+        "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "450497a417b871b40f789f516c9fe96e436a37fe276692989aa6ba969a6e086d",
         "infrastructure/deploy/tools/host_resources.py": "78c0a08c9d41f0ee8e736a3ceda0fd8a17a3727fe2223ccef36623837663f0d4",
         "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
         "infrastructure/deploy/tools/journal_assignment.py": "919c12ac55e78afcc8436261553ca6674c1361af791fe5afe9001563f82a1e89",
@@ -575,7 +575,7 @@
         "infrastructure/deploy/tools/test_create.py": "6795a7acabfd7cb94456c45d5f65b55b058fb6d09303932168e82d4c6db4bf21",
         "infrastructure/deploy/tools/test_design.py": "1a21dd0d63f8f70ba5a4a25c42d0691500ecabc8d6553f7cad05988cb4c563be",
         "infrastructure/deploy/tools/upgrade_references.py": "31896fdd570f6505a268173348d62a9b37075259789c92925541ecaa2d7d2810",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "7f70357f0ec655726c5743fb345ac56a36d9448fa980cf0403b6179dd82f10dd",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "4a6ae2d189c61939bb829eb1319eafa79ded0d36bf7b8ab2447e14ed70479208",
         "infrastructure/deploy/tools/workspace.py": "aac42c240186a5357d452efb64651d64809cd6bd6fba4ee62d8290c963f4c469",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "f409f15913d398d2fe8b6388414efb9a6ade5249c5ede6341c9408182bd7797e",
         "infrastructure/deploy/tools/workspace_isolation.py": "6b8a38adeaa8022471f34ea407318f423f0011237a853dfcdaaf1ad0ac177642",
@@ -586,18 +586,18 @@
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
         "infrastructure/deploy/tools/workspace_task.py": "672076412fb79e80019b85813afd2720869f53f925f057ae5900c251d5fada2a",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
-        "infrastructure/deploy/tools/workspace_upgrade.py": "34fde10fc86cb77f9f3c411e0aa70d4cee71bef144d5e433a31027fac54456b2",
-        "infrastructure/deploy/tools/workspace_clients.py": "26ea79490011e8c23042dbb6be84910552d973b91fe70326c0e4da36fe096f54",
+        "infrastructure/deploy/tools/workspace_upgrade.py": "2fadccc2f4f06ef1c8fbddabbdb0b5886aa8b55315e7017ea14a8970bf355796",
+        "infrastructure/deploy/tools/workspace_clients.py": "09773ff711a66bc8b3e43781e6f481e388cbdfccd023bb27b46136c1be9d6554",
         "infrastructure/deploy/tools/architecture-supervisor.py": "4d8e8c1b3787e35a6b854d676e98ddcb6b25315724d39ffc9cd8d63c1957da4c",
         "infrastructure/deploy/tools/workspace_policy.py": "5c2543d18ac086b145b6bd5ec8b0696bb77c2233bddbff9190d28321d68fedb2",
-        "infrastructure/deploy/tools/workspace_operations.py": "15758fd5cd3548af2ac815d5ec15424f43dda905e5bc156ce8099b4883387e1a",
+        "infrastructure/deploy/tools/workspace_operations.py": "903ac0f21037247f7c9af08920b5bf32fc47feadf4dafe9010b5a820f3143c0a",
         "infrastructure/deploy/tools/workspace_media.py": "b4bfd956f745a33e1e341aa138ab925332908d8ee42bedf12b54370e7c1d26b5",
         "infrastructure/deploy/tools/workspace_objects.py": "930f2381d2e490242f64eea4d5eac757a9b90667ce924db526b14b8d9067a443"
       },
       "checkedAt": "2026-12-16",
       "actor": "Codex",
       "evidence": [
-        "Reviewed policy origins and activation, checkout ownership, media readback, event and reference checks, verified recovery and isolated migration slots."
+        "Reviewed fresh package hook generation, receipt separation, Windows long path key handling, policy authorization and slot alias guards against managed project boundaries."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

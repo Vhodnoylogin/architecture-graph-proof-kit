@@ -343,6 +343,10 @@ def main(argv=None):
             output = {}
         else:
             output = handle(args.journal, args.project, args.client, data)
+            if args.client=='codex':
+                with suppress(Exception):
+                    from workspace_clients import hook_event
+                    hook_event(args.journal,args.project,data,output)
     except (ValueError, KeyError, TypeError, OSError, RuntimeError, SystemExit, sqlite3.Error, subprocess.SubprocessError):
         if explicit:
             output = deny('AGPK request result unavailable. Check architecture-supervisor.py status '

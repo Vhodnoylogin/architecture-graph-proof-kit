@@ -59,7 +59,7 @@ def create(session, host_root, destination, *, required_key_ids=()):
         raise ValueError('Use a new backup file outside the host witness store')
     lock = SaveLock(directory / 'anchor.lock', report=False); lock.WAIT_SEC = 3
     with lock:
-        paths = sorted(directory.glob('*.key'))
+        paths = sorted(witness._native(directory).glob('*.key'))
         if not paths or len(paths) > 256:
             raise ValueError('Witness key inventory is empty or too large')
         keys = {p.stem: witness._read_key(p, p.stem).hex() for p in paths if witness._HASH.fullmatch(p.stem)}
@@ -79,7 +79,7 @@ def create(session, host_root, destination, *, required_key_ids=()):
     try:
         with os.fdopen(fd, 'wb') as stream:
             stream.write(envelope); stream.flush(); os.fsync(stream.fileno())
-        os.link(temporary, destination)
+        os.link(witness._native(temporary), witness._native(destination))
     finally:
         temporary.unlink(missing_ok=True)
     return {'status': 'created', 'sha256': sha256(envelope).hexdigest(), 'keyCount': len(keys),
@@ -120,12 +120,12 @@ def restore(session, host_root, source):
         # Preflight every existing key before adding any. Restoring is monotone
         # and a crash can be retried; no active pointer or old key is replaced.
         for key_id, key in keys.items():
-            path = directory / (key_id + '.key')
+            path = witness._native(directory / (key_id + '.key'))
             if path.exists() or path.is_symlink():
                 if witness._read_key(path, key_id) != key:
                     raise ValueError('Existing witness key differs')
         for key_id, key in keys.items():
-            path = directory / (key_id + '.key')
+            path = witness._native(directory / (key_id + '.key'))
             if not path.exists():
                 witness._publish_key(path, key)
     return {'status': 'restored', 'keyCount': len(keys)}

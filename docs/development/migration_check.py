@@ -59,6 +59,24 @@ class Migration(unittest.TestCase):
     def row(self,**args):
         return next(r for r in clients.status(self.new,**args)['clients'] if r['subject']==self.product)
 
+    def test_per_event_receipts(self):
+        cfg=self.new.root/'.codex/hooks.json'
+        w.write(cfg,{'hooks':{}})
+        def send(event,output=None):
+            data=dict(session_id='one',turn_id='turn',hook_event_name=event,cwd=str(self.new.root))
+            clients.hook_event(self.repo,'demo',data,output or {})
+        send('SessionStart')
+        send('UserPromptSubmit',dict(hookSpecificOutput=dict(additionalContext=self.prompt())))
+        self.assertEqual(self.row()['hookCycle'],'pending')
+        import json
+        send('PreToolUse',self.hook.deny(json.dumps(dict(product=self.product,generation='a'*64))))
+        self.assertIn('Stop',self.row()['awaiting'])
+        send('Stop')
+        self.assertEqual(self.row()['hookCycle'],'observed')
+        self.assertEqual(self.row(trusted=False)['hookCycle'],'pending')
+        w.write(cfg,{'hooks':{'Stop':[]}})
+        self.assertEqual(self.row()['hookCycle'],'pending')
+
     def test_both_subjects(self):
         self.assertIn(self.product,self.prompt())
         self.assertIn(self.chat,self.prompt('two'))

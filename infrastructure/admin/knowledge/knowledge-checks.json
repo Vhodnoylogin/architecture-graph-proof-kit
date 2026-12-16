@@ -36,20 +36,21 @@
         "infrastructure/admin/tools/mailbox.py": "51a1654e2b9c6dff24ca11a4461524c680749946c79e631b2e18bfeed8c75adc",
         "infrastructure/admin/tools/media.py": "443d6b0cb8067b3e2fcc36f8000f3b87ce3aa63ce922fc77bd6f8b6de9628f77",
         "infrastructure/admin/tools/windows-speech.ps1": "c65d7424b4878d8f4cafe4855765c8cdde7e51830a7a2acfd9562d5e37b02e9c",
-        "infrastructure/admin/tools/external.py": "60b5517b316c80a2c95d0a0d3d7c9a8c0f6c1e9d7fc1f2d2228246fbad0fdf4b",
+        "infrastructure/admin/tools/external.py": "2248483413cc54e71b0086b4d1fb92127e4f31ad36684f291e54346e5116a7ff",
         "infrastructure/admin/tools/external-profiles.json": "15c751e11b093ed0b4ebc765321bfcf6b200bff77aca4a9a888794ea7c06ca95",
         "infrastructure/deploy/tools/codex_sessions.py": "6c5dd4636a138dafa58530e60cdc0f16cc9668a0c051933a59d5933598869326",
-        "infrastructure/deploy/knowledge/codex.md": "6c0414a2747a491a802ad1e05135dc7e2227d07d86b7769c2b83d44daddec13d",
+        "infrastructure/deploy/knowledge/codex.md": "833a7b94f1b912a623713806a922e8e629042a906ce6f76bb4fced333e897183",
         "infrastructure/admin/tools/tests/test_capabilities.py": "6d1de8a92c0346468053b9e283ad70ec7c4d923d2adbd37acfdc7075edf69ef3",
-        "infrastructure/admin/tools/selftest.py": "28bebc6c92d4f3753e8d1f59839e11c21f45eabb4a95f729f9a603a84ecc435b",
+        "infrastructure/admin/tools/selftest.py": "035ccd2391f29e47d02cf14ad759309a0af16929f15f912a1ac45e34d4aa9b6a",
         "infrastructure/admin/knowledge/usage-evaluation.md": "5a713193f63c327c71c45a254af317506a28758217fb36af8826dfc7b2c8bc64",
         "infrastructure/admin/tools/tests/test_discovery_recovery.py": "da726657dd41303bfd076fdf6791111a155b11ddf89b77539d55e88c57b35890"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-01T18:59:29.987963+00:00",
+      "actor": "installer-conformance",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
-      ]
+        "Compared the Codex adapter and historical capabilities fixtures with the revised installer. Session export, mail, and metrics commands and their input formats are unchanged."
+      ],
+      "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
     },
     "AI.md": {
       "documentSha256": "da9dff86ea7373bb868dfb0dd19ed91f8adbb3a54bf98bd8a225cbccee0fb2a1",
@@ -629,24 +630,28 @@
       "documentSha256": "035cb593ee59285f12922ce81b4961cec7fe507edcdb9fcc0f6fecc02b474dc3",
       "sources": {
         "infrastructure/deploy/tools/architecture_scope.py": "4fdf38f29611cb6c72ed95604d9ff3609b2bfb70ba4ce7c4a9f414eefb31d09f",
-        "infrastructure/deploy/tools/guard_commit.py": "02c22f9797b92ef71a8af19669bf97150385c0aa0d5bce134202c03515675bf5",
-        "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
+        "infrastructure/deploy/tools/guard_commit.py": "d214d685420499edc402a3f98c89960baf28adbaa8c74362e7a7956f583661ce",
+        "infrastructure/deploy/tools/save.py": "97c8986d102f1e54248f1af9a790c0e4edbea112b344251d49ca6b882fbd20f5",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
         "infrastructure/deploy/tools/layout.py": "bba4d4e5cf03d5a01de18f6f591494b95ed0b4988945bcae0a58ee88297ac618",
-        "infrastructure/admin/tools/tests/test_contracts.py": "72f8013612ad63e0cb50bb3bc5d9897b5798aeff7d83126cbd0a141c64057223",
+        "infrastructure/admin/tools/tests/test_contracts.py": "6bf5346cd69db3d4b24e824ad9ed7108822b3b6b54b846685877eff1e817deef",
         "infrastructure/deploy/tools/checkout_setup.py": "8493d4f86a36022671d461ac7bc29e4a094af6dd69abe0ee7169758cc8c6d24b",
-        "infrastructure/deploy/tools/product-validation.py": "10efb200adef92f9bf503eefc34e2fa84b27c0cd165808b70b24241b8dc2923c",
+        "infrastructure/deploy/tools/product-validation.py": "96461dc91fb09f487d4898b00d746c3ec5632b99330fdd53eab7b59f678baafd",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
-        "infrastructure/deploy/tools/scoped_save.py": "7c5886211f4e9624589665560c0a29fc328b172f1a529dfd6c6e6ecb50ef4895",
-        "infrastructure/admin/tools/tests/test_product_validation.py": "cbe0c76847057d49dacf925c8b4477dd3df42adec0f5c2aeed6776afef90de26",
-        "infrastructure/admin/tools/tests/test_scoped_save.py": "584c9dd8274121e4c46ceafe615aed0f055fb9c122db04264badf1aa14662a04",
+        "infrastructure/deploy/tools/scoped_save.py": "644c6b07d001140a635505e19b267f18eda36ffc69ceb0c48b87f9b9af461ad7",
+        "infrastructure/admin/tools/tests/test_product_validation.py": "f6ceec47c15304bea579274623f7efb445299f9c123cefd7e922d2bf39449164",
+        "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-09T07:57:28.510195+00:00",
+      "actor": "AGPK Workflow 4 review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
-      ]
+        "Reviewed journal binding, explicit database and file scope, and exact local consumer qualification evidence semantics against the modified entrypoints.",
+        "Pinned Z3 model matched eight expected outcomes. Focused product binding, guard, save, and qualification regressions ran locally.",
+        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows.",
+        "Reviewed the Workflow 4 entry points, exact source graph, native Lean efficacy propositions, failing controls and independent review binding."
+      ],
+      "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
     },
     "infrastructure/admin/knowledge/project-extensions.md": {
       "documentSha256": "e534a93bb8b68ba72b2a653655e4093a1de0cefbef9f840026e2b85f828683d1",
@@ -682,39 +687,42 @@
       "sources": {
         "infrastructure/deploy/tools/snapshot_io.py": "1066c31bae9e4293c48082a6715ce996c81d5ef68055e69dd5fe5054c90ed5a9",
         "infrastructure/deploy/tools/db-export.py": "14f0e17edcc0be1cb66b2abdb522fe7930e7e27e1c60aa403b70c7317ae86124",
-        "infrastructure/admin/tools/tests/test_contracts.py": "72f8013612ad63e0cb50bb3bc5d9897b5798aeff7d83126cbd0a141c64057223"
+        "infrastructure/admin/tools/tests/test_contracts.py": "6bf5346cd69db3d4b24e824ad9ed7108822b3b6b54b846685877eff1e817deef"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-11-30T14:20:27.396221+00:00",
+      "actor": "repo-admin",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
-      ]
+        "Reviewed direct Dolt storage and retained projection behavior against the linked sources. Verified native merge and pure decision checks with Dolt 2.7.7 on Windows and guarded file-based discovery with SQLite disabled."
+      ],
+      "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
     },
     "infrastructure/admin/knowledge/external-tools.md": {
       "documentSha256": "f0d873d258ad07fc75d64a1b80668bdf6f24738f855a8816bee8c9f05f4d9c05",
       "sources": {
-        "infrastructure/admin/tools/external.py": "60b5517b316c80a2c95d0a0d3d7c9a8c0f6c1e9d7fc1f2d2228246fbad0fdf4b",
+        "infrastructure/admin/tools/external.py": "2248483413cc54e71b0086b4d1fb92127e4f31ad36684f291e54346e5116a7ff",
         "infrastructure/admin/tools/media.py": "443d6b0cb8067b3e2fcc36f8000f3b87ce3aa63ce922fc77bd6f8b6de9628f77",
-        "infrastructure/admin/tools/tests/test_contracts.py": "72f8013612ad63e0cb50bb3bc5d9897b5798aeff7d83126cbd0a141c64057223",
+        "infrastructure/admin/tools/tests/test_contracts.py": "6bf5346cd69db3d4b24e824ad9ed7108822b3b6b54b846685877eff1e817deef",
         "infrastructure/admin/tools/tests/test_discovery_recovery.py": "da726657dd41303bfd076fdf6791111a155b11ddf89b77539d55e88c57b35890"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-11-20T08:27:44.200064+00:00",
+      "actor": "provisioning-review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
-      ]
+        "Reviewed the document and its changed sources for the provisioning and storage fixes."
+      ],
+      "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
     },
     "infrastructure/deploy/knowledge/codex.md": {
       "documentSha256": "6c0414a2747a491a802ad1e05135dc7e2227d07d86b7769c2b83d44daddec13d",
       "sources": {
-        "infrastructure/adapters/codex/AGENTS.md": "a1fc40affab84ab096b10b5a8940c752e2a73c5b8dda2f4ef29baef12eaf9302",
+        "infrastructure/adapters/codex/AGENTS.md": "fa6c1556727f0ecda8634fe1d7627cc45fa3263a3a7a4628549eee1c9f522c9b",
         "infrastructure/admin/tools/tests/test_adapters.py": "4a44a51fa1c10594d22ebea74868029e9472c1d730ef7a9590e9e38c0ab4c7ce",
         "infrastructure/deploy/tools/codex_harness.py": "2db1ffe85eb6b83b13d4f04bda4dd4ccd921cba57aba8ecee26b7e767a58bdef"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-15T01:37:14+03:00",
+      "actor": "AGPK workspace review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
+        "Reviewed turn attribution, first-tool fallback, explicit graph CLI, task ownership and separation of the portable policy from host paths.",
+        "Checked managed paths, disk reservations, recoverable local checkpoints and retention boundaries. Lean proves the abstract contracts only. Full runtime and package results are tracked separately."
       ]
     },
     "infrastructure/admin/knowledge/knowledge-search.md": {
@@ -779,89 +787,101 @@
         "infrastructure/admin/tools/search_engine.py": "c6eee0fb1e622dafade8b24e8a86bc02ab995cb918959b48d1d7618cf7fffab6",
         "infrastructure/admin/tools/semantic_tags.py": "dce9f4234100556d07d3edd251b439e42594ae7de7e800cb05042623e70bb620",
         "infrastructure/admin/tools/tag-senses.json": "ac2fbbc08c01f24754d3123705356a81a2cbed863e3ddc3097ebfcede437829f",
-        "infrastructure/admin/tools/context_packet.py": "68d09ec11ade77b3de67317cbba71f0c79ceacf577d194cf27e94a3781930364",
-        "infrastructure/admin/tools/tests/test_search.py": "9399fcaca3ef2cfd307d66a451df0883db8a592dceaa629ad90f3763321e32bc",
-        "infrastructure/admin/tools/tests/test_context.py": "70cb4b43765392c6445afc71165b013e6c3bbb89c8fd3ce2efe3e6637e3f2458",
-        "infrastructure/admin/tools/tests/test_semantic_tags.py": "7ade662093b2237fe3c447b505ef0c6f86201dcf065a9474d06b895cb1f9afe4",
-        "infrastructure/admin/tools/selftest.py": "28bebc6c92d4f3753e8d1f59839e11c21f45eabb4a95f729f9a603a84ecc435b",
+        "infrastructure/admin/tools/context_packet.py": "70d4aa90aafb93cc699c40325ea67fff727878defae9df38124ced6a75b50d77",
+        "infrastructure/admin/tools/tests/test_search.py": "b1551a756583b1e4b3927ef3aa2c28107335a48430e779b35acbde0e1a98d6ad",
+        "infrastructure/admin/tools/tests/test_context.py": "2de4923e753c979d84f0dc22fb5307b4844bf72c5fa2516834256458a4e50099",
+        "infrastructure/admin/tools/tests/test_semantic_tags.py": "2fb1e96dc6ae175ae64eb45426363d0e2bdb9256adbdff0a60b971eb486ce16d",
+        "infrastructure/admin/tools/selftest.py": "035ccd2391f29e47d02cf14ad759309a0af16929f15f912a1ac45e34d4aa9b6a",
         "infrastructure/admin/tools/tests/test_discovery_recovery.py": "da726657dd41303bfd076fdf6791111a155b11ddf89b77539d55e88c57b35890"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-03T09:34:31+00:00",
+      "actor": "Product development architecture review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
-      ]
+        "The historical metrics remain tied to the original fixture and its 32,000-character default. The current context tests passed at the new cap and still check the historic cap as a strict explicit budget."
+      ],
+      "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
     },
     "infrastructure/admin/knowledge/code-architecture.md": {
       "documentSha256": "592561f95e529bd24f0004022b85a616d57ee3a7e4069a3c7e0bb2d8eed140fd",
       "sources": {
-        "infrastructure/admin/knowledge/architecture.md": "0155f941af9ce071573842c0a77bfff30f2d6881bfd46d855eff67ac8e1f431d",
+        "infrastructure/admin/knowledge/architecture.md": "12be89cbaab4fb50d492bd7547bd3bf49f3a90e7942e0a105f51385b6acff6ea",
         "infrastructure/admin/knowledge/functional-specification.md": "b96055afa16e43b7b188fa873356b449c67c958106a8d31cdb46b8735b2733a6",
         "infrastructure/admin/knowledge/release-branches.md": "f64d2a7b47b7725c17be1a4f021542504552df510b2c9d73d4482191f0efb7a2",
         "infrastructure/deploy/knowledge/architecture-task-scope.md": "035cb593ee59285f12922ce81b4961cec7fe507edcdb9fcc0f6fecc02b474dc3"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-14T14:38:54+00:00",
+      "actor": "AGPK module boundary review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
+        "Reviewed the common contract against project generation, graph ownership, core input selection and explicit dispatch.",
+        "Project-specific operating procedures are independently versioned. See the source tests and ProjectAdapter proof for the modeled boundary.",
+        "Prior review and original source list retained in Git at f3f4a784aa2234c59bd0011a301072ef29f41c28."
       ]
     },
     "infrastructure/deploy/knowledge/formal-verification.md": {
-      "documentSha256": "adf81c8164dd4ae701b9c8e236dd161aea2a10d9c8e2868bb07a77e1a8bab738",
+      "documentSha256": "21aa0bfa4fdaf65874cad9cb996be7d4f19b600c284b67f2e17bf643f15a16e7",
       "sources": {
         "infrastructure/admin/knowledge/formal-verification-study.md": "23df177cbba5afab720d1ce388fef5ca128447a71d49016095386fe34022bba5",
-        "infrastructure/deploy/tools/formal-verify.py": "7de3536118c5ba5da2fde822a47471ae779752790f6c91f0da5b74a45eb5524e",
+        "infrastructure/deploy/tools/formal-verify.py": "a187919b5578a4f3c34e406183ad8f0e9ebeb38dc0dcfff0c82b2c2764a609b6",
         "infrastructure/deploy/tools/formal_solver.py": "a1a911f47a0f48595d091f20ce964af4f4bd4e9b6eae1f953e495242ae8d0824",
-        "infrastructure/deploy/tools/formal_runtime.py": "1fabd911280d2b628a6ace20bcadd5a052721c5e8d701b7855cbf6c46cf6e491",
+        "infrastructure/deploy/tools/formal_runtime.py": "07f9c8b0195eea01fb1ed7fa4348cc9c39de3e4d26b041562f3c4c49979f49b7",
         "infrastructure/deploy/tools/formal-requirements.txt": "7d72fbf8951ff6f22ed28e6a4abaa5594546b66c959f5179be685e6a2070312a",
-        "infrastructure/deploy/tools/formal-install.py": "1078f575953214207866593621c71257f58ef412854729109212fff79fbf6f05",
+        "infrastructure/deploy/tools/formal-install.py": "a44265dfa47dfa07b3df47585fbe769750e3d27282440d29f655349c25e3c682",
         "infrastructure/deploy/tools/layout.py": "bba4d4e5cf03d5a01de18f6f591494b95ed0b4988945bcae0a58ee88297ac618",
-        "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
-        "infrastructure/deploy/knowledge/project-deployment.md": "e5d282403ea1b401a69fdc63ce1374de34921db07b01babcc6aad42abb8e24ca",
-        "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
-        "infrastructure/deploy/knowledge/dolt-storage.md": "c2d0cf09a37d0d3563f2ceab89cc84f8c6d1a90b68e52093d9aeae5db46ff52f",
+        "infrastructure/deploy/tools/init-project.py": "0ee5e7ebc1195b4f2f989d06a1c166c8f08d81766a0829eca0b82414d24d8e6e",
+        "infrastructure/deploy/knowledge/project-deployment.md": "695d62416e16f60cf8bc57449c327da5c8f21f811ea23494b6b3199aab924e0b",
+        "infrastructure/deploy/tools/storage_io.py": "7398c92e88532d7e159c5b1e3fb6cedf9e1f85fc9a167c2968b0b398f652f909",
+        "infrastructure/deploy/knowledge/dolt-storage.md": "517fe8b540d28519bbc166a6e2e2381cbd158bcad80b41d72e98deaaf510271a",
         "infrastructure/admin/knowledge/functional-specification.md": "b96055afa16e43b7b188fa873356b449c67c958106a8d31cdb46b8735b2733a6",
-        "infrastructure/deploy/tools/optional_runtime.py": "d6252763f5a07a8e21dcab49bc5f7515d34e4408ae48b3534a3e18bcf8313ff2",
-        "infrastructure/deploy/knowledge/tool-runtime-placement.md": "5f0c59889682716125bc1672504c6cec2a17d0af410e0458c6872a2731f05125",
-        "infrastructure/admin/tools/release-verify.py": "cd785f1aba925803b9e78cf6c0288b1d997d911e2495ca4ddca5b88edded8969",
-        "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
+        "infrastructure/deploy/tools/optional_runtime.py": "6c6d88d4dae59cc233e0a620231ab13c5e6ad6af7c4bd5d4a9b131572f77365c",
+        "infrastructure/deploy/knowledge/tool-runtime-placement.md": "54c95c35762c38748d37c2b4741978a202334cfa425a7f5e9ea8390d90b5a720",
+        "infrastructure/admin/tools/release-verify.py": "6a13a8583179aca9fbc0db2f065ca766343802c00fa51c5401a0155c26036fef",
+        "infrastructure/deploy/knowledge/releases.md": "67e7f14598f6ba54bfc72cd41c6aa2f059b8fe46096284e2497d3cc4a242e8a5",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-11T14:54:29+00:00",
+      "actor": "agpk-architecture-review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
-      ]
+        "Reviewed Windows process creation flags for noninteractive native commands. Existing arguments, evidence, repository pins and data behavior are preserved.",
+        "Real Windows console probe exercised Git, Dolt and managed tool processes.",
+        "Z3 replay of codex-advisory-hook.smt2 checks C12 through C14.",
+        "Reviewed the shared workstation execution rule, local verification entry point, retirement of hosted triggers, preservation of published historical data and separation of Git evidence checks from solver execution.",
+        "Reviewed unchanged documented behavior after limiting the change to extended-path fixture cleanup; Windows long-path test passed."
+      ],
+      "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
     },
     "infrastructure/admin/knowledge/formal-verification-study.md": {
       "documentSha256": "23df177cbba5afab720d1ce388fef5ca128447a71d49016095386fe34022bba5",
       "sources": {
-        "infrastructure/deploy/tools/formal-verify.py": "7de3536118c5ba5da2fde822a47471ae779752790f6c91f0da5b74a45eb5524e",
+        "infrastructure/deploy/tools/formal-verify.py": "a187919b5578a4f3c34e406183ad8f0e9ebeb38dc0dcfff0c82b2c2764a609b6",
         "infrastructure/deploy/tools/formal_solver.py": "a1a911f47a0f48595d091f20ce964af4f4bd4e9b6eae1f953e495242ae8d0824",
-        "infrastructure/deploy/tools/formal_runtime.py": "1fabd911280d2b628a6ace20bcadd5a052721c5e8d701b7855cbf6c46cf6e491",
+        "infrastructure/deploy/tools/formal_runtime.py": "07f9c8b0195eea01fb1ed7fa4348cc9c39de3e4d26b041562f3c4c49979f49b7",
         "infrastructure/deploy/tools/formal-requirements.txt": "7d72fbf8951ff6f22ed28e6a4abaa5594546b66c959f5179be685e6a2070312a",
-        "infrastructure/deploy/tools/formal-install.py": "1078f575953214207866593621c71257f58ef412854729109212fff79fbf6f05",
+        "infrastructure/deploy/tools/formal-install.py": "a44265dfa47dfa07b3df47585fbe769750e3d27282440d29f655349c25e3c682",
         "infrastructure/deploy/tools/layout.py": "bba4d4e5cf03d5a01de18f6f591494b95ed0b4988945bcae0a58ee88297ac618",
         "infrastructure/admin/tools/decision_store.py": "abcdaa6292752ce9b0ced85988580716eac3bab386e8f94aa3e0c1a9d343fe6d",
-        "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
+        "infrastructure/deploy/tools/init-project.py": "0ee5e7ebc1195b4f2f989d06a1c166c8f08d81766a0829eca0b82414d24d8e6e",
         "infrastructure/admin/tools/tests/test_formal_solver.py": "c27d6d8f353f5a4c1a64b7bbeb4b6a5f1829658a0ab3ce279d90a7eb15ea2d96",
-        "infrastructure/admin/tools/tests/test_formal_bootstrap.py": "f0773cbc7011c11c9cb7c9c4d0ee28b9723b5b9673b302a52ac091649529293e",
-        "infrastructure/admin/tools/tests/test_formal_verify.py": "157618a4d3f3b1f2f4e6362b9a7af07045633cd6d91d777a8bc1bc757b652688",
-        "infrastructure/deploy/tools/optional_runtime.py": "d6252763f5a07a8e21dcab49bc5f7515d34e4408ae48b3534a3e18bcf8313ff2"
+        "infrastructure/admin/tools/tests/test_formal_bootstrap.py": "2eb3983bb4ee2f3e92040a86ec9002c0df7cbb7aeca890c7a4263d8d4589f8e3",
+        "infrastructure/admin/tools/tests/test_formal_verify.py": "e2d66af6cc68f55cfebb79e94c35f042ab95e38a78382405febb434540674926",
+        "infrastructure/deploy/tools/optional_runtime.py": "6c6d88d4dae59cc233e0a620231ab13c5e6ad6af7c4bd5d4a9b131572f77365c"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-11T14:54:29+00:00",
+      "actor": "agpk-architecture-review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
-      ]
+        "Reviewed Windows process creation flags for noninteractive native commands. Existing arguments, evidence, repository pins and data behavior are preserved.",
+        "Real Windows console probe exercised Git, Dolt and managed tool processes.",
+        "Z3 replay of codex-advisory-hook.smt2 checks C12 through C14.",
+        "Reviewed the shared workstation execution rule, local verification entry point, retirement of hosted triggers, preservation of published historical data and separation of Git evidence checks from solver execution."
+      ],
+      "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
     },
     "infrastructure/deploy/knowledge/dolt-storage.md": {
       "documentSha256": "c2d0cf09a37d0d3563f2ceab89cc84f8c6d1a90b68e52093d9aeae5db46ff52f",
       "sources": {
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa",
         "infrastructure/admin/tools/dolt_selftest.py": "7112b694b24750f87812902f15a6ec1c1f54990d332bd867f6e3e78fef19d992",
-        "infrastructure/admin/tools/release-verify.py": "cd785f1aba925803b9e78cf6c0288b1d997d911e2495ca4ddca5b88edded8969",
-        "infrastructure/admin/tools/tests/test_dolt_native.py": "ced979c4bbb011c90b68d15474fead35c90a95e1433ef0af38fb9a6244548644",
+        "infrastructure/admin/tools/release-verify.py": "204102c440094712b1dac129fdd7533465d9c23c807d0802dc839842f90a76e7",
+        "infrastructure/admin/tools/tests/test_dolt_native.py": "1f7b1b36acd96c56d64c2c9c70464c031bbfbe9935bbfdc2e7a99bcf5902ed16",
         "infrastructure/admin/tools/tests/test_dolt_publication.py": "01075fcda5a192e34c028e0964b0508b9fc839a7faeb7bc550dbf7b4685979b8",
         "infrastructure/admin/tools/tests/test_dolt_subject.py": "cd3350f0ec028dc90713913fd2e579af2148552a6beb8299f4a3b218ecbd26be",
         "infrastructure/admin/tools/tests/test_product_validation.py": "cbe0c76847057d49dacf925c8b4477dd3df42adec0f5c2aeed6776afef90de26",
@@ -874,7 +894,7 @@
         "infrastructure/deploy/tools/dolt-migrate.py": "03a0212ea923d4926fa9e963efb0165f674293427fa2f6a60d639b3e2767b8eb",
         "infrastructure/deploy/tools/dolt_contract.py": "76b296be895969b44c351372b8fab77d6a35a8eebb7f3e1965b88ed38763be02",
         "infrastructure/deploy/tools/dolt_native.py": "1815300f887c1fbf9f0e82bb31ea9f16bd5981ebb44ac6f281f0eee7fb7a8e98",
-        "infrastructure/deploy/tools/dolt_project.py": "e8c66fd1a78e277d65d0deda35b087b052ba972a8337ec5ef52542a1a4c17af1",
+        "infrastructure/deploy/tools/dolt_project.py": "a9bc4010a38dac72dca80c3c72ecacd7d40b995cd1269e36b6bc250b58e6728f",
         "infrastructure/deploy/tools/dolt_projection.py": "a22b7c10af4395d62df9e88a921ed8169b1328797c1ddef11f4fc0f304151a71",
         "infrastructure/deploy/tools/dolt_runtime.py": "79acb5052190279b06a6142c28a018d66d8ba437141771fd7ee032b4d294e7d4",
         "infrastructure/deploy/tools/dolt_session.py": "a6a98df160b8a2524b516b9e2ba920acf2d98d98a6ff7ebad2890365382c703f",
@@ -885,12 +905,12 @@
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
         "infrastructure/deploy/tools/publication_protocol.py": "560495a367bb9b04dd58c79e607a24e91f6daa53b05f3cb1121c5b4b34263888",
         "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
-        "infrastructure/deploy/tools/scoped_save.py": "7c5886211f4e9624589665560c0a29fc328b172f1a529dfd6c6e6ecb50ef4895"
+        "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-15T16:16:16+03:00",
+      "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
+        "Reviewed explicit interval assignments, immutable revisions, Lean-checked test proposals and checkpoint provenance. Verified 120 interval examples plus scoped strict-bound, state and diagnostic controls."
       ]
     },
     "infrastructure/admin/knowledge/functional-specification.md": {
@@ -901,15 +921,19 @@
         "infrastructure/admin/tools/tests/test_requirements_graph.py": "047a1428e957b59ca5f37aaa6e36453238da11bf8a88462479d2e5b6e903c6a5",
         "infrastructure/admin/tools/knowledge_freshness.py": "e4e8d6c34baceb90a64baf1c96ec94cb46f9eccad326bd75f910e2c67869043f",
         "infrastructure/admin/tools/decision_store.py": "abcdaa6292752ce9b0ced85988580716eac3bab386e8f94aa3e0c1a9d343fe6d",
-        "infrastructure/deploy/tools/formal-verify.py": "7de3536118c5ba5da2fde822a47471ae779752790f6c91f0da5b74a45eb5524e",
+        "infrastructure/deploy/tools/formal-verify.py": "a187919b5578a4f3c34e406183ad8f0e9ebeb38dc0dcfff0c82b2c2764a609b6",
         "infrastructure/deploy/tools/formal_solver.py": "a1a911f47a0f48595d091f20ce964af4f4bd4e9b6eae1f953e495242ae8d0824",
         "infrastructure/admin/knowledge/capabilities.md": "66a97bfea47dae85ec14e43ff858e2845a1cf321c3fb421195ba7c4cad0a9a1c"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-11T14:54:30+00:00",
+      "actor": "agpk-architecture-review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
-      ]
+        "Reviewed Windows process creation flags for noninteractive native commands. Existing arguments, evidence, repository pins and data behavior are preserved.",
+        "Real Windows console probe exercised Git, Dolt and managed tool processes.",
+        "Z3 replay of codex-advisory-hook.smt2 checks C12 through C14.",
+        "Reviewed mandatory-only product start, required maps and decision checks; test_context 43/43 passed; standalone abstract SMT checks passed. Isolated-client stress and release qualification remain pending."
+      ],
+      "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
     },
     "infrastructure/admin/knowledge/unified-architecture.md": {
       "documentSha256": "06314900af0c64eed8ec3ec7df267a4d91b8ae7ecb0c4f234b52d86ebefb8f89",
@@ -919,30 +943,35 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/ScopeAndCleanup.smt2": "86cf067489aee3e8a9eed31df96662b251630c34c970e5d8880b1fe6d196fa78",
         "infrastructure/admin/knowledge/formal/unified-architecture/merge.smt2": "9c0c84ce762c326cf75daf1fe644eaff2f1e5cb0c54c81295e530456d8514431",
         "infrastructure/admin/knowledge/formal/unified-architecture/knowledge.smt2": "bac6117c3a7609e5c9358515b94f17f91049d23bd68a90cc4859e94177f5514e",
-        "infrastructure/admin/knowledge/formal/unified-architecture/README.md": "0f6370c5f2450894f68773b6fedcd0140cef2ddf06ec60e674fc6887e62225cc",
-        "infrastructure/admin/knowledge/dependency-graph.md": "0bc057f5b7742b063c7e8e16be3ee0870597602905aa8cf77bc966ea66b675fb",
+        "infrastructure/admin/knowledge/formal/unified-architecture/README.md": "308fc24cb4f0954d0f1c6906d02f0001b103cccd9641e10f42188056f9f67295",
+        "infrastructure/admin/knowledge/dependency-graph.md": "dbd627bfdeab776846ae29ed2da8c14785a82ff901135adfed86a846fdadf5fa",
         "infrastructure/deploy/tools/publication_protocol.py": "560495a367bb9b04dd58c79e607a24e91f6daa53b05f3cb1121c5b4b34263888",
-        "infrastructure/admin/knowledge/formal/unified-architecture/run-tlc.py": "7173aeda84aa16a82b61d064428b6a6e72141e05ba4def2c689397bd8611ae93",
-        "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py": "c2da5d8dc9648ab26aff82fcdaac00585f1bb8e3218e7b5701fcff78da9e2bd3",
-        "infrastructure/deploy/knowledge/tool-runtime-placement.md": "5f0c59889682716125bc1672504c6cec2a17d0af410e0458c6872a2731f05125",
+        "infrastructure/admin/knowledge/formal/unified-architecture/run-tlc.py": "6771964540ec7109dfc1c14592ee0fdd1ff8d603f600f503a42a640a4c702126",
+        "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py": "6b75f2644eb25e90e603f3c18b50ef1852f963bdae631fc6d7cdf27dad8947f7",
+        "infrastructure/deploy/knowledge/tool-runtime-placement.md": "54c95c35762c38748d37c2b4741978a202334cfa425a7f5e9ea8390d90b5a720",
         "infrastructure/admin/knowledge/formal/unified-architecture/tool-placement.smt2": "1e9b686f288c65f47b3a4aed7c8d7d90b09da5b2aaaa9098efd7edd1c732735f",
         "infrastructure/admin/knowledge/formal/unified-architecture/native-attachment.smt2": "d49278f8bf80834ac785af8b6286665f1b703b155e5b7982b088db47ce6da79f",
-        "infrastructure/admin/tools/release-verify.py": "cd785f1aba925803b9e78cf6c0288b1d997d911e2495ca4ddca5b88edded8969",
+        "infrastructure/admin/tools/release-verify.py": "6a13a8583179aca9fbc0db2f065ca766343802c00fa51c5401a0155c26036fef",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
-        "infrastructure/deploy/tools/product-validation.py": "10efb200adef92f9bf503eefc34e2fa84b27c0cd165808b70b24241b8dc2923c",
+        "infrastructure/deploy/tools/product-validation.py": "96461dc91fb09f487d4898b00d746c3ec5632b99330fdd53eab7b59f678baafd",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
-        "infrastructure/deploy/tools/scoped_save.py": "7c5886211f4e9624589665560c0a29fc328b172f1a529dfd6c6e6ecb50ef4895",
-        "infrastructure/admin/tools/tests/test_product_validation.py": "cbe0c76847057d49dacf925c8b4477dd3df42adec0f5c2aeed6776afef90de26",
-        "infrastructure/admin/tools/tests/test_scoped_save.py": "584c9dd8274121e4c46ceafe615aed0f055fb9c122db04264badf1aa14662a04",
+        "infrastructure/deploy/tools/scoped_save.py": "644c6b07d001140a635505e19b267f18eda36ffc69ceb0c48b87f9b9af461ad7",
+        "infrastructure/admin/tools/tests/test_product_validation.py": "f6ceec47c15304bea579274623f7efb445299f9c123cefd7e922d2bf39449164",
+        "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa",
-        "infrastructure/admin/knowledge/formal/unified-architecture/local-agent-roles.smt2": "9d7dc194f0b3cc685d8102ca33746257564d4286550629a89dd2262814f01701"
+        "infrastructure/admin/knowledge/formal/unified-architecture/local-agent-roles.smt2": "fb573d0b8f846c71aa5f87390fab69cf194d62a72f10a424a6b94c49eadcf324"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-10T11:35:05.864109+00:00",
+      "actor": "AGPK local release review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
-      ]
+        "Reviewed journal binding, explicit database and file scope, and exact local consumer qualification evidence semantics against the modified entrypoints.",
+        "Pinned Z3 model matched eight expected outcomes. Focused product binding, guard, save, and qualification regressions ran locally.",
+        "Reviewed local agent contracts and replayed the Z3 admission model and independent Lean fixtures. Live model qualification is separate.",
+        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows.",
+        "Reviewed unchanged documented behavior after limiting the change to extended-path fixture cleanup; Windows long-path test passed."
+      ],
+      "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
     },
     "infrastructure/admin/knowledge/formal/unified-architecture/README.md": {
       "documentSha256": "0f6370c5f2450894f68773b6fedcd0140cef2ddf06ec60e674fc6887e62225cc",
@@ -961,8 +990,8 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/safe.cfg": "6fe2b91e46d65fe91c8d29a93d002bb2abead34303d4c860f229dd7bbfdd2c75",
         "infrastructure/admin/knowledge/formal/unified-architecture/tool-placement.smt2": "1e9b686f288c65f47b3a4aed7c8d7d90b09da5b2aaaa9098efd7edd1c732735f",
         "infrastructure/admin/knowledge/unified-architecture.md": "06314900af0c64eed8ec3ec7df267a4d91b8ae7ecb0c4f234b52d86ebefb8f89",
-        "infrastructure/admin/tools/package_selftest.py": "4d53c61e5858bfe36b86238bee62b5167b93d22fd32392c8c1b1619ab458dded",
-        "infrastructure/admin/tools/release-verify.py": "cd785f1aba925803b9e78cf6c0288b1d997d911e2495ca4ddca5b88edded8969",
+        "infrastructure/admin/tools/package_selftest.py": "62e916cbb037485e0b9eca9c9481c96f269958ff3c547b1ac451f96cc98c9bdd",
+        "infrastructure/admin/tools/release-verify.py": "204102c440094712b1dac129fdd7533465d9c23c807d0802dc839842f90a76e7",
         "infrastructure/admin/tools/tests/test_dolt_publication.py": "01075fcda5a192e34c028e0964b0508b9fc839a7faeb7bc550dbf7b4685979b8",
         "infrastructure/admin/tools/tests/test_dolt_subject.py": "cd3350f0ec028dc90713913fd2e579af2148552a6beb8299f4a3b218ecbd26be",
         "infrastructure/admin/tools/tests/test_product_validation.py": "cbe0c76847057d49dacf925c8b4477dd3df42adec0f5c2aeed6776afef90de26",
@@ -976,7 +1005,7 @@
         "infrastructure/deploy/tools/checkout_setup.py": "8493d4f86a36022671d461ac7bc29e4a094af6dd69abe0ee7169758cc8c6d24b",
         "infrastructure/deploy/tools/dolt_contract.py": "76b296be895969b44c351372b8fab77d6a35a8eebb7f3e1965b88ed38763be02",
         "infrastructure/deploy/tools/dolt_native.py": "1815300f887c1fbf9f0e82bb31ea9f16bd5981ebb44ac6f281f0eee7fb7a8e98",
-        "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "e61d91bf58f65ce1ab3cd55a06827b4f9947311ae9154586a0d407a319347752",
+        "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "f94fa6e456eca366f59c2b83f25d409b4f54fd80d08bd02c7f167445f64c526c",
         "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
         "infrastructure/deploy/tools/local_execution.py": "d2b420b531e8ea88397a909920a50a9a217e7d6d09dccabfb5f6d2406d800219",
         "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d",
@@ -987,20 +1016,20 @@
         "infrastructure/deploy/tools/project_module.py": "c63d51c63e2cf08ff648af5f3763676492ae29de444cd0e23619bc03a7dd2090",
         "infrastructure/deploy/tools/publication_protocol.py": "560495a367bb9b04dd58c79e607a24e91f6daa53b05f3cb1121c5b4b34263888",
         "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
-        "infrastructure/deploy/tools/scoped_save.py": "7c5886211f4e9624589665560c0a29fc328b172f1a529dfd6c6e6ecb50ef4895",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "7f70357f0ec655726c5743fb345ac56a36d9448fa980cf0403b6179dd82f10dd",
-        "infrastructure/deploy/tools/upgrade_references.py": "31896fdd570f6505a268173348d62a9b37075259789c92925541ecaa2d7d2810",
+        "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "9b5d3cf671d3e902cf1b3b55601beff8a785407c6d157a34effc3ba31b97e581",
+        "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "4a6b3c08eeb0def16f6e523c30e1cbb9b051341765f98d75e9d2076580b60941",
-        "infrastructure/admin/tools/tests/test_upgrade_references.py": "fbb13fc4487f6283e6efca14f9c29b3acc463be4a15c69962eb70f2579cf2975",
+        "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
         "infrastructure/admin/tools/tests/test_federated_graph_store.py": "a40cf0dfb57bf1fb49a86860bdda8e45161a8b3ff2b36305c4fa92e6ecc1c96e",
         "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2": "fb3ddfd0831b27febba423d053998d42b6cc7ff9d48cc0b1cff7c16979bbf617",
         "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-15T16:46:06+03:00",
+      "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
+        "Reviewed test-history readback, graph revision diagnostics and child proposal records. Reproduced lost successor link on the previous commit. Verified both polarities and invalid snapshot rejection on the updated copy."
       ]
     },
     "infrastructure/admin/knowledge/dependency-graph.md": {
@@ -1010,23 +1039,23 @@
         "infrastructure/admin/knowledge/functional-specification.md": "b96055afa16e43b7b188fa873356b449c67c958106a8d31cdb46b8735b2733a6",
         "infrastructure/admin/knowledge/unified-architecture.md": "06314900af0c64eed8ec3ec7df267a4d91b8ae7ecb0c4f234b52d86ebefb8f89",
         "infrastructure/admin/tools/tests/test_dolt_subject.py": "cd3350f0ec028dc90713913fd2e579af2148552a6beb8299f4a3b218ecbd26be",
-        "infrastructure/admin/tools/tests/test_product_development.py": "945970cc0c16eb4b35155b0d74d4e2fa5eed0c1cb11f3ce8124481871c85443e",
-        "infrastructure/admin/tools/tests/test_product_plan.py": "54ad7e699c80286e983261f1bb86d36d305d8066dba7dcaf385d986d6b1f9792",
-        "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "6d3541fb7b88924968588f8eb1891640bf59a96d7100fe6c8074370f5cafc383",
+        "infrastructure/admin/tools/tests/test_product_development.py": "ce8a729b40f89534ec7c3b871a7ccdc4f93fed2cefb2a2fbdf293f75c0f05392",
+        "infrastructure/admin/tools/tests/test_product_plan.py": "2ae519014449ba07c666d617246ef9195e16dcde3027306f9291633789c6d3bc",
+        "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "f55f1fad5934a1bb96346d0dacb3b6fe6c6f8c2c812893136ddc5df4f52ebd0a",
         "infrastructure/admin/tools/tests/test_product_test_run.py": "22b6cda4b27b9f28f03be80dc6e9fef014991baa3d290773d736fddeb7f95b74",
         "infrastructure/admin/tools/tests/test_product_validation.py": "cbe0c76847057d49dacf925c8b4477dd3df42adec0f5c2aeed6776afef90de26",
         "infrastructure/admin/tools/tests/test_scoped_save.py": "584c9dd8274121e4c46ceafe615aed0f055fb9c122db04264badf1aa14662a04",
-        "infrastructure/deploy/knowledge/product-controls.md": "86e61ff77ef8cca2ae94dfa90583f2217e8fbc5c2efd501772193f488b65cff2",
+        "infrastructure/deploy/knowledge/product-controls.md": "38eb748f513cc6497f6dec0b5f0a22cad3dc59025c39dd2ffd0185a5a301caa4",
         "infrastructure/deploy/tools/contract_correspondence.py": "df00e81a6419200e1b122c938fb9f9eca5d3031ea2d20b1545e70b5340505ce9",
         "infrastructure/deploy/tools/dependency-graph.py": "06b9fd79535fb5b5e75fedf86eb65f04650aa6a74c54d6615f775c7811f15f1a",
         "infrastructure/deploy/tools/dependency_graph.py": "450811a0a9307c657f39a43a627ac3a6dad016897cf4cdb208b5c4d1ba3d6d94",
         "infrastructure/deploy/tools/dolt_contract.py": "76b296be895969b44c351372b8fab77d6a35a8eebb7f3e1965b88ed38763be02",
         "infrastructure/deploy/tools/dolt_native.py": "1815300f887c1fbf9f0e82bb31ea9f16bd5981ebb44ac6f281f0eee7fb7a8e98",
-        "infrastructure/deploy/tools/dolt_project.py": "e8c66fd1a78e277d65d0deda35b087b052ba972a8337ec5ef52542a1a4c17af1",
+        "infrastructure/deploy/tools/dolt_project.py": "a9bc4010a38dac72dca80c3c72ecacd7d40b995cd1269e36b6bc250b58e6728f",
         "infrastructure/deploy/tools/evidence_projection.py": "77bd4ce1a901bea137ea80f185687870bde11b6375c79d3861a8486210949f7d",
         "infrastructure/deploy/tools/metta_evidence.py": "9620e50be830a66cc649d7ca620ff21d1aa28d9655915fb0bbc51e20b00748f6",
-        "infrastructure/deploy/tools/product-development.py": "462dabbcc50936dcce3edbbd4ae9280e38e342a3f2c2c66593a7559646aba103",
-        "infrastructure/deploy/tools/product-gate.py": "9bdc431a444ddc8b555dcc20ca9692f18ee41f1b766389940c821e29ee4d79cc",
+        "infrastructure/deploy/tools/product-development.py": "84ec49bdce68754fa962e8097360c56cd7aee977b0efe9cf95469f1844b96103",
+        "infrastructure/deploy/tools/product-gate.py": "c63dc53b5651e77ffc0849c2a447d4d33c169fc6538a9457de6aed2d4981fbda",
         "infrastructure/deploy/tools/product-validation.py": "10efb200adef92f9bf503eefc34e2fa84b27c0cd165808b70b24241b8dc2923c",
         "infrastructure/deploy/tools/product_acceptance.py": "2fb3f4b18fe91d97e9bacec38ee8d107ad5e1fef2ab1d44f089edb70e7778d75",
         "infrastructure/deploy/tools/product_architecture.py": "c6f2c7214d49137aa95cbc670b478657056a2671d040be1b05eff18a3ae6cffc",
@@ -1040,12 +1069,12 @@
         "infrastructure/deploy/tools/product_test_run.py": "38790931d98b2c6f2c37d881d04cc9b5cad3f4340e4f995e208ebb1eccd23922",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
         "infrastructure/deploy/tools/python_contract.py": "f9e3de9a12ad21b3ad17e065bc2d5eeb89faa590064c4a063555dcffcfdec49f",
-        "infrastructure/deploy/tools/scoped_save.py": "7c5886211f4e9624589665560c0a29fc328b172f1a529dfd6c6e6ecb50ef4895"
+        "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-15T11:09:53+03:00",
+      "actor": "AGPK local upgrade review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
+        "Reviewed event-driven session and product hooks, explicit watch, operation boundaries, kernel locking and held cleanup. No automatic periodic supervisor startup or age-driven disposal."
       ]
     },
     "infrastructure/deploy/knowledge/existing-project-rollout.md": {
@@ -1053,33 +1082,39 @@
       "sources": {
         "infrastructure/deploy/tools/dolt-migrate.py": "03a0212ea923d4926fa9e963efb0165f674293427fa2f6a60d639b3e2767b8eb",
         "infrastructure/deploy/tools/dolt_projection.py": "a22b7c10af4395d62df9e88a921ed8169b1328797c1ddef11f4fc0f304151a71",
-        "infrastructure/deploy/tools/dolt_project.py": "e8c66fd1a78e277d65d0deda35b087b052ba972a8337ec5ef52542a1a4c17af1",
-        "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
-        "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
-        "infrastructure/deploy/tools/formal-verify.py": "7de3536118c5ba5da2fde822a47471ae779752790f6c91f0da5b74a45eb5524e",
+        "infrastructure/deploy/tools/dolt_project.py": "a9bc4010a38dac72dca80c3c72ecacd7d40b995cd1269e36b6bc250b58e6728f",
+        "infrastructure/deploy/tools/init-project.py": "7601273dd8725a9d2fad5702fccf19a67472b275a20768ef0e882e0aec0bfa64",
+        "infrastructure/deploy/tools/save.py": "97c8986d102f1e54248f1af9a790c0e4edbea112b344251d49ca6b882fbd20f5",
+        "infrastructure/deploy/tools/formal-verify.py": "a187919b5578a4f3c34e406183ad8f0e9ebeb38dc0dcfff0c82b2c2764a609b6",
         "infrastructure/deploy/knowledge/layout-transition.md": "0cb7d5f35d6e929fa620c3af9ad6f281bbd10e5d4bd20e84853b664e37b4efe2",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/formal-verification.md": "adf81c8164dd4ae701b9c8e236dd161aea2a10d9c8e2868bb07a77e1a8bab738",
-        "infrastructure/admin/knowledge/dependency-graph.md": "0bc057f5b7742b063c7e8e16be3ee0870597602905aa8cf77bc966ea66b675fb",
-        "infrastructure/deploy/knowledge/project-deployment.md": "e5d282403ea1b401a69fdc63ce1374de34921db07b01babcc6aad42abb8e24ca",
-        "infrastructure/deploy/knowledge/tool-runtime-placement.md": "5f0c59889682716125bc1672504c6cec2a17d0af410e0458c6872a2731f05125",
-        "infrastructure/deploy/tools/dolt_native.py": "1815300f887c1fbf9f0e82bb31ea9f16bd5981ebb44ac6f281f0eee7fb7a8e98",
+        "infrastructure/admin/knowledge/dependency-graph.md": "dbd627bfdeab776846ae29ed2da8c14785a82ff901135adfed86a846fdadf5fa",
+        "infrastructure/deploy/knowledge/project-deployment.md": "e4bef8df07c369877e081ab3e6b28f656458f6a9a96fc05df231a7cb9699f17e",
+        "infrastructure/deploy/knowledge/tool-runtime-placement.md": "54c95c35762c38748d37c2b4741978a202334cfa425a7f5e9ea8390d90b5a720",
+        "infrastructure/deploy/tools/dolt_native.py": "8196db80be8b04338882a2493b7be899cb26bfeebf81b1847c5ee7a28ba3e7ee",
         "infrastructure/deploy/tools/dependency-graph.py": "06b9fd79535fb5b5e75fedf86eb65f04650aa6a74c54d6615f775c7811f15f1a",
         "infrastructure/deploy/tools/evidence_projection.py": "77bd4ce1a901bea137ea80f185687870bde11b6375c79d3861a8486210949f7d",
         "infrastructure/deploy/tools/dolt_contract.py": "76b296be895969b44c351372b8fab77d6a35a8eebb7f3e1965b88ed38763be02",
-        "infrastructure/admin/tools/tests/test_dolt_subject.py": "cd3350f0ec028dc90713913fd2e579af2148552a6beb8299f4a3b218ecbd26be",
-        "infrastructure/deploy/tools/product-validation.py": "10efb200adef92f9bf503eefc34e2fa84b27c0cd165808b70b24241b8dc2923c",
+        "infrastructure/admin/tools/tests/test_dolt_subject.py": "409859c3b382bfd1912397fde27fdd150d94ef367432041a21a2d7d68e572679",
+        "infrastructure/deploy/tools/product-validation.py": "96461dc91fb09f487d4898b00d746c3ec5632b99330fdd53eab7b59f678baafd",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
-        "infrastructure/deploy/tools/scoped_save.py": "7c5886211f4e9624589665560c0a29fc328b172f1a529dfd6c6e6ecb50ef4895",
-        "infrastructure/admin/tools/tests/test_product_validation.py": "cbe0c76847057d49dacf925c8b4477dd3df42adec0f5c2aeed6776afef90de26",
-        "infrastructure/admin/tools/tests/test_scoped_save.py": "584c9dd8274121e4c46ceafe615aed0f055fb9c122db04264badf1aa14662a04",
+        "infrastructure/deploy/tools/scoped_save.py": "644c6b07d001140a635505e19b267f18eda36ffc69ceb0c48b87f9b9af461ad7",
+        "infrastructure/admin/tools/tests/test_product_validation.py": "f6ceec47c15304bea579274623f7efb445299f9c123cefd7e922d2bf39449164",
+        "infrastructure/admin/tools/tests/test_scoped_save.py": "c590681ca68f64f999b63dfdaa9e034f8ca4f38c4ad325f4f153025d2ac60f0a",
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-11T14:54:30+00:00",
+      "actor": "agpk-architecture-review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
-      ]
+        "Reviewed Windows process creation flags for noninteractive native commands. Existing arguments, evidence, repository pins and data behavior are preserved.",
+        "Real Windows console probe exercised Git, Dolt and managed tool processes.",
+        "Z3 replay of codex-advisory-hook.smt2 checks C12 through C14.",
+        "Reviewed journal binding, explicit database and file scope, and exact local consumer qualification evidence semantics against the modified entrypoints.",
+        "Pinned Z3 model matched eight expected outcomes. Focused product binding, guard, save, and qualification regressions ran locally.",
+        "Reviewed the audit counterexamples and the replacement contracts. Verification uses the local qualification suite and isolated Counter and Reader workflows."
+      ],
+      "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
     },
     "infrastructure/deploy/knowledge/tool-runtime-placement.md": {
       "documentSha256": "5f0c59889682716125bc1672504c6cec2a17d0af410e0458c6872a2731f05125",
@@ -1100,32 +1135,33 @@
       ]
     },
     "infrastructure/deploy/knowledge/project-deployment.md": {
-      "documentSha256": "e5d282403ea1b401a69fdc63ce1374de34921db07b01babcc6aad42abb8e24ca",
+      "documentSha256": "170915d649c96dee352447632ffa55abe07c31e9767314e30972f094f5648bdd",
       "sources": {
-        "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "35c33011c9145bb98d57fd31420070b1b089fc9ee79db09db09231124a8d1479",
-        "infrastructure/admin/tools/package_selftest.py": "4d53c61e5858bfe36b86238bee62b5167b93d22fd32392c8c1b1619ab458dded",
-        "infrastructure/admin/tools/release-verify.py": "cd785f1aba925803b9e78cf6c0288b1d997d911e2495ca4ddca5b88edded8969",
-        "infrastructure/deploy/knowledge/architecture-development.md": "9ac004df79fdccd55a8fad8a7d4282ef16402f99fe7d4aa456b5c7de347ca2c1",
-        "infrastructure/deploy/knowledge/local-package.md": "e3c2231f7c4a6155a86c5b7623e7edd2f2db7037f2a2343ee3be5fa2bba30335",
-        "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
-        "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d"
+        "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "01c010da563c6cd740b5e4c608fc4bf1ff4066d7e0b4b9edbd0a581887cae80e",
+        "infrastructure/admin/tools/package_selftest.py": "fb96a46080de619ae2ada7a0ac4a8c554e202eed0e4fa1e1d5c97162fed195bb",
+        "infrastructure/admin/tools/release-verify.py": "ad3d135d68164610a4bee5a7a039b3920a04626a9f9574448ac21dcfe93eb626",
+        "infrastructure/deploy/knowledge/architecture-development.md": "4b372cd4603e78fbf5527760c5002633068fb196b10341b022b3bbc35afd22f6",
+        "infrastructure/deploy/knowledge/local-package.md": "7b08598beaf6216b1c23d75c9059926e98590cca7332b82a0136165150a50159",
+        "infrastructure/deploy/tools/init-project.py": "7601273dd8725a9d2fad5702fccf19a67472b275a20768ef0e882e0aec0bfa64",
+        "infrastructure/deploy/tools/package_runtime.py": "14300cbee444c298bff6f3520a072bbac3e48d826fef43263378219b9341f1f0"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-11T18:49:59+00:00",
+      "actor": "AGPK release candidate",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
-      ]
+        "See original scope and project observations in the versioned review at f3f4a784aa2234c59bd0011a301072ef29f41c28."
+      ],
+      "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
     },
     "infrastructure/deploy/knowledge/local-package.md": {
       "documentSha256": "e3c2231f7c4a6155a86c5b7623e7edd2f2db7037f2a2343ee3be5fa2bba30335",
       "sources": {
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa",
         "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2": "35c33011c9145bb98d57fd31420070b1b089fc9ee79db09db09231124a8d1479",
-        "infrastructure/admin/tools/package_selftest.py": "4d53c61e5858bfe36b86238bee62b5167b93d22fd32392c8c1b1619ab458dded",
-        "infrastructure/admin/tools/release-verify.py": "cd785f1aba925803b9e78cf6c0288b1d997d911e2495ca4ddca5b88edded8969",
+        "infrastructure/admin/tools/package_selftest.py": "62e916cbb037485e0b9eca9c9481c96f269958ff3c547b1ac451f96cc98c9bdd",
+        "infrastructure/admin/tools/release-verify.py": "204102c440094712b1dac129fdd7533465d9c23c807d0802dc839842f90a76e7",
         "infrastructure/admin/tools/tests/test_product_validation.py": "cbe0c76847057d49dacf925c8b4477dd3df42adec0f5c2aeed6776afef90de26",
         "infrastructure/admin/tools/tests/test_scoped_save.py": "584c9dd8274121e4c46ceafe615aed0f055fb9c122db04264badf1aa14662a04",
-        "infrastructure/deploy/knowledge/architecture-development.md": "9ac004df79fdccd55a8fad8a7d4282ef16402f99fe7d4aa456b5c7de347ca2c1",
+        "infrastructure/deploy/knowledge/architecture-development.md": "5fdd836ff34a3864d1e72529d9e9884c2588653ab21c5dae4c09d1925d554bd9",
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/templates/journal.gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e",
@@ -1135,26 +1171,26 @@
         "infrastructure/deploy/tools/product-validation.py": "10efb200adef92f9bf503eefc34e2fa84b27c0cd165808b70b24241b8dc2923c",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
         "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
-        "infrastructure/deploy/tools/scoped_save.py": "7c5886211f4e9624589665560c0a29fc328b172f1a529dfd6c6e6ecb50ef4895",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "7f70357f0ec655726c5743fb345ac56a36d9448fa980cf0403b6179dd82f10dd",
-        "infrastructure/deploy/tools/upgrade_references.py": "31896fdd570f6505a268173348d62a9b37075259789c92925541ecaa2d7d2810",
+        "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "9b5d3cf671d3e902cf1b3b55601beff8a785407c6d157a34effc3ba31b97e581",
+        "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "4a6b3c08eeb0def16f6e523c30e1cbb9b051341765f98d75e9d2076580b60941",
-        "infrastructure/admin/tools/tests/test_upgrade_references.py": "fbb13fc4487f6283e6efca14f9c29b3acc463be4a15c69962eb70f2579cf2975",
+        "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
         "infrastructure/admin/tools/tests/test_federated_graph_store.py": "a40cf0dfb57bf1fb49a86860bdda8e45161a8b3ff2b36305c4fa92e6ecc1c96e",
         "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2": "fb3ddfd0831b27febba423d053998d42b6cc7ff9d48cc0b1cff7c16979bbf617",
         "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-15T16:46:06+03:00",
+      "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
+        "Reviewed test-history readback, graph revision diagnostics and child proposal records. Reproduced lost successor link on the previous commit. Verified both polarities and invalid snapshot rejection on the updated copy."
       ]
     },
     "infrastructure/deploy/knowledge/architecture-development.md": {
-      "documentSha256": "9ac004df79fdccd55a8fad8a7d4282ef16402f99fe7d4aa456b5c7de347ca2c1",
+      "documentSha256": "5fdd836ff34a3864d1e72529d9e9884c2588653ab21c5dae4c09d1925d554bd9",
       "sources": {
-        "infrastructure/adapters/codex/AGENTS.md": "a1fc40affab84ab096b10b5a8940c752e2a73c5b8dda2f4ef29baef12eaf9302",
+        "infrastructure/adapters/codex/AGENTS.md": "fa6c1556727f0ecda8634fe1d7627cc45fa3263a3a7a4628549eee1c9f522c9b",
         "infrastructure/admin/knowledge/formal/unified-architecture/AsyncWorker.tla": "ac52034940331a084ab1e279567f35ad07c59c9c5472f176c52261d4f049cd55",
         "infrastructure/admin/knowledge/formal/unified-architecture/GraphView.lean": "04dee8221aa7194974af2f480186970e12d187496eac6a9e40e928f291c5df41",
         "infrastructure/admin/knowledge/formal/unified-architecture/README.md": "0f6370c5f2450894f68773b6fedcd0140cef2ddf06ec60e674fc6887e62225cc",
@@ -1172,12 +1208,12 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-safe.cfg": "01c7ac99f133a346ea7d87bea361da275dba76279fb50a276e862cd1fcf5322f",
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-stale-retry.cfg": "f69d974afe9b2aafe073da52d9c200f017afb21b736f52e180e23de0936f46fa",
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-status-denied.cfg": "b92bed56a904f2b4873c6c92a4362d6c4e99c48d9e30388272c4938d6592b2d1",
-        "infrastructure/admin/tools/package_selftest.py": "4d53c61e5858bfe36b86238bee62b5167b93d22fd32392c8c1b1619ab458dded",
+        "infrastructure/admin/tools/package_selftest.py": "62e916cbb037485e0b9eca9c9481c96f269958ff3c547b1ac451f96cc98c9bdd",
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
-        "infrastructure/admin/tools/release-verify.py": "cd785f1aba925803b9e78cf6c0288b1d997d911e2495ca4ddca5b88edded8969",
-        "infrastructure/admin/tools/tests/test_agent_jobs.py": "ccee60115363d49b9836a62199333e2460d07395f81b4816c3d18eed184f7f54",
-        "infrastructure/admin/tools/tests/test_federated_graph_sources.py": "f3ed4a724b7215058e897ce30b04fcff0d7bae7bdb318d30bfd9bd0012936741",
-        "infrastructure/admin/tools/tests/test_federated_graph_structure.py": "7b3cd90088a0c16d801eadd67b2e511b5da14454066f6bcee2b6f703e8c1532a",
+        "infrastructure/admin/tools/release-verify.py": "204102c440094712b1dac129fdd7533465d9c23c807d0802dc839842f90a76e7",
+        "infrastructure/admin/tools/tests/test_agent_jobs.py": "29001f0a06322805f00c80d11ddad480fa1614f196a6597125127b9f9b53672b",
+        "infrastructure/admin/tools/tests/test_federated_graph_sources.py": "a20616d8ceb1f85698c796c09f3b7b24c0c1b29d3411ab62d4c715f3ba89c731",
+        "infrastructure/admin/tools/tests/test_federated_graph_structure.py": "98e93712d7377c0c8620669066aa593e554114bce7f6193a878827666227f7b9",
         "infrastructure/admin/tools/tests/test_federated_graph_view.py": "d6fc47ff34c01191a3f298810cf473f7aae8011a0983021ee352448acdd2bec7",
         "infrastructure/admin/tools/tests/test_primary_w4_package_replay.py": "80c0256c2ba1528fdd2a7815a9cde08b1a2c2c777fd4a7fd80706a57d15351fe",
         "infrastructure/deploy/knowledge/cycle-supervisor.md": "a912541c0ce56999fdfa02d5c32832d4a884a30f6a619361354e7111eee52cb9",
@@ -1188,35 +1224,35 @@
         "infrastructure/deploy/tools/federated_graph.py": "dd6f8cb9d93578806c35a65c9f69a9a2698a0375501f119ecd19591581f2675b",
         "infrastructure/deploy/tools/federated_graph_structure.py": "9c670cfcc33d55f97458f39d65e4040253607d319ae4d41d6a744a590ba41700",
         "infrastructure/deploy/tools/federated_graph_view.py": "17cb670718a02ecdd991b0e85cd85d81e147d6159977319baa23fa5845aaa36d",
-        "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "e61d91bf58f65ce1ab3cd55a06827b4f9947311ae9154586a0d407a319347752",
+        "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "f94fa6e456eca366f59c2b83f25d409b4f54fd80d08bd02c7f167445f64c526c",
         "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d",
         "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-15T16:46:06+03:00",
+      "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
+        "Reviewed test-history readback, graph revision diagnostics and child proposal records. Reproduced lost successor link on the previous commit. Verified both polarities and invalid snapshot rejection on the updated copy."
       ]
     },
     "infrastructure/deploy/knowledge/project-adoption.md": {
       "documentSha256": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
       "sources": {
         "infrastructure/admin/knowledge/formal/unified-architecture/isolated-workflow-feedback.smt2": "a2f10f18563c9fa25e1c1f98115b507c2e59facc67573de6f15939780275a5fa",
-        "infrastructure/admin/tools/package_selftest.py": "4d53c61e5858bfe36b86238bee62b5167b93d22fd32392c8c1b1619ab458dded",
+        "infrastructure/admin/tools/package_selftest.py": "62e916cbb037485e0b9eca9c9481c96f269958ff3c547b1ac451f96cc98c9bdd",
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
-        "infrastructure/admin/tools/tests/test_product_plan.py": "54ad7e699c80286e983261f1bb86d36d305d8066dba7dcaf385d986d6b1f9792",
-        "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "6d3541fb7b88924968588f8eb1891640bf59a96d7100fe6c8074370f5cafc383",
+        "infrastructure/admin/tools/tests/test_product_plan.py": "2ae519014449ba07c666d617246ef9195e16dcde3027306f9291633789c6d3bc",
+        "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "f55f1fad5934a1bb96346d0dacb3b6fe6c6f8c2c812893136ddc5df4f52ebd0a",
         "infrastructure/admin/tools/tests/test_product_test_run.py": "22b6cda4b27b9f28f03be80dc6e9fef014991baa3d290773d736fddeb7f95b74",
         "infrastructure/admin/tools/tests/test_product_validation.py": "cbe0c76847057d49dacf925c8b4477dd3df42adec0f5c2aeed6776afef90de26",
         "infrastructure/admin/tools/tests/test_scoped_save.py": "584c9dd8274121e4c46ceafe615aed0f055fb9c122db04264badf1aa14662a04",
-        "infrastructure/deploy/knowledge/product-controls.md": "86e61ff77ef8cca2ae94dfa90583f2217e8fbc5c2efd501772193f488b65cff2",
+        "infrastructure/deploy/knowledge/product-controls.md": "38eb748f513cc6497f6dec0b5f0a22cad3dc59025c39dd2ffd0185a5a301caa4",
         "infrastructure/deploy/package-metadata.json": "db9b7e0d33ed5fa5d10be716bd926cc0b9df794e5f22a85fb7598507ba51b87c",
         "infrastructure/deploy/tools/dependency-graph.py": "06b9fd79535fb5b5e75fedf86eb65f04650aa6a74c54d6615f775c7811f15f1a",
         "infrastructure/deploy/tools/formal-verify.py": "7de3536118c5ba5da2fde822a47471ae779752790f6c91f0da5b74a45eb5524e",
         "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
         "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d",
-        "infrastructure/deploy/tools/product-development.py": "462dabbcc50936dcce3edbbd4ae9280e38e342a3f2c2c66593a7559646aba103",
-        "infrastructure/deploy/tools/product-gate.py": "9bdc431a444ddc8b555dcc20ca9692f18ee41f1b766389940c821e29ee4d79cc",
+        "infrastructure/deploy/tools/product-development.py": "84ec49bdce68754fa962e8097360c56cd7aee977b0efe9cf95469f1844b96103",
+        "infrastructure/deploy/tools/product-gate.py": "c63dc53b5651e77ffc0849c2a447d4d33c169fc6538a9457de6aed2d4981fbda",
         "infrastructure/deploy/tools/product-validation.py": "10efb200adef92f9bf503eefc34e2fa84b27c0cd165808b70b24241b8dc2923c",
         "infrastructure/deploy/tools/product_architecture.py": "c6f2c7214d49137aa95cbc670b478657056a2671d040be1b05eff18a3ae6cffc",
         "infrastructure/deploy/tools/product_cpp_oracle.py": "e869afa3174bcb4fa08bd13701d244110d6960ac8fb87607816a708063f633fe",
@@ -1226,26 +1262,26 @@
         "infrastructure/deploy/tools/product_test_efficacy.py": "c5172d393a8e27ed8720e7ca37ad9054607bfcfa75d1b250276d352cfc83d082",
         "infrastructure/deploy/tools/product_test_run.py": "38790931d98b2c6f2c37d881d04cc9b5cad3f4340e4f995e208ebb1eccd23922",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
-        "infrastructure/deploy/tools/scoped_save.py": "7c5886211f4e9624589665560c0a29fc328b172f1a529dfd6c6e6ecb50ef4895",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "7f70357f0ec655726c5743fb345ac56a36d9448fa980cf0403b6179dd82f10dd",
-        "infrastructure/deploy/tools/upgrade_references.py": "31896fdd570f6505a268173348d62a9b37075259789c92925541ecaa2d7d2810",
+        "infrastructure/deploy/tools/scoped_save.py": "a8651dc7c682e0502b7385fd9e336067239759eae026d96606a585a017e7e8f2",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "9b5d3cf671d3e902cf1b3b55601beff8a785407c6d157a34effc3ba31b97e581",
+        "infrastructure/deploy/tools/upgrade_references.py": "2a72ba312dfac84011bebb0db0ec70ce74ce516021d47ef5aeb6aafe2dd5aaed",
         "infrastructure/admin/tools/tests/test_upgrade_rehearsal.py": "4a6b3c08eeb0def16f6e523c30e1cbb9b051341765f98d75e9d2076580b60941",
-        "infrastructure/admin/tools/tests/test_upgrade_references.py": "fbb13fc4487f6283e6efca14f9c29b3acc463be4a15c69962eb70f2579cf2975",
+        "infrastructure/admin/tools/tests/test_upgrade_references.py": "21ebc8df57e1d86a66b817500023a22662e7808712ccacc461e270294479156d",
         "infrastructure/admin/tools/tests/test_federated_graph_store.py": "a40cf0dfb57bf1fb49a86860bdda8e45161a8b3ff2b36305c4fa92e6ecc1c96e",
         "infrastructure/admin/knowledge/formal/unified-architecture/upgrade-rehearsal.smt2": "fb3ddfd0831b27febba423d053998d42b6cc7ff9d48cc0b1cff7c16979bbf617",
         "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-15T16:46:06+03:00",
+      "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
+        "Reviewed test-history readback, graph revision diagnostics and child proposal records. Reproduced lost successor link on the previous commit. Verified both polarities and invalid snapshot rejection on the updated copy."
       ]
     },
     "infrastructure/deploy/knowledge/local-agents.md": {
       "documentSha256": "e7e1a877a0b07307185568e746f91b630348268220d4e0ddc89b9452bf9baec2",
       "sources": {
-        "infrastructure/adapters/codex/AGENTS.md": "a1fc40affab84ab096b10b5a8940c752e2a73c5b8dda2f4ef29baef12eaf9302",
+        "infrastructure/adapters/codex/AGENTS.md": "fa6c1556727f0ecda8634fe1d7627cc45fa3263a3a7a4628549eee1c9f522c9b",
         "infrastructure/admin/knowledge/formal/unified-architecture/AsyncWorker.tla": "ac52034940331a084ab1e279567f35ad07c59c9c5472f176c52261d4f049cd55",
         "infrastructure/admin/knowledge/formal/unified-architecture/GraphView.lean": "04dee8221aa7194974af2f480186970e12d187496eac6a9e40e928f291c5df41",
         "infrastructure/admin/knowledge/formal/unified-architecture/README.md": "0f6370c5f2450894f68773b6fedcd0140cef2ddf06ec60e674fc6887e62225cc",
@@ -1269,27 +1305,27 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-safe.cfg": "01c7ac99f133a346ea7d87bea361da275dba76279fb50a276e862cd1fcf5322f",
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-stale-retry.cfg": "f69d974afe9b2aafe073da52d9c200f017afb21b736f52e180e23de0936f46fa",
         "infrastructure/admin/knowledge/formal/unified-architecture/worker-status-denied.cfg": "b92bed56a904f2b4873c6c92a4362d6c4e99c48d9e30388272c4938d6592b2d1",
-        "infrastructure/admin/tools/release-verify.py": "cd785f1aba925803b9e78cf6c0288b1d997d911e2495ca4ddca5b88edded8969",
+        "infrastructure/admin/tools/release-verify.py": "204102c440094712b1dac129fdd7533465d9c23c807d0802dc839842f90a76e7",
         "infrastructure/admin/tools/tests/test_agent_composition.py": "9bea0bb9b7c9a4c1108b6dd98c5d9b1a137c21f26e1fa2945c7edcca94588969",
-        "infrastructure/admin/tools/tests/test_agent_jobs.py": "ccee60115363d49b9836a62199333e2460d07395f81b4816c3d18eed184f7f54",
+        "infrastructure/admin/tools/tests/test_agent_jobs.py": "29001f0a06322805f00c80d11ddad480fa1614f196a6597125127b9f9b53672b",
         "infrastructure/admin/tools/tests/test_agent_plan_admission.py": "6cdde3a065a07a1cb098417d35b18aeec6cc4505029a288ee822004238c517b1",
         "infrastructure/admin/tools/tests/test_agent_workflow.py": "bf7a50abf2a38eaeb82738471efec12edb61291187bf9c320085a309521d2254",
         "infrastructure/admin/tools/tests/test_experimental_session_router.py": "0913f0be759cb50e7990d7876b9936e0e146b97eb647d21761bf66c6b8fb9faa",
-        "infrastructure/admin/tools/tests/test_federated_graph_sources.py": "f3ed4a724b7215058e897ce30b04fcff0d7bae7bdb318d30bfd9bd0012936741",
-        "infrastructure/admin/tools/tests/test_federated_graph_structure.py": "7b3cd90088a0c16d801eadd67b2e511b5da14454066f6bcee2b6f703e8c1532a",
+        "infrastructure/admin/tools/tests/test_federated_graph_sources.py": "a20616d8ceb1f85698c796c09f3b7b24c0c1b29d3411ab62d4c715f3ba89c731",
+        "infrastructure/admin/tools/tests/test_federated_graph_structure.py": "98e93712d7377c0c8620669066aa593e554114bce7f6193a878827666227f7b9",
         "infrastructure/admin/tools/tests/test_federated_graph_view.py": "d6fc47ff34c01191a3f298810cf473f7aae8011a0983021ee352448acdd2bec7",
         "infrastructure/admin/tools/tests/test_primary_w4_package_replay.py": "80c0256c2ba1528fdd2a7815a9cde08b1a2c2c777fd4a7fd80706a57d15351fe",
         "infrastructure/admin/tools/tests/test_private_verifier_dispatch.py": "bb0ba1ee672fafdd4268ce82fcbc071613cb5c37196e1b2a8de4f87a08eacf25",
         "infrastructure/admin/tools/tests/test_product_candidate.py": "d5b6badcbb98a49279452deebe1f30a5cdc7ac4e4c8abb9bc3ea700083ce3ab2",
-        "infrastructure/admin/tools/tests/test_product_gate.py": "33d729f643db5fc1ff2de0f003d5fb8d02789d47f9e4b0db472c444af45b4c01",
-        "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "6d3541fb7b88924968588f8eb1891640bf59a96d7100fe6c8074370f5cafc383",
-        "infrastructure/admin/tools/tests/test_release_verify.py": "9cb619fcfc1c685d8b26fba341dd5bdafcc6cb1db6c4a13fd890673377211b07",
-        "infrastructure/admin/tools/tests/test_session_copy_privacy.py": "81dd4ddd9cf43e403e83d421efc9de3b5a70706707e60aacdb7f4263f4498a33",
+        "infrastructure/admin/tools/tests/test_product_gate.py": "d177c5a440553934e06e1a3e40d3142be2bd64cd2988bd1cb63c556c3988605a",
+        "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "f55f1fad5934a1bb96346d0dacb3b6fe6c6f8c2c812893136ddc5df4f52ebd0a",
+        "infrastructure/admin/tools/tests/test_release_verify.py": "a2598d916112335a4082e70a93bd0e2dd388978b239e32d659cc73775e65743a",
+        "infrastructure/admin/tools/tests/test_session_copy_privacy.py": "f185877f0a38ee681d0bc91f840de94ed2239866d4af606689c0bbbdca043e35",
         "infrastructure/admin/tools/tests/test_supervisor_recovery.py": "edce940b9fc01ab209257d3ff1a4f665161d2940e80780497bdf772d7ecdc548",
         "infrastructure/admin/tools/tests/test_w2_registered_procedures.py": "191e997a98bfa2454f10504e3855fe84e9414b5c54c74dc5596a919ba8cc6116",
         "infrastructure/deploy/knowledge/cycle-supervisor.md": "a912541c0ce56999fdfa02d5c32832d4a884a30f6a619361354e7111eee52cb9",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368",
-        "infrastructure/deploy/knowledge/product-controls.md": "86e61ff77ef8cca2ae94dfa90583f2217e8fbc5c2efd501772193f488b65cff2",
+        "infrastructure/deploy/knowledge/product-controls.md": "38eb748f513cc6497f6dec0b5f0a22cad3dc59025c39dd2ffd0185a5a301caa4",
         "infrastructure/deploy/profiles/local-agents-pilot.json": "f3ea5b57ef95c5390f1ddaf6e97962cb8e4a03185bb24fd017d714740e725b67",
         "infrastructure/deploy/tools/agent_capture.py": "8cd81852d04272c1bc5018780e3894d6eac806210a3a1eae1bf752dcc88051ae",
         "infrastructure/deploy/tools/agent_composition.py": "93cce250458b582cb2ddc30754088411a3ae40cfa0df1404a9965d6c741d1f46",
@@ -1299,7 +1335,7 @@
         "infrastructure/deploy/tools/agent_runtime.py": "b3d071f1fa471903bb239993aa7e6a9a6e6a4674234691f162021fc4f9220cf7",
         "infrastructure/deploy/tools/agent_workflow.py": "7b78ac8b3b1fb4275492695b1b98a67a4ad7eae28f0f41b8ddd3fd28287efeb7",
         "infrastructure/deploy/tools/candidate_runtime.py": "c56fad46020f920f1c51d0c0d9ae790218898f21b731b9895d5e780dbc37af83",
-        "infrastructure/deploy/tools/cycle_supervisor.py": "47a90a92d043971ee2df58ad197685adc88e70dfb6c2a1c00c807dbb422a2774",
+        "infrastructure/deploy/tools/cycle_supervisor.py": "6297dfbfbc13a0966a8dc176061f709af6ebbc644429e504ea1d2c377e297645",
         "infrastructure/deploy/tools/experimental_session_isolation.py": "a76fdbd3855c295013603392008cc8e75613e4e8d49356ee2695e69e3bbd840f",
         "infrastructure/deploy/tools/experimental_w2_standard.py": "572a559f025ab208dc88f1485e93e9a5e31e4609932a16137befcad04f9efd43",
         "infrastructure/deploy/tools/experimental_w2_task.py": "6a4f3b290e2295064ac2a11d7fe6c35a2e607bc4b72bcbdd9046552607dc3be6",
@@ -1307,7 +1343,7 @@
         "infrastructure/deploy/tools/federated_graph_structure.py": "9c670cfcc33d55f97458f39d65e4040253607d319ae4d41d6a744a590ba41700",
         "infrastructure/deploy/tools/federated_graph_view.py": "17cb670718a02ecdd991b0e85cd85d81e147d6159977319baa23fa5845aaa36d",
         "infrastructure/deploy/tools/formal_runtime.py": "1fabd911280d2b628a6ace20bcadd5a052721c5e8d701b7855cbf6c46cf6e491",
-        "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "e61d91bf58f65ce1ab3cd55a06827b4f9947311ae9154586a0d407a319347752",
+        "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "f94fa6e456eca366f59c2b83f25d409b4f54fd80d08bd02c7f167445f64c526c",
         "infrastructure/deploy/tools/local-agents.py": "079b116562f373da20e343e1e507c8b9e0496870c0eb60f4f18293c631603a07",
         "infrastructure/deploy/tools/managed_checkout.py": "e4bb14578e7de1ab01abed1db78a9ae9d3993a7804eaacf976c8599d6c6d4c58",
         "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d",
@@ -1322,25 +1358,25 @@
         "infrastructure/deploy/tools/storage_io.py": "43c56826742cd6863c306feaec7131611c0b62c7db38fb416e615b553eb4ab13",
         "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-15T16:46:06+03:00",
+      "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
+        "Reviewed test-history readback, graph revision diagnostics and child proposal records. Reproduced lost successor link on the previous commit. Verified both polarities and invalid snapshot rejection on the updated copy."
       ]
     },
     "infrastructure/deploy/knowledge/product-controls.md": {
-      "documentSha256": "86e61ff77ef8cca2ae94dfa90583f2217e8fbc5c2efd501772193f488b65cff2",
+      "documentSha256": "38eb748f513cc6497f6dec0b5f0a22cad3dc59025c39dd2ffd0185a5a301caa4",
       "sources": {
         "infrastructure/admin/knowledge/formal/unified-architecture/native-oracle-header.smt2": "b035176fe28f1219fa19e28764e46179852cafb828c19150d97bba942fba3902",
         "infrastructure/admin/knowledge/formal/unified-architecture/native-plan-replay.smt2": "56fa6aac6fdf5e5c6d08cb1fa2358480e4f1b219132a2d682e77868e2cc1f539",
         "infrastructure/admin/tools/tests/test_primary_w4_package_replay.py": "80c0256c2ba1528fdd2a7815a9cde08b1a2c2c777fd4a7fd80706a57d15351fe",
-        "infrastructure/admin/tools/tests/test_product_plan.py": "54ad7e699c80286e983261f1bb86d36d305d8066dba7dcaf385d986d6b1f9792",
-        "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "6d3541fb7b88924968588f8eb1891640bf59a96d7100fe6c8074370f5cafc383",
+        "infrastructure/admin/tools/tests/test_product_plan.py": "2ae519014449ba07c666d617246ef9195e16dcde3027306f9291633789c6d3bc",
+        "infrastructure/admin/tools/tests/test_product_test_efficacy.py": "f55f1fad5934a1bb96346d0dacb3b6fe6c6f8c2c812893136ddc5df4f52ebd0a",
         "infrastructure/admin/tools/tests/test_product_test_run.py": "22b6cda4b27b9f28f03be80dc6e9fef014991baa3d290773d736fddeb7f95b74",
         "infrastructure/deploy/knowledge/cycle-supervisor.md": "a912541c0ce56999fdfa02d5c32832d4a884a30f6a619361354e7111eee52cb9",
         "infrastructure/deploy/tools/primary_model_plan.py": "f8e38bd19e6a5da6d0acf506a5eb72ad8c3c70a816235856c04845c29f33cc3d",
         "infrastructure/deploy/tools/primary_w4_package_replay.py": "e24998095498c3e143c90831b04c126f022a75e747ddc169feeac6fb75b91fb2",
-        "infrastructure/deploy/tools/product-development.py": "462dabbcc50936dcce3edbbd4ae9280e38e342a3f2c2c66593a7559646aba103",
+        "infrastructure/deploy/tools/product-development.py": "84ec49bdce68754fa962e8097360c56cd7aee977b0efe9cf95469f1844b96103",
         "infrastructure/deploy/tools/product_architecture.py": "c6f2c7214d49137aa95cbc670b478657056a2671d040be1b05eff18a3ae6cffc",
         "infrastructure/deploy/tools/product_cpp_oracle.py": "e869afa3174bcb4fa08bd13701d244110d6960ac8fb87607816a708063f633fe",
         "infrastructure/deploy/tools/product_plan.py": "db0adb8fa8517b0c0dd98b9172d8040ed6bb6de0f659ad8cbed06a2687ad8b4b",
@@ -1349,16 +1385,16 @@
         "infrastructure/deploy/tools/product_test_efficacy.py": "c5172d393a8e27ed8720e7ca37ad9054607bfcfa75d1b250276d352cfc83d082",
         "infrastructure/deploy/tools/product_test_run.py": "38790931d98b2c6f2c37d881d04cc9b5cad3f4340e4f995e208ebb1eccd23922"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-15T13:14:43+03:00",
+      "actor": "AGPK local upgrade review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
+        "Reviewed supervisor protocol 6 in installed CLI, route activation, upgrades and context hooks. Registration fences protocol 5 via cooperative stop. One-off scans never grant recurring mode. Verified no process spawn, old invocation rejection, explicit start flag, preserved explicit watch, route activation and old single-scan compatibility."
       ]
     },
     "infrastructure/deploy/knowledge/cycle-supervisor.md": {
       "documentSha256": "a912541c0ce56999fdfa02d5c32832d4a884a30f6a619361354e7111eee52cb9",
       "sources": {
-        "infrastructure/adapters/codex/AGENTS.md": "a1fc40affab84ab096b10b5a8940c752e2a73c5b8dda2f4ef29baef12eaf9302",
+        "infrastructure/adapters/codex/AGENTS.md": "fa6c1556727f0ecda8634fe1d7627cc45fa3263a3a7a4628549eee1c9f522c9b",
         "infrastructure/admin/knowledge/formal/unified-architecture/ChatGraphObservation.lean": "094772d7a39e101f3880141b0eb48a0f88a42f1ff2cfd528c1eafd45124d159e",
         "infrastructure/admin/knowledge/formal/unified-architecture/ProjectAdapter.lean": "5354016e46d0a4a220af40a053a20db75f5681dbaf34d7b6267aacdfd7e4944a",
         "infrastructure/admin/knowledge/formal/unified-architecture/chat-graph-observation.smt2": "b56095a1941ddc423950a25a3c3d10b3e2d1af8d8dc23e26a18e389e6968f30c",
@@ -1367,7 +1403,7 @@
         "infrastructure/admin/knowledge/formal/unified-architecture/draft-recovery.smt2": "dfff76c8590ccd3acfafe43c414855bde9b4f6e90d64a08b552f65c11a20252f",
         "infrastructure/admin/knowledge/formal/unified-architecture/project-adapter.smt2": "066e73fd9c952d0031fda5aee3cf9069f0bef4cd5e59c5cd3201de4d8be0fe86",
         "infrastructure/admin/knowledge/formal/unified-architecture/session-copy-isolation.smt2": "09ae78725c6b8986e9ecd538adddb9bc14b1179629edacd41fe497eae3a9ce60",
-        "infrastructure/admin/tools/package_selftest.py": "4d53c61e5858bfe36b86238bee62b5167b93d22fd32392c8c1b1619ab458dded",
+        "infrastructure/admin/tools/package_selftest.py": "62e916cbb037485e0b9eca9c9481c96f269958ff3c547b1ac451f96cc98c9bdd",
         "infrastructure/admin/tools/tests/test_agent_lean.py": "9ba56b0e0821bfee1a1c6f4392ebe5dfb0dfaf3a34c5a946b061c58113df12a6",
         "infrastructure/admin/tools/tests/test_chat_activity.py": "768fb8fd963f9d0e179abbde12eb03bf351e05534bb5026e375cbdf34c013dcb",
         "infrastructure/admin/tools/tests/test_context_relevance.py": "46ba07d459321346a693750616a0a00c2d53f1cfd01e8ac110f0378badbd38df",
@@ -1382,37 +1418,37 @@
         "infrastructure/admin/tools/tests/test_passive_telemetry.py": "906ae3bc29a3beadbade0ea7016e78a24bc4cdc3d417879729fabb4e3ee22467",
         "infrastructure/admin/tools/tests/test_primary_w4_package_replay.py": "80c0256c2ba1528fdd2a7815a9cde08b1a2c2c777fd4a7fd80706a57d15351fe",
         "infrastructure/admin/tools/tests/test_product_bootstrap.py": "2dcd7b7aedf042b77c66c5cba101231567bd827dca22fa92a2fc0bccb102f04e",
-        "infrastructure/admin/tools/tests/test_product_gate.py": "33d729f643db5fc1ff2de0f003d5fb8d02789d47f9e4b0db472c444af45b4c01",
-        "infrastructure/admin/tools/tests/test_product_identity.py": "b89e532944d68487534aac53e7f66ddb9693bdc76e576532c3990243ac81a6d9",
+        "infrastructure/admin/tools/tests/test_product_gate.py": "d177c5a440553934e06e1a3e40d3142be2bd64cd2988bd1cb63c556c3988605a",
+        "infrastructure/admin/tools/tests/test_product_identity.py": "7fef6f5944f00267ea82d83049f55114c99f2957f270b0daab5f20a27b893e98",
         "infrastructure/admin/tools/tests/test_project_adapter.py": "1025cdc0dbc42ec1f23eb4f2b73fadccd390e4d535c9b23fc4a305e8bc7457d8",
         "infrastructure/admin/tools/tests/test_project_adapter_response.py": "b00a4b9558941ecd3e298af0fc9a6e7c63ded6cdc0356665cceadf0e782c2435",
-        "infrastructure/admin/tools/tests/test_projected_dependencies.py": "63fff8b2b4f35925b93f489b02f26e0e7cb3e274c73ce79ea090ef0caf817274",
+        "infrastructure/admin/tools/tests/test_projected_dependencies.py": "a5afd7ae106867dc5937d0cd9de73a8d3df5ddb0be18126b84b33f509e2f20e9",
         "infrastructure/admin/tools/tests/test_resume_after_fault.py": "ed6d10a260e0e7dcd17820bc9b464c719872985fdf7023fc09ded187415550da",
-        "infrastructure/admin/tools/tests/test_session_copy_privacy.py": "81dd4ddd9cf43e403e83d421efc9de3b5a70706707e60aacdb7f4263f4498a33",
+        "infrastructure/admin/tools/tests/test_session_copy_privacy.py": "f185877f0a38ee681d0bc91f840de94ed2239866d4af606689c0bbbdca043e35",
         "infrastructure/admin/tools/tests/test_update_atomic.py": "64488b6eb2dd4d271a1f5f99b6c1b2ecf6dfc997fcca1e5816e9331d764a4db9",
         "infrastructure/admin/tools/tests/test_w2_native_pin.py": "473bdaf510e78ff34939361c773b0af3bafd020d8cc819c56840e3859074e1db",
-        "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "6d824705daad50f1a4cd61f324d7b5f8629051dfcc2e7155a81a75dd7c7403aa",
-        "infrastructure/deploy/components/start.md": "b613704c1c8fa946c9b3b1e5218e0155a5d1f6a46633fff86f4cbf12769a34e4",
+        "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "b110bff6fb381fe089b4132cab7067839545395e66e84deda3ec20fd14ed55d2",
+        "infrastructure/deploy/components/start.md": "c71f15efbe3e33e4285b520320b540ecc23893944e3f72a83f6116e5a9ab9450",
         "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "06af23942578195317efa55cde47804513e4248c80e731dac762291b8312ff75",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368",
-        "infrastructure/deploy/knowledge/workspace.md": "e6e63147647b0c76cfabc7a91c299022907f34727b40bf7819b11bc372d6c6b5",
+        "infrastructure/deploy/knowledge/workspace.md": "2c4d010ad5721aacb353bdadb3ebc6c2e195bc767104c3cb02bcb1ceb023e21b",
         "infrastructure/deploy/tools/agent_lean.py": "8d16643559f99434d04aa0454e179f7f30089bc1b02178b3e4db9716b3a0065b",
-        "infrastructure/deploy/tools/chat_activity.py": "c490e05d1602d075039f616e233833f0f406f8932d130cf0835219ed4dcf2e25",
+        "infrastructure/deploy/tools/chat_activity.py": "e277cdb94e5a8139e255f80092fdef73ddb1d451264963d645615f3a83582cca",
         "infrastructure/deploy/tools/chat_graph_result.py": "bec9e64519b22ca4bec60942f3c908764c47e2271cbc2553c2e6d7ac340c02d7",
-        "infrastructure/deploy/tools/cycle_supervisor.py": "47a90a92d043971ee2df58ad197685adc88e70dfb6c2a1c00c807dbb422a2774",
+        "infrastructure/deploy/tools/cycle_supervisor.py": "6297dfbfbc13a0966a8dc176061f709af6ebbc644429e504ea1d2c377e297645",
         "infrastructure/deploy/tools/experimental_primary_operations.py": "7e3e8e623c8c93948c44117fc145e47f1c71d56e4464dfbdd8a8750bdc14af3e",
         "infrastructure/deploy/tools/experimental_session_isolation.py": "a76fdbd3855c295013603392008cc8e75613e4e8d49356ee2695e69e3bbd840f",
         "infrastructure/deploy/tools/experimental_session_router.py": "9a71bd3a85c69eee680dcfe8354a7a7496e05e94bb8cc08526a45d0efc336000",
         "infrastructure/deploy/tools/federated_graph.py": "dd6f8cb9d93578806c35a65c9f69a9a2698a0375501f119ecd19591581f2675b",
         "infrastructure/deploy/tools/federated_graph_store.py": "b86acf1f1a4adb7ac092abb93082474bcb2e1187895436a3ee0ababd4bb7a2ed",
         "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686",
-        "infrastructure/deploy/tools/graph-chat.py": "07cf3998e016e9afc2894acec964594e6c4c4007785a4b171f31ffe01a626e97",
+        "infrastructure/deploy/tools/graph-chat.py": "9dd6e6836d634fee33e3fa58b30daf6a104d903ad9302e2a735396ca792133c3",
         "infrastructure/deploy/tools/hooks/codex_autosave.py": "1d3af992915f75303e113782bcca0906b53a8bc525a8d67e3683680347ed40f5",
-        "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "e61d91bf58f65ce1ab3cd55a06827b4f9947311ae9154586a0d407a319347752",
+        "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "f94fa6e456eca366f59c2b83f25d409b4f54fd80d08bd02c7f167445f64c526c",
         "infrastructure/deploy/tools/init-project.py": "cae9415d000d9daa82fa04343e30570e0bad47aa2ac7d04ba3c5ce0e5165ede4",
-        "infrastructure/deploy/tools/journal_assignment.py": "919c12ac55e78afcc8436261553ca6674c1361af791fe5afe9001563f82a1e89",
+        "infrastructure/deploy/tools/journal_assignment.py": "eac6aaa4ce2f7c418c58ae13c2bbec9fc82524546d03dc206e6449a53e04ec18",
         "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d",
-        "infrastructure/deploy/tools/product-gate.py": "9bdc431a444ddc8b555dcc20ca9692f18ee41f1b766389940c821e29ee4d79cc",
+        "infrastructure/deploy/tools/product-gate.py": "c63dc53b5651e77ffc0849c2a447d4d33c169fc6538a9457de6aed2d4981fbda",
         "infrastructure/deploy/tools/product_bootstrap.py": "f61c1f7977175e4815f6c8ce6e0daa76a34962dc46a54361d61caa53e784164e",
         "infrastructure/deploy/tools/product_identity.py": "bffa1a0f9fd0b4e2d9dcd3f3b60ac18a75622118650d40f2c7b79ebdec281710",
         "infrastructure/deploy/tools/product_local_git.py": "de8cef799cbec65e130b1dd0e89c37a9d15f3e62c3332adfe66fbb70a200bc2b",
@@ -1421,20 +1457,20 @@
         "infrastructure/deploy/tools/resource_manager.py": "169f1dc5356f4b1b256f71093b68be75d14dd1f2b6f0c6dc6e94e2154dcaca57",
         "infrastructure/deploy/tools/save.py": "b4883e7cce9d9c5c8eb68ea2da24b9e4bded806aeeeb1b0bab0a7599fe16bf67",
         "infrastructure/deploy/tools/session_control.py": "268f09a765cf1447e786de34721db0f41d0de504ef17dd9315784a156a3a214c",
-        "infrastructure/deploy/tools/workspace.py": "ed758ccd926661aff69c95f56dd942e0aecbbb8c5bc69c1308275bf0df1b5189",
-        "infrastructure/deploy/tools/workspace_checkpoint.py": "f409f15913d398d2fe8b6388414efb9a6ade5249c5ede6341c9408182bd7797e",
-        "infrastructure/deploy/tools/workspace_layout.py": "687d276911590aa64d81b19013489e09b72b84920099271c03d86cfac03e4c33",
+        "infrastructure/deploy/tools/workspace.py": "9035b5dfdd81cd0d1f196b0e1bcdabda2e1e6c7fa8eaf381d9c9c0fc9b447d4c",
+        "infrastructure/deploy/tools/workspace_checkpoint.py": "04b7e067be62ba835e91fd264e91a65618054e9fced2e9b866cdb4be03a14a80",
+        "infrastructure/deploy/tools/workspace_layout.py": "71b3a0059e68ba27319c8eb4412b218028ec651754e5f360737beb61ce83faca",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
         "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
-        "infrastructure/deploy/tools/workspace_task.py": "5f0d5c0b74968b922c0db55078804d63bfbb253f04ae8799b179bcd178207237",
+        "infrastructure/deploy/tools/workspace_task.py": "3a513b9844f03583dfa20648eda9394f9e9231c2c23e0aeea169c6d28f7c4c0d",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0"
       },
-      "checkedAt": "2026-12-16",
-      "actor": "Codex",
+      "checkedAt": "2026-12-15T17:37:02+03:00",
+      "actor": "AGPK assertion review",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
+        "Verified stale result identity independent of error wording. Simulated source movement after the proof. Control runs accepted diagnostic-only changes and detected absent final checks."
       ]
     }
   }

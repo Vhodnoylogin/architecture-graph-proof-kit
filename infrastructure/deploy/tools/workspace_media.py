@@ -21,8 +21,10 @@ def location(layout, oid):
 
 def product_copy(layout, state, item, expected):
     from workspace_policy import effective
-    from federated_graph_sources import GitTree
     role = item['product']
+    if (set(item.get('releases',{}))!=set(state['products']) or
+            any(not isinstance(v,str) or not v.strip() for v in item['releases'].values())):
+        raise ValueError('Pin the release for every consuming product')
     if role not in state['products'] or item.get('rights')!='own-public' or item.get('private') is not False:
         raise ValueError('Only reviewed, publishable first-party product media')
     policy=effective(layout)
@@ -109,10 +111,15 @@ def preserve(task, state, captures):
         result[name] = dict(role='media',sha256=oid,category=category,bytes=expected[4],
                             purpose=group['purpose'],products=sorted(state['products']),
                             releases=releases,created=state['started'],task=state['instance'])
+        if layout.machine.get('acceptedPolicy'):
+            from workspace_policy import effective
+            config=effective(layout)
+            if config['accepted']:
+                result[name]['policy']=config['policy']
     return result
 
 
-def expiration(uses,policy,keep):
+def expiration(uses,policy,keep,roles=None):
     """Every consumer must explicitly release its use in the committed journal."""
     if not uses:
         return 'unindexed'
@@ -131,7 +138,8 @@ def expiration(uses,policy,keep):
                 if (not isinstance(history,list) or any(not isinstance(v,str) or not v.strip() for v in history)
                         or len(set(history))!=len(history)):
                     raise ValueError('Use distinct releases, oldest first')
-                if use['releases'].get(role) not in history[:-keep]:
+                count=roles[role]['values']['successors'] if roles else keep
+                if use['releases'].get(role) not in history[:-count]:
                     return 'current-or-unknown-release'
         else:
             return 'no-release-policy'
@@ -182,7 +190,11 @@ def _inspect(layout,store,apply):
             ProjectStore(journal,layout.project).native.assert_clean()
     if apply:
         idle()
+    from workspace_policy import effective
+    config=effective(layout)
+    roles=config['roles'] if config['accepted'] else None
     uses=defaultdict(list)
+    products=defaultdict(list)
     previous={}
     for f in direct(layout.paths['state']/'media-history').glob('*.json'):
         old=read(f)
@@ -197,17 +209,18 @@ def _inspect(layout,store,apply):
         body=_blob(journal,path)
         entries=json.loads(body).get('artifacts',{})
         for name,row in entries.items():
-            if row.get('role')!='media':
+            if row.get('role')!='media' and row.get('storage') not in ('git','git-lfs'):
                 continue
             node=nodes.get('@journal/task-'+row['task'],{})
             if (node.get('sourceStatus')!='verified' or Path(path).stem!='task-'+row['task']
                     or node.get('source',{}).get('sha256')!=sha256(body).hexdigest()):
                 raise ValueError('Restore the capture report and its journal evidence')
-            uses[row['sha256']].append(dict(row,name=name))
+            bucket=products if row.get('storage') else uses
+            bucket[row['sha256']].append(dict(row,name=name))
     rows=[]
     now=time.time()
-    base=child(layout.paths['media'],layout.project+'/objects')
-    if base.exists():
+    base=child(layout.paths['media'],layout.project+'/objects') if 'media' in layout.paths else None
+    if base and base.exists():
         for folder in base.iterdir():
             if direct(folder).is_dir():
                 for path in folder.iterdir():
@@ -235,12 +248,26 @@ def _inspect(layout,store,apply):
               or any(x['name'].casefold() in refs or Path(x['name']).name.casefold() in refs for x in items)):
             row.update(status='graph-reference')
         else:
-            row.update(status=expiration(items,policy,keep))
+            if products.get(oid) or config['policy'] and (not roles or 'publications' not in policy
+                    or any(x.get('policy')!=config['policy'] for x in items)):
+                row.update(status='review-or-hold')
+            else:
+                row.update(status=expiration(items,policy,keep,roles))
+    for oid,items in products.items():
+        reason='review-or-hold'
+        if roles and 'publications' in policy and all(i['policy']==config['policy'] for i in items):
+            reason=expiration(items+uses.get(oid,[]),policy,keep,roles)
+            if oid in refs or any(i['path'].casefold() in full for i in items):
+                reason='graph-reference'
+            if reason=='expired':
+                reason='review-product-removal'
+        rows.append(dict(sha256=oid,uses=items,status=reason,historyRetained=True))
     report=dict(project=layout.project,journal=head,generation=gen,objects=rows,at=now,
                 eligibleBytes=sum(x['bytes'] for x in rows if x['status']=='expired'),applied=apply)
     if apply:
         receipt=child(layout.paths['state'],'media-history/'+uuid4().hex+'.json')
-        free=shutil.disk_usage(layout.paths['media']).free
+        volume=layout.paths.get('media',layout.root)
+        free=shutil.disk_usage(volume).free
         report.update(phase='cleaning')
         write(receipt,report)
         for row in rows:
@@ -249,6 +276,6 @@ def _inspect(layout,store,apply):
                 discard(base,row['sha256'][:2]+'/'+row['sha256'],row['stamp'])
                 row.update(status='removed')
                 write(receipt,report)
-        report.update(phase='done',freeBytesDelta=shutil.disk_usage(layout.paths['media']).free-free)
+        report.update(phase='done',freeBytesDelta=shutil.disk_usage(volume).free-free)
         write(receipt,report)
     return report

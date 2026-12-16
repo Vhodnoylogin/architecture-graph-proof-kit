@@ -4,11 +4,10 @@ No commands are loaded from the journal. The adapter declares the exact
 postimage before writing. Only cooperative writers under the project lock
 are supported. Never use a shared database or repository as this role.
 """
-from hashlib import sha256
 import os
 import re
 import shutil
-from workspace_layout import child, direct, read, write, key
+from workspace_layout import child, direct, read, write, key, git
 from workspace_storage import discard, stamp, reference_index, referenced, folder_id
 from workspace_task import fingerprint
 from workspace_policy import effective
@@ -39,10 +38,12 @@ def create(src, dst, expected):
 def target(layout, name):
     if 'operations' not in layout.manifest['paths']:
         raise ValueError('Configure an isolated operations role')
-    base = layout.paths['operations']
+    base = direct(layout.paths['operations'])
+    if any(base.is_relative_to(layout.paths[k]) for k in layout.repos):
+        raise ValueError('Operations must stay outside Git')
     path = child(base,name)
     for parent in path.parents:
-        if (parent/'.git').exists() or parent.is_mount() and parent!=base:
+        if (parent/'.git').exists() or (parent/'.dolt').exists() or parent.is_mount():
             raise ValueError('Do not use a repository or mounted subtree')
         if parent==base:
             break
@@ -134,6 +135,14 @@ def operate(task,action,name,*,apply=False,preview=None,files=None,purpose=None)
         if state['phase']!='active' or state.get('resources') or state.get('runner') or any(
                 'code' not in p for p in state.get('processes',[])):
             raise ValueError('Resume the owning task and release active resources')
+        if action=='restore' and op and op['phase']=='verified':
+            if 'restore' in reconcile(task,state,op,False,False).values():
+                raise ValueError('New changes after verification. Create a fresh reservation')
+            return op
+        if action=='reserve' and op and op['phase']=='reserved' and files=={
+                k:r['after'] for k,r in op['rows'].items()} and purpose==op['purpose']:
+            reconcile(task,state,op,False,False)
+            return op
         if action=='reserve' and not op:
             op=reserve(task,state,name,files,purpose,effective(task.layout),apply,preview)
             if not apply:
@@ -146,7 +155,7 @@ def operate(task,action,name,*,apply=False,preview=None,files=None,purpose=None)
         if op['phase']=='reserving' and action!='reserve':
             raise ValueError('Repeat reserve before modifying files')
         steps=reconcile(task,state,op,False,apply and action=='reserve')
-        token=fingerprint([action,name,op,steps])
+        token=fingerprint([action,name,op,steps,{n:observe(target(task.layout,n)) for n in op['rows']}])
         if not apply:
             return dict(steps=steps,preview=token)
         if action=='restore':
@@ -165,10 +174,10 @@ def plan_release(task,state,graph):
         return {}
     policy=effective(task.layout)
     refs=reference_index(graph)
-    busy=any(read(p)['phase']!='done' for p in direct(task.layout.paths['state']/'tasks').glob('*.json')
+    busy=any(git(task.layout.paths[k],'status','--porcelain') for k in task.layout.repos) or any(read(p)['phase']!='done' for p in direct(task.layout.paths['state']/'tasks').glob('*.json')
              if p!=task.path)
     plan={}
-    for name,op in state['operations'].items():
+    for name,op in state.get('operations',{}).items():
         if op['phase']!='verified' or 'restore' in reconcile(task,state,op,False,False).values():
             raise ValueError('Verify restored operation '+name)
         allowed=not busy and policy['accepted'] and policy['policy']==op['policy']
@@ -193,7 +202,7 @@ def plan_release(task,state,graph):
             reason='held-or-in-use'
         elif referenced(refs,task.layout.paths['operations'],name,item['stamp'][-1]):
             reason='referenced'
-        elif item['policy'] and policy['accepted'] and item['policy']==policy['policy']:
+        elif item['review']=='end' and item['policy'] and policy['accepted'] and item['policy']==policy['policy']:
             reason='remove'
         plan['external/'+name]=dict(reason=reason,stamp=item['stamp'],external=True)
     return plan
@@ -204,7 +213,7 @@ def register_external(task,files,*,apply=False,preview=None):
     from workspace_policy import KINDS
     with task.locked(), writer(task.layout.project):
         state=task.load()
-        if state['phase']!='active' or not files or state.get('runner'):
+        if state['phase']!='active' or not files or state.get('runner') or state.get('resources'):
             raise ValueError('Select an idle active task and classified inputs')
         policy=effective(task.layout)
         plan={}
@@ -226,22 +235,26 @@ def register_external(task,files,*,apply=False,preview=None):
                     names.extend(op['rows'])
                 if any(target(task.layout,n)==path for n in names) and other['phase']!='done':
                     raise ValueError('Already registered')
-            if any(target(task.layout,n)==path for n in plan):
+            if any(target(task.layout,n)==path for n in plan.keys()):
                 raise ValueError('Duplicate path')
             event=rule['review'].get(kind,'manual')
-            eligible=(policy['accepted'] and kind in rule['cleanup'] and event=='end' and
+            if kind in ('diagnostic','dump','qualification') and not all(
+                    isinstance(row.get(k),str) and row[k].strip() for k in ('diagnosis','inputs','example')):
+                raise ValueError('Supply diagnosis, inputs and reproducer before classifying diagnostics')
+            eligible=(policy['accepted'] and kind in rule['cleanup'] and event!='manual' and
                       isinstance(row.get('recipe'),str) and row['recipe'].strip() and
                       row.get('hold') is False and not row['consumers'])
             plan[name]=dict(owner=state['owner'],task=state['instance'],role=role,
                             revision=state['context']['contexts'][role].get('commit',state['context']['journal']),
                             category=kind,stamp=stamp(path),purpose=row['purpose'],consumers=row['consumers'],
                             hold=row.get('hold') is not False,recipe=row.get('recipe'),review=event,
+                            evidence={k:row[k] for k in ('diagnosis','inputs','example') if k in row},
                             policy=policy['policy'] if eligible else None)
         token=fingerprint(plan)
         if apply:
             if preview!=token:
                 raise ValueError('External inventory changed. Preview again')
-            state.setdefault('imports',{}).update(plan)
+            state.setdefault('imports',{}).update(plan)  # exact registration, never upgraded by policy changes
             task.save(state)
         return dict(objects=plan,preview=token,applied=apply)
 
@@ -249,21 +262,23 @@ def register_external(task,files,*,apply=False,preview=None):
 def release(task,state):
     plan=state['cleanup'].get('backups',{})
     root=task.layout.paths['recovery']
-    for op in state['operations'].values():
+    for op in state.get('operations',{}).values():
         for name,row in op['rows'].items():
             src=target(task.layout,name)
             if folder_id(src.parent)!=row['parent'] or oid(observe(src))!=oid(row['before']):
                 raise ValueError('Restoration changed before cleanup')
     if any(item['reason']=='remove' for item in plan.values()):
+        if any(git(task.layout.paths[k],'status','--porcelain') for k in task.layout.repos):
+            raise ValueError('Preserve operation data while Git drafts may contain references')
         if any(read(p)['phase']!='done' for p in direct(task.layout.paths['state']/'tasks').glob('*.json')
                if p!=task.path):
             raise ValueError('Wait for concurrent consumers before cleanup')
         policy=effective(task.layout)
-        if not policy['accepted'] or any(op['policy']!=policy['policy'] for op in state['operations'].values()
+        if not policy['accepted'] or any(op['policy']!=policy['policy'] for op in state.get('operations',{}).values()
                 if any(k.startswith(op['backup']+'/') and v['reason']=='remove' for k,v in plan.items())):
             raise ValueError('Recheck approved cleanup policy')
 
-    for path,item in plan.items():
+    for path,item in plan.items():  # A durable intent precedes each unlink.
         if item['reason']!='remove' or item.get('result'):
             continue
         area=root
@@ -283,7 +298,103 @@ def release(task,state):
             discard(area,relative,item['stamp'])
             item['result']='removed'
         task.save(state)
-    for op in state['operations'].values():
+    for op in state.get('operations',{}).values():
         op['phase']='released' if all(x.get('result')=='removed' for k,x in plan.items()
                                       if k.startswith(op['backup']+'/')) else 'retained'
     task.save(state)
+
+def review(layout,event,*,apply=False,preview=None):
+    """Explicit event, serialized against cooperating task writers and graph refresh."""
+    from workspace_checkpoint import writer
+    from workspace_storage import route_lease
+    from federated_graph import local_store
+    from save_lock import SaveLock
+    from workspace_policy import EVENTS
+    from uuid import uuid4
+    if event not in EVENTS:
+        raise ValueError('Unknown review event')
+    pid=layout.project
+    journal=layout.paths['journal']
+    store=local_store(journal,pid,layout.paths.get('graph'))
+    with route_lease(pid,exclusive=True),writer(pid),SaveLock(store.root/'publication.lock',report=False):
+        layout.require_current()
+        generation=store.current()
+        if not generation:
+            raise ValueError('Refresh the project graph before reviewing files')
+        view=store.get(generation)
+        policy=effective(layout)
+        if view['journalCommit']!=policy['commit']:
+            raise ValueError('Stale graph')
+        refs=reference_index(view['graph'])
+        folder=direct(layout.paths['state']/'tasks')
+        records=[read(p) for p in sorted(folder.glob('*.json'))]
+        busy=any(t['phase']!='done' for t in records)
+        rows=[]
+        seen={}
+        for t in records:
+            for name,item in t.get('imports',{}).items():
+                path=target(layout,name)
+                seen.setdefault(path,[]).append(item)
+                if t['phase']!='done':
+                    continue
+                info=observe(path)
+                prior=t['receipt']['backups']['external/'+name]
+                reason='policy-hold'
+                if prior.get('result'):
+                    reason=prior['result'] if not info else 'replaced'
+                elif info is None:
+                    reason='missing'
+                elif info!=item['stamp']:
+                    reason='changed'
+                elif busy or item['consumers'] or item['hold']:
+                    reason='held-or-in-use'
+                elif referenced(refs,layout.paths['operations'],name,info[-1]):
+                    reason='referenced'
+                elif (policy['accepted'] and item['policy']==policy['policy'] and item['review']==event
+                      and t['binding']==fingerprint([layout.manifest,layout.machine])):
+                    reason='remove'
+                rows.append(dict(name=name,task=t['id'],instance=t['instance'],reason=reason,stamp=info))
+        for row in rows:
+            if row['reason']=='remove' and len(seen[target(layout,row['name'])])!=1:
+                row['reason']='multiple-registrations'
+        result=dict(project=pid,event=event,generation=generation,journal=policy['commit'],objects=rows,
+                    logicalBytes=sum(i['stamp'][4] for i in rows if i['reason']=='remove'))
+        token=fingerprint(result)
+        if not apply:
+            return dict(result,preview=token)
+        if token!=preview:
+            raise ValueError('Review changed inventory')
+        def guard():
+            if (layout.audit()['issues'] or store.current()!=generation or
+                    any(git(layout.paths[k],'status','--porcelain') for k in layout.repos)
+                    or git(journal,'rev-parse','HEAD')!=policy['commit']):
+                raise ValueError('Refresh the graph and resolve drafts first')
+            if policy['dolt']:
+                from dolt_project import ProjectStore
+                ProjectStore(journal,pid).native.assert_clean()
+        guard()
+        root=layout.paths['operations']
+        before=shutil.disk_usage(root).free
+        receipt=child(layout.paths['state'],'lifecycle-history/'+uuid4().hex+'.json')
+        result.update(phase='cleaning',preview=token)
+        write(receipt,result)
+        for row in rows:
+            if row['reason']!='remove':
+                continue
+            guard()
+            name=row['name']
+            target(layout,name)
+            f=child(folder,key(row['task'])+'.json')
+            state=read(f)
+            if state['instance']!=row['instance'] or state['phase']!='done':
+                raise ValueError('Changed task identity')
+            prior=state['receipt']['backups']['external/'+name]
+            prior['intent']=True
+            write(f,state)
+            discard(root,name,row['stamp'])
+            prior['result']=row['result']='removed'
+            write(f,state)
+            write(receipt,result)
+        result.update(phase='done',freeBytesDelta=shutil.disk_usage(root).free-before)
+        write(receipt,result)
+        return result

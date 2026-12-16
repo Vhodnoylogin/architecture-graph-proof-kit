@@ -123,6 +123,12 @@ class Task:
         write(self.path,t)
 
     def start(self,products,objective,plan=None,worktree=None):
+        if (not self.path.exists() and self.layout.machine.get('acceptedPolicy')
+                and 'operations' in self.layout.paths):
+            from workspace_operations import review
+            plan = review(self.layout,'start')
+            if any(row['reason']=='remove' for row in plan['objects']):
+                review(self.layout,'start',apply=True,preview=plan['preview'])
         with self.locked():
             if self.path.exists():
                 t = self.load()

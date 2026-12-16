@@ -27,7 +27,7 @@ def rules(data, products, *, product=False):
     if type(n)!=int or n<1:
         raise ValueError('Expected positive published successor count')
     cleanup = data.get('cleanup',[])
-    if not isinstance(cleanup,list) or set(cleanup)-KINDS or len(set(cleanup))!=len(cleanup):
+    if not isinstance(cleanup,list) or not all(isinstance(k,str) for k in cleanup) or set(cleanup)-KINDS or len(set(cleanup))!=len(cleanup):
         raise ValueError('Cleanup is restricted to distinct disposable classes')
     for kind,event in data.get('review',{}).items():
         if kind not in KINDS or event not in EVENTS:
@@ -70,8 +70,16 @@ def effective(layout, revision=None):
                    else 'core' for k in values}
         resolved[role]=dict(values=values,origins=origins)
     approval = layout.machine.get('acceptedPolicy')
+    if approval and approval!=oid:
+        conflict='approved-policy-differs'
+    elif oid and not approval:
+        conflict='policy-not-reviewed'
+    elif not pins:
+        conflict='no-package-pin'
+    else:
+        conflict=None
     return dict(project=pid,commit=head,dolt=json.loads(pointer)['commit'] if pointer else None,
-                packages=pins,policy=oid,version=doc['version'] if body else None,roles=resolved,
+                packages=pins,policy=oid,conflict=conflict,version=doc['version'] if body else None,roles=resolved,
                 accepted=bool(oid and approval==oid and pins and git(repo,'branch','--show-current')=='projects/'+pid
                               and git(repo,'rev-parse','HEAD')==head and not git(repo,'status','--porcelain','--',name)),
                 repair='Restore the pinned journal and packages, review policy changes and activate the reviewed digest')
@@ -81,7 +89,7 @@ def published(history):
     """The project supplies an ordered, reviewed publication ledger."""
     seen = set()
     for item in history:
-        if item['status']!='published':
+        if item['status']!='published' or item.get('prerelease',False) is not False or item.get('draft',False) is not False:
             continue
         label = item['release']
         if not isinstance(label,str) or not label.strip() or label in seen or not item.get('evidence'):

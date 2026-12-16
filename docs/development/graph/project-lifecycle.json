@@ -15,7 +15,10 @@
     "verified-restore-before-discard",
     "retain-unknown-shared-and-live-data",
     "two-published-successors-before-review",
-    "repeat-and-recover-after-interruption"
+    "repeat-and-recover-after-interruption",
+    "exact-import-policy-at-registration",
+    "external-reference-count-and-copy-isolation",
+    "clean-idle-lease-retirement"
   ],
   "graph": {
     "nodes": [
@@ -48,6 +51,9 @@
     "infrastructure/deploy/tools/workspace_media.py",
     "infrastructure/deploy/tools/workspace_task.py",
     "docs/development/lifecycle_check.py",
-    "docs/development/lifecycle.smt2"
+    "docs/development/lifecycle.smt2",
+    "infrastructure/deploy/tools/workspace_objects.py",
+    "infrastructure/deploy/tools/workspace_pool.py",
+    "infrastructure/deploy/tools/workspace.py"
   ]
 }

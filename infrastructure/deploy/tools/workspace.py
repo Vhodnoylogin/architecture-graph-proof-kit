@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 from local_execution import require_local_execution
-from workspace_layout import Layout, read
+from workspace_layout import Layout, direct, read
 from workspace_monitor import report
 from workspace_storage import grouped_history, release_view, trim_cache
 from workspace_task import Task
@@ -60,14 +60,14 @@ def command(args):
     cli.add_argument('--apply',action='store_true')
     cli.add_argument('--all-sessions',action='store_true')
     cli.add_argument('--input',type=Path)
-    cli.add_argument('operation',choices=['effective','import-local','operation','inspect-links','deploy','audit','activate','stage-upgrade','stage-relocation','switch','replace-client','migration-status','assignment','test-design','test-create','test-author','test-return','test-review','test-vectors','test-history','test-code','start','resume','status','register','run','resource','recheck','checkpoint','end',
+    cli.add_argument('operation',choices=['objects','retention-review','effective','import-local','operation','inspect-links','deploy','audit','activate','stage-upgrade','stage-relocation','switch','replace-client','migration-status','assignment','test-design','test-create','test-author','test-return','test-review','test-vectors','test-history','test-code','start','resume','status','register','run','resource','recheck','checkpoint','end',
                                          'monitor','doctor','review','transport','promote','pool','cache','fold','media','temporary'])
     opts = cli.parse_args(args)
     if opts.all_sessions and (opts.operation!='temporary' or not opts.project):
         raise ValueError('Use --all-sessions with --project <id> temporary')
     if opts.project:
         from workspace_layout import active
-        if opts.manifest or opts.machine or opts.operation not in ('effective','temporary','media','monitor','replace-client','migration-status'):
+        if opts.manifest or opts.machine or opts.operation not in ('objects','retention-review','effective','temporary','media','monitor','replace-client','migration-status'):
             raise ValueError('Use the active project for inventory, maintenance or monitoring only')
         layout = active(opts.project)
         if not layout:
@@ -78,6 +78,12 @@ def command(args):
         raise ValueError('Use --project for inventory or provide --manifest and --machine')
     op = opts.operation
     spec = read(opts.input.absolute()) if opts.input else {}
+    if op == 'objects':
+        from workspace_objects import objects
+        return objects(layout,apply=opts.apply,**spec)
+    if op == 'retention-review':
+        from workspace_operations import review
+        return review(layout,apply=opts.apply,**spec)
     if op == 'effective':
         from workspace_policy import effective
         try:
@@ -133,7 +139,23 @@ def command(args):
         return maintenance(layout,opts.apply)
     if op == 'pool':
         from workspace_pool import Pool
-        return Pool(layout,spec['product']).report()
+        pool=Pool(layout,spec['product'])
+        if 'retire' in spec:
+            from workspace_storage import route_lease
+            from workspace_checkpoint import writer
+            with route_lease(layout.project,exclusive=True),writer(layout.project):
+                layout.require_current()
+                if any(read(f)['phase']!='done' for f in direct(layout.paths['state']/'tasks').glob('*.json')):
+                    raise ValueError('Wait for project tasks')
+                from workspace_task import scope
+                from federated_graph import local_store
+                from workspace_storage import reference_index
+                view=scope(layout,[spec['product']])
+                graph=local_store(layout.paths['journal'],layout.project,layout.paths.get('graph')).get(view['generation'])['graph']
+                if spec['retire'].casefold() in reference_index(graph)[1] or layout.audit()['issues']:
+                    raise ValueError('Review checkout references or stale bindings')
+                return pool.retire(spec['retire'],apply=opts.apply,preview=spec.get('preview'))
+        return pool.report()
     if op == 'monitor':
         return report(layout,opts.session)
     if op == 'fold':

@@ -305,24 +305,28 @@
         "infrastructure/deploy/tools/test_design.py": "1a21dd0d63f8f70ba5a4a25c42d0691500ecabc8d6553f7cad05988cb4c563be",
         "infrastructure/deploy/tools/upgrade_references.py": "31896fdd570f6505a268173348d62a9b37075259789c92925541ecaa2d7d2810",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "7f70357f0ec655726c5743fb345ac56a36d9448fa980cf0403b6179dd82f10dd",
-        "infrastructure/deploy/tools/workspace.py": "ed758ccd926661aff69c95f56dd942e0aecbbb8c5bc69c1308275bf0df1b5189",
+        "infrastructure/deploy/tools/workspace.py": "aac42c240186a5357d452efb64651d64809cd6bd6fba4ee62d8290c963f4c469",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "f409f15913d398d2fe8b6388414efb9a6ade5249c5ede6341c9408182bd7797e",
         "infrastructure/deploy/tools/workspace_isolation.py": "6b8a38adeaa8022471f34ea407318f423f0011237a853dfcdaaf1ad0ac177642",
-        "infrastructure/deploy/tools/workspace_layout.py": "687d276911590aa64d81b19013489e09b72b84920099271c03d86cfac03e4c33",
+        "infrastructure/deploy/tools/workspace_layout.py": "e4b587734ec9e93eef1fa06ba793d800cf3c6abf58c931e4b6286b0a99944dac",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
-        "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
+        "infrastructure/deploy/tools/workspace_pool.py": "6e6ebdd7c3a73de8efb01c61a45d7c17486e74764e1f74329aa73cd7177b8cac",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
-        "infrastructure/deploy/tools/workspace_task.py": "5f0d5c0b74968b922c0db55078804d63bfbb253f04ae8799b179bcd178207237",
+        "infrastructure/deploy/tools/workspace_task.py": "672076412fb79e80019b85813afd2720869f53f925f057ae5900c251d5fada2a",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "34fde10fc86cb77f9f3c411e0aa70d4cee71bef144d5e433a31027fac54456b2",
         "infrastructure/deploy/tools/workspace_clients.py": "26ea79490011e8c23042dbb6be84910552d973b91fe70326c0e4da36fe096f54",
-        "infrastructure/deploy/tools/architecture-supervisor.py": "4d8e8c1b3787e35a6b854d676e98ddcb6b25315724d39ffc9cd8d63c1957da4c"
+        "infrastructure/deploy/tools/architecture-supervisor.py": "4d8e8c1b3787e35a6b854d676e98ddcb6b25315724d39ffc9cd8d63c1957da4c",
+        "infrastructure/deploy/tools/workspace_policy.py": "5c2543d18ac086b145b6bd5ec8b0696bb77c2233bddbff9190d28321d68fedb2",
+        "infrastructure/deploy/tools/workspace_operations.py": "15758fd5cd3548af2ac815d5ec15424f43dda905e5bc156ce8099b4883387e1a",
+        "infrastructure/deploy/tools/workspace_media.py": "b4bfd956f745a33e1e341aa138ab925332908d8ee42bedf12b54370e7c1d26b5",
+        "infrastructure/deploy/tools/workspace_objects.py": "930f2381d2e490242f64eea4d5eac757a9b90667ce924db526b14b8d9067a443"
       },
       "checkedAt": "2026-12-16",
       "actor": "Codex",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
+        "Reviewed policy origins and activation, checkout ownership, media readback, event and reference checks, verified recovery and isolated migration slots."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -572,24 +576,28 @@
         "infrastructure/deploy/tools/test_design.py": "1a21dd0d63f8f70ba5a4a25c42d0691500ecabc8d6553f7cad05988cb4c563be",
         "infrastructure/deploy/tools/upgrade_references.py": "31896fdd570f6505a268173348d62a9b37075259789c92925541ecaa2d7d2810",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "7f70357f0ec655726c5743fb345ac56a36d9448fa980cf0403b6179dd82f10dd",
-        "infrastructure/deploy/tools/workspace.py": "ed758ccd926661aff69c95f56dd942e0aecbbb8c5bc69c1308275bf0df1b5189",
+        "infrastructure/deploy/tools/workspace.py": "aac42c240186a5357d452efb64651d64809cd6bd6fba4ee62d8290c963f4c469",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "f409f15913d398d2fe8b6388414efb9a6ade5249c5ede6341c9408182bd7797e",
         "infrastructure/deploy/tools/workspace_isolation.py": "6b8a38adeaa8022471f34ea407318f423f0011237a853dfcdaaf1ad0ac177642",
-        "infrastructure/deploy/tools/workspace_layout.py": "687d276911590aa64d81b19013489e09b72b84920099271c03d86cfac03e4c33",
+        "infrastructure/deploy/tools/workspace_layout.py": "e4b587734ec9e93eef1fa06ba793d800cf3c6abf58c931e4b6286b0a99944dac",
         "infrastructure/deploy/tools/workspace_monitor.py": "787d8ea7b67c94188adcae08cb4e48366ceb57c218fbc98ffca1457b2cb4a052",
-        "infrastructure/deploy/tools/workspace_pool.py": "350d3bafcd81b32658f5877a5fb96e058ad06b12f71f9b76a7bd40077f759605",
+        "infrastructure/deploy/tools/workspace_pool.py": "6e6ebdd7c3a73de8efb01c61a45d7c17486e74764e1f74329aa73cd7177b8cac",
         "infrastructure/deploy/tools/workspace_review.py": "02a4ef32b01e6a996f7cb7d4a697b9ed3ec9bd1d8d437f06b5249656913e95a9",
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
-        "infrastructure/deploy/tools/workspace_task.py": "5f0d5c0b74968b922c0db55078804d63bfbb253f04ae8799b179bcd178207237",
+        "infrastructure/deploy/tools/workspace_task.py": "672076412fb79e80019b85813afd2720869f53f925f057ae5900c251d5fada2a",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "34fde10fc86cb77f9f3c411e0aa70d4cee71bef144d5e433a31027fac54456b2",
         "infrastructure/deploy/tools/workspace_clients.py": "26ea79490011e8c23042dbb6be84910552d973b91fe70326c0e4da36fe096f54",
-        "infrastructure/deploy/tools/architecture-supervisor.py": "4d8e8c1b3787e35a6b854d676e98ddcb6b25315724d39ffc9cd8d63c1957da4c"
+        "infrastructure/deploy/tools/architecture-supervisor.py": "4d8e8c1b3787e35a6b854d676e98ddcb6b25315724d39ffc9cd8d63c1957da4c",
+        "infrastructure/deploy/tools/workspace_policy.py": "5c2543d18ac086b145b6bd5ec8b0696bb77c2233bddbff9190d28321d68fedb2",
+        "infrastructure/deploy/tools/workspace_operations.py": "15758fd5cd3548af2ac815d5ec15424f43dda905e5bc156ce8099b4883387e1a",
+        "infrastructure/deploy/tools/workspace_media.py": "b4bfd956f745a33e1e341aa138ab925332908d8ee42bedf12b54370e7c1d26b5",
+        "infrastructure/deploy/tools/workspace_objects.py": "930f2381d2e490242f64eea4d5eac757a9b90667ce924db526b14b8d9067a443"
       },
       "checkedAt": "2026-12-16",
       "actor": "Codex",
       "evidence": [
-        "Reviewed explicit slot boundaries, snapshot preservation, local rehearsal, client cwd and policy-scoped lifecycle against project isolation and recovery requirements."
+        "Reviewed policy origins and activation, checkout ownership, media readback, event and reference checks, verified recovery and isolated migration slots."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

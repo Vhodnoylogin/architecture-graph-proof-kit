@@ -1,4 +1,4 @@
-"""Host-wide leases for explicitly managed detached checkouts. No reset, prune or deletion."""
+"""Host-wide leases for explicitly managed detached checkouts. Explicit retirement of clean idle copies."""
 from contextlib import closing
 from hashlib import sha256
 import json
@@ -260,3 +260,49 @@ class Pool:
                     recovery=sum(r['state'] in ('creating','recovery') for r in rows),
                     unmanaged=len(set(actual)-paths),rows=rows,
                     usage=totals)
+
+    def retire(self,uid,*,apply=False,preview=None):
+        """Remove one released, clean, reproducible checkout. Never prune missing entries."""
+        import shutil
+        with closing(self.queue.connect()) as db,db:
+            db.execute('BEGIN IMMEDIATE')
+            row,=[r for r in self._rows(db) if r['id']==uid]
+            if row['project']!=self.project or row['role']!=self.role or row['state']!='idle':
+                raise ValueError('Only a released checkout of this project can be retired')
+            path=direct(Path(row['path']))
+            if path!=self.root/('agpk-'+uid)/self.role:
+                raise ValueError('Wrong worktree location')
+            def inspect():
+                issue=self._problem(row,inventory(self.repo))
+                if issue:
+                    raise ValueError('Preserve checkout: '+issue)
+                git(self.repo,'merge-base','--is-ancestor',row['base'],'HEAD')
+                if git(path,'lfs','ls-files','--name-only'):
+                    raise ValueError('Keep LFS checkout until materialization is independently verified')
+                # Recheck tracked content without trusting the worktree stat cache.
+                for name in git(path,'ls-files','-z').split(chr(0))[:-1]:
+                    file=child(path,name)
+                    if not file.is_file() or file.stat().st_nlink!=1 or git(
+                            path,'hash-object','--no-filters','--',name)!=git(path,'rev-parse',':'+name):
+                        raise ValueError('Keep transformed, linked or changed checkout')
+                measured=usage([path])
+                if measured['skipped']:
+                    raise ValueError('Incomplete checkout coverage')
+                return measured
+            plan=dict(id=uid,reason='verified-idle',usage=inspect(),record=row)
+            token=sha256(json.dumps(plan,sort_keys=True).encode()).hexdigest()
+            if not apply:
+                return dict(plan,preview=token)
+            if token!=preview or inspect()!=plan['usage']:
+                raise ValueError('Repeat checkout inspection')
+            before=shutil.disk_usage(self.root).free
+            row.update(state='retiring',preview=token,usage=plan['usage'])
+            self._save(db,row)
+            db.commit()
+            git(self.repo,'worktree','remove','--',str(path))
+            if path.exists() or path in inventory(self.repo):
+                raise ValueError('Review interrupted checkout removal')
+            row.update(state='retired',freeBytesDelta=shutil.disk_usage(self.root).free-before)
+            self._save(db,row)
+            db.execute('DELETE FROM checkout_pool WHERE id=? AND repo=?',(uid,self.key))
+            return row

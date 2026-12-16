@@ -355,7 +355,10 @@ def session_issue(repo,project,*,cwd=_ADMIN):
     layout = active(project)
     if layout is None:
         if route_marker(repo,project).exists():
-            return 'Missing host route for managed journal. Audit and reactivate the selected workspace.'
+            from resource_manager import host_state
+            return ('Missing host route for managed journal. Check the client host location '
+                    +str(host_state())+' and sandbox LOCALAPPDATA before reactivation. '
+                    'Use the configured AGPK_HOST_STATE when available.')
         return None
     if Path(repo).resolve() != layout.paths['journal']:
         return 'Stale journal. Reopen ' + str(layout.root) + ' and verify the workspace activation.'

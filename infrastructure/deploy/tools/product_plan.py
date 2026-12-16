@@ -416,8 +416,16 @@ def _file_inputs(repo, pid, plan, revision, read_package, *, minimum_architectur
         if not source.is_file():
             raise ValueError(f'Missing or indirect evidence input: {name}')
         raw = cli.bounded_file(source)
-        if approved and raw != cli.snapshot_input(repo, revision, name, read_package):
-            raise ValueError(f'The approved requirement or contract changed: {name}')
+        if approved:
+            saved_bytes = cli.snapshot_input(repo, revision, name, read_package)
+            if raw != saved_bytes:
+                if (b'\0' not in raw and b'\r\n' in raw and raw.replace(b'\r\n', b'\n')==saved_bytes
+                        and cli.git(repo,'hash-object','--path='+name,'--',name).stdout.strip()
+                        ==cli.git(repo,'rev-parse',revision+':'+name).stdout.strip()):
+                    raw = saved_bytes
+                else:
+                    raise ValueError(f'The approved requirement or contract changed: {name} '
+                                     f'(working {graph.digest(raw)}, Git {revision} {graph.digest(saved_bytes)})')
         hashes[name] = graph.digest(raw)
         return raw
 

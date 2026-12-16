@@ -49,7 +49,7 @@ def setup(root):
         pins.append((name,'fragments',git(repo,'rev-parse','HEAD')))
         bindings[name]=str(repo)
         nodes.append(dict(id=name,kind='product',payload=dict(title=name,repository=url)))
-        nodes.append(dict(id='alpha-api',kind='feature',payload=dict(title='API',state='declared')))
+    nodes.append(dict(id='alpha-api',kind='feature',payload=dict(title='API',state='declared')))
     write(p/'index/graph-sources.json',manifest_template('demo',pins))
     write(p/'knowledge/product-controls.json',dict(version=1,products={
         'alpha':dict(workflow=4,requiredChecks=['test']),'beta':dict(workflow=2,requiredChecks=['test'])}))

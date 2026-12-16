@@ -64,7 +64,7 @@ def test(box, args):
         (repo/'other').write_bytes(b'untracked')
     draft(book)
     def layout(repo):
-        policy=dict(version=1,project='demo',products=[product],cacheBytes=1024,paths=dict(journal=repo.name,**{product:'Repo'},state='local/state',tmp='local/tmp',cache='local/cache',recovery='local/recovery',tools='tools'))
+        policy=dict(version=1,migrationSlots=True,project='demo',products=[product],cacheBytes=1024,paths=dict(journal=repo.name,**{product:'Repo'},state='local/state',tmp='local/tmp',cache='local/cache',recovery='local/recovery',tools='tools'))
         entry = 'workspace.py' if (repo/TOOLS/'workspace.py').is_file() else 'hooks/cycle-client-hook.py'
         binding=dict(version=1,root=str(repo.parent),entrypoints=['client'],checks=dict(client=dict(role='journal',file=(TOOLS/entry).as_posix(),sha256=digest(repo/TOOLS/entry))))
         binding['sharedGit']=[str(Path(fix.git(repo,'rev-parse','--path-format=absolute',arg))) for arg in ('--git-common-dir','--absolute-git-dir')]
@@ -79,7 +79,7 @@ def test(box, args):
     assert monitor.enabled(book,'demo')
     print('source',orig.audit()['issues'],flush=True)
     write(box/'candidate.json',candidate)
-    dest=box/'trial'
+    dest=root/'local/recovery/rehearsals/trial'
     cmd = [sys.executable,'-B',str(launcher/TOOLS/'upgrade_rehearsal.py'),
            '--repo',str(book),'--project','demo','--architecture',str(box/'candidate.json'),
            '--release-dir',str(box/'releases'),'--output',str(dest)]
@@ -91,7 +91,7 @@ def test(box, args):
     receipt=dest/'receipt.json'
     r=read(receipt)
     print('rehearsed',r['publishedGenerationMatches'],r['pendingGitPaths'],flush=True)
-    target=box/'promoted'/book.name
+    target=(box/'promoted' if args.relocate else root/'migration-slots/next')/book.name
     productCopy=target.parent/'Repo'
     fix.git(box,'clone','-q','--no-local','--no-checkout',str(app),str(productCopy))
     fix.git(productCopy,'checkout','-q','--detach',commit)

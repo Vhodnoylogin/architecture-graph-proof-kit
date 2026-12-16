@@ -359,7 +359,9 @@ def session_issue(repo,project,*,cwd=_ADMIN):
         if not cwd or not isinstance(cwd,(str,Path)):
             return 'Missing client cwd. Reopen '+str(layout.root)
         directory = Path(cwd)
-        if not directory.is_absolute() or not directory.is_dir() or not directory.resolve().is_relative_to(layout.root):
+        if (not directory.is_absolute() or not directory.is_dir() or not directory.resolve().is_relative_to(layout.root)
+                or layout.manifest.get('migrationSlots') is True and
+                directory.resolve().is_relative_to(layout.root/'migration-slots')):
             return 'Client directory outside active workspace. Reopen ' + str(layout.root)
     saved = read(layout.paths['state']/'activation.json')
     if 'clientFiles' in saved:

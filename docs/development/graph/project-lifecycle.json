@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "project-lifecycle",
+  "base": "3e72267934fd8369fbdb7ad88a07a595b9fa70d8",
+  "product": "architecture-toolkit",
+  "features": [
+    "managed-project-upgrade"
+  ],
+  "requirements": [
+    "agpk-recoverable-working-state"
+  ],
+  "obligations": [
+    "policy-pinned-per-journal-and-version",
+    "disjoint-project-migration-slots",
+    "verified-restore-before-discard",
+    "retain-unknown-shared-and-live-data",
+    "two-published-successors-before-review",
+    "repeat-and-recover-after-interruption"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "managed-project-upgrade",
+        "kind": "feature"
+      },
+      {
+        "id": "agpk-recoverable-working-state",
+        "kind": "requirement"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-recoverable-working-state",
+        "relation": "specifies",
+        "target_id": "managed-project-upgrade"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/workspace_policy.py",
+    "infrastructure/deploy/tools/workspace_operations.py",
+    "infrastructure/deploy/tools/workspace_upgrade.py",
+    "infrastructure/deploy/tools/workspace_media.py",
+    "infrastructure/deploy/tools/workspace_task.py",
+    "docs/development/lifecycle_check.py",
+    "docs/development/lifecycle.smt2"
+  ]
+}

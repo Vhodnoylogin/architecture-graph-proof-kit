@@ -80,12 +80,17 @@ def _check_destination(root, repo, releases, inputs, pid, archive=None):
     if not isinstance(bindings, dict) or not all(isinstance(v, str) and Path(v).is_absolute()
                                                 for v in bindings.values()):
         raise ValueError('Use absolute product bindings')
-    protected = [repo.parent, releases, Path(__file__).resolve().parents[3],
+    from workspace_layout import direct, key
+    direct(root)
+    internal = root.parent == repo.parent/'local/recovery/rehearsals'
+    if internal:
+        key(root.name)
+    protected = [repo if internal else repo.parent, releases, Path(__file__).resolve().parents[3],
                  *(Path(v).resolve() for v in bindings.values())]
     if archive:
         protected.append(Path(archive[0]).resolve())
     if root.exists() or root.is_symlink() or any(root.is_relative_to(p) for p in protected):
-        raise ValueError('Use a new private rehearsal directory outside session, products and releases')
+        raise ValueError('Use a fresh local/recovery/rehearsals/ID or independent directory outside session, products and releases')
 
 
 def _import(repo, dest, pid, head):

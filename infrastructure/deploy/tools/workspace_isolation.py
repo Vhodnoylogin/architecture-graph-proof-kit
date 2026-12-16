@@ -9,7 +9,7 @@ from workspace_layout import direct
 def _managed(layout):
     # Excludes unrelated directories such as external package managers and media.
     parent = layout.paths['journal'].parent
-    roots = {layout.paths[k] for k in (*layout.repos, 'state', 'graph', 'worktrees', 'tools')
+    roots = {layout.paths[k] for k in (*layout.repos, 'state', 'graph', 'worktrees', 'tools', 'tmp', 'cache', 'recovery', 'operations')
              if k in layout.paths and k in layout.manifest['paths']}
     roots.update(parent / name for name in ('local', 'AGENTS.md', '.agents', '.codex', '.claude'))
     for check in layout.machine.get('checks', {}).values():

@@ -213,8 +213,14 @@ def _pair(old,new,source,target, *, relocate=False):
             raise ValueError('Restore the candidate Git hooks from its own package')
         if a['common']==b['common'] or a['branch']!=b['branch'] or a['remotes']!=b['remotes']:
             raise ValueError('Check repository independence, branch and origins for '+role)
-        if Path(b['hooks']).is_relative_to(old.root) or Path(a['hooks']).is_relative_to(new.root):
+        if ((Path(b['hooks']).is_relative_to(old.root) and not Path(b['hooks']).is_relative_to(new.root))
+                or Path(a['hooks']).is_relative_to(new.root)):
             raise ValueError('Rebind repository hooks before switching '+role)
+        for side, own, other in ((a,old,new),(b,new,old)):
+            for path in [side['common'],side['gitDir'],*side['worktrees']]:
+                if Path(path).is_relative_to(other.root) and (
+                        not own.root.is_relative_to(other.root) or not Path(path).is_relative_to(own.root)):
+                    raise ValueError('Cross-root Git dependency: '+role)
         before,after = source['drafts'][role],target['drafts'][role]
         if relocate:
             if before!=after or a['head']!=b['head']:
@@ -359,11 +365,30 @@ def stage(candidate, *, originalMachine, receipt, sha256, apply=False, originalM
 def _independent(old,new):
     if old.project!=new.project or set(old.repos)!=set(new.repos):
         raise ValueError('Keep the same project and enrolled products during a package update')
-    if old.root.is_relative_to(new.root) or new.root.is_relative_to(old.root):
-        raise ValueError('Use independent, non-nested workspace roots')
+    # Only an explicit, otherwise unused sibling of the managed roles may
+    # contain another installation. Never exclude any part of local from audit.
+    nested = new.root.is_relative_to(old.root)
+    if nested:
+        from workspace_isolation import _managed
+        if old.root.parent.name.casefold()=='migration-slots':
+            raise ValueError('Do not nest additional migration slots')
+        if (new.root.parent != child(old.root,'migration-slots') or
+                old.manifest.get('migrationSlots') is not True):
+            raise ValueError('Use independent, non-nested workspace roots or an enabled migration slot')
+        from workspace_layout import key
+        key(new.root.name)
+        for path in [*old.paths.values(), *_managed(old)]:
+            if path.is_relative_to(new.root) or new.root.is_relative_to(path):
+                raise ValueError('Migration slot overlaps an existing role')
+        if any(not p.is_relative_to(new.root) for p in new.paths.values()):
+            raise ValueError('Isolate every slot role')
+    elif old.root.is_relative_to(new.root):
+        raise ValueError('Do not stage over the source root')
     if 'graph' in new.paths and not new.paths['graph'].is_relative_to(new.root):
         raise ValueError('Stage the graph in the independent candidate root')
     for layout,other in ((old,new),(new,old)):
+        if nested and layout is new:
+            continue
         if any(path.is_relative_to(other.root) for path in layout.paths.values()):
             raise ValueError('Do not share a workspace path across upgrade roots')
 

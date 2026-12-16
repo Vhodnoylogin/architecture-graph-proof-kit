@@ -79,6 +79,56 @@ class Controls(unittest.TestCase):
             state=fixture.task.start(['app'],'inspect')
         self.assertTrue(state['planNeeded'])
 
+    def managed(self):
+        sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'infrastructure/admin/tools/tests'))
+        from test_workspace_lifecycle import WorkspaceTest
+        fixture=WorkspaceTest()
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        repo=fixture.paths['journal']
+        w.write(repo/'projects/demo/knowledge/product-controls.json',
+                dict(version=1,products={'app':dict(workflow=4,requiredChecks=['test'])}))
+        w.git(repo,'add','projects')
+        w.git(repo,'commit','-m','Enroll app')
+        fixture.publish()
+        fixture.start()
+        return fixture
+
+    def test_external_write_is_visible(self):
+        from workspace_monitor import report
+        f=self.managed()
+        (f.paths['app']/'f').write_bytes(b'changed outside hook')
+        self.assertIn('source-before-model',[r['code'] for r in report(f.layout,'s')])
+
+    def test_checkpoint_without_preflight_cannot_complete(self):
+        f=self.managed()
+        (f.paths['app']/'f').write_bytes(b'draft')
+        w.git(f.paths['app'],'commit','-am','Save draft')
+        f.publish()
+        with self.assertRaisesRegex(ValueError,'without preflight'):
+            f.task.end(f.results,apply=True)
+
+    def test_debt_descendant_stays_unverified(self):
+        f=self.managed()
+        repo=f.paths['journal']
+        state=f.task.load()
+        base=state['context']['contexts']['app']['commit']
+        debt=dict(status='unverified',baseline=base,fields=dict(product='app'),plan='demo',
+                  missing=['lean'],requirements=['r'],obligations=['o'],tests=['t'])
+        dest=w.record_path(repo,'demo','app',w.fingerprint(debt))
+        w.write(dest,debt)
+        w.git(repo,'add','projects')
+        w.git(repo,'commit','-m','Save debt')
+        state['workflowEntry']={'app':dict(debt,sha256=w.digest(dest),debt=dest.relative_to(repo).as_posix())}
+        f.task.save(state)
+        (f.paths['app']/'f').write_bytes(b'draft')
+        w.git(f.paths['app'],'commit','-am','Save draft')
+        w.retain_revision(f.task,'app')
+        w.git(repo,'add','projects')
+        w.git(repo,'commit','-m','Save debt revision')
+        f.publish()
+        self.assertEqual(f.task.end(f.results,apply=True)['workflow']['app'],'unverified')
+
     def test_assignment(self):
         class Layout:
             paths={'journal':None}

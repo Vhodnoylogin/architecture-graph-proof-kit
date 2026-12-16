@@ -55,6 +55,7 @@
     "infrastructure/deploy/tools/workspace_checkpoint.py",
     "infrastructure/deploy/tools/workspace_review.py",
     "infrastructure/deploy/tools/cycle_supervisor.py",
-    "infrastructure/deploy/tools/product_plan.py"
+    "infrastructure/deploy/tools/product_plan.py",
+    "docs/development/workflow-entry-review.md"
   ]
 }

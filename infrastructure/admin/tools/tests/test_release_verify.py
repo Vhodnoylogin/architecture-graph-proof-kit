@@ -132,8 +132,9 @@ class LocalReleaseVerificationTests(unittest.TestCase):
         from package_runtime import build_release
 
         (self.repo / 'AI.md').write_text(text, encoding='ascii')
+        (self.repo / '.gitattributes').write_bytes(b'LICENSE -text\n')
         (self.repo / 'LICENSE').write_bytes((Path(__file__).resolve().parents[4] / 'LICENSE').read_bytes())
-        self.git('add', '--', 'AI.md', 'LICENSE')
+        self.git('add', '--', 'AI.md', 'LICENSE', '.gitattributes')
         self.git('-c', 'user.name=Local Check', '-c', 'user.email=local@example.invalid',
                  '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Candidate')
         return build_release(self.repo, 'HEAD', self.logs / 'candidate')

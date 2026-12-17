@@ -260,7 +260,7 @@
         "infrastructure/deploy/tools/formal_runtime.py": "1fabd911280d2b628a6ace20bcadd5a052721c5e8d701b7855cbf6c46cf6e491",
         "infrastructure/deploy/tools/formal_solver.py": "a1a911f47a0f48595d091f20ce964af4f4bd4e9b6eae1f953e495242ae8d0824",
         "infrastructure/deploy/tools/graph-chat.py": "07cf3998e016e9afc2894acec964594e6c4c4007785a4b171f31ffe01a626e97",
-        "infrastructure/deploy/tools/graph_mirror.py": "d3bb70a13a34cdfd38f0a4eb432bf94c70ef7568c5b6327f8bcacee6d01a7e34",
+        "infrastructure/deploy/tools/graph_mirror.py": "62c2b5c73e5516c92f23dc1f22aaca0c9dad0d867e897cbf3a60a2a05e925833",
         "infrastructure/deploy/tools/graph_publication.py": "8a33ca305bc4f55b061c49977079d30d2ef8855a98222db5da491641c74254ef",
         "infrastructure/deploy/tools/guard_commit.py": "02c22f9797b92ef71a8af19669bf97150385c0aa0d5bce134202c03515675bf5",
         "infrastructure/deploy/tools/hooks/codex_autosave.py": "1d3af992915f75303e113782bcca0906b53a8bc525a8d67e3683680347ed40f5",
@@ -341,7 +341,7 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T09:34:26.981526+00:00",
+      "checkedAt": "2026-12-17T09:35:57.247014+00:00",
       "actor": "AGPK",
       "evidence": [
         "Reviewed exact checkout, manifest bootstrap and opt-in delivery against workspace lifecycle. Publication tests and Lean Publication.lean."
@@ -551,7 +551,7 @@
         "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686",
         "infrastructure/deploy/tools/formal_runtime.py": "1fabd911280d2b628a6ace20bcadd5a052721c5e8d701b7855cbf6c46cf6e491",
         "infrastructure/deploy/tools/graph-chat.py": "07cf3998e016e9afc2894acec964594e6c4c4007785a4b171f31ffe01a626e97",
-        "infrastructure/deploy/tools/graph_mirror.py": "d3bb70a13a34cdfd38f0a4eb432bf94c70ef7568c5b6327f8bcacee6d01a7e34",
+        "infrastructure/deploy/tools/graph_mirror.py": "62c2b5c73e5516c92f23dc1f22aaca0c9dad0d867e897cbf3a60a2a05e925833",
         "infrastructure/deploy/tools/graph_publication.py": "8a33ca305bc4f55b061c49977079d30d2ef8855a98222db5da491641c74254ef",
         "infrastructure/deploy/tools/guard_commit.py": "02c22f9797b92ef71a8af19669bf97150385c0aa0d5bce134202c03515675bf5",
         "infrastructure/deploy/tools/hooks/codex_autosave.py": "1d3af992915f75303e113782bcca0906b53a8bc525a8d67e3683680347ed40f5",
@@ -630,7 +630,7 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T09:34:27.161090+00:00",
+      "checkedAt": "2026-12-17T09:35:57.413656+00:00",
       "actor": "AGPK",
       "evidence": [
         "Reviewed exact checkout, manifest bootstrap and opt-in delivery against workspace lifecycle. Publication tests and Lean Publication.lean."

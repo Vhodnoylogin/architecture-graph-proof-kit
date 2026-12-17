@@ -366,23 +366,41 @@ def automatic(layout, cfg, graph, baseline, head, queue, scope, remote):
     verified={n['id'] for n in idx['nodes'] if n['sourceStatus']=='verified'}
     ready={r['id'] for r in progress(idx) if r['allRecorded'] and not r.get('revisedBy')
            and not r.get('revisionIssue')}
+    nodes={n['id']:n for n in idx['nodes']}
     ready.update(e['source_id'] for e in idx['edges'] if e['relation']=='satisfied-by'
-                 and e['target_id'] in verified)
+                 and e['target_id'] in verified
+                 and nodes.get(e['source_id'],{}).get('kind')=='defect'
+                 and nodes[e['target_id']]['kind']=='evidence')
+    routed={e['source_id'] for e in idx['edges'] if e['relation']=='references'
+            and e['target_id']==product}
+    excluded={e['source_id'] for e in idx['edges'] if e['relation']=='tests-assignment'}
+    def binding(subject):
+        dependencies={subject}
+        while True:
+            old=len(dependencies)
+            dependencies.update(e['target_id'] for e in idx['edges']
+                                if e['source_id'] in dependencies and e['relation'] in
+                                ('contains','requires','satisfied-by'))
+            if len(dependencies)==old:
+                break
+        if not dependencies<=verified:
+            raise ValueError('Unverified dependency')
+        return digest([scope,product,cfg.get('probes'),[nodes[k] for k in sorted(dependencies)],
+                       sorted([e for e in idx['edges'] if e['source_id'] in dependencies],key=encode)])
     result={}
     direct(queue).mkdir(parents=True,exist_ok=True)
     for atom in discover(graph,baseline,product):
         subject='@journal/'+atom['subject']
-        if subject not in verified:
+        if subject not in verified or subject not in routed or subject in excluded:
             continue
         uid=atom['uuid']
-        receipt=direct(queue/(uid+'.receipt'))
+        receipt=direct(queue/(digest([scope,uid])+'.receipt'))
         try:
             with SaveLock(direct(queue/(uid+'.lock')),report=False):
                 if receipt.exists():
                     saved=json.loads(receipt.read_bytes())
-                    if saved.get('completed'):
-                        result[uid]=saved['completed']
-                        continue
+                    if saved['binding']!=binding(subject):
+                        raise ValueError('Changed assignment or acceptance inputs')
                     rows=saved['rows']
                     sha=saved['commit']
                 else:
@@ -391,13 +409,16 @@ def automatic(layout, cfg, graph, baseline, head, queue, scope, remote):
                     if subject not in ready or opened['status']!='confirmed':
                         continue
                     sha=checked(layout,[product])['contexts'][product]['commit']
+                    binding(subject)
                     rows=probes(layout,atom,cfg['probes'],sha)
                     accept_probes(atom,sha,rows)
                     if git(journal,'rev-parse','HEAD')!=head:
                         raise ValueError('Journal changed during probes')
-                    durable_bytes(receipt,encode(dict(commit=sha,rows=rows)))
+                    durable_bytes(receipt,encode(dict(binding=binding(subject),commit=sha,rows=rows)))
                 value=accept_probes(atom,sha,rows)
-                if subject not in ready or checked(layout,[product])['contexts'][product]['commit']!=sha:
+                if (subject not in ready or git(journal,'rev-parse','HEAD')!=head
+                        or (not (receipt.exists() and json.loads(receipt.read_bytes()).get('completed'))
+                            and checked(layout,[product])['contexts'][product]['commit']!=sha)):
                     raise ValueError('Stale completion')
                 done=dict(atom,event='done',revision=2,previous=digest(validate(atom)),
                           receipt=value,note='Synthetic and field checks passed on '+sha)
@@ -405,7 +426,7 @@ def automatic(layout, cfg, graph, baseline, head, queue, scope, remote):
                               status='accepted',receipt=value)
                 result[uid]=deliver(queue,scope,done,remote,accepted)
                 if result[uid]['status']=='confirmed':
-                    durable_bytes(receipt,encode(dict(commit=sha,rows=rows,completed=result[uid])))
+                    durable_bytes(receipt,encode(dict(binding=binding(subject),commit=sha,rows=rows,completed=result[uid])))
         except (OSError,ValueError,KeyError,RuntimeError,subprocess.SubprocessError) as exc:
             result[uid]=dict(status='pending',error=type(exc).__name__)
     return result

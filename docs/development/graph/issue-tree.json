@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "id": "issue-tree",
+  "product": "architecture-toolkit",
+  "base": "19a43d02c3a7a76bbc33869a6907e475622fefd6",
+  "features": [
+    "graph-publication"
+  ],
+  "requirements": [
+    "Independent issue outcomes",
+    "Host tool roles"
+  ],
+  "obligations": [
+    "all children and product checks",
+    "pinned host probe"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "issue-tree",
+        "kind": "requirement"
+      },
+      {
+        "id": "all-products",
+        "kind": "obligation"
+      },
+      {
+        "id": "host-role",
+        "kind": "requirement"
+      },
+      {
+        "id": "capabilities",
+        "kind": "obligation"
+      }
+    ],
+    "edges": [
+      {
+        "source": "issue-tree",
+        "target": "all-products",
+        "relation": "requires"
+      },
+      {
+        "source": "host-role",
+        "target": "capabilities",
+        "relation": "requires"
+      }
+    ]
+  }
+}

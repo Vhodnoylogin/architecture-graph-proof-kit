@@ -219,7 +219,7 @@ def command(args):
                 delivery=dispatch(layout)
                 if delivery:
                     result['publications']=delivery
-            except (ValueError,KeyError,OSError,TypeError,subprocess.SubprocessError) as exc:
+            except (ValueError,KeyError,OSError,TypeError,RuntimeError,subprocess.SubprocessError) as exc:
                 result['publications']=dict(status='pending',error=type(exc).__name__)
     return result
 
@@ -276,7 +276,16 @@ def task_command(task,op,spec,opts):
         return export(task,**spec,code=op=='test-code',history=op=='test-history')
     if op == 'assignment':
         from journal_assignment import record
-        return record(task,spec,apply=opts.apply)
+        result=record(task,spec,apply=opts.apply)
+        if opts.apply:
+            try:
+                from graph_mirror import dispatch
+                delivery=dispatch(task.layout)
+                if delivery:
+                    result['publications']=delivery
+            except (ValueError,KeyError,OSError,TypeError,RuntimeError,subprocess.SubprocessError) as exc:
+                result['publications']=dict(status='pending',error=type(exc).__name__)
+        return result
     if op in ('start','resume'):
         state = task.start(**spec) if op=='start' else task.resume(**spec)
         if state['phase']=='starting':

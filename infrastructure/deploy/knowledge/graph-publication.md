@@ -56,3 +56,23 @@ grant for a new revision. Include approved receipt records under accepted
 keyed by UUID. A publisher needs AGPK_MIRROR_KEY and authenticated gh.
 No timer. Keep one publisher per binding. Transfer the protected outbox
 and key together. A changed provider needs a new audited scope and binding.
+
+## Automatic assignment issues
+
+Set automatic true, product and probes in the local publication grant. The
+grant commit is the inventory baseline. New public assignments and defects
+on the configured product route receive stable UUIDs. Technical stages and
+individual tests stay in the graph. Public titles are pseudonymous. Give an
+independent deliverable its own assignment, including an integration goal
+with its own acceptance checks. Use one publisher and one product per grant.
+
+Assignment save, start and end reconcile the active graph. A verified
+assignment with all obligations recorded can launch both probes. Supply
+synthetic and field as distinct argv lists under probes, with absolute
+trusted executables. Each program runs in the clean pinned checkout and
+receives AGPK_SUBJECT, AGPK_UUID and AGPK_REVISION. Return JSON with kind,
+uuid, commit, status passed and nonempty observations. Field also requires
+realUse true. Choose a runner that actually exercises the deployed product.
+The runner is a trust boundary. A Boolean cannot establish realism.
+Missing evidence keeps the issue open. Local outbox receipts record both
+command and observation hashes. Move them with the publisher state.

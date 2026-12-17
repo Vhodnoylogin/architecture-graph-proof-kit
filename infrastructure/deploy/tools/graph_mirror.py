@@ -294,6 +294,123 @@ def journal_events(graph, registry):
         yield dict(item,project=graph['project'],title=task['title'],kind='issue')
 
 
+def discover(graph, baseline, product):
+    from uuid import uuid5, NAMESPACE_URL
+    for node in graph['nodes']:
+        name=node['id']
+        if (name in baseline or node['kind'] not in ('assignment','defect')
+                or not permitted(node)):
+            continue
+        targets={e['target'][7:] for e in graph['edges'] if e['source']==name
+                 and e['relation']=='references' and e['target'].startswith('@graph/')}
+        if targets and targets!={product}:
+            continue
+        uid=str(uuid5(NAMESPACE_URL,digest([graph['project'],product,name])))
+        yield dict(uuid=uid,kind='issue',project=graph['project'],product=product,
+                   title=node['kind'].capitalize()+' '+uid,criterion='Synthetic and field verification',
+                   event='start',revision=1,publish=True,subject=name)
+
+
+def accept_probes(atom, sha, rows):
+    if (not re.fullmatch('[a-f0-9]{40}|[a-f0-9]{64}',sha) or len(rows)!=2
+            or {r['kind'] for r in rows}!={'synthetic','field'}
+            or len({r['commandHash'] for r in rows})!=2):
+        raise ValueError('Require independent synthetic and field checks')
+    for r in rows:
+        if (r['uuid']!=atom['uuid'] or r['commit']!=sha or r['status']!='passed'
+                or any(not re.fullmatch('[a-f0-9]{64}',r[k]) for k in ('commandHash','outputHash'))):
+            raise ValueError('Probe failed or stale')
+    return digest(sorted(rows,key=lambda row:row['kind']))
+
+
+def probes(layout, atom, rules, sha):
+    from resource_manager import run, Resources
+    from workspace_layout import git
+    repo=layout.paths[atom['product']]
+    rows=[]
+    for kind in ('synthetic','field'):
+        argv=rules[kind]
+        if not isinstance(argv,list) or not argv or not Path(argv[0]).is_absolute():
+            raise ValueError('Use trusted absolute probe commands')
+        if git(repo,'rev-parse','HEAD')!=sha or git(repo,'status','--porcelain'):
+            raise ValueError('Dirty or stale product')
+        env={k:v for k,v in os.environ.items() if k not in
+             ('AGPK_MIRROR_KEY','GH_TOKEN','GITHUB_TOKEN')}
+        env.update(AGPK_SUBJECT=atom['subject'],AGPK_REVISION=sha,AGPK_UUID=atom['uuid'])
+        proc=run('workspace-task',argv,cwd=repo,env=env,capture_output=True,
+                 resources=Resources(**rules.get('resources',{})),project_id=layout.project)
+        if proc.returncode or git(repo,'rev-parse','HEAD')!=sha or git(repo,'status','--porcelain'):
+            raise ValueError('Probe failed or product moved')
+        output=json.loads(proc.stdout)
+        expected=dict(kind=kind,uuid=atom['uuid'],commit=sha,status='passed')
+        if (any(output.get(k)!=v for k,v in expected.items()) or not output.get('observations')
+                or (kind=='field' and output.get('realUse') is not True)):
+            raise ValueError('No matching observed result')
+        rows.append(dict(expected,commandHash=digest(argv),outputHash=digest_bytes(proc.stdout)))
+    return rows
+
+
+def automatic(layout, cfg, graph, baseline, head, queue, scope, remote):
+    from federated_graph import local_store
+    from journal_assignment import progress
+    from workspace_layout import git
+    from workspace_task import scope as checked
+    product=cfg['product']
+    journal=layout.paths['journal']
+    git(journal,'merge-base','--is-ancestor',cfg['commit'],head)
+    store=local_store(journal,layout.project,layout.paths.get('graph'))
+    snapshot=store.get(store.current())
+    if snapshot['journalCommit']!=head:
+        raise ValueError('Refresh journal before delivery')
+    idx=snapshot['graph']['journalGraph']
+    verified={n['id'] for n in idx['nodes'] if n['sourceStatus']=='verified'}
+    ready={r['id'] for r in progress(idx) if r['allRecorded'] and not r.get('revisedBy')
+           and not r.get('revisionIssue')}
+    ready.update(e['source_id'] for e in idx['edges'] if e['relation']=='satisfied-by'
+                 and e['target_id'] in verified)
+    result={}
+    direct(queue).mkdir(parents=True,exist_ok=True)
+    for atom in discover(graph,baseline,product):
+        subject='@journal/'+atom['subject']
+        if subject not in verified:
+            continue
+        uid=atom['uuid']
+        receipt=direct(queue/(uid+'.receipt'))
+        try:
+            with SaveLock(direct(queue/(uid+'.lock')),report=False):
+                if receipt.exists():
+                    saved=json.loads(receipt.read_bytes())
+                    if saved.get('completed'):
+                        result[uid]=saved['completed']
+                        continue
+                    rows=saved['rows']
+                    sha=saved['commit']
+                else:
+                    opened=deliver(queue,scope,atom,remote)
+                    result[uid]=opened
+                    if subject not in ready or opened['status']!='confirmed':
+                        continue
+                    sha=checked(layout,[product])['contexts'][product]['commit']
+                    rows=probes(layout,atom,cfg['probes'],sha)
+                    accept_probes(atom,sha,rows)
+                    if git(journal,'rev-parse','HEAD')!=head:
+                        raise ValueError('Journal changed during probes')
+                    durable_bytes(receipt,encode(dict(commit=sha,rows=rows)))
+                value=accept_probes(atom,sha,rows)
+                if subject not in ready or checked(layout,[product])['contexts'][product]['commit']!=sha:
+                    raise ValueError('Stale completion')
+                done=dict(atom,event='done',revision=2,previous=digest(validate(atom)),
+                          receipt=value,note='Synthetic and field checks passed on '+sha)
+                accepted=dict(uuid=uid,product=product,project=layout.project,revision=2,
+                              status='accepted',receipt=value)
+                result[uid]=deliver(queue,scope,done,remote,accepted)
+                if result[uid]['status']=='confirmed':
+                    durable_bytes(receipt,encode(dict(commit=sha,rows=rows,completed=result[uid])))
+        except (OSError,ValueError,KeyError,RuntimeError,subprocess.SubprocessError) as exc:
+            result[uid]=dict(status='pending',error=type(exc).__name__)
+    return result
+
+
 def dispatch(layout):
     """Only a machine grant may activate previously reviewed journal bytes."""
     from graph_publication import git_snapshot, render, progress
@@ -328,6 +445,9 @@ def dispatch(layout):
                                          config.get('accepted',{}).get(atom['uuid']))
         except (ValueError,KeyError,OSError,subprocess.SubprocessError) as exc:
             result[atom['uuid']]=dict(status='pending',error=type(exc).__name__)
+    if cfg.get('automatic') is True:
+        baseline={n['id'] for n in graph['nodes']} | set(config['registry'])
+        result.update(automatic(layout,cfg,current,baseline,head,root/'outbox',config['scope'],remote))
     return result
 
 

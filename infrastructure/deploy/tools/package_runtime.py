@@ -206,6 +206,16 @@ def selected_source(repo, revision, pid):
     return files
 
 
+APACHE_SHA256 = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+
+
+def require_license(bundle):
+    """Validate distribution metadata independently of the archive's own manifest."""
+    names = [name for name in bundle.namelist() if name.casefold() == "license"]
+    if names != ["LICENSE"] or digest(bundle.read("LICENSE")) != APACHE_SHA256:
+        raise ValueError("Expected one exact Apache-2.0 LICENSE at the ZIP root")
+
+
 def write_member(bundle, name, content, *, executable=False):
     info = zipfile.ZipInfo(name)
     info.create_system = 3
@@ -223,6 +233,13 @@ def build_release(repo, revision, release_dir, pid=None):
     selected = selected_source(repo, sha, pid)
     if not selected:
         raise ValueError(f"No {kind} source at {sha}")
+    # Historical source revisions can be reconstructed without a license.
+    # Current release qualification always requires it.
+    license_entry = b"" if pid else git(repo, "ls-tree", sha, "--", "LICENSE").stdout
+    if license_entry:
+        if not license_entry.startswith(b"100644 blob "):
+            raise ValueError("Expected a regular LICENSE file")
+        selected["LICENSE"] = False
     if not pid and git(repo, "ls-tree", "-r", sha, "--", ".github/workflows", "projects").stdout:
         raise ValueError("Build architecture releases from the separate source repository main")
     release_dir = Path(release_dir).resolve()
@@ -239,6 +256,9 @@ def build_release(repo, revision, release_dir, pid=None):
                 manifest["files"][name] = {"sha256": digest(content), "executable": executable}
                 write_member(bundle, name, content, executable=executable)
             write_member(bundle, MANIFEST, encode(manifest))
+        if "LICENSE" in selected:
+            with zipfile.ZipFile(zip_path) as bundle:
+                require_license(bundle)
         checksum = file_digest(zip_path)
         destination = release_dir / (checksum + ".zip")
         if destination.exists():
@@ -267,6 +287,11 @@ def package(pin, release_dir):
                     or set(bundle.namelist()) != {*files, MANIFEST}
                     or len({name.casefold() for name in files}) != len(files)):
                 raise ValueError(f"Package members differ from manifest: {archive}")
+            # Never project the core license over a journal's own license.
+            if pin["kind"] == "architecture" and "LICENSE" in files:
+                require_license(bundle)
+                if files.pop("LICENSE") != {"sha256": APACHE_SHA256, "executable": False}:
+                    raise ValueError("Invalid license metadata")
             for name, item in files.items():
                 safe_name(name)
                 if (not belongs(name, pin.get("projectId")) or set(item) != {"sha256", "executable"}

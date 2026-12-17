@@ -1,5 +1,9 @@
 # Architecture Graph & Proof Kit (AGPK)
 
+AGPK is licensed under the [Apache License, Version 2.0](LICENSE).
+The release ZIP includes the license at its root. Project journals, independent
+extensions and external tools retain their own licensing terms.
+
 AGPK helps a chat develop one application or several connected products. It keeps
 decisions traceable, checks whether requirements can hold together and returns
 verified results and open questions to the next developer.

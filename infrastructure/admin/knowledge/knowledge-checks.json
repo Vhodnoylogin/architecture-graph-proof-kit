@@ -56,7 +56,7 @@
       "documentSha256": "016e78888198d71362dea6b43ec223b9378a53a3fc40d817699df80549b97a8d",
       "sources": {
         ".gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e",
-        "README.md": "8beea06b703a565c12fb2de2dcdee0c2e741983204fc89d68b3673ad28dfb900",
+        "README.md": "f9867ef9c3333c2f5047cd38c54142addffae768cc7aa20fe706f38af1dca702",
         "infrastructure/adapters/codex/AGENTS.md": "7cb01699029cc3387fab66e257223da48e47bd1c731bdd7ec1d4477501a07920",
         "infrastructure/admin/knowledge/dependency-graph.md": "0bc057f5b7742b063c7e8e16be3ee0870597602905aa8cf77bc966ea66b675fb",
         "infrastructure/admin/knowledge/formal/unified-architecture/AdvisoryWorkflow.lean": "b66d299e42fc04d71bff9e785757192be74cd4fc26e63fc0b2d4d56e3d4102fa",
@@ -110,7 +110,7 @@
         "infrastructure/admin/tools/ledger.py": "5c996153c919f898b77923a43e7c7cfb749ae0c761de5ab59258f55eed761de4",
         "infrastructure/admin/tools/package_selftest.py": "4d53c61e5858bfe36b86238bee62b5167b93d22fd32392c8c1b1619ab458dded",
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
-        "infrastructure/admin/tools/release-verify.py": "37f758401a34e19c439cfe43354a5bf7a598f5753d894a0c2644eab302d59e94",
+        "infrastructure/admin/tools/release-verify.py": "4f1c5bc2711f650a8630732338d47ba1a6d740e2d5feba21752bf73dc22d61f4",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/selftest.py": "28bebc6c92d4f3753e8d1f59839e11c21f45eabb4a95f729f9a603a84ecc435b",
         "infrastructure/admin/tools/tests/temp_support.py": "0b9006d93bf4208e87418c99725459502d6ee61df4a88e77e62e227a7b315ca5",
@@ -169,7 +169,7 @@
         "infrastructure/admin/tools/tests/test_project_adapter.py": "1025cdc0dbc42ec1f23eb4f2b73fadccd390e4d535c9b23fc4a305e8bc7457d8",
         "infrastructure/admin/tools/tests/test_project_adapter_response.py": "b00a4b9558941ecd3e298af0fc9a6e7c63ded6cdc0356665cceadf0e782c2435",
         "infrastructure/admin/tools/tests/test_projected_dependencies.py": "63fff8b2b4f35925b93f489b02f26e0e7cb3e274c73ce79ea090ef0caf817274",
-        "infrastructure/admin/tools/tests/test_release_verify.py": "9cb619fcfc1c685d8b26fba341dd5bdafcc6cb1db6c4a13fd890673377211b07",
+        "infrastructure/admin/tools/tests/test_release_verify.py": "e69eb237db1195e819f7129f5a94e06598a3e7a0596d6155ffc2b0c3bf08c755",
         "infrastructure/admin/tools/tests/test_requirements_graph.py": "047a1428e957b59ca5f37aaa6e36453238da11bf8a88462479d2e5b6e903c6a5",
         "infrastructure/admin/tools/tests/test_resource_manager.py": "a4f90b248a74176b4fd1775bd54e384ce6db6a4a64e9df777705c6cc7f1a9097",
         "infrastructure/admin/tools/tests/test_resume_after_fault.py": "ed6d10a260e0e7dcd17820bc9b464c719872985fdf7023fc09ded187415550da",
@@ -276,7 +276,7 @@
         "infrastructure/deploy/tools/optional_runtime.py": "d6252763f5a07a8e21dcab49bc5f7515d34e4408ae48b3534a3e18bcf8313ff2",
         "infrastructure/deploy/tools/origin_handoff_ipc.py": "16207e6b68f8ef2cdcfcfaaa71ca5093d418e5625ed6a01f7426c69bc50326ea",
         "infrastructure/deploy/tools/origin_handoff_w4.py": "1aa57b886e8153b729791e84c88e980a6c9f57e2c4635b3202610adf8997bc02",
-        "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d",
+        "infrastructure/deploy/tools/package_runtime.py": "97af0bb89ee77adea968199448d136fe2090b90947e2a56d4fc3d39336b60790",
         "infrastructure/deploy/tools/paths.ps1": "03780f6d6fc6477d9e365ce44276e849cdfd59ea73a300821539bfa65d84de3f",
         "infrastructure/deploy/tools/paths.py": "01fcaabead9a50057075939ac2ead7d0bdff67d54a1cf477a779b7f20b487db9",
         "infrastructure/deploy/tools/paths.sh": "e0942b646cc879fc7a2e5584548137246999f1741fa10be866f0dd0717d0bf2d",
@@ -344,17 +344,17 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T11:56:25.551493+00:00",
+      "checkedAt": "2026-12-17T12:26:15.805870+00:00",
       "actor": "AGPK",
       "evidence": [
-        "Reviewed root graph layout, legacy revisions, supervisor bounded contention and description enrollment, exact baseline and end checks, limited acceptance and independent W4 gates. Description.lean and product description tests."
+        "Reviewed Apache-2.0 root license, ZIP digest validation, legacy rollback and separation from journal projection."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
       "documentSha256": "2801e6421a915c91108783123d58a8df9038f2f3ae748de0cf10c5d94605f472",
       "sources": {
         ".gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e",
-        "README.md": "8beea06b703a565c12fb2de2dcdee0c2e741983204fc89d68b3673ad28dfb900",
+        "README.md": "f9867ef9c3333c2f5047cd38c54142addffae768cc7aa20fe706f38af1dca702",
         "infrastructure/adapters/codex/AGENTS.md": "7cb01699029cc3387fab66e257223da48e47bd1c731bdd7ec1d4477501a07920",
         "infrastructure/admin/knowledge/code-architecture.md": "592561f95e529bd24f0004022b85a616d57ee3a7e4069a3c7e0bb2d8eed140fd",
         "infrastructure/admin/knowledge/dependency-graph.md": "0bc057f5b7742b063c7e8e16be3ee0870597602905aa8cf77bc966ea66b675fb",
@@ -411,7 +411,7 @@
         "infrastructure/admin/tools/ledger.py": "5c996153c919f898b77923a43e7c7cfb749ae0c761de5ab59258f55eed761de4",
         "infrastructure/admin/tools/package_selftest.py": "4d53c61e5858bfe36b86238bee62b5167b93d22fd32392c8c1b1619ab458dded",
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
-        "infrastructure/admin/tools/release-verify.py": "37f758401a34e19c439cfe43354a5bf7a598f5753d894a0c2644eab302d59e94",
+        "infrastructure/admin/tools/release-verify.py": "4f1c5bc2711f650a8630732338d47ba1a6d740e2d5feba21752bf73dc22d61f4",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/search_engine.py": "c6eee0fb1e622dafade8b24e8a86bc02ab995cb918959b48d1d7618cf7fffab6",
         "infrastructure/admin/tools/selftest.py": "28bebc6c92d4f3753e8d1f59839e11c21f45eabb4a95f729f9a603a84ecc435b",
@@ -472,7 +472,7 @@
         "infrastructure/admin/tools/tests/test_project_adapter.py": "1025cdc0dbc42ec1f23eb4f2b73fadccd390e4d535c9b23fc4a305e8bc7457d8",
         "infrastructure/admin/tools/tests/test_project_adapter_response.py": "b00a4b9558941ecd3e298af0fc9a6e7c63ded6cdc0356665cceadf0e782c2435",
         "infrastructure/admin/tools/tests/test_projected_dependencies.py": "63fff8b2b4f35925b93f489b02f26e0e7cb3e274c73ce79ea090ef0caf817274",
-        "infrastructure/admin/tools/tests/test_release_verify.py": "9cb619fcfc1c685d8b26fba341dd5bdafcc6cb1db6c4a13fd890673377211b07",
+        "infrastructure/admin/tools/tests/test_release_verify.py": "e69eb237db1195e819f7129f5a94e06598a3e7a0596d6155ffc2b0c3bf08c755",
         "infrastructure/admin/tools/tests/test_requirements_graph.py": "047a1428e957b59ca5f37aaa6e36453238da11bf8a88462479d2e5b6e903c6a5",
         "infrastructure/admin/tools/tests/test_resource_manager.py": "a4f90b248a74176b4fd1775bd54e384ce6db6a4a64e9df777705c6cc7f1a9097",
         "infrastructure/admin/tools/tests/test_resume_after_fault.py": "ed6d10a260e0e7dcd17820bc9b464c719872985fdf7023fc09ded187415550da",
@@ -568,7 +568,7 @@
         "infrastructure/deploy/tools/managed_checkout.py": "e4bb14578e7de1ab01abed1db78a9ae9d3993a7804eaacf976c8599d6c6d4c58",
         "infrastructure/deploy/tools/origin_handoff_ipc.py": "16207e6b68f8ef2cdcfcfaaa71ca5093d418e5625ed6a01f7426c69bc50326ea",
         "infrastructure/deploy/tools/origin_handoff_w4.py": "1aa57b886e8153b729791e84c88e980a6c9f57e2c4635b3202610adf8997bc02",
-        "infrastructure/deploy/tools/package_runtime.py": "fb6081e515a1efc43a12a392bb5bb9b48c158d3fa1d9dd1bcbefd62654c7273d",
+        "infrastructure/deploy/tools/package_runtime.py": "97af0bb89ee77adea968199448d136fe2090b90947e2a56d4fc3d39336b60790",
         "infrastructure/deploy/tools/paths.ps1": "03780f6d6fc6477d9e365ce44276e849cdfd59ea73a300821539bfa65d84de3f",
         "infrastructure/deploy/tools/paths.py": "01fcaabead9a50057075939ac2ead7d0bdff67d54a1cf477a779b7f20b487db9",
         "infrastructure/deploy/tools/paths.sh": "e0942b646cc879fc7a2e5584548137246999f1741fa10be866f0dd0717d0bf2d",
@@ -636,10 +636,10 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T11:56:25.717906+00:00",
+      "checkedAt": "2026-12-17T12:26:16.118446+00:00",
       "actor": "AGPK",
       "evidence": [
-        "Reviewed root graph layout, legacy revisions, supervisor bounded contention and description enrollment, exact baseline and end checks, limited acceptance and independent W4 gates. Description.lean and product description tests."
+        "Reviewed Apache-2.0 root license, ZIP digest validation, legacy rollback and separation from journal projection."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

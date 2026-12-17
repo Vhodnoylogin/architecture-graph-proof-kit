@@ -68,7 +68,7 @@ sys.path[:0] = [str(REPO / DEPLOY), str(REPO / ADMIN)]
 from temporary_directory import TemporaryDirectory
 import knowledge_freshness
 from local_execution import require_local_execution as require_workstation
-from package_runtime import package, validate_pin
+from package_runtime import package, require_license, validate_pin
 
 
 def environment():
@@ -279,7 +279,8 @@ def checked_package(logs, receipt, pin, *, previous=None):
         raise ValueError('Unittest control evidence differs from the package revision or observation summary')
     common = indexed['identical-core-across-projects']
     try:
-        with package(pin, logs / 'candidate') as (_, files):
+        with package(pin, logs / 'candidate') as (archive, files):
+            require_license(archive)
             hashes = {path: item['sha256'] for path, item in files.items()}
     except (BadZipFile, KeyError, TypeError, AttributeError, ValueError) as error:
         raise ValueError(f'Package archive differs from the verified manifest: {error}') from error

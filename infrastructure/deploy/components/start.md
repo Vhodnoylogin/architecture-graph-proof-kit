@@ -5,6 +5,14 @@ Read the [component catalog](components.json) and the guides for
 [core](core.md), [required graph and database](required.md), and
 [recommended runtimes and profiles](recommended.md).
 
+## Select tools by capability
+
+The main model owns [tool selection](../knowledge/tool-roles.md). Before
+installation or upgrade, identify roles and required formats, survey the
+host, research current compatible upstream releases and review the choices
+with the owner where a preference or installation decision is needed.
+Qualify the selected profiles and reread toolRoles after deployment.
+
 ## Identify the project and the operation
 
 1. Resolve the project ID, local session root, primary journal Git checkout and

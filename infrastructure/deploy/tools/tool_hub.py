@@ -154,11 +154,19 @@ def main():
         setup.add_argument('--'+name,type=int,required=name in ('cpu-slots','ram-mib'),default=0)
     setup.add_argument('--gpu')
     setup.add_argument('--disk-path')
+    role=sub.add_parser('run-role')
+    role.add_argument('--project',required=True)
+    role.add_argument('name')
+    role.add_argument('args',nargs=argparse.REMAINDER)
     job=sub.add_parser('run')
     job.add_argument('--project',required=True)
     job.add_argument('name')
     job.add_argument('args',nargs=argparse.REMAINDER)
     a=cli.parse_args()
+    if a.action=='run-role':
+        from tool_roles import launch as run_role
+        from workspace_layout import active
+        return run_role(active(key(a.project)),a.name,a.args).returncode
     if a.action=='run':
         return launch(a.name,a.args,key(a.project)).returncode
     if a.action=='survey':

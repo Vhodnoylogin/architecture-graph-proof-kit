@@ -60,7 +60,7 @@ def command(args):
     cli.add_argument('--apply',action='store_true')
     cli.add_argument('--all-sessions',action='store_true')
     cli.add_argument('--input',type=Path)
-    cli.add_argument('operation',choices=['bootstrap','transaction','project-architecture','enroll-product','claim','workflow-readiness','owner-review','owner-register','retain-revision','proof-debt','preflight','objects','retention-review','effective','import-local','operation','inspect-links','deploy','audit','activate','stage-upgrade','stage-relocation','switch','replace-client','migration-status','assignment','test-design','test-create','test-author','test-return','test-review','test-vectors','test-history','test-code','start','resume','status','register','run','resource','recheck','checkpoint','end',
+    cli.add_argument('operation',choices=['bootstrap','tool-roles','transaction','project-architecture','enroll-product','claim','workflow-readiness','owner-review','owner-register','retain-revision','proof-debt','preflight','objects','retention-review','effective','import-local','operation','inspect-links','deploy','audit','activate','stage-upgrade','stage-relocation','switch','replace-client','migration-status','assignment','test-design','test-create','test-author','test-return','test-review','test-vectors','test-history','test-code','start','resume','status','register','run','resource','recheck','checkpoint','end',
                                          'monitor','doctor','review','transport','promote','pool','cache','fold','media','temporary'])
     opts = cli.parse_args(args)
     if opts.all_sessions and (opts.operation!='temporary' or not opts.project):
@@ -73,7 +73,7 @@ def command(args):
         return bootstrap(spec['root'],opts.project,spec.get('products',[]))
     if opts.project:
         from workspace_layout import active
-        if opts.manifest or opts.machine or opts.operation not in ('transaction','project-architecture','enroll-product','claim','workflow-readiness','owner-review','owner-register','assignment','retain-revision','proof-debt','preflight','start','resume','status','end','checkpoint','objects','retention-review','effective','temporary','media','monitor','replace-client','migration-status'):
+        if opts.manifest or opts.machine or opts.operation not in ('tool-roles','transaction','project-architecture','enroll-product','claim','workflow-readiness','owner-review','owner-register','assignment','retain-revision','proof-debt','preflight','start','resume','status','end','checkpoint','objects','retention-review','effective','temporary','media','monitor','replace-client','migration-status'):
             raise ValueError('Use a supported active project operation or provide manifest and machine')
         layout = active(opts.project)
         if not layout:
@@ -84,6 +84,9 @@ def command(args):
         raise ValueError('Use --project for inventory or provide --manifest and --machine')
     op = opts.operation
     spec = read(opts.input.absolute()) if opts.input else {}
+    if op=='tool-roles':
+        from tool_roles import qualify,report
+        return qualify(layout,spec,opts.apply) if spec else report(layout)
     if op == 'transaction':
         from task_journal import owner, transact
         task = owner(layout.paths['journal'],layout.project,spec['product'],opts.task)
@@ -137,6 +140,10 @@ def command(args):
         def observed(result):
             if not isinstance(result,dict):
                 return result
+            from tool_roles import report
+            roles=report(layout)
+            if roles:
+                result=dict(result,toolRoles=roles)
             return dict(result,workflowReadiness=inspect(layout.paths['journal'],layout.project,
                                                         layout.manifest['products']))
     if op == 'deploy':

@@ -196,6 +196,18 @@ class GitHub:
         self.api('/issues/%d'%obj['number'],'PATCH',dict(state='closed',state_reason='completed'))
 
 
+def journal_events(graph, registry):
+    """Project-owned UUIDs survive provider and checkout changes."""
+    tasks = {n['id']:n for n in graph['nodes'] if n['kind'] in ('assignment','defect')}
+    seen=set()
+    for name, item in registry.items():
+        task=tasks[name]
+        if item['uuid'] in seen or task.get('private'):
+            raise ValueError('Duplicate identity or private task')
+        seen.add(item['uuid'])
+        yield dict(item,project=graph['project'],title=task['title'],kind='issue')
+
+
 if __name__=='__main__':
     cli=argparse.ArgumentParser()
     cli.add_argument('config',type=Path)
@@ -204,13 +216,15 @@ if __name__=='__main__':
     opts=cli.parse_args()
     config=json.loads(opts.config.read_bytes())
     api=GitHub(config['repository']) if config.get('enabled') is True else None
-    atom=json.loads(opts.atom.read_bytes())
-    accepted=None
-    if api and atom['event']=='done':
-        graph=json.loads(Path(config['acceptanceGraph']).read_bytes())
-        matches=[n for n in graph['nodes'] if n.get('uuid')==atom['uuid']]
-        if len(matches)!=1:
-            raise ValueError('Expected one accepted node')
-        accepted={k:matches[0][k] for k in ('uuid','project','product','revision','status','receipt')}
-    print(json.dumps(sync(opts.queue,config['scope'],atom,
-                          bytes.fromhex(os.environ['AGPK_MIRROR_KEY']) if api else b'',api,accepted)))
+    data=json.loads(opts.atom.read_bytes())
+    events=journal_events(data,config['registry']) if 'registry' in config else [data]
+    for atom in events:
+        accepted=None
+        if api and atom['event']=='done':
+            graph=json.loads(Path(config['acceptanceGraph']).read_bytes())
+            matches=[n for n in graph['nodes'] if n.get('uuid')==atom['uuid']]
+            if len(matches)!=1:
+                raise ValueError('Expected one accepted node')
+            accepted={k:matches[0][k] for k in ('uuid','project','product','revision','status','receipt')}
+        print(json.dumps(sync(opts.queue,config['scope'],atom,
+                              bytes.fromhex(os.environ['AGPK_MIRROR_KEY']) if api else b'',api,accepted)))

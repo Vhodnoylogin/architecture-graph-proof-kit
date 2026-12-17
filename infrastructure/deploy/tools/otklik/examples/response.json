@@ -1,0 +1,6 @@
+{
+  "surveyId":"COPY_SURVEY_UUID",
+  "surveyRevision":1,
+  "respondent":{"kind":"agent","name":"Respondent"},
+  "answers":{"format":{"optionId":"short"},"qualities":{"optionIds":["clarity","speed"]},"channel":{"otherText":"Асинхронные заметки"},"comment":{"text":"Ответ своими словами"}}
+}

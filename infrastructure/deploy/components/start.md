@@ -104,3 +104,7 @@ Return evidence to the same assignment. See the workspace guide in
 infrastructure/deploy/knowledge/workspace.md for the tests field.
 
 For enrolled products, follow the [description and specification protocol](../knowledge/product-description.md) before implementation.
+
+### Optional questionnaire
+For several related choices offer the local [questionnaire](../knowledge/questionnaire.md)
+after project activation. Keep a single question in chat. Ask about scope before details.

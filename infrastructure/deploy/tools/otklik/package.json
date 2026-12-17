@@ -1,0 +1,8 @@
+{
+  "name": "otklik",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Universal local surveys for humans and AI agents",
+  "scripts": {"start":"node tools/server.cjs", "test": "node --test tests/*.test.cjs", "check": "node --check dist/survey-app.js && node --check dist/survey-core.js && node --check tools/server.cjs && node --check tools/agent.cjs"},
+  "engines": {"node": ">=18"}
+}

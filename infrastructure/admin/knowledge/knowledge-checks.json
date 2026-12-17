@@ -188,7 +188,7 @@
         "infrastructure/deploy/components/core.md": "10dca02d0edf2442bbe28288e815d930ee4d053c0315bd57360feef1c00232ee",
         "infrastructure/deploy/components/recommended.md": "0ab66b2eff19e1d3bd6c2726520521da6e45de44aa3d99343a305cec4238bf68",
         "infrastructure/deploy/components/required.md": "968a880d9df8de8685a985a237f6dc5be76b9cd5223f3b90585187b3cb7ae6fb",
-        "infrastructure/deploy/components/start.md": "94be8b9ac1046a363236e4ef2eaf0ccd5d8007cc14044b6326572fab86422b61",
+        "infrastructure/deploy/components/start.md": "26ea2975369162e6ea6f5bd1250e956cb15d16a6fa8cc732c8ec8ee1a28d0e23",
         "infrastructure/deploy/examples/product-architecture/gateway-model.json": "af4c727596b98180911c08d30f11813783e8ede4d52aa2a20dbef555d1f3391b",
         "infrastructure/deploy/examples/product-architecture/gateway-proofs.json": "671a9652c5a304a5f968fa80483df98b94ccc8bf8d54cd9da07a6d8e6165e0c7",
         "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "06af23942578195317efa55cde47804513e4248c80e731dac762291b8312ff75",
@@ -314,6 +314,7 @@
         "infrastructure/deploy/tools/project_adapter.py": "ee4c540ebdc8f3cc096594770981e6fe0fa9d09ae12e9c8c67c39ca03c8ee7d9",
         "infrastructure/deploy/tools/project_architecture.py": "a2c4b62bcf98e53b79300f35af9bcd5e6b42a9427048454b30671437bc7f8a2c",
         "infrastructure/deploy/tools/project_module.py": "ad5f660c8279ef4b4c59fa6d71b16444f3eea7d2b1c67fa50cb625e7342212b2",
+        "infrastructure/deploy/tools/questionnaire.py": "84f0f22c77efa51ffbc5e9b83848288cfe6888b25800d0b246df88e0620fcbc7",
         "infrastructure/deploy/tools/resource_manager.py": "169f1dc5356f4b1b256f71093b68be75d14dd1f2b6f0c6dc6e94e2154dcaca57",
         "infrastructure/deploy/tools/retained_journal.py": "936cc4a0d0531db8dffcdd316efac17565ce70a712077066a130345d7e6a6f95",
         "infrastructure/deploy/tools/role_contract.py": "7e788925273c7d1e515915ee471f8b879800d37a792e095145eb3beb31ed9b16",
@@ -334,7 +335,7 @@
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "ea0bcb7a9476e71199df265f2b77194530b9b4976839d2d3f875d8773405eb3a",
         "infrastructure/deploy/tools/workflow_client.py": "91bf633760db1c2dfad9d1a09dd0cb8d439febe29b48cd99c64a67b695c1ecab",
         "infrastructure/deploy/tools/workflow_entry.py": "1d472c4bece188f4ac7eba49e03a744af2c68e04615915fd0d8e19ae08f521dd",
-        "infrastructure/deploy/tools/workspace.py": "510a6c1ba2ed3db91e0e428a031502c2056bf95182dc0f154bb9ce21dd124c82",
+        "infrastructure/deploy/tools/workspace.py": "9da3784a002c63518df675f5927001e547953fa865d7203611f0a344e58e04cd",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "c44aaa256246759eb1c788a17b002ff64d75ebf6d9fb77f54fd36703fec31fcd",
         "infrastructure/deploy/tools/workspace_claims.py": "0b48354143d5f4773d550fd39bef8e5db500009bd6b48a2f9565d3807ab30397",
         "infrastructure/deploy/tools/workspace_clients.py": "f36b89843a0d9dc9925f7889686da360f8279c9e91cde236df2835a32ab0a73a",
@@ -352,10 +353,10 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T16:04:51.290383+00:00",
+      "checkedAt": "2026-12-17T16:09:39.455120+00:00",
       "actor": "AGPK",
       "evidence": [
-        "Reviewed guided setup, optional client files, pinned profiles and task-owned resource dispatch. RoleRuntime.lean and dispatch controls."
+        "Reviewed guided setup, optional client files, pinned profiles and task-owned resource dispatch. AI responses, queued resume, fixed questionnaire and no implicit approval."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -498,7 +499,7 @@
         "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "6d824705daad50f1a4cd61f324d7b5f8629051dfcc2e7155a81a75dd7c7403aa",
         "infrastructure/deploy/components/components.json": "c9da7caf9f25eb253177f32e764e7cd653a499858735a784c8f1e91841a195db",
         "infrastructure/deploy/components/core.md": "10dca02d0edf2442bbe28288e815d930ee4d053c0315bd57360feef1c00232ee",
-        "infrastructure/deploy/components/start.md": "94be8b9ac1046a363236e4ef2eaf0ccd5d8007cc14044b6326572fab86422b61",
+        "infrastructure/deploy/components/start.md": "26ea2975369162e6ea6f5bd1250e956cb15d16a6fa8cc732c8ec8ee1a28d0e23",
         "infrastructure/deploy/examples/product-architecture/gateway-model.json": "af4c727596b98180911c08d30f11813783e8ede4d52aa2a20dbef555d1f3391b",
         "infrastructure/deploy/examples/product-architecture/gateway-proofs.json": "671a9652c5a304a5f968fa80483df98b94ccc8bf8d54cd9da07a6d8e6165e0c7",
         "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "06af23942578195317efa55cde47804513e4248c80e731dac762291b8312ff75",
@@ -614,6 +615,7 @@
         "infrastructure/deploy/tools/project_adapter.py": "ee4c540ebdc8f3cc096594770981e6fe0fa9d09ae12e9c8c67c39ca03c8ee7d9",
         "infrastructure/deploy/tools/project_architecture.py": "a2c4b62bcf98e53b79300f35af9bcd5e6b42a9427048454b30671437bc7f8a2c",
         "infrastructure/deploy/tools/project_module.py": "ad5f660c8279ef4b4c59fa6d71b16444f3eea7d2b1c67fa50cb625e7342212b2",
+        "infrastructure/deploy/tools/questionnaire.py": "84f0f22c77efa51ffbc5e9b83848288cfe6888b25800d0b246df88e0620fcbc7",
         "infrastructure/deploy/tools/resource_manager.py": "169f1dc5356f4b1b256f71093b68be75d14dd1f2b6f0c6dc6e94e2154dcaca57",
         "infrastructure/deploy/tools/retained_journal.py": "936cc4a0d0531db8dffcdd316efac17565ce70a712077066a130345d7e6a6f95",
         "infrastructure/deploy/tools/role_contract.py": "7e788925273c7d1e515915ee471f8b879800d37a792e095145eb3beb31ed9b16",
@@ -634,7 +636,7 @@
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "ea0bcb7a9476e71199df265f2b77194530b9b4976839d2d3f875d8773405eb3a",
         "infrastructure/deploy/tools/workflow_client.py": "91bf633760db1c2dfad9d1a09dd0cb8d439febe29b48cd99c64a67b695c1ecab",
         "infrastructure/deploy/tools/workflow_entry.py": "1d472c4bece188f4ac7eba49e03a744af2c68e04615915fd0d8e19ae08f521dd",
-        "infrastructure/deploy/tools/workspace.py": "510a6c1ba2ed3db91e0e428a031502c2056bf95182dc0f154bb9ce21dd124c82",
+        "infrastructure/deploy/tools/workspace.py": "9da3784a002c63518df675f5927001e547953fa865d7203611f0a344e58e04cd",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "c44aaa256246759eb1c788a17b002ff64d75ebf6d9fb77f54fd36703fec31fcd",
         "infrastructure/deploy/tools/workspace_claims.py": "0b48354143d5f4773d550fd39bef8e5db500009bd6b48a2f9565d3807ab30397",
         "infrastructure/deploy/tools/workspace_clients.py": "f36b89843a0d9dc9925f7889686da360f8279c9e91cde236df2835a32ab0a73a",
@@ -652,10 +654,10 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T16:04:51.477434+00:00",
+      "checkedAt": "2026-12-17T16:09:39.647487+00:00",
       "actor": "AGPK",
       "evidence": [
-        "Reviewed guided setup, optional client files, pinned profiles and task-owned resource dispatch. RoleRuntime.lean and dispatch controls."
+        "Reviewed guided setup, optional client files, pinned profiles and task-owned resource dispatch. AI responses, queued resume, fixed questionnaire and no implicit approval."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

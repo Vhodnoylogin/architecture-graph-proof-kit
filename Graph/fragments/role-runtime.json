@@ -16,7 +16,9 @@
     "EXPLICIT-DELEGATION",
     "LOCAL-OPT-IN",
     "ONE-PLAN-DISPATCH",
-    "FINAL-ANSWER"
+    "FINAL-ANSWER",
+    "TASK-SCOPED-ANSWERS",
+    "NO-IMPLICIT-APPROVAL"
   ],
   "graph": {
     "nodes": [
@@ -50,6 +52,8 @@
   "implementationPaths": [
     "infrastructure/deploy/tools/role_runtime.py",
     "infrastructure/deploy/tools/workspace.py",
-    "infrastructure/deploy/tools/ai_executor.py"
+    "infrastructure/deploy/tools/ai_executor.py",
+    "infrastructure/deploy/tools/questionnaire.py",
+    "infrastructure/deploy/tools/otklik/tools/agpk.cjs"
   ]
 }

@@ -1,0 +1,11 @@
+{
+  "title":"Обратная связь",
+  "description":"Нейтральный пример четырёх типов вопросов.",
+  "reviewer":{"kind":"agent","name":"Reviewer"},
+  "questions":[
+    {"id":"format","title":"Какой формат удобнее?","type":"single","required":true,"options":[{"id":"short","label":"Короткий"},{"id":"detailed","label":"Подробный"}]},
+    {"id":"qualities","title":"Что для вас важно?","type":"multiple","options":[{"id":"clarity","label":"Ясность"},{"id":"speed","label":"Скорость"}]},
+    {"id":"channel","title":"Как удобнее общаться?","type":"single_other","options":[{"id":"written","label":"Письменно"},{"id":"voice","label":"Голосом"}]},
+    {"id":"comment","title":"Что ещё добавить?","type":"text"}
+  ]
+}

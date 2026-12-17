@@ -60,7 +60,7 @@ def command(args):
     cli.add_argument('--apply',action='store_true')
     cli.add_argument('--all-sessions',action='store_true')
     cli.add_argument('--input',type=Path)
-    cli.add_argument('operation',choices=['bootstrap','description','tool-roles','transaction','role-run','project-architecture','enroll-product','claim','workflow-readiness','owner-review','owner-register','retain-revision','proof-debt','preflight','objects','retention-review','effective','import-local','operation','inspect-links','deploy','audit','activate','stage-upgrade','stage-relocation','switch','replace-client','migration-status','assignment','test-design','test-create','test-author','test-return','test-review','test-vectors','test-history','test-code','start','resume','status','register','run','resource','recheck','checkpoint','end',
+    cli.add_argument('operation',choices=['bootstrap','description','tool-roles','transaction','questionnaire','role-run','project-architecture','enroll-product','claim','workflow-readiness','owner-review','owner-register','retain-revision','proof-debt','preflight','objects','retention-review','effective','import-local','operation','inspect-links','deploy','audit','activate','stage-upgrade','stage-relocation','switch','replace-client','migration-status','assignment','test-design','test-create','test-author','test-return','test-review','test-vectors','test-history','test-code','start','resume','status','register','run','resource','recheck','checkpoint','end',
                                          'monitor','doctor','review','transport','promote','pool','cache','fold','media','temporary'])
     opts = cli.parse_args(args)
     if opts.all_sessions and (opts.operation!='temporary' or not opts.project):
@@ -73,7 +73,7 @@ def command(args):
         return bootstrap(spec['root'],opts.project,spec.get('products',[]))
     if opts.project:
         from workspace_layout import active
-        if opts.manifest or opts.machine or opts.operation not in ('description','tool-roles','transaction','role-run','project-architecture','enroll-product','claim','workflow-readiness','owner-review','owner-register','assignment','retain-revision','proof-debt','preflight','start','resume','status','end','checkpoint','objects','retention-review','effective','temporary','media','monitor','replace-client','migration-status'):
+        if opts.manifest or opts.machine or opts.operation not in ('description','tool-roles','transaction','questionnaire','role-run','project-architecture','enroll-product','claim','workflow-readiness','owner-review','owner-register','assignment','retain-revision','proof-debt','preflight','start','resume','status','end','checkpoint','objects','retention-review','effective','temporary','media','monitor','replace-client','migration-status'):
             raise ValueError('Use a supported active project operation or provide manifest and machine')
         layout = active(opts.project)
         if not layout:
@@ -84,6 +84,11 @@ def command(args):
         raise ValueError('Use --project for inventory or provide --manifest and --machine')
     op = opts.operation
     spec = read(opts.input.absolute()) if opts.input else {}
+    if op=='questionnaire':
+        from questionnaire import questionnaire
+        if not opts.project or os.getenv('CODEX_THREAD_ID',opts.session)!=opts.session:
+            raise ValueError('Use the active project and current session')
+        return questionnaire(Task(layout,opts.task,opts.session),spec,opts.apply)
     if op=='role-run':
         from role_runtime import dispatch
         if not opts.project or not os.getenv('CODEX_THREAD_ID',opts.session) == opts.session:

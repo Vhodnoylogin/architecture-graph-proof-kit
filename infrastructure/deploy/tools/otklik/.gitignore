@@ -1,0 +1,6 @@
+.local-runtime/
+node_modules/
+*-answers.json
+*-agent-packet.json
+*-analysis.json
+*-concept.md

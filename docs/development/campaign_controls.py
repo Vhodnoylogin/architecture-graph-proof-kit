@@ -110,7 +110,7 @@ def main():
             raise ValueError('Unreviewed source')
         return observation(key,variant,execute(key,variant,'new'),findings[key]['test'])
     report = replay(p,receipt,source,claims,observe)
-    snapshot = json.loads((HERE/'graph-snapshot.json').read_bytes())
+    snapshot = json.loads((ROOT/'Graph/graph-snapshot.json').read_bytes())
     for rel in ('docs/development/graph-snapshot.json','infrastructure/admin/tools/tests/test_campaign_blind.py'):
         if (ROOT/rel).read_bytes()!=subprocess.check_output(['git','show',PIN+':'+rel],cwd=ROOT):
             raise ValueError('Use the reviewed test and snapshot bytes')

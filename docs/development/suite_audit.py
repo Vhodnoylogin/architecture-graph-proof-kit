@@ -80,7 +80,7 @@ def analyze(rows):
     ids = set(rows)
     nodes = methods(ids)
     routes = {'test_' + mod: 'agpk-' + req for req, names in ROUTES.items() for mod in names.split()}
-    requirements = {n['id'] for n in read(HERE / 'graph-snapshot.json')['nodes'] if n['kind'] == 'requirement'}
+    requirements = {n['id'] for n in read(ROOT / 'Graph/graph-snapshot.json')['nodes'] if n['kind'] == 'requirement'}
     require(set(routes.values()) <= requirements, 'Unknown review requirement')
     groups = collections.defaultdict(list)
     usage = collections.Counter()

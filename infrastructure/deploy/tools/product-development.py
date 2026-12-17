@@ -393,6 +393,9 @@ def start(repo, pid, nodes, edges, args):
         from product_source_graph import DIRECTORY
 
         result['sourceGraph'] = DIRECTORY
+        if args.product_checkout:
+            from graph_layout import ensure
+            result['sourceGraph'] = ensure(Path(args.product_checkout).resolve(), create=False)[1]
         workflow = result['controls'].get('workflow', 1)
         if workflow >= 3:
             result['architectureModel'] = 'required'

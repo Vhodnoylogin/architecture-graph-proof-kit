@@ -35,7 +35,7 @@ def expiry(uses, reviewed):
 
 
 def graph():
-    raw = fixture("graph-snapshot.json")
+    raw = json.loads((ROOT/"Graph/graph-snapshot.json").read_bytes())
     nodes = {n["id"]: n for n in raw["nodes"]}
     edges = raw["edges"]
     return nodes, edges, "kind", "relation", raw["product"]

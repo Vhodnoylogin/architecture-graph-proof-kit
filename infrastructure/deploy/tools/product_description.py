@@ -66,7 +66,7 @@ def evaluate(document, history):
         fields(row, 'id requirement case oracle fault')
         name = key(row['id'])
         require(name not in tests and row['requirement'] in req, 'Duplicate or orphan case')
-        if 'expected' in row:
+        if d['kind']=='code' or 'expected' in row:
             fields(row, 'expected')
         tests[name] = row
     require({t['requirement'] for t in tests.values()} == set(req), 'Uncovered requirement')
@@ -232,7 +232,8 @@ def implement(layout, checkout, product, frozen, data, adapters, apply, state):
     dependencies(layout, doc)
     sha = clean(checkout)
     changes = delta(checkout, spec['base'], sha)
-    snapshot = 'docs/development/graph-snapshot.json'
+    from federated_graph_sources import GitTree, select
+    snapshot = select(GitTree(checkout,sha).entry)[0]
     if state.get('applied',{}).get(product)==sha and snapshot in changes:
         before = state['base'][product]
         if snapshot not in delta(checkout,spec['base'],before) and git(checkout,'rev-parse',sha+'^')==before:
@@ -381,6 +382,10 @@ def operation(task, data, apply):
                 if (last.get('commit'),last.get('inputs')) == (result['commit'],result['inputs']) and last['failures']:
                     result['status']='blocked'
                     result['failures']=sorted(set(result['failures']+last['failures']))
+            if result['status']!='checked':
+                for name,provider in result['graph']['nodes'].items():
+                    if name.startswith('provider/'):
+                        provider['eligibleForAdoption']=False
             row.update(result=result)
         else:
             raise ValueError('Unknown description operation')
@@ -429,9 +434,15 @@ def require_issue_result(layout, product, subject, head, sha):
         prior = next((row for row in reversed(rows) if 'document' in row),None)
         if prior and prior['document'].get('subject') == subject:
             result = rows[-1].get('result',{})
-            if result.get('commit') and result['commit'] != sha:
+            if result.get('commit') != sha:
                 continue
-            dependencies(layout,prior['document'])
-            matched.append(result.get('commit') == sha and result.get('status') == 'checked'
-                           and rows[-1]['policy']==digest(policy(repo,layout.project,head)[product]))
-    require(matched and all(matched), 'Pending description acceptance')
+            if result['status']=='blocked':
+                raise ValueError('Resolve a conflicting observation on this revision')
+            if result['status']=='checked':
+                dependencies(layout,prior['document'])
+                matched.append((digest(prior['document']), rows[-1]['policy']))
+            elif result['status']=='limited':
+                matched.append((digest(prior['document']), None))
+    expected=digest(policy(repo,layout.project,head)[product])
+    checked={doc for doc,policy_pin in matched if policy_pin==expected}
+    require(checked and checked=={doc for doc,_ in matched}, 'Pending description acceptance')

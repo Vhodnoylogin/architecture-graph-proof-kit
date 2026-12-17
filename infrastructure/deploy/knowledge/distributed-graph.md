@@ -8,7 +8,7 @@ The project directory also lists products for which dependencies have yet to be 
 | Owner | Data | Version |
 | --- | --- | --- |
 | Chat project | Products, decisions, tracked changes, pins, test and acceptance references, coordinating nodes and edges in Dolt. Evidence files and the source manifest in journal Git. | Journal Git commit pins the Dolt commit in `projects/<project>/index/dolt-head.json`. |
-| Product | Current product-owned nodes and typed edges in `docs/development/graph-snapshot.json`. Per-plan fragments in `docs/development/graph/` preserve development history. | Full product Git commit in the journal manifest. |
+| Product | Current product-owned nodes and typed edges in `Graph/graph-snapshot.json`. Per-plan fragments in `Graph/fragments/` preserve development history. | Full product Git commit in the journal manifest. |
 | Local graph reader | Validated union, per-fact provenance, unfolded source graph, derived groups and publication history. | SHA-256 over the full generation. Previous active generations remain readable. |
 
 ## Follow a journal finding into a product
@@ -39,7 +39,7 @@ actual repositories when current verification is needed.
 ## Adopt a product
 
 1. From the installed CLI, run `federated-graph.py --journal <journal> prepare-product <id> --checkout <product> --commit <journal-sha> --product-commit <product-sha>`. The read-only result contains the current product-owned facts, their hashes and the exact basis.
-2. Save its `snapshot` as `docs/development/graph-snapshot.json` in the product and commit it. For a separate graph-only commit retain its implementation base. The reader verifies ancestry and compares the entire product tree outside the canonical JSON before accepting that base.
+2. Save its `snapshot` as `Graph/graph-snapshot.json` in the product and commit it. For a separate graph-only commit retain its implementation base. The reader verifies ancestry and compares the entire product tree outside the canonical JSON before accepting that base.
 3. Commit `projects/<project>/index/graph-sources.json` in the journal. Each entry specifies the registered product ID, full commit and `mode`. For `snapshot` include the returned `delegation` when migrating journal-owned facts and the optional `implementationCommit` from step 2. For existing development fragments use `fragments`. Journal-owned cross-product assertions can go in the optional `links` list as `relation`, `source_id`, `target_id`. `manifest --product <id> <mode> <sha>` emits a starting manifest.
 4. Set local paths in `local/graph-bindings/<project>.json` next to the journal checkout, as an object mapping every manifest ID to an absolute local checkout. Keep these paths on their host. Rebuild and examine the generation before activation.
 
@@ -158,3 +158,13 @@ Use `rebuild --unfolded` to inspect the full view.
 `expand` returns underlying IDs and original edges. `path` returns an ordered witness
 in the original typed graph. Two unrelated members of a display group confer no path
 between their consumers. Prior evidence continues to describe its original revision.
+
+## Product layout migration
+
+Use graph_layout.select on a pinned tree. New products use Graph at repository
+root. Layout.deploy prepares Graph/fragments for present managed checkouts.
+Existing legacy Git revisions retain docs/development/graph-snapshot.json and
+docs/development/graph. Move both together in one new commit after updating
+readers. Verify blob identity and refresh the journal pin. Dual roots are invalid.
+Keep the old revision for rollback. Do not treat a combined move as a code-free
+snapshot update. The generated project view remains separate from product Git.

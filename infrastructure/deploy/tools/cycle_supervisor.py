@@ -123,7 +123,20 @@ def database(root=None, *, timeout=10):
         connection.row_factory = sqlite3.Row
         # A cold start or upgrade should publish all missing tables at once.
         # Existing readers must not queue for a write lock just to check schema.
-        present = set(map(tuple, connection.execute('SELECT type, name FROM sqlite_master')))
+        # A concurrent recovery can return BUSY before the busy handler has
+        # consumed the connection budget. Retry only this read, never the caller.
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                present = set(map(tuple, connection.execute('SELECT type, name FROM sqlite_master')))
+                break
+            except sqlite3.OperationalError as exc:
+                remaining = deadline - time.monotonic()
+                if (getattr(exc,'sqlite_errorcode',0) & 255) != sqlite3.SQLITE_BUSY or remaining <= 0:
+                    raise
+                time.sleep(min(0.01,remaining))
+                connection.execute('PRAGMA busy_timeout='+str(max(0,int((deadline-time.monotonic())*1000))))
+        connection.execute('PRAGMA busy_timeout='+str(int(timeout*1000)))
         if not _SCHEMA_OBJECTS.issubset(present):
             connection.executescript('BEGIN IMMEDIATE;\n' + SCHEMA + '\nCOMMIT;')
         with connection:

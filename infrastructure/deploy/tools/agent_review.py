@@ -13,7 +13,7 @@ from dolt_project import ProjectStore
 from layout import project_path
 from product_acceptance import RUN_STATUSES, validate, validate_acceptance_receipt, validate_test_receipt
 from product_development import CHANGE_DIRECTORY, check_verified_tests, evidence_file, read_json
-from product_source_graph import DIRECTORY, _entry
+from product_source_graph import directory, _entry
 from product_test_run import _write_new, verify_local_receipt
 from save_lock import SaveLock
 from storage_io import filesystem_path
@@ -86,7 +86,7 @@ def _tree_subject(checkout, record):
     gate = import_module('product-gate')
     commit = record['commit']
     parent, tree = gate.commit_parent_and_tree(checkout, commit)
-    fragment = f"{DIRECTORY}/{record['id']}.json"
+    fragment = f"{directory(checkout, tree)}/{record['id']}.json"
     entries = checkout.run('diff-tree', '--no-commit-id', '--no-renames', '--name-status', '-r', '-z',
                            parent, commit).stdout.split(b'\0')[:-1]
     changed = {}

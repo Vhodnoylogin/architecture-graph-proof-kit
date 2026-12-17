@@ -1,5 +1,6 @@
 """Read-only, session-scoped diagnostics. Missing evidence does not stop other tasks."""
 import time
+from graph_layout import SNAPSHOT, OLD_SNAPSHOT
 import subprocess
 from host_resources import process_identity
 from workspace_layout import direct, read, key
@@ -88,7 +89,7 @@ def report(layout,session=None,now=None):
                     changed=git(checkout,'diff','--name-only','--no-renames','-z',base).split(chr(0))
                     changed+=git(checkout,'ls-files','--others','--exclude-standard','-z').split(chr(0))
                     names=[name for name in changed if name and not _supporting_path(PurePosixPath(name))
-                           and name!='docs/development/graph-snapshot.json']
+                           and name not in (SNAPSHOT,OLD_SNAPSHOT)]
                     entry=t.get('workflowEntry',{}).get(product,{})
                     if entry.get('status')=='prepare':
                         add(tid,'workflow-prepare',product+': complete the model and inspect preflight results')

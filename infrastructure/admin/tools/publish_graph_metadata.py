@@ -25,6 +25,7 @@ def publish_product_snapshot(journal, project, journal_commit, product, checkout
     payload = json_bytes(packet['snapshot'])
     fingerprint = hashlib.sha256(json_bytes(packet['basis'])).hexdigest()
     tree = sources.GitTree(checkout, implementation_commit)
+    snapshot_path = sources.select(tree.entry)[0]
     ref = 'refs/heads/codex/agpk-graph-source-' + fingerprint[:24]
     # All writes below target immutable objects, a new temporary index, or this create-only ref.
     def git(*args, data=None, env=None, check=True):
@@ -39,7 +40,7 @@ def publish_product_snapshot(journal, project, journal_commit, product, checkout
     with tempfile.TemporaryDirectory(prefix='agpk-graph-index-') as scratch:
         index = dict(tree.env, GIT_INDEX_FILE=str(Path(scratch) / 'index'))
         git('read-tree', implementation_commit, env=index)
-        git('update-index', '--add', '--cacheinfo', '100644,' + blob + ',' + sources.SNAPSHOT, env=index)
+        git('update-index', '--add', '--cacheinfo', '100644,' + blob + ',' + snapshot_path, env=index)
         next_tree = git('write-tree', env=index).stdout.decode().strip()
     # This commit identifies a derivation. Keep it identical on another machine at the same source pins.
     stamp = git('show', '-s', '--format=%ct', implementation_commit).stdout.decode().strip() + ' +0000'
@@ -51,8 +52,8 @@ def publish_product_snapshot(journal, project, journal_commit, product, checkout
                      next_tree, '-p', implementation_commit, '-F', '-', data=message.encode(), env=ident).stdout.decode().strip()
     candidate = sources.GitTree(checkout, new_commit)
     sources._verify_implementation_commit(candidate, implementation_commit)
-    if (derive() != packet or candidate.entry(sources.SNAPSHOT) != ('100644', 'blob', blob)
-            or candidate.blob(sources.SNAPSHOT) != payload
+    if (derive() != packet or candidate.entry(snapshot_path) != ('100644', 'blob', blob)
+            or candidate.blob(snapshot_path) != payload
             or git('show', '-s', '--format=%P', new_commit).stdout.decode().strip() != implementation_commit):
         raise ValueError('Graph derivation failed exact parent, blob or payload verification')
     # A checked-out unborn branch or symbolic ref must never become the destination of this operation.

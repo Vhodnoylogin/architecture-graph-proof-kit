@@ -10,7 +10,7 @@ Suppose the saved Dolt graph contains this feature and its ownership edge.
 {"relation":"belongs-to","source_id":"work","target_id":"app"}
 ```
 
-Commit the canonical graph in the product repository at `docs/development/graph-snapshot.json`. For example, the product can keep the stable ID while updating its implementation state.
+Commit the canonical graph in the product repository at `Graph/graph-snapshot.json`. For example, the product can keep the stable ID while updating its implementation state.
 
 ```json
 {
@@ -55,4 +55,4 @@ packet = prepare_product_snapshot(journal, project, journal_commit, product, che
 
 The packet contains the complete canonical document for the directly owned feature, interface, symbol and capability nodes, the exact delegation field for the journal manifest, and both source identities under `basis`. Cross-product links, adoption history, observed evidence, change records, dependency pins and replacement lineage stay in the journal. Review the returned packet before committing the canonical document on the product's graph ref.
 
-For a descendant commit containing only the canonical graph change, set `commit` in the journal manifest to the new graph ref's full SHA and `implementationCommit` to the original full product SHA. The loader checks ancestry and compares both Git trees, including file modes and submodule entries. Every difference must be confined to `docs/development/graph-snapshot.json`. Existing release and test records continue to refer to the implementation that originally produced them.
+For a descendant commit containing only the canonical graph change, set `commit` in the journal manifest to the new graph ref's full SHA and `implementationCommit` to the original full product SHA. The loader checks ancestry and compares both Git trees, including file modes and submodule entries. Every difference must be confined to `Graph/graph-snapshot.json`. Existing release and test records continue to refer to the implementation that originally produced them.

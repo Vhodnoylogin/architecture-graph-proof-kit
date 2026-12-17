@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import dependency_graph as graph
 from dolt_project import ProjectStore
 from dolt_session import DoltSession
-from federated_graph_sources import GitTree,MANIFEST,SNAPSHOT,validate_manifest
+from federated_graph_sources import GitTree,MANIFEST,select,validate_manifest
 from layout import project_relative
 from product_controls import POLICY,check_policy
 from product_development import repository_identity
@@ -86,7 +86,8 @@ def enroll(layout,session,task,spec,apply):
             policy=dict(workflow=wf,requiredChecks=['test'])
             policies['products'][product]=policy
         check_policy(policies)
-        pin=dict(id=product,commit=base,mode='snapshot' if GitTree(checkout,base).entry(SNAPSHOT) else 'fragments')
+        tree=GitTree(checkout,base)
+        pin=dict(id=product,commit=base,mode='snapshot' if tree.entry(select(tree.entry)[0]) else 'fragments')
         if product not in ids:
             sources['products'].append(pin)
         elif pin not in sources['products']:

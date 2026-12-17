@@ -8,6 +8,7 @@ import sys
 
 from durable_file import durable_bytes
 from federated_graph import graph_request
+from graph_layout import OLD_SNAPSHOT, select
 from federated_graph_sources import SNAPSHOT, MANIFEST, GitTree
 from resource_manager import singleton
 from workspace_layout import child, git, write
@@ -191,7 +192,7 @@ def _record_result(task,spec):
             raise ValueError('Source changed during read')
         name = (prefix if role=='journal' else '')+dst
         target = child(paths[role],name)
-        reserved = (SNAPSHOT,prefix+MANIFEST,prefix+'index/journal-graph.json',
+        reserved = (SNAPSHOT,OLD_SNAPSHOT,prefix+MANIFEST,prefix+'index/journal-graph.json',
                     prefix+'knowledge/task-results/'+key+'.json')
         if (src in durable or target in targets or
                 name.casefold() in {k.casefold() for k in reserved}):
@@ -224,7 +225,9 @@ def _record_result(task,spec):
         if item['mode']!='snapshot' or item['commit'] not in (bases[role],t.get('base',bases)[role]):
             raise ValueError('Reconcile the graph pin for '+role)
         repo = paths[role]
-        graph = json.loads(GitTree(repo,bases[role]).blob(SNAPSHOT))
+        tree = GitTree(repo,bases[role])
+        snapshot = select(tree.entry)[0]
+        graph = json.loads(tree.blob(snapshot))
         if not any(n['id']==feature and n['kind']=='feature' for n in graph['nodes']):
             raise ValueError('Target must be a feature')
         if graph['product'] != role or not any(e['relation']=='belongs-to' and e['source_id']==feature
@@ -234,7 +237,7 @@ def _record_result(task,spec):
         _insert(graph['nodes'],dict(id=node,kind='observation',payload=dict(title=title,
             commit=t.get('base',bases)[role],artifact=fingerprint([role,feature,title,t['instance']]),locator='workspace/'+key)))
         _insert(graph['edges'],dict(relation='observed-on',source_id=node,target_id=feature))
-        packets[role][SNAPSHOT]=_encode(graph)
+        packets[role][snapshot]=_encode(graph)
     if 'request' not in t:
         for role in t['products']:
             if t['context']['contexts'][role]['commit'] != bases[role]:

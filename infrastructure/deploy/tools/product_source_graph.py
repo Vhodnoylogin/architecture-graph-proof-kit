@@ -10,15 +10,19 @@ import product_cpp_oracle as cpp
 from storage_io import atomic_write
 
 
-DIRECTORY = 'docs/development/graph'
+from graph_layout import FRAGMENTS as DIRECTORY, OLD_FRAGMENTS, select
 OWNED_KINDS = {'feature', 'interface', 'symbol', 'capability'}
 
 
-def _artifact(plan):
+def directory(checkout, tree):
+    return select(lambda path: _entry(checkout,tree,PurePosixPath(path)))[1]
+
+
+def _artifact(plan, folder=DIRECTORY):
     identifier = plan['id']
     if not isinstance(identifier, str) or not graph.ID.fullmatch(identifier):
         raise ValueError('The product graph fragment needs a valid plan ID')
-    return PurePosixPath(DIRECTORY, f'{identifier}.json')
+    return PurePosixPath(folder, f'{identifier}.json')
 
 
 def _entry(checkout, tree, artifact):
@@ -33,7 +37,7 @@ def _entry(checkout, tree, artifact):
         if not matches:
             return None
         if len(matches) != 1 or matches[0][0] != part:
-            raise ValueError(f'Ambiguous product graph path: {artifact}')
+            raise ValueError(f'Ambiguous product graph path: {artifact}. Product graph history is append-only')
         _, mode, kind, tree = matches[0]
         if position < len(artifact.parts) - 1 and kind != 'tree':
             raise ValueError(f'The product graph path requires Git directories: {artifact}')
@@ -47,10 +51,10 @@ def _changed_paths(checkout, base, tree, artifact, *, required):
         changes = [(status.decode('ascii'), path.decode('utf-8')) for status, path in zip(paths[::2], paths[1::2])]
     except UnicodeDecodeError as error:
         raise ValueError('Use UTF-8 Git paths in a product development graph') from error
-    prefix = DIRECTORY.casefold()
+    prefixes = (DIRECTORY.casefold(), OLD_FRAGMENTS.casefold())
     fragment = artifact.as_posix()
     graph_changes = [(status, path) for status, path in changes
-                     if path.casefold() == prefix or path.casefold().startswith(prefix + '/')]
+                     if any(path.casefold() == prefix or path.casefold().startswith(prefix + '/') for prefix in prefixes)]
     if graph_changes and graph_changes != [('A', fragment)]:
         raise ValueError(f'Product graph history is append-only. Add only {fragment}')
     if required and not graph_changes:
@@ -356,7 +360,9 @@ def _serialize(document):
 
 def check(checkout, base, tree, plan, reference):
     """Check the exact staged or committed tree independently of its working copy."""
-    artifact = _artifact(plan)
+    artifact = _artifact(plan, directory(checkout, tree))
+    if directory(checkout,base)==DIRECTORY and artifact.parent.as_posix()!=DIRECTORY and (_entry(checkout,base,PurePosixPath(DIRECTORY)) or _entry(checkout,base,PurePosixPath('Graph/graph-snapshot.json'))):
+        raise ValueError('Cannot downgrade the graph layout')
     paths = _changed_paths(checkout, base, tree, artifact, required=True)
     entry = _entry(checkout, tree, artifact)
     if entry is None or entry[:2] != ('100644', 'blob'):
@@ -409,7 +415,9 @@ def _refreshable(previous, document):
 
 def write(checkout, base, tree, plan, reference):
     """Generate a reviewable artifact from the staged source paths, leaving staging to the caller."""
-    artifact = _artifact(plan)
+    artifact = _artifact(plan, directory(checkout, tree))
+    if directory(checkout,base)==DIRECTORY and artifact.parent.as_posix()!=DIRECTORY and (_entry(checkout,base,PurePosixPath(DIRECTORY)) or _entry(checkout,base,PurePosixPath('Graph/graph-snapshot.json'))):
+        raise ValueError('Cannot downgrade the graph layout')
     paths = _changed_paths(checkout, base, tree, artifact, required=False)
     _entry(checkout, tree, artifact)
     _architecture_sources(checkout, base, tree, plan, paths)

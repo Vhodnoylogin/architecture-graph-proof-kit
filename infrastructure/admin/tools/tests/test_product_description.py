@@ -29,7 +29,7 @@ def document():
                   criteria='Exact integer amount or no charge', limits='One currency',
                   paths=['src/billing.py'], impact='Link pricing function to price'),
         tests=[dict(id='price-' + case, requirement='price', case=case,
-                    oracle=oracle, fault=fault) for case, oracle, fault in cases],
+                    oracle=oracle, fault=fault, expected={'typical':'30','boundary':'10','negative':'reject','error':'reject'}[case]) for case, oracle, fault in cases],
         checks={'critic': 'Check interpretation and oracle against the request',
                 'formal': 'Show nonpositive inputs cannot be billed'},
         budget=4)

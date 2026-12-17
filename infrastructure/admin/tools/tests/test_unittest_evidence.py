@@ -55,7 +55,7 @@ class AssertionEvidenceTests(unittest.TestCase):
 
     def test_tracked_controls_resolve_to_the_declared_graph_and_assertions(self):
         cases = audit.graph.parse((ROOT/'infrastructure/admin/knowledge/assertion-cases.json').read_bytes())
-        topology = audit.graph.parse((ROOT/'docs/development/graph-snapshot.json').read_bytes())
+        topology = audit.graph.parse((ROOT/'Graph/graph-snapshot.json').read_bytes())
         audit._validate(cases,topology)
         for row in cases['cases']:
             audit.prepare((ROOT/row['source']).read_bytes(),row['edits'])

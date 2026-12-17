@@ -33,7 +33,7 @@ storage locations.
 | Graph | Stored at | Records |
 | --- | --- | --- |
 | Coordinating project graph | `dependency_nodes` and `dependency_edges` in the journal's direct Dolt database | Products, features, requirement and evidence references, capabilities, version pins, change records and cross-product dependencies |
-| Product development graph | `docs/development/graph/<plan-id>.json` in the product Git repository | Source changes, functions, modules, contracts, proof obligations, tests and their links, according to the enrolled workflow |
+| Product development graph | `Graph/fragments/<plan-id>.json` in the product Git repository | Source changes, functions, modules, contracts, proof obligations, tests and their links, according to the enrolled workflow |
 
 An empty new journal can return an empty graph before the Dolt graph tables exist. The
 first valid edit that changes the graph provisions the tables in a direct Dolt store.
@@ -74,7 +74,7 @@ and runtime evidence for correctness claims.
 The chat project can publish a single graph from the exact Dolt revision in the
 journal, its Git manifest and the product Git revisions declared in that manifest.
 The manifest lives at `projects/<project>/index/graph-sources.json`. For a product
-with canonical ownership, `docs/development/graph-snapshot.json` lives in its own
+with canonical ownership, `Graph/graph-snapshot.json` lives in its own
 repository. Existing per-plan fragments remain available at their historical pins.
 The project directory lists each registered product and the coverage of its graph.
 

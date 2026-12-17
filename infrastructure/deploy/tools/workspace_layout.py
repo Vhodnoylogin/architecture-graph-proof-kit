@@ -203,6 +203,11 @@ class Layout:
         for role in self.manifest['paths']:
             if role not in self.repos:
                 direct(self.paths[role]).mkdir(parents=True, exist_ok=True)
+        from graph_layout import ensure
+        for product in self.manifest['products']:
+            path = self.paths[product]
+            if path.is_dir() and (path/'.git').exists() and product in self.manifest['paths']:
+                ensure(path)
         return self.paths
 
     def audit(self, products=None):
@@ -211,6 +216,13 @@ class Layout:
         issues = []
         if facts['journal']['branch'] != 'projects/' + self.project:
             issues.append('wrong-journal-branch')
+        from graph_layout import ensure
+        for product in self.manifest['products']:
+            if product in selected:
+                try:
+                    ensure(self.paths[product], create=False)
+                except (OSError,ValueError):
+                    issues.append('graph-layout:'+product)
         pins = {}
         for role, path in self.paths.items():
             if role in self.repos and role not in selected:

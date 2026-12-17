@@ -39,3 +39,12 @@ interpretation, never proves intent. Lean 4.29.1 docs/development/Description.le
 checks the verdict function only. It accepted the reachable cases and rejected
 the extra example verdict true false true true = 1. Assumptions include honest
 observation, complete declared scope and accurate classification of missing tools.
+
+## Follow-up contract
+
+Select a single graph layout per immutable Git tree. New products use Graph,
+historical snapshots and fragments remain readable together, two roots are an
+error. A layout move must retain all previous blob IDs. Deploy only into managed
+existing products. The supervisor may retry SQLITE_BUSY during schema inspection
+within the existing wait budget. Never replay consumer side effects or mask
+other database failures. Report elapsed time separately from correctness.

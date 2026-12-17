@@ -56,7 +56,7 @@ links and reports the explaining edges. The premises of the selected node's Lean
 separate result with the accepted assumptions and their rationale.
 
 The product graph snapshot is appended with the exact product code under
-`docs/development/graph/<plan-id>.json`. Version 2 fragments contain the reviewed topology,
+`Graph/fragments/<plan-id>.json`. Version 2 fragments contain the reviewed topology,
 including public titles, work item states, symbol locators and proof judgment links. The commit
 check reads the exact staged Git blobs. The Workflow 3 source reader parses `.py` and `.pyw`
 with Python's AST. It recognizes top-level functions, class-qualified methods, asynchronous

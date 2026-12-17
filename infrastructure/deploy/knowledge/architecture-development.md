@@ -12,8 +12,8 @@ the common ZIP. A journal pins the ZIP and versions its own data and coordinatin
    for the checkout, artifact identity and recovery contracts. A model result describes its
    assumptions. The implementation is checked separately.
 3. Record the architecture's decisions, requirements, obligations and affected capabilities in
-   its source development graph at `docs/development/graph/`. Update
-   `docs/development/graph-snapshot.json` when the current shared topology changes. Rebuild the
+   its source development graph at `Graph/fragments/`. Update
+   `Graph/graph-snapshot.json` when the current shared topology changes. Rebuild the
    toolkit's graph as an enrolled product on a disposable journal from exact Git and Dolt pins.
    Check the changed typed paths and the origin of shared and project-only facts. For each
    affected journal, note the versioned interface and the acceptance check needed before
@@ -62,7 +62,7 @@ or executes hooks also needs an isolated live-client run and evidence of the act
 
 Keep the development journal outside this repository. Install a checked core in that
 journal and register the source checkout as `architecture-toolkit`. Pin its
-`docs/development/graph-snapshot.json` with the product commit. Use the installed
+`Graph/graph-snapshot.json` with the product commit. Use the installed
 tools to read context, trace affected requirements, replay the model with a failing
 control and record the result. Give two independent critics the same base, commit
 and diff digest. Record findings, the lead decision and test receipts against that

@@ -52,6 +52,12 @@ def prepare(raw, substitutions):
     return variant, sorted(anchors)
 
 
+def _snapshot(checkout,revision):
+    from federated_graph_sources import GitTree, select
+    tree=GitTree(checkout.path,revision)
+    return tree.blob(select(tree.entry)[0])
+
+
 def _blob(checkout, revision, name):
     child(checkout.path, name)
     return checkout.run('cat-file', 'blob', revision+':'+name).stdout
@@ -213,7 +219,7 @@ def verify_report(checkout, revision, plan_path, output, sha):
     report = graph.parse((output/'report.json').read_bytes())
     raw = _blob(checkout, revision, plan_path)
     plan = graph.parse(raw)
-    topology = _blob(checkout, revision, 'docs/development/graph-snapshot.json')
+    topology = _snapshot(checkout, revision)
     _validate(plan,graph.parse(topology))
     if (report['revision'] != revision or digest(output/'report.json') != sha
             or report['product'] != plan['product'] or report['plan'] != plan_path
@@ -266,7 +272,7 @@ def measure(checkout, revision, plan_path, output, *, lean_binding=None):
     if not graph.COMMIT.fullmatch(revision) or not runner._stable(checkout, revision):
         raise ValueError('Choose a clean exact revision for the experiment')
     plan_blob = _blob(checkout, revision, plan_path)
-    topology_blob = _blob(checkout, revision, 'docs/development/graph-snapshot.json')
+    topology_blob = _snapshot(checkout, revision)
     plan = graph.parse(plan_blob)
     _validate(plan, graph.parse(topology_blob))
     for directory in plan['imports']:

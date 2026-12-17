@@ -16,7 +16,7 @@ from dolt_native import DoltNative
 from layout import project_relative
 
 MANIFEST = 'index/graph-sources.json'
-SNAPSHOT = 'docs/development/graph-snapshot.json'
+from graph_layout import SNAPSHOT, select
 FRAGMENTS = product_source_graph.DIRECTORY
 MAX_DOCUMENT = 8 * 1024 * 1024
 
@@ -200,7 +200,7 @@ def _verify_implementation_commit(tree, baseline):
         raise ValueError('The implementation commit must be an ancestor of the graph pin')
     paths = tree.run('diff-tree', '--no-commit-id', '--no-ext-diff', '--no-renames', '--ignore-submodules=none',
                      '-r', '-z', '--name-only', baseline, tree.commit).stdout.split(b'\0')[:-1]
-    if any(path != SNAPSHOT.encode('ascii') for path in paths):
+    if any(path != select(tree.entry)[0].encode('ascii') for path in paths):
         raise ValueError('The graph metadata revision changes implementation files')
 
 
@@ -217,7 +217,7 @@ def prepare_product_snapshot(journal, project, journal_commit, product, product_
     repo = GitTree(product_checkout, product_commit)
     repository = nodes[product]['payload']['repository']
     _held_checkout(repo, source, repository)
-    if repo.entry(SNAPSHOT) is not None:
+    if repo.entry(select(repo.entry)[0]) is not None:
         raise ValueError('The product already has a canonical graph; review the existing snapshot')
     edges = _edges(rows)
     owned = {s for rel, s, t in edges
@@ -417,17 +417,18 @@ def load_sources(journal, project, journal_commit, manifest, bindings):
         _held_checkout(repo, source, repository)
         if 'implementationCommit' in item:
             _verify_implementation_commit(repo, item['implementationCommit'])
-        entry = repo.entry(SNAPSHOT)
+        snapshot, fragments_path = select(repo.entry)
+        entry = repo.entry(snapshot)
         if (entry is not None) != (item['mode']=='snapshot'):
             raise ValueError('Canonical graph snapshot and declared product source mode disagree: ' + product)
         metadata = dict(item, repository=repository, tree=repo.tree, fragments=0)
         sources.append(metadata)
         if entry is not None:
-            doc = graph.parse(repo.blob(SNAPSHOT))
+            doc = graph.parse(repo.blob(snapshot))
             _shape(doc, ('version', 'product', 'nodes', 'edges'))
             if type(doc['version']) is not int or doc['version'] != 1 or doc['product'] != product:
                 raise ValueError('Unsupported canonical graph version or owner: ' + product)
-            origin = _origin('snapshot', product, commit, SNAPSHOT, entry[2])
+            origin = _origin('snapshot', product, commit, snapshot, entry[2])
             metadata['snapshotBlob'] = entry[2]
             claimed = set()
             for node in _list(doc['nodes'], 'canonical nodes'):
@@ -449,7 +450,7 @@ def load_sources(journal, project, journal_commit, manifest, bindings):
                     raise ValueError('Canonical edge has a foreign source or owner: ' + repr(key))
                 edges[key] = edge
                 edge_origins.setdefault(key, []).append(origin)
-        directory = repo.entry(FRAGMENTS)
+        directory = repo.entry(fragments_path)
         if directory is not None:
             if directory[1] != 'tree':
                 raise ValueError('The fragment directory must be a Git tree')
@@ -457,7 +458,7 @@ def load_sources(journal, project, journal_commit, manifest, bindings):
                 if len(names) != 1:
                     raise ValueError('Ambiguous graph fragment filename')
                 filename, _, kind, oid = names[0]
-                path = FRAGMENTS + '/' + filename
+                path = fragments_path + '/' + filename
                 if kind != 'blob' or not filename.endswith('.json'):
                     raise ValueError('Unsupported file in product graph fragments: ' + path)
                 doc = _fragment(graph.parse(repo.blob(path)), filename, product)

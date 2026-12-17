@@ -3,7 +3,7 @@ from collections import defaultdict, deque
 
 import dependency_graph as graph
 import federated_journal
-from federated_graph_sources import SNAPSHOT
+from graph_layout import SNAPSHOT, OLD_SNAPSHOT
 
 
 def _source_id(kind, owner):
@@ -66,7 +66,7 @@ def structure(federation):
                 if pin is None or revision != pin['commit']:
                     raise ValueError('Unpinned product origin for ' + name)
                 if origin['kind'] == 'snapshot':
-                    if (pin['mode'] != 'snapshot' or origin.get('path') != SNAPSHOT
+                    if (pin['mode'] != 'snapshot' or origin.get('path') not in (SNAPSHOT, OLD_SNAPSHOT)
                             or not pin.get('snapshotBlob') or origin.get('blob') != pin['snapshotBlob']):
                         raise ValueError('Origin differs from the pinned snapshot for ' + name)
                 elif origin['kind'] == 'fragment':

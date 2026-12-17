@@ -710,10 +710,11 @@ def snapshot_implementation(checkout, repo, project, revision, product, tip):
     tree = sources.GitTree(checkout.path, tip)
     if single_parent(tree) != implementation:
         raise ValueError('The graph-only snapshot must directly follow its checked implementation')
-    snapshot = tree.entry(sources.SNAPSHOT)
+    snapshot_path = sources.select(tree.entry)[0]
+    snapshot = tree.entry(snapshot_path)
     if not snapshot or snapshot[:2] != ('100644', 'blob'):
         raise ValueError('Expected a regular canonical graph snapshot at the proposed tip')
-    if sources.GitTree(checkout.path, implementation).entry(sources.SNAPSHOT) == snapshot:
+    if sources.GitTree(checkout.path, implementation).entry(snapshot_path) == snapshot:
         raise ValueError('The graph-only snapshot must actually update the canonical graph')
     sources._verify_implementation_commit(tree, implementation)
     # Use the same versioned union checks as a rebuild. No active pointer is changed.

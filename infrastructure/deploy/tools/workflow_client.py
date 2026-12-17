@@ -1,5 +1,6 @@
 """Resolve client writes by destination, independently of the prompt's selected subject."""
 from pathlib import Path, PurePosixPath
+from graph_layout import SNAPSHOT, OLD_SNAPSHOT
 import re
 import shlex
 
@@ -197,7 +198,7 @@ def completion(layout,state):
         if head==base:
             continue
         changed=git(root,'diff','--name-only','--no-renames','-z',base,head).split(chr(0))
-        if all(not n or _supporting_path(PurePosixPath(n)) or n=='docs/development/graph-snapshot.json'
+        if all(not n or _supporting_path(PurePosixPath(n)) or n in (SNAPSHOT,OLD_SNAPSHOT)
                for n in changed):
             continue
         entry=state.get('workflowEntry',{}).get(p,{})

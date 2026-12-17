@@ -8,8 +8,8 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 SCOPE = ('infrastructure', 'docs/development/atomic_probe.py',
          'docs/development/oracle_control.py', 'docs/development/oracle_links.py',
-         'docs/development/test-lineage.json', 'docs/development/graph-snapshot.json',
-         'docs/development/graph', 'docs/development/trace_receipt.py',
+         'docs/development/test-lineage.json', 'Graph/graph-snapshot.json',
+         'Graph/fragments', 'docs/development/trace_receipt.py',
          'docs/development/suite_probe.py', 'docs/development/suite_run.py', 'docs/development/campaign-packet.json',
          'docs/development/suite-inventory.jsonl', 'docs/development/added-test-routes.json')
 PARTS = ('jsonl', 'atoms', 'controls')

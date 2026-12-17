@@ -137,7 +137,7 @@ using all of the following evidence.
 - In the saved `projects/<id>/index/graph-sources.json`, the product pin has `mode`
   set to `snapshot`, `commit` equal to the tip and `implementationCommit` equal to its
   sole, direct parent.
-- The tip changes only `docs/development/graph-snapshot.json`, a regular `100644` file.
+- The tip changes only `Graph/graph-snapshot.json`, a regular `100644` file.
   The snapshot and linked sources pass the same checks as a graph rebuild. Provide
   `local/graph-bindings/<id>.json` for the other products in the manifest.
 - The exact parent has a saved change record that passes all required checks. The
@@ -165,7 +165,7 @@ fragment, then stage it and commit it with those same changes:
 python infrastructure/deploy/tools/product-development.py graph --product-checkout <path>
 ```
 
-The fragment is appended to `docs/development/graph/<plan-id>.json` in **the product repository**.
+The fragment is appended to `Graph/fragments/<plan-id>.json` in **the product repository**.
 It links product features, owned graph changes, requirement and obligation IDs, the baseline,
 the proof fingerprints and the changed files. Review the staged fragment before committing a
 public product. Private plan and evidence contents stay in the owning journal. Regenerate the

@@ -87,23 +87,49 @@ def safe(value):
     return html.escape(' '.join(str(value).split())).replace('`', '&#96;').replace('[', '&#91;')
 
 
+def archive_review(snapshot, review, folder):
+    from federated_graph_view import build_view
+    view = build_view(snapshot['graph'], review)
+    if not view['groups']:
+        raise ValueError('No approved groups')
+    key = digest(snapshot)
+    folder = direct(Path(folder).absolute())
+    folder.mkdir(parents=True,exist_ok=True)
+    durable_bytes(direct(folder/(key+'.json.gz')),gzip.compress(encode(snapshot),mtime=0))
+    result = dict(view,archive=key)
+    result['viewDigest'] = digest(result)
+    if expand(result,folder)!=snapshot:
+        raise ValueError('Invalid snapshot')
+    return result
+
+
+def permitted(record):
+    return all(not x.get('private') and x.get('visibility','public')=='public'
+               for x in (record,record.get('payload',{})))
+
+
 def markdown(graph):
+    snapshot = digest(graph)
+    graph = graph.get('graph', graph)
     docs = {}
     for name, heading in [('OVERVIEW','Описание проекта'), ('STATUS','Состояние разработки')]:
-        lines = ['# '+heading, '', 'SHA-256 `'+digest(graph)+'`', '']
+        lines = ['# '+heading, '', 'SHA-256 `'+snapshot+'`', '']
         visible = set()
         for n in sorted(graph['nodes'], key=lambda n:n['id']):
-            if n.get('private') or n.get('visibility','public') != 'public':
+            if not permitted(n):
                 continue
-            visible.add(n['id'])
+            payload=n.get('payload',{})
             kind = n.get('kind','task')
             if name == 'OVERVIEW' and kind in ('task','assignment','defect','evidence'):
                 continue
+            visible.add(n['id'])
             lines.append('- `{}` **{}** {} — {}'.format(safe(n['id']), safe(kind),
-                         safe(n.get('title','')), safe(n.get('status','статус не указан'))))
+                         safe(n.get('title',payload.get('title',payload.get('entry','')))), safe(n.get('status',payload.get('state','статус не указан')))))
         lines.extend(['', '## Связи', ''])
         for e in sorted(graph['edges'], key=encode):
-            if not e.get('private') and e['source'] in visible and e['target'] in visible:
+            if 'source_id' in e:
+                e=dict(e,source=e['source_id'],target=e['target_id'])
+            if permitted(e) and e['source'] in visible and e['target'] in visible:
                 lines.append('- {} → {} ({})'.format(*map(safe, (
                     e['source'], e['target'], e.get('relation','link')))))
         docs[name+'.md'] = '\n'.join(lines)+'\n'
@@ -132,7 +158,7 @@ def render(graph, folder, check=False):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('operation', choices=['render','check','pack','expand'])
+    parser.add_argument('operation', choices=['render','check','pack','expand','review'])
     parser.add_argument('snapshot', type=Path)
     parser.add_argument('folder', type=Path)
     parser.add_argument('ids', nargs='*')
@@ -142,6 +168,8 @@ if __name__ == '__main__':
         changed = render(data,args.folder,args.operation=='check')
         print(json.dumps(changed))
         raise SystemExit(int(bool(changed) and args.operation=='check'))
+    if args.operation=='review':
+        print(json.dumps(archive_review(data,json.loads(Path(args.ids[0]).read_bytes()),args.folder)))
+        raise SystemExit()
     result = pack(data,args.ids,args.folder) if args.operation=='pack' else expand(data,args.folder)
     print(json.dumps(result, sort_keys=True))
-

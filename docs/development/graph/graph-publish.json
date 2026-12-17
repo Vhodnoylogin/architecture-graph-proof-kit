@@ -20,7 +20,7 @@
   "graph": {
     "nodes": [
       {
-        "id": "agpk-recoverable-working-state",
+        "id": "agpk-journal-isolation",
         "kind": "requirement"
       },
       {
@@ -34,7 +34,7 @@
     ],
     "edges": [
       {
-        "source_id": "agpk-recoverable-working-state",
+        "source_id": "agpk-journal-isolation",
         "relation": "specifies",
         "target_id": "graph-publication"
       },

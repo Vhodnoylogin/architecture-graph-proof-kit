@@ -16,5 +16,3 @@ theorem checkoutExact (pin fetchHead : Nat) : (fun _ : Nat => pin) fetchHead = p
 
 theorem snapshot (encode : Nat → Nat) (decode : Nat → Nat)
     (lossless : ∀ x, decode (encode x) = x) (g : Nat) : decode (encode g) = g := lossless g
-
-

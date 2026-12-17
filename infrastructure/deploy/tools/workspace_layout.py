@@ -125,6 +125,34 @@ def identity(repo):
                 changes=git(repo,'status','--porcelain=v1','-z','--untracked-files=all').split('\0')[:-1])
 
 
+def bootstrap(root, project, products=()):
+    """Seed once. On later runs the versioned journal owns all paths."""
+    root = direct(Path(root).absolute())
+    manifest = root/'Journal'/'projects'/key(project)/'architecture'/'workspace.json'
+    direct(manifest)
+    if manifest.exists():
+        data = read(manifest)
+        if data['project'] != project:
+            raise ValueError('Different project manifest')
+    else:
+        paths = dict(journal='Journal',graph='Graph',tools='Tools',state='local/state',
+                     tmp='local/tmp',cache='local/cache',recovery='local/recovery',
+                     worktrees='local/worktrees')
+        for role in products:
+            if key(role) in paths:
+                raise ValueError('Reserved role')
+            paths[role]='Repositories/'+role
+        data=dict(version=1,project=project,products=list(products),paths=paths,cacheBytes=2**30)
+    layout=Layout(data,dict(version=1,root=str(root)))
+    if not manifest.exists():
+        direct(manifest.parent).mkdir(parents=True,exist_ok=True)
+        with manifest.open('x',encoding='utf8') as f:
+            json.dump(data,f,indent=2)
+            f.write(chr(10))
+    layout.deploy()
+    return data
+
+
 class Layout:
     def __init__(self, manifest, machine):
         if manifest['version'] != 1 or machine['version'] != 1:

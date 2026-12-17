@@ -45,7 +45,7 @@ def validate(atom):
             'criterion','event','receipt','previous','manifest','note') if k in atom}
 
 
-def sync(folder, scope, atom, key, remote=None):
+def sync(folder, scope, atom, key, remote=None, accepted=None):
     """Persist before POST. After ambiguous delivery search only, never blindly retry."""
     atom = validate(atom)
     folder = direct(Path(folder).absolute())
@@ -53,7 +53,7 @@ def sync(folder, scope, atom, key, remote=None):
     identity = [scope, atom['project'],atom['product'],atom['uuid'],atom['kind']]
     base = folder/digest(identity)
     path = direct(base.with_suffix('.json'))
-    with SaveLock(str(base.with_suffix('.lock')), report=False):
+    with SaveLock(direct(base.with_suffix('.lock')), report=False):
         state = json.loads(path.read_bytes()) if path.exists() else dict(identity=identity, events=[])
         if state['identity'] != identity:
             raise ValueError('Binding changed')
@@ -71,8 +71,14 @@ def sync(folder, scope, atom, key, remote=None):
         if not replay:
             state['pending'] = atom
             save()
+        state.pop('confidence',None)
+        save()
         if remote is None:
             return state
+        if atom['event']=='done' and (not accepted or accepted != dict(
+                uuid=atom['uuid'], project=atom['project'], product=atom['product'],
+                revision=atom['revision'], status='accepted', receipt=atom['receipt'])):
+            raise ValueError('No matching acceptance in trusted graph')
         if remote.scope() != scope:
             raise ValueError('Repository changed')
         token = sign(key, [identity,'create'])
@@ -89,7 +95,13 @@ def sync(folder, scope, atom, key, remote=None):
             obj = remote.find(atom,marker)
         if not obj or state.get('object') != obj['node_id']:
             raise ValueError('Unbound or replaced object, reconcile by immutable ID')
+        if 'bodyHash' in state and digest(obj['body'])!=state['bodyHash']:
+            raise ValueError('External body changed')
+        state['bodyHash']=digest(obj['body'])
+        save()
         if atom['kind']=='release':
+            if obj['body'] != encode(atom).decode()+'\n'+marker:
+                raise ValueError('Release manifest differs')
             remote.verify(obj,atom['manifest'])
         else:
             body = encode(atom).decode()
@@ -155,12 +167,17 @@ class GitHub:
             return self.api('/issues','POST',dict(title=a['title'],body=text))
         m=a['manifest']
         self.check_tag(m)
+        if self.api('/git/ref/heads/main')['object']['sha'] != m['commit']:
+            raise ValueError('Not current main')
         return self.api('/releases','POST',dict(name=a['title'],tag_name=m['tag'],
                         body=text,draft=True,target_commitish=m['commit']))
 
     def check_tag(self,m):
         from urllib.parse import quote
-        if self.api('/commits/'+quote(m['tag'],safe=''))['sha']!=m['commit']:
+        ref=self.api('/git/ref/tags/'+quote(m['tag'],safe='/'))['object']
+        if ref['type']=='tag':
+            ref=self.api('/git/tags/'+ref['sha'])['object']
+        if ref['type']!='commit' or ref['sha']!=m['commit']:
             raise ValueError('Tag changed')
 
     def verify(self,obj,m):
@@ -187,6 +204,13 @@ if __name__=='__main__':
     opts=cli.parse_args()
     config=json.loads(opts.config.read_bytes())
     api=GitHub(config['repository']) if config.get('enabled') is True else None
-    print(json.dumps(sync(opts.queue,config['scope'],json.loads(opts.atom.read_bytes()),
-                          bytes.fromhex(os.environ['AGPK_MIRROR_KEY']) if api else b'',api)))
-
+    atom=json.loads(opts.atom.read_bytes())
+    accepted=None
+    if api and atom['event']=='done':
+        graph=json.loads(Path(config['acceptanceGraph']).read_bytes())
+        matches=[n for n in graph['nodes'] if n.get('uuid')==atom['uuid']]
+        if len(matches)!=1:
+            raise ValueError('Expected one accepted node')
+        accepted={k:matches[0][k] for k in ('uuid','project','product','revision','status','receipt')}
+    print(json.dumps(sync(opts.queue,config['scope'],atom,
+                          bytes.fromhex(os.environ['AGPK_MIRROR_KEY']) if api else b'',api,accepted)))

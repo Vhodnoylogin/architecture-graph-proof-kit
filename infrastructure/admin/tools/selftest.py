@@ -191,7 +191,8 @@ def s_pc(box: Box) -> str:
     expect(rc == 0 and "done" in out, "init-project.py: exit %s, %s" % (rc, out.strip()[-200:]))
     expect(git(box.bare, "branch", "--list", "projects/demo"), "projects/demo branch not delivered")
     cone = sorted(git(box.wt, "sparse-checkout", "list").split())
-    expect(cone == sorted([".claude", "infrastructure", "projects/demo"] + ([".github"] if (P.repo / ".github").exists() else []) + ([".agents"] if (P.repo / ".agents").exists() else [])), "sparse checkout: %s" % cone)
+    shared = [name for name in (".claude", ".github", ".agents") if (P.repo / name).is_dir()]
+    expect(cone == sorted(["infrastructure", "projects/demo", *shared]), "sparse checkout: %s" % cone)
     architecture_fixture(box.wt)
     hooks = json.loads((box.pc / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"]
     expect(sorted(hooks) == ["PreToolUse", "SessionStart", "Stop", "UserPromptSubmit"], "PC hooks: %s" % sorted(hooks))

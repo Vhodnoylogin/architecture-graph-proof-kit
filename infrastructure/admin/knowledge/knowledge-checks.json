@@ -112,7 +112,7 @@
         "infrastructure/admin/tools/product_workflow_selftest.py": "9bfd486d029e2e80efeef111b8e258863e072df4615030f0499e7af716443485",
         "infrastructure/admin/tools/release-verify.py": "4f1c5bc2711f650a8630732338d47ba1a6d740e2d5feba21752bf73dc22d61f4",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
-        "infrastructure/admin/tools/selftest.py": "28bebc6c92d4f3753e8d1f59839e11c21f45eabb4a95f729f9a603a84ecc435b",
+        "infrastructure/admin/tools/selftest.py": "3adfa2edcc3c6906fe6fc0e0d3d3718659e31ab5adeaea3718e6b23a1f0e7d44",
         "infrastructure/admin/tools/tests/temp_support.py": "0b9006d93bf4208e87418c99725459502d6ee61df4a88e77e62e227a7b315ca5",
         "infrastructure/admin/tools/tests/test_adapters.py": "ce571cf5081c95231e6a003edbbbb3a1d234fa522d803b78ccd0928feebf0db0",
         "infrastructure/admin/tools/tests/test_agent_composition.py": "9bea0bb9b7c9a4c1108b6dd98c5d9b1a137c21f26e1fa2945c7edcca94588969",
@@ -353,10 +353,10 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T16:11:05.050635+00:00",
+      "checkedAt": "2026-12-17T16:46:14.923668+00:00",
       "actor": "AGPK",
       "evidence": [
-        "Reviewed guided setup, optional client files, pinned profiles and task-owned resource dispatch. AI responses, queued resume, fixed questionnaire and no implicit approval."
+        "Reviewed selftest.py at 7728b03. Client files are adapter-specific. Require exact sparse directories for available adapters and all four generated hooks for the selected client. Checked local and cloud deployment."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -423,7 +423,7 @@
         "infrastructure/admin/tools/release-verify.py": "4f1c5bc2711f650a8630732338d47ba1a6d740e2d5feba21752bf73dc22d61f4",
         "infrastructure/admin/tools/requirements_graph.py": "948a356734ae6583447ecc21245e068d88790cfe2771fdb09af8ada7ac539314",
         "infrastructure/admin/tools/search_engine.py": "c6eee0fb1e622dafade8b24e8a86bc02ab995cb918959b48d1d7618cf7fffab6",
-        "infrastructure/admin/tools/selftest.py": "28bebc6c92d4f3753e8d1f59839e11c21f45eabb4a95f729f9a603a84ecc435b",
+        "infrastructure/admin/tools/selftest.py": "3adfa2edcc3c6906fe6fc0e0d3d3718659e31ab5adeaea3718e6b23a1f0e7d44",
         "infrastructure/admin/tools/semantic_tags.py": "dce9f4234100556d07d3edd251b439e42594ae7de7e800cb05042623e70bb620",
         "infrastructure/admin/tools/tag-senses.json": "ac2fbbc08c01f24754d3123705356a81a2cbed863e3ddc3097ebfcede437829f",
         "infrastructure/admin/tools/tests/temp_support.py": "0b9006d93bf4208e87418c99725459502d6ee61df4a88e77e62e227a7b315ca5",
@@ -654,10 +654,10 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T16:11:05.238903+00:00",
+      "checkedAt": "2026-12-17T16:46:15.099680+00:00",
       "actor": "AGPK",
       "evidence": [
-        "Reviewed guided setup, optional client files, pinned profiles and task-owned resource dispatch. AI responses, queued resume, fixed questionnaire and no implicit approval."
+        "Reviewed selftest.py at 7728b03. Client files are adapter-specific. Require exact sparse directories for available adapters and all four generated hooks for the selected client. Checked local and cloud deployment."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

@@ -7,43 +7,66 @@
     "graph-publication"
   ],
   "requirements": [
-    "Independent issue outcomes",
-    "Host tool roles"
+    "REQ-ISSUE-TREE",
+    "REQ-HOST-ROLES"
   ],
   "obligations": [
-    "all children and product checks",
-    "pinned host probe"
+    "REPLAY-PARENT",
+    "ALL-PRODUCTS",
+    "PINNED-ROLE"
   ],
   "graph": {
     "nodes": [
       {
-        "id": "issue-tree",
+        "id": "agpk-journal-isolation",
         "kind": "requirement"
       },
       {
-        "id": "all-products",
-        "kind": "obligation"
+        "id": "graph-publication",
+        "kind": "feature"
       },
       {
-        "id": "host-role",
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "issue-tree-outcomes",
         "kind": "requirement"
       },
       {
-        "id": "capabilities",
-        "kind": "obligation"
+        "id": "host-role-coverage",
+        "kind": "requirement"
       }
     ],
     "edges": [
       {
-        "source": "issue-tree",
-        "target": "all-products",
-        "relation": "requires"
+        "source_id": "agpk-journal-isolation",
+        "relation": "specifies",
+        "target_id": "graph-publication"
       },
       {
-        "source": "host-role",
-        "target": "capabilities",
-        "relation": "requires"
+        "relation": "belongs-to",
+        "source_id": "graph-publication",
+        "target_id": "architecture-toolkit"
+      },
+      {
+        "source_id": "issue-tree-outcomes",
+        "relation": "specifies",
+        "target_id": "graph-publication"
+      },
+      {
+        "source_id": "host-role-coverage",
+        "relation": "specifies",
+        "target_id": "graph-publication"
       }
-    ]
-  }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/graph_mirror.py",
+    "infrastructure/deploy/tools/journal_assignment.py",
+    "infrastructure/deploy/tools/workspace.py",
+    "infrastructure/deploy/tools/tool_roles.py",
+    "infrastructure/deploy/tools/tool_hub.py"
+  ]
 }

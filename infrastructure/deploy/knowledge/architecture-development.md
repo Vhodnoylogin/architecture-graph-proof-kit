@@ -124,3 +124,19 @@ report explicitly says not-run. Reviewers still need to inspect the requirement,
 control, source and expected observation, including assertions that directly
 compare strings. Coverage outside the listed controls is unknown. Summaries
 count experiments per requirement. They never establish approval or completion.
+
+## Release lanes
+
+Start dev/<feature> at develop. Optional dev-parts/<feature>/<part> branches
+start from the feature and merge back into it. Git cannot store a ref and
+a descendant of the same ref together. Remove merged parts after readback.
+Fast-forward review to a completed feature when possible. Serialize acceptance.
+Qualify that exact review SHA locally, including upgrade and rollback. If either
+input moves, reconcile on the feature and qualify the resulting candidate again.
+Promote only the accepted SHA to develop. Prepare the graph links to the candidate
+and intended release tag before promotion. Fast-forward main and reconcile review
+to that same SHA, then publish the matching tag and verified archive. Read back
+the immutable release ID, tag target and asset digest into the project journal.
+Delete the feature only after verifying ancestry, remote refs and journal delivery.
+Use ordinary fast-forwards and conditional deletion of the exact merged ref.
+If publication fails, resume the same release from the durable outbox.

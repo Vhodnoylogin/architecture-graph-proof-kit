@@ -191,7 +191,7 @@
         "infrastructure/deploy/examples/product-architecture/gateway-model.json": "af4c727596b98180911c08d30f11813783e8ede4d52aa2a20dbef555d1f3391b",
         "infrastructure/deploy/examples/product-architecture/gateway-proofs.json": "671a9652c5a304a5f968fa80483df98b94ccc8bf8d54cd9da07a6d8e6165e0c7",
         "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "06af23942578195317efa55cde47804513e4248c80e731dac762291b8312ff75",
-        "infrastructure/deploy/knowledge/architecture-development.md": "9ac004df79fdccd55a8fad8a7d4282ef16402f99fe7d4aa456b5c7de347ca2c1",
+        "infrastructure/deploy/knowledge/architecture-development.md": "64450b74fa2d4283627fa6010035d83143ce98d85d5d0725932b17345a10abd5",
         "infrastructure/deploy/knowledge/cycle-supervisor.md": "b7a4b486d86b57edc03dd9c3849f79e2088c506c179646c203db3213d5a38734",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368",
         "infrastructure/deploy/knowledge/dolt-storage.md": "e158de5c7a05c0c6a4d5ccc17a55b4c30df4d000a7f62f09cf4cbb442072a602",
@@ -260,7 +260,7 @@
         "infrastructure/deploy/tools/formal_runtime.py": "1fabd911280d2b628a6ace20bcadd5a052721c5e8d701b7855cbf6c46cf6e491",
         "infrastructure/deploy/tools/formal_solver.py": "a1a911f47a0f48595d091f20ce964af4f4bd4e9b6eae1f953e495242ae8d0824",
         "infrastructure/deploy/tools/graph-chat.py": "07cf3998e016e9afc2894acec964594e6c4c4007785a4b171f31ffe01a626e97",
-        "infrastructure/deploy/tools/graph_mirror.py": "cb5df9ec982f419dd187b2c33e306944787e12f4fe393bb14e9ca5d318a9af8a",
+        "infrastructure/deploy/tools/graph_mirror.py": "657a4058fc0e17f9b94641a3b971f37e0158147476b8a5b85ef3b3c47c2674d4",
         "infrastructure/deploy/tools/graph_publication.py": "8a33ca305bc4f55b061c49977079d30d2ef8855a98222db5da491641c74254ef",
         "infrastructure/deploy/tools/guard_commit.py": "02c22f9797b92ef71a8af19669bf97150385c0aa0d5bce134202c03515675bf5",
         "infrastructure/deploy/tools/hooks/codex_autosave.py": "1d3af992915f75303e113782bcca0906b53a8bc525a8d67e3683680347ed40f5",
@@ -319,7 +319,7 @@
         "infrastructure/deploy/tools/test_create.py": "6795a7acabfd7cb94456c45d5f65b55b058fb6d09303932168e82d4c6db4bf21",
         "infrastructure/deploy/tools/test_design.py": "1a21dd0d63f8f70ba5a4a25c42d0691500ecabc8d6553f7cad05988cb4c563be",
         "infrastructure/deploy/tools/tool_hub.py": "e1fb4a1614a833c5c45c3776b76f933f644354d336e392a9ecb1492a9fbc0be5",
-        "infrastructure/deploy/tools/tool_roles.py": "9f9f161120d1c341c17c8e4dfdf012e3d886d3ce7630bcfa7c71b53ded574c0b",
+        "infrastructure/deploy/tools/tool_roles.py": "121bb492c52843ca0e43cf6154a9f517a63ec2246629f183018ca18b3c69d390",
         "infrastructure/deploy/tools/upgrade_references.py": "31896fdd570f6505a268173348d62a9b37075259789c92925541ecaa2d7d2810",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "ea0bcb7a9476e71199df265f2b77194530b9b4976839d2d3f875d8773405eb3a",
         "infrastructure/deploy/tools/workflow_client.py": "c5562b9a5363cb33b3d3e4eaa773757e09527a34b01d89a6f0fa6d3de68f0c7f",
@@ -342,10 +342,10 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T10:23:23.060198+00:00",
+      "checkedAt": "2026-12-17T10:51:46.200934+00:00",
       "actor": "AGPK",
       "evidence": [
-        "Reviewed project roles, trusted machine grants, part-of links and probe replay against workspace and publication guides. IssueTree.lean and isolated host checks."
+        "Reviewed dependency invalidation, isolated candidate probes, release promotion and GitHub hierarchy against IssueTree.lean and regression controls."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
@@ -491,7 +491,7 @@
         "infrastructure/deploy/examples/product-architecture/gateway-model.json": "af4c727596b98180911c08d30f11813783e8ede4d52aa2a20dbef555d1f3391b",
         "infrastructure/deploy/examples/product-architecture/gateway-proofs.json": "671a9652c5a304a5f968fa80483df98b94ccc8bf8d54cd9da07a6d8e6165e0c7",
         "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "06af23942578195317efa55cde47804513e4248c80e731dac762291b8312ff75",
-        "infrastructure/deploy/knowledge/architecture-development.md": "9ac004df79fdccd55a8fad8a7d4282ef16402f99fe7d4aa456b5c7de347ca2c1",
+        "infrastructure/deploy/knowledge/architecture-development.md": "64450b74fa2d4283627fa6010035d83143ce98d85d5d0725932b17345a10abd5",
         "infrastructure/deploy/knowledge/cycle-supervisor.md": "b7a4b486d86b57edc03dd9c3849f79e2088c506c179646c203db3213d5a38734",
         "infrastructure/deploy/knowledge/distributed-graph.md": "a4b3f3e7b00612b74dbf64ff18d3ccf7833feb6681b5b374c3d43c07da243368",
         "infrastructure/deploy/knowledge/local-agents.md": "e7e1a877a0b07307185568e746f91b630348268220d4e0ddc89b9452bf9baec2",
@@ -552,7 +552,7 @@
         "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686",
         "infrastructure/deploy/tools/formal_runtime.py": "1fabd911280d2b628a6ace20bcadd5a052721c5e8d701b7855cbf6c46cf6e491",
         "infrastructure/deploy/tools/graph-chat.py": "07cf3998e016e9afc2894acec964594e6c4c4007785a4b171f31ffe01a626e97",
-        "infrastructure/deploy/tools/graph_mirror.py": "cb5df9ec982f419dd187b2c33e306944787e12f4fe393bb14e9ca5d318a9af8a",
+        "infrastructure/deploy/tools/graph_mirror.py": "657a4058fc0e17f9b94641a3b971f37e0158147476b8a5b85ef3b3c47c2674d4",
         "infrastructure/deploy/tools/graph_publication.py": "8a33ca305bc4f55b061c49977079d30d2ef8855a98222db5da491641c74254ef",
         "infrastructure/deploy/tools/guard_commit.py": "02c22f9797b92ef71a8af19669bf97150385c0aa0d5bce134202c03515675bf5",
         "infrastructure/deploy/tools/hooks/codex_autosave.py": "1d3af992915f75303e113782bcca0906b53a8bc525a8d67e3683680347ed40f5",
@@ -609,7 +609,7 @@
         "infrastructure/deploy/tools/test_create.py": "6795a7acabfd7cb94456c45d5f65b55b058fb6d09303932168e82d4c6db4bf21",
         "infrastructure/deploy/tools/test_design.py": "1a21dd0d63f8f70ba5a4a25c42d0691500ecabc8d6553f7cad05988cb4c563be",
         "infrastructure/deploy/tools/tool_hub.py": "e1fb4a1614a833c5c45c3776b76f933f644354d336e392a9ecb1492a9fbc0be5",
-        "infrastructure/deploy/tools/tool_roles.py": "9f9f161120d1c341c17c8e4dfdf012e3d886d3ce7630bcfa7c71b53ded574c0b",
+        "infrastructure/deploy/tools/tool_roles.py": "121bb492c52843ca0e43cf6154a9f517a63ec2246629f183018ca18b3c69d390",
         "infrastructure/deploy/tools/upgrade_references.py": "31896fdd570f6505a268173348d62a9b37075259789c92925541ecaa2d7d2810",
         "infrastructure/deploy/tools/upgrade_rehearsal.py": "ea0bcb7a9476e71199df265f2b77194530b9b4976839d2d3f875d8773405eb3a",
         "infrastructure/deploy/tools/workflow_client.py": "c5562b9a5363cb33b3d3e4eaa773757e09527a34b01d89a6f0fa6d3de68f0c7f",
@@ -632,10 +632,10 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T10:23:23.221521+00:00",
+      "checkedAt": "2026-12-17T10:51:46.378204+00:00",
       "actor": "AGPK",
       "evidence": [
-        "Reviewed project roles, trusted machine grants, part-of links and probe replay against workspace and publication guides. IssueTree.lean and isolated host checks."
+        "Reviewed dependency invalidation, isolated candidate probes, release promotion and GitHub hierarchy against IssueTree.lean and regression controls."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

@@ -113,3 +113,16 @@ class AutomaticRecovery(unittest.TestCase):
         self.interrupt = False
         self.attempt()
         self.assertEqual(self.closed, {})
+
+    def test_changed_reverse_test_dependency_blocks_parent_retry(self):
+        from federated_graph import local_store
+        idx = local_store.return_value.get.return_value['graph']['journalGraph']
+        check = dict(id='@journal/check', kind='assignment', sourceStatus='verified',
+                     title='Original field check')
+        idx['nodes'].append(check)
+        idx['edges'].append(dict(source_id=check['id'], target_id='@journal/parent',
+                                 relation='tests-assignment'))
+        self.attempt()
+        check['title'] = 'Revised field check'
+        self.attempt()
+        self.assertEqual(set(self.closed), {('child', p) for p in self.pins})

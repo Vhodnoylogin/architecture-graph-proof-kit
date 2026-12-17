@@ -72,3 +72,9 @@ class ToolSelection(unittest.TestCase):
     def test_whitespace_reason(self):
         self.candidate['reason'] = '   '
         self.assertIsNone(self.choose())
+
+    def test_missing_profile_key_does_not_hide_valid_fallback(self):
+        incomplete = self.candidate.copy()
+        del incomplete['profile']
+        self.assertEqual(tool_roles.choose(self.role, [incomplete, self.candidate], self.profiles),
+                         self.candidate)

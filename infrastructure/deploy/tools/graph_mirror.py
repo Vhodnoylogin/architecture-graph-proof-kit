@@ -467,6 +467,8 @@ def automatic(layout, cfg, graph, baseline, head, queue, scope, remote):
             dependencies.update(e['target_id'] for e in idx['edges']
                                 if e['source_id'] in dependencies and e['relation'] in
                                 ('contains','requires','satisfied-by'))
+            dependencies.update(e['source_id'] for e in idx['edges']
+                                if e['target_id'] in dependencies and e['relation']=='tests-assignment')
             if len(dependencies)==old:
                 break
         if not dependencies<=verified:

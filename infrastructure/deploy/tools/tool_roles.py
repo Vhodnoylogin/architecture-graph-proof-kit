@@ -35,7 +35,7 @@ def covers(role,item):
 
 def choose(role,candidates,profiles):
     for item in candidates:
-        p=profiles.get(item['profile'],{})
+        p=profiles.get(item.get('profile'),{})
         if (covers(role,item) and p.get('fits') is True and p.get('passed') is True
                 and p.get('sha256')==item['sha256']):
             return item
@@ -66,6 +66,7 @@ def selected(layout,role):
     state=read(receipt(layout,role['id']))
     item=state['candidate']
     if (state['project']!=layout.project or state['role']!=role or not covers(role,item)
+            or state['candidateHash']!=fingerprint(item)
             or state['profileHash']!=fingerprint(read(hub.profile(item['profile'])))
             or digest(hub.resolve(item['profile'])[0])!=item['sha256']):
         raise ValueError('Requalify changed role or profile')
@@ -112,7 +113,7 @@ def install(item):
                 raise ValueError('Tool digest mismatch')
             temp.chmod(0o700)
             os.link(temp,target)
-    hub.bind(item['profile'],target,item['sha256'],spec['resources'])
+    return target
 
 
 def qualify(layout,spec,apply=False):
@@ -123,28 +124,43 @@ def qualify(layout,spec,apply=False):
         return dict(request=role,host=inventory)
     errors=[]
     for item in spec['candidates']:
-        profile=key(item['profile'])
+        profile=None
         try:
+            profile=key(item['profile'])
             if not covers(role,item):
                 raise ValueError('Review source, capabilities, version, formats and rationale')
             probe=item['probe']
             if (not isinstance(probe['args'],list) or not all(isinstance(x,str) for x in probe['args'])
                     or not re.fullmatch('[a-f0-9]{64}',probe['outputSha256'])):
                 raise ValueError('Provide a known-answer probe')
-            if 'install' in item and not hub.profile(profile).exists():
-                install(item)
-                inventory=hub.survey()
-            p=inventory['profiles'][profile]
-            before=read(hub.profile(profile))
-            if not p.get('fits') or digest(hub.resolve(profile)[0])!=item['sha256']:
-                raise ValueError('Incompatible host or changed executable')
-            result=hub.launch(profile,probe['args'],layout.project,capture_output=True,
-                              timeout=60,check=True,input=probe.get('stdin','').encode())
-            p.update(passed=sha256(result.stdout).hexdigest()==probe['outputSha256'],sha256=item['sha256'])
-            if not choose(role,[item],inventory['profiles']) or before!=read(hub.profile(profile)):
-                raise ValueError('Probe or identity failed')
+            fresh='install' in item and not hub.profile(profile).exists()
+            if fresh:
+                exe=install(item)
+                budget=hub.Resources(**item['install']['resources'])
+            else:
+                before=read(hub.profile(profile))
+                exe,budget=hub.resolve(profile)
+                if not inventory['profiles'][profile].get('fits'):
+                    raise ValueError('Incompatible host')
+
+            def verify():
+                if digest(exe)!=item['sha256'] or (not fresh and read(hub.profile(profile))!=before):
+                    raise ValueError('Changed executable or profile')
+
+            env={k:v for k,v in os.environ.items() if k.upper() in
+                 ('PATH','SYSTEMROOT','WINDIR','LANG','LC_ALL','PATHEXT','COMSPEC','SYSTEMDRIVE')}
+            with tempfile.TemporaryDirectory() as tmp:
+                env.update(TEMP=tmp,TMP=tmp,TMPDIR=tmp)
+                result=hub.run(profile,[str(exe),*probe['args']],project_id=layout.project,
+                               resources=budget,prelaunch=verify,cwd=tmp,env=env,capture_output=True,
+                               timeout=60,check=True,input=probe.get('stdin','').encode())
+            verify()
+            if sha256(result.stdout).hexdigest()!=probe['outputSha256']:
+                raise ValueError('Probe failed')
+            if fresh:
+                before=hub.bind(profile,exe,item['sha256'],item['install']['resources'])
             write(receipt(layout,name),dict(project=layout.project,role=role,candidate=item,
-                                          profileHash=fingerprint(before)))
+                                          candidateHash=fingerprint(item),profileHash=fingerprint(before)))
             return dict(status='bound',profile=selected(layout,role)['profile'],rejected=errors)
         except (ValueError,OSError,KeyError,TypeError,subprocess.SubprocessError) as exc:
             errors.append(dict(profile=profile,reason=type(exc).__name__))

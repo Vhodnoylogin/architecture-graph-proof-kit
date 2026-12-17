@@ -2,7 +2,7 @@
   "version": 1,
   "product": "architecture-toolkit",
   "nodes": [
-    {"id":"role-profiles","kind":"feature","payload":{"title":"Compose project requirements by role and adapter position","state":"planned"}},
+    {"id":"role-profiles","kind":"feature","payload":{"title":"Compose project requirements by role and adapter position","state":"implemented"}},
     {"id":"domain-profiles","kind":"feature","payload":{"title":"Compile reusable domains into project-owned proposals","state":"implemented"}},
     {"id":"product-description","kind":"feature","payload":{"title":"Derive a reviewed specification and track verification limits","state":"implemented"}},
     {"id":"graph-publication","kind":"feature","payload":{"title":"Verify scoped publication, render graph views and recover archives","state":"implemented"}},

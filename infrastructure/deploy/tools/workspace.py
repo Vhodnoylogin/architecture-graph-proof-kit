@@ -100,7 +100,13 @@ def command(args):
         from project_architecture import resolve
         from workspace_layout import git
         repo = layout.paths['journal']
-        return resolve(repo, layout.project, git(repo, 'rev-parse', 'HEAD'))
+        result = resolve(repo, layout.project, git(repo, 'rev-parse', 'HEAD'))
+        if spec and 'candidates' in spec:
+            from role_profiles import assess
+            if not result.get('rolePlan'):
+                raise ValueError('Prepare a project role plan before assessment')
+            result['assessment'] = assess(result['rolePlan']['policy'],spec['candidates'],spec.get('required',[]))
+        return result
     if op == 'enroll-product':
         from product_intake import enroll
         return enroll(layout,opts.session,opts.task,spec,opts.apply)

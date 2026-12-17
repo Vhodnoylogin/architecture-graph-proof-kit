@@ -95,19 +95,23 @@ def main():
     cli.add_argument('--domain', action='append', default=[])
     cli.add_argument('--journal', type=Path, help='Read a committed project and lock from this checkout')
     cli.add_argument('--commit')
+    cli.add_argument('--role-profile',action='append',default=[],help='everyday indie enterprise shrapnel creative writer management')
+    cli.add_argument('--replace-role-digest',help='Explicitly propose replacing a pinned role policy')
     cli.add_argument('--verify', action='store_true', help='Recompute and check staged files against a clean journal scope')
     cli.add_argument('--out', type=Path, help='Fresh staging folder, outside the journal')
     args = cli.parse_args()
     catalog = index(read(Path(__file__).with_name('domains.json')))
-    if args.verify and (not args.domain or not args.journal):
+    import role_profiles as rp
+    role = rp.proposal(args.project,args.role_profile) if args.role_profile else None
+    if args.verify and (not (args.domain or role) or not args.journal):
         cli.error('Verification needs a pinned journal and selected domains')
-    if not args.domain:
+    if not args.domain and not role:
         print(encode({k: v['purpose'] for k,v in catalog.items()}).decode())
         return
     project = key(args.project)
     if not args.out or bool(args.journal) != bool(args.commit):
         cli.error('Specify --out and pair --journal with --commit')
-    previous = raw = lock = None
+    previous = raw = lock = saved = None
     current = dict(api=1, project=project, procedures={})
     if args.journal:
         from federated_graph_sources import GitTree
@@ -116,6 +120,7 @@ def main():
             cli.error('Use a staging folder outside the journal')
         tree = GitTree(args.journal, args.commit)
         prefix = project_relative(project) + '/architecture/'
+        saved = tree.blob(prefix+'role-plan.json',optional=True)
         raw = tree.blob(prefix+'profile.json', optional=True)
         lock = tree.blob(prefix+'domains.lock.json', optional=True)
         if raw is not None:
@@ -126,10 +131,25 @@ def main():
                 raise ValueError('Missing locked project document')
             previous = json.loads(lock, object_pairs_hook=unique)
             validate_lock(project, previous)
-    result = compose(current, [catalog[k] for k in args.domain], previous)
-    files = {'profile.json': encode(result['document']), 'domains.lock.json': encode(result['lock'])}
+    files = {}
+    if role:
+        if saved is not None:
+            existing = rp.parse(saved,project)
+            if existing['digest'] == role['digest']:
+                role = existing
+            elif args.replace_role_digest != existing['digest']:
+                raise ValueError('Review existing roles and explicitly identify the policy to replace')
+        files['role-plan.json'] = encode(role)
+    domains = set(args.domain)
+    if role and role['policy']['domains']:
+        domains.update(role['policy']['domains'])
+        if previous:
+            domains.update(x['id'] for x in previous['profiles'])
+    if domains:
+        result = compose(current, [catalog[k] for k in sorted(domains)], previous)
+        files.update({'profile.json': encode(result['document']), 'domains.lock.json': encode(result['lock'])})
     receipt = dict(project=project, commit=args.commit,
-                   inputs=[sha256(v).hexdigest() if v is not None else None for v in (raw,lock)],
+                   inputs=[sha256(v).hexdigest() if v is not None else None for v in (raw,lock,saved)],
                    outputs={k:sha256(v).hexdigest() for k,v in files.items()})
     files['receipt.json'] = encode(receipt)
     if args.verify:
@@ -137,7 +157,7 @@ def main():
             if (args.out/name).read_bytes() != data:
                 raise ValueError('Stale or altered proposal: '+name)
         if (tree.run('status','--porcelain','--ignored','--',prefix+'profile.json',
-                     prefix+'domains.lock.json').stdout
+                     prefix+'domains.lock.json',prefix+'role-plan.json').stdout
                 or tree.run('rev-parse','HEAD').stdout.decode().strip() != args.commit
                 or tree.run('branch','--show-current').stdout.decode().strip() != 'projects/'+project):
             raise ValueError('Reconcile journal scope and regenerate before saving')
@@ -146,7 +166,7 @@ def main():
         for name, data in files.items():
             with (args.out/name).open('xb') as stream:
                 stream.write(data)
-    print(result['lock']['sha256'])
+    print(role['digest'] if role else result['lock']['sha256'])
 
 
 if __name__ == '__main__':

@@ -62,3 +62,43 @@ Write a generalized procedure in infrastructure/deploy/tools/domains.json,
 increment its domain version and test composition, collisions and existing journals.
 Keep executable mechanisms in separately reviewed kit or extension changes.
 The initial templates are design examples, not findings about external projects.
+
+## Project role contracts
+
+At setup select profiles for substantive work with the lead. Use the task's workflow for
+actual gates. Everyday covers separate tasks, indie favors a small host, enterprise
+adds documentation, provenance and license review, shrapnel covers separate products
+on a shared platform, creative keeps variants, writer inherits creative and stages
+the writing domain, management preserves a baseline and checks drift and rollback.
+
+    python infrastructure/deploy/tools/profile_bundle.py --project demo --role-profile indie --role-profile shrapnel --journal JOURNAL --commit REV --out STAGE
+
+Repeat with --verify. Inspect receipt.json and save only the named outputs under
+projects/demo/architecture using the same expected SHA. For a new journal omit both
+source arguments. Treat role-plan.json as a proposal. Review locally and set its state
+to adopted in a separate project decision before using it in context. To replace a plan
+provide --replace-role-digest with its existing digest. Keep the active plan until the
+replacement is reviewed. Revert the journal change to recover. Procedure adoption is
+separate. Existing journals with no role plan have no new obligations.
+
+The policy is a portable target for work requiring those roles. Merge minima by maximum,
+capabilities by union and prefer the smaller resource envelope. A small host means
+prefer existing lightweight bindings and queue costly work. Real limits come from the
+host manager. Never weaken a workflow to fit a device. Each role has adapter positions.
+Brain selects and decides. Respect the user's choice of lead. Critics review independently.
+Routine work favors local workers after deterministic utilities. Free delegation is
+explicit only. Verifiers check a specified model. Graph and history are infrastructure
+interfaces. Multiple positions can share a backend. Keep distinct identities for agents.
+
+    python infrastructure/deploy/tools/workspace.py --project demo --input LOCAL.json project-architecture
+
+Example local input
+
+    {"candidates":[{"id":"lead","position":"lead-model","capabilities":["decide"]}]}
+
+Use one identity per executor. Inspect missing seats. Optional roles have zero minimum.
+For a specific task supply required roles in the local input, e.g. "required":["routine","verifier"].
+A proposed match does not attest identity, independence, legal compliance or proof.
+Exclude authors from review, check provenance, and qualify actual programs through
+tool-roles and the hub. Existing researcher/developer/critic jobs and approval checks
+still govern execution. No provider calls, installations or grants occur here.

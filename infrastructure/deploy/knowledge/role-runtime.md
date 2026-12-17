@@ -62,8 +62,7 @@ A read-only process can still read files. Event validation detects unexpected to
 use after execution and is not a sandbox. The wire decoder requires a single
 completed final answer. A text adapter is responsible for its own failure semantics.
 Results are local in state/role-runs. The same task instance, plan and registry
-reuse a record. After interruption inspect the record and explicitly use role-run
-to retry. Changing registration or the plan starts a new batch. Automatic feedback
+reuse a record. After interruption inspect the record before retrying. Changing registration or the plan starts a new batch. Automatic feedback
 neither accepts work nor substitutes for proofs. Supply the model to the separately
 qualified verifier job. Lead decisions and free delegation remain explicit.
 

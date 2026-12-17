@@ -310,15 +310,15 @@ def task_command(task,op,spec,opts):
     if op in ('start','resume'):
         retry = spec.pop('retryPlan',False) if op=='resume' else False
         waiting = op in ('start','resume') and task.path.exists() and task.load()['phase']=='starting'
-        if (waiting or spec.get('plan')) and opts.project and os.getenv('CODEX_THREAD_ID',opts.session) != opts.session:
+        if (waiting or spec.get('plan')) and opts and opts.project and os.getenv('CODEX_THREAD_ID',opts.session) != opts.session:
             raise ValueError('Use the current session')
         state = task.start(**spec) if op=='start' else task.resume(**spec)
         if state['phase']=='starting':
             return dict(state,status='starting',repair='Inspect pool, then resume after a compatible checkout is available')
         if waiting and spec.get('plan') and state.get('plan')!=spec['plan']:
-            state = task.resume(**spec)
+            state = task.resume(plan=spec['plan'])
         plan = spec.get('plan') or (state.get('plan') if waiting else None)
-        if plan and opts.project and state['phase']=='active':
+        if plan and opts and opts.project and state['phase']=='active':
             from role_runtime import after_plan
             batch = after_plan(task,plan,retry=retry)
             if batch:

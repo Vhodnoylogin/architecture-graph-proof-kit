@@ -142,3 +142,15 @@ class PlanLaunch(unittest.TestCase):
         self.path.write_bytes(b'{"allowProvider":false,"allowProvider":true}')
         with self.assertRaises(ValueError):
             registration(self.path)
+
+    def test_start_with_changed_plan_after_wait(self):
+        from workspace import task_command
+        task=Mock()
+        task.layout.paths=dict(journal=self.path.parent)
+        task.path.exists.return_value=True
+        task.load.return_value=dict(phase='starting')
+        task.start.return_value=dict(phase='active',plan='old')
+        task.resume.return_value=dict(phase='active',plan='new',products=[])
+        with patch('workflow_entry.policies',return_value={}):
+            task_command(task,'start',dict(products=[],objective='demo',plan='new'),Mock(project=None))
+        task.resume.assert_called_once_with(plan='new')

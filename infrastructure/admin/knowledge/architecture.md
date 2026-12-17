@@ -138,3 +138,5 @@ Storage details: `infrastructure/admin/knowledge/chat-project-storage.md`.
 For new tests use the [dependent workflow](../../deploy/knowledge/workspace.md#independent-test-creation). Freeze the contract before delegating to a fresh writer.
 
 [Versioned project procedures](../../deploy/knowledge/project-architecture.md) belong to the selected journal.
+
+See [graph publication](../../deploy/knowledge/graph-publication.md) for project-owned layouts, optional delivery on start/end, verified release assets and pinned archive recovery.

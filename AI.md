@@ -57,3 +57,5 @@ with `infrastructure/deploy/tools/paths.*`. Root `AGENTS.md` and `CLAUDE.md` are
 entrypoints. Adapter sources live in `infrastructure/adapters/`.
 
 For new tests use the [dependent workflow](infrastructure/deploy/knowledge/workspace.md#independent-test-creation). Freeze the contract before delegating to a fresh writer.
+
+See [graph publication](infrastructure/deploy/knowledge/graph-publication.md) for project-owned layouts, optional delivery on start/end, verified release assets and pinned archive recovery.

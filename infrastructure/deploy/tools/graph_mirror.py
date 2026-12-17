@@ -9,7 +9,7 @@ from pathlib import Path
 from uuid import UUID
 
 from durable_file import durable_bytes
-from graph_publication import confidence, digest, encode
+from graph_publication import confidence, digest, encode, permitted
 from save_lock import SaveLock
 from workspace_layout import direct
 
@@ -37,7 +37,7 @@ def validate(atom):
     if atom['kind'] not in ('issue','release') or not all(atom.get(k) for k in
             ('project','product','title','criterion','revision','event')):
         raise ValueError('Incomplete atom')
-    if atom.get('private') or atom.get('publish') is not True:
+    if not permitted(atom) or atom.get('publish') is not True:
         raise ValueError('Public projection not selected')
     if atom['event'] == 'done' and not re.fullmatch('[a-f0-9]{64}', atom.get('receipt','')):
         raise ValueError('Missing accepted result digest')
@@ -45,7 +45,7 @@ def validate(atom):
             'criterion','event','receipt','previous','manifest','note') if k in atom}
 
 
-def sync(folder, scope, atom, key, remote=None, accepted=None):
+def sync(folder, scope, atom, key, remote=None, accepted=None, *, assets=None, publish=False):
     """Persist before POST. After ambiguous delivery search only, never blindly retry."""
     atom = validate(atom)
     folder = direct(Path(folder).absolute())
@@ -93,16 +93,33 @@ def sync(folder, scope, atom, key, remote=None, accepted=None):
             state['object'] = obj['node_id']
             save()
             obj = remote.find(atom,marker)
+        if obj and state.get('creating') and 'object' not in state:
+            if (obj.get('title',obj.get('name'))!=atom['title']
+                    or obj['body'] != encode(atom).decode()+'\n'+marker):
+                raise ValueError('Lost response cannot be reconciled')
+            state['object']=obj['node_id']
+            save()
         if not obj or state.get('object') != obj['node_id']:
             raise ValueError('Unbound or replaced object, reconcile by immutable ID')
         if 'bodyHash' in state and digest(obj['body'])!=state['bodyHash']:
             raise ValueError('External body changed')
+        state['url']=obj.get('html_url')
         state['bodyHash']=digest(obj['body'])
         save()
         if atom['kind']=='release':
             if obj['body'] != encode(atom).decode()+'\n'+marker:
                 raise ValueError('Release manifest differs')
+            if assets is not None:
+                remote.release_assets(obj,atom['manifest'],assets)
             remote.verify(obj,atom['manifest'])
+            if publish:
+                remote.publish(obj,atom['manifest'])
+                current=remote.find(atom,marker)
+                if not current or current['node_id']!=state['object'] or current['draft'] or current['body']!=obj['body']:
+                    raise ValueError('Publication readback failed')
+                remote.verify(current,atom['manifest'])
+                state['url']=current['html_url']
+                state['published']=True
         else:
             body = encode(atom).decode()
             proof = sign(key,[identity,state['object'],atom])
@@ -139,7 +156,40 @@ class GitHub:
     def __init__(self, repo):
         if not re.fullmatch(r'[\w.-]+/[\w.-]+',repo):
             raise ValueError('Expected owner/repository')
+        self.repository = repo
         self.root = 'repos/'+repo
+
+    def release_assets(self, obj, manifest, folder):
+        self.check_tag(manifest)
+        existing = {a['name']:a for a in self.api('/releases/%d/assets'%obj['id'],pages=True)}
+        if set(existing)-set(manifest['assets']):
+            raise ValueError('Unexpected assets')
+        for name, checksum in manifest['assets'].items():
+            if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]*',name):
+                raise ValueError('Bad asset name')
+            if name in existing:
+                if existing[name].get('digest')!='sha256:'+checksum:
+                    raise ValueError('Wrong existing asset')
+                continue
+            raw=direct(Path(folder).absolute()/name).read_bytes()
+            if not obj['draft'] or digest_bytes(raw)!=checksum:
+                raise ValueError('Unverified upload')
+            subprocess.run(['gh','api','https://uploads.github.com/'+self.root+
+                            '/releases/%d/assets?name='%obj['id']+name,
+                            '-H','Content-Type: application/octet-stream','--input','-'],
+                            input=raw,stdout=subprocess.DEVNULL,check=True)
+        self.verify(obj,manifest)
+
+    def publish(self,obj,m):
+        self.verify(obj,m)
+        if self.api('/git/ref/heads/main')['object']['sha']!=m['commit']:
+            raise ValueError('Moved main')
+        if obj['draft']:
+            obj=self.api('/releases/%d'%obj['id'],'PATCH',dict(draft=False))
+        if obj['draft']:
+            raise ValueError('Release still a draft')
+        self.verify(obj,m)
+
 
     def api(self,path='',method='GET',data=None,pages=False):
         args=['gh','api','--hostname','github.com',self.root+path,'-X',method]
@@ -202,10 +252,51 @@ def journal_events(graph, registry):
     seen=set()
     for name, item in registry.items():
         task=tasks[name]
-        if item['uuid'] in seen or task.get('private'):
+        if item['uuid'] in seen or not permitted(task) or not permitted(item):
             raise ValueError('Duplicate identity or private task')
         seen.add(item['uuid'])
         yield dict(item,project=graph['project'],title=task['title'],kind='issue')
+
+
+def dispatch(layout):
+    """Only a machine grant may activate previously reviewed journal bytes."""
+    from graph_publication import git_snapshot, render
+    root=layout.paths['state']
+    grant=direct(root/'publication-grant.json')
+    if not grant.exists():
+        return {}
+    cfg=json.loads(grant.read_bytes())
+    if cfg['project']!=layout.project or cfg['mode'] not in ('local-queue','required-when-available'):
+        raise ValueError('Invalid machine grant')
+    journal=layout.paths['journal']
+    prefix='projects/'+layout.project+'/'
+    revision=cfg['commit']
+    def read(name):
+        return git_snapshot(journal,revision,prefix+name)
+    graph=read('index/journal-graph.json')
+    config=read('architecture/publications.json')
+    if graph['project']!=layout.project or digest(config)!=cfg['configDigest']:
+        raise ValueError('Changed projection')
+    render(graph,direct(root/'publication-docs'))
+    online=cfg['mode']=='required-when-available' and config.get('enabled') is True
+    remote=GitHub(config['repository']) if online else None
+    result={}
+    for atom in journal_events(graph,config['registry']):
+        try:
+            result[atom['uuid']]=deliver(root/'outbox',config['scope'],atom,remote,
+                                         config.get('accepted',{}).get(atom['uuid']))
+        except (ValueError,KeyError,OSError,subprocess.SubprocessError) as exc:
+            result[atom['uuid']]=dict(status='pending',error=type(exc).__name__)
+    return result
+
+
+def deliver(queue,scope,atom,remote,accepted=None):
+    key=os.getenv('AGPK_MIRROR_KEY','')
+    sync(queue,scope,atom,b'')
+    if not remote or not key:
+        return dict(status='queued')
+    state=sync(queue,scope,atom,bytes.fromhex(key),remote,accepted)
+    return dict(status='confirmed',url=state['url'],object=state['object'],event=state['events'][-1])
 
 
 if __name__=='__main__':
@@ -213,6 +304,8 @@ if __name__=='__main__':
     cli.add_argument('config',type=Path)
     cli.add_argument('atom',type=Path)
     cli.add_argument('queue',type=Path)
+    cli.add_argument('--assets',type=Path)
+    cli.add_argument('--publish',action='store_true')
     opts=cli.parse_args()
     config=json.loads(opts.config.read_bytes())
     api=GitHub(config['repository']) if config.get('enabled') is True else None
@@ -227,4 +320,4 @@ if __name__=='__main__':
                 raise ValueError('Expected one accepted node')
             accepted={k:matches[0][k] for k in ('uuid','project','product','revision','status','receipt')}
         print(json.dumps(sync(opts.queue,config['scope'],atom,
-                              bytes.fromhex(os.environ['AGPK_MIRROR_KEY']) if api else b'',api,accepted)))
+                              bytes.fromhex(os.environ['AGPK_MIRROR_KEY']) if api else b'',api,accepted,assets=opts.assets,publish=opts.publish)))

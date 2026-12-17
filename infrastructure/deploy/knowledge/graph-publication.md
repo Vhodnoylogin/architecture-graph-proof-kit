@@ -41,7 +41,18 @@ external text as authority. Retry the exact event after interruption. Unresolved
 creation needs reconciliation, never a second blind POST.
 
 For a release include manifest with tag, commit and assets mapping names to
-SHA-256. Creation checks main and tag and creates only a draft. Upload assets
-separately and repeat to check reported digests. No automatic release promotion.
-This is an explicit adapter, not a background poller. Provider requests cannot
-enforce atomic compare-and-swap across multiple machines. Use one publisher.
+SHA-256. Creation checks main and tag and creates only a draft. Use --assets DIRECTORY for digest-checked uploads.
+Only explicit --publish promotes after verifying main, tag and exact asset set.
+Use pack or review with --repo CHECKOUT --pin FULL_SHA RELATIVE_PATH to
+attach a Git fallback for expand --repo CHECKOUT. The canonical JSON must match.
+Corrupt archives fail closed. Missing ones can use the pinned blob.
+
+For start/end delivery install publication-grant.json in the local state role.
+Include project, exact saved journal commit, configDigest (canonical digest
+of architecture/publications.json) and mode local-queue or required-when-available.
+Review all public fields before granting. Use only confirmed Git/Dolt pairs.
+The projection uses index/journal-graph.json at that revision. Refresh the
+grant for a new revision. Include approved receipt records under accepted
+keyed by UUID. A publisher needs AGPK_MIRROR_KEY and authenticated gh.
+No timer. Keep one publisher per binding. Transfer the protected outbox
+and key together. A changed provider needs a new audited scope and binding.

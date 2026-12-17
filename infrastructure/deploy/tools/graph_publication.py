@@ -68,7 +68,28 @@ def pack(graph, ids, folder, keep=3):
     return view
 
 
-def expand(view, folder):
+def git_snapshot(repo, commit, path):
+    import subprocess
+    if (not re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})', commit)
+            or any(part in ('', '.', '..') for part in path.split('/'))
+            or ':' in path or chr(92) in path):
+        raise ValueError('Expected exact revision and repository-relative path')
+    git = ['git','--no-replace-objects','-C',str(repo)]
+    if subprocess.check_output(git+['cat-file','-t',commit]).strip()!=b'commit':
+        raise ValueError('Not a commit')
+    return json.loads(subprocess.check_output(git+['cat-file','blob',commit+':'+path]))
+
+
+def pin(view, repo, commit, path):
+    result = dict(view)
+    if result.pop('viewDigest')!=digest(result) or digest(git_snapshot(repo,commit,path))!=view['archive']:
+        raise ValueError('Wrong source revision')
+    result['git'] = dict(commit=commit,path=path)
+    result['viewDigest'] = digest(result)
+    return result
+
+
+def expand(view, folder, repo=None):
     key = view['archive']
     if not re.fullmatch('[0-9a-f]{64}', key) or view.get('viewDigest') != digest(
             {k:v for k,v in view.items() if k != 'viewDigest'}):
@@ -76,6 +97,10 @@ def expand(view, folder):
     path = direct(Path(folder).absolute() / (key + '.json.gz'))
     try:
         data = gzip.decompress(path.read_bytes())
+    except FileNotFoundError as exc:
+        if repo is None or 'git' not in view:
+            raise ValueError('Archive unavailable') from exc
+        data = encode(git_snapshot(repo, **view['git']))
     except (OSError, EOFError) as exc:
         raise ValueError('Archive unavailable') from exc
     if sha256(data).hexdigest() != key:
@@ -162,6 +187,8 @@ if __name__ == '__main__':
     parser.add_argument('snapshot', type=Path)
     parser.add_argument('folder', type=Path)
     parser.add_argument('ids', nargs='*')
+    parser.add_argument('--repo',type=Path)
+    parser.add_argument('--pin',nargs=2)
     args = parser.parse_args()
     data = json.loads(args.snapshot.read_bytes())
     if args.operation in ('render','check'):
@@ -169,7 +196,9 @@ if __name__ == '__main__':
         print(json.dumps(changed))
         raise SystemExit(int(bool(changed) and args.operation=='check'))
     if args.operation=='review':
-        print(json.dumps(archive_review(data,json.loads(Path(args.ids[0]).read_bytes()),args.folder)))
-        raise SystemExit()
-    result = pack(data,args.ids,args.folder) if args.operation=='pack' else expand(data,args.folder)
+        result = archive_review(data,json.loads(Path(args.ids[0]).read_bytes()),args.folder)
+    else:
+        result = pack(data,args.ids,args.folder) if args.operation=='pack' else expand(data,args.folder,args.repo)
+    if args.pin:
+        result = pin(result,args.repo,*args.pin)
     print(json.dumps(result, sort_keys=True))

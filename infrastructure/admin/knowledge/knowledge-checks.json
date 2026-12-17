@@ -53,7 +53,7 @@
       "priorReviewGitCommit": "f3f4a784aa2234c59bd0011a301072ef29f41c28"
     },
     "AI.md": {
-      "documentSha256": "c73f845a199be7332f820afa896adafc0879216d07a4928469c2bac6826d618e",
+      "documentSha256": "016e78888198d71362dea6b43ec223b9378a53a3fc40d817699df80549b97a8d",
       "sources": {
         ".gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e",
         "README.md": "8beea06b703a565c12fb2de2dcdee0c2e741983204fc89d68b3673ad28dfb900",
@@ -260,6 +260,8 @@
         "infrastructure/deploy/tools/formal_runtime.py": "1fabd911280d2b628a6ace20bcadd5a052721c5e8d701b7855cbf6c46cf6e491",
         "infrastructure/deploy/tools/formal_solver.py": "a1a911f47a0f48595d091f20ce964af4f4bd4e9b6eae1f953e495242ae8d0824",
         "infrastructure/deploy/tools/graph-chat.py": "07cf3998e016e9afc2894acec964594e6c4c4007785a4b171f31ffe01a626e97",
+        "infrastructure/deploy/tools/graph_mirror.py": "9f9a50112cc999f33edf075914f7bad9b4477017dbb3cc80f942f1fdfb7ac0e6",
+        "infrastructure/deploy/tools/graph_publication.py": "76e397acce6a401c53c62d82f846a7beca5191329a536bddb230bf4664fbfce2",
         "infrastructure/deploy/tools/guard_commit.py": "02c22f9797b92ef71a8af19669bf97150385c0aa0d5bce134202c03515675bf5",
         "infrastructure/deploy/tools/hooks/codex_autosave.py": "1d3af992915f75303e113782bcca0906b53a8bc525a8d67e3683680347ed40f5",
         "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "21ba024aa7cd1d15aac0c50bb78a965168358da187f9051ad501a63c50a73880",
@@ -290,6 +292,7 @@
         "infrastructure/deploy/tools/product_bootstrap.py": "f61c1f7977175e4815f6c8ce6e0daa76a34962dc46a54361d61caa53e784164e",
         "infrastructure/deploy/tools/product_candidate.py": "245499dd50d4fe820e8f797f35b8e4f56d0c26e2f5133e6a244f71338dc2c9ab",
         "infrastructure/deploy/tools/product_controls.py": "67dabd3e0e898523369bec177d1c6b6c44e6f4cea7368df8dd2017d9304dd1da",
+        "infrastructure/deploy/tools/product_cpp_ast.py": "54d918f693a1df5ed6e1ba0be3e4a1e92082e5d21037e239ee8d9f20a9e940aa",
         "infrastructure/deploy/tools/product_cpp_oracle.py": "5eaeb557216789429539a603c385c88e68295c4505837923c75421ac9fd6e71b",
         "infrastructure/deploy/tools/product_development.py": "697b272ed5e81183d15c0eac3d3fb19883805b3dd01d19029d8f5fdab713a106",
         "infrastructure/deploy/tools/product_identity.py": "bffa1a0f9fd0b4e2d9dcd3f3b60ac18a75622118650d40f2c7b79ebdec281710",
@@ -317,15 +320,15 @@
         "infrastructure/deploy/tools/test_design.py": "1a21dd0d63f8f70ba5a4a25c42d0691500ecabc8d6553f7cad05988cb4c563be",
         "infrastructure/deploy/tools/tool_hub.py": "98e957acc3aad1a3366a266776ad2d84ca2fb7fbba164a03a01927bd16c5e2f4",
         "infrastructure/deploy/tools/upgrade_references.py": "31896fdd570f6505a268173348d62a9b37075259789c92925541ecaa2d7d2810",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "078040480a421ff2862674bf73bbc894d646151d3119971f5fccf5a8c4890253",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "9df05b3de33cd0ebf44738dc0c9088a7556480a273247f8fb06b45620403f95c",
         "infrastructure/deploy/tools/workflow_client.py": "c5562b9a5363cb33b3d3e4eaa773757e09527a34b01d89a6f0fa6d3de68f0c7f",
         "infrastructure/deploy/tools/workflow_entry.py": "8729d5dc47ea222b076c64b5c2258b87d5f1d94588e75f0db43ddf1e76884949",
-        "infrastructure/deploy/tools/workspace.py": "d3ed3f4d6c161f2e8569311d6ccf36fad135fb0f02412f506093d532961f5b9c",
+        "infrastructure/deploy/tools/workspace.py": "e53c379fe73715c215cce4d2a29bb192fc95aff6dc17eaec0481b73c17341ebb",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "c799bdcaad24da47493aec8a57102684dc8073e0a632031de609e765e43d1911",
         "infrastructure/deploy/tools/workspace_claims.py": "0b48354143d5f4773d550fd39bef8e5db500009bd6b48a2f9565d3807ab30397",
         "infrastructure/deploy/tools/workspace_clients.py": "f36b89843a0d9dc9925f7889686da360f8279c9e91cde236df2835a32ab0a73a",
         "infrastructure/deploy/tools/workspace_isolation.py": "6b8a38adeaa8022471f34ea407318f423f0011237a853dfcdaaf1ad0ac177642",
-        "infrastructure/deploy/tools/workspace_layout.py": "e8450b483dcb70349c84da2d10c8445883d85a148cc76f1363f94a021837e946",
+        "infrastructure/deploy/tools/workspace_layout.py": "452915a09015e7ee4ba8c08164e7372c85f7252f656726702fffe9a069920d04",
         "infrastructure/deploy/tools/workspace_media.py": "b4bfd956f745a33e1e341aa138ab925332908d8ee42bedf12b54370e7c1d26b5",
         "infrastructure/deploy/tools/workspace_monitor.py": "4a36cb96db60f7837b9c323b1d0768659881306ab4fa7176b3627ca840e6a513",
         "infrastructure/deploy/tools/workspace_objects.py": "930f2381d2e490242f64eea4d5eac757a9b90667ce924db526b14b8d9067a443",
@@ -336,17 +339,16 @@
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
         "infrastructure/deploy/tools/workspace_task.py": "d1817e06c4c7d0d166aa02ea045073528ff1438049fc4d4d81dd2c2242133bf6",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
-        "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2",
-        "infrastructure/deploy/tools/product_cpp_ast.py": "54d918f693a1df5ed6e1ba0be3e4a1e92082e5d21037e239ee8d9f20a9e940aa"
+        "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-16T22:07:06.493018+00:00",
-      "actor": "Codex",
+      "checkedAt": "2026-12-17T08:50:17.167452+00:00",
+      "actor": "AGPK",
       "evidence": [
-        "Reviewed repository environment isolation for the Dolt transport. The exact checkpoint and journal identity rules are unchanged."
+        "Reviewed exact checkout, manifest bootstrap and opt-in delivery against workspace lifecycle. Publication tests and Lean Publication.lean."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
-      "documentSha256": "d2f3f3c847a124eb286fa714b63bfdb2074558da0fdb9e687c86cbc8e08d771e",
+      "documentSha256": "2801e6421a915c91108783123d58a8df9038f2f3ae748de0cf10c5d94605f472",
       "sources": {
         ".gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e",
         "README.md": "8beea06b703a565c12fb2de2dcdee0c2e741983204fc89d68b3673ad28dfb900",
@@ -549,6 +551,8 @@
         "infrastructure/deploy/tools/federated_journal.py": "5e024521ab0808d5f5d82debe3f68a55d02b543b00a2056ee9c4021155a24686",
         "infrastructure/deploy/tools/formal_runtime.py": "1fabd911280d2b628a6ace20bcadd5a052721c5e8d701b7855cbf6c46cf6e491",
         "infrastructure/deploy/tools/graph-chat.py": "07cf3998e016e9afc2894acec964594e6c4c4007785a4b171f31ffe01a626e97",
+        "infrastructure/deploy/tools/graph_mirror.py": "9f9a50112cc999f33edf075914f7bad9b4477017dbb3cc80f942f1fdfb7ac0e6",
+        "infrastructure/deploy/tools/graph_publication.py": "76e397acce6a401c53c62d82f846a7beca5191329a536bddb230bf4664fbfce2",
         "infrastructure/deploy/tools/guard_commit.py": "02c22f9797b92ef71a8af19669bf97150385c0aa0d5bce134202c03515675bf5",
         "infrastructure/deploy/tools/hooks/codex_autosave.py": "1d3af992915f75303e113782bcca0906b53a8bc525a8d67e3683680347ed40f5",
         "infrastructure/deploy/tools/hooks/cycle-client-hook.py": "21ba024aa7cd1d15aac0c50bb78a965168358da187f9051ad501a63c50a73880",
@@ -577,6 +581,7 @@
         "infrastructure/deploy/tools/product_bootstrap.py": "f61c1f7977175e4815f6c8ce6e0daa76a34962dc46a54361d61caa53e784164e",
         "infrastructure/deploy/tools/product_candidate.py": "245499dd50d4fe820e8f797f35b8e4f56d0c26e2f5133e6a244f71338dc2c9ab",
         "infrastructure/deploy/tools/product_controls.py": "67dabd3e0e898523369bec177d1c6b6c44e6f4cea7368df8dd2017d9304dd1da",
+        "infrastructure/deploy/tools/product_cpp_ast.py": "54d918f693a1df5ed6e1ba0be3e4a1e92082e5d21037e239ee8d9f20a9e940aa",
         "infrastructure/deploy/tools/product_cpp_oracle.py": "5eaeb557216789429539a603c385c88e68295c4505837923c75421ac9fd6e71b",
         "infrastructure/deploy/tools/product_development.py": "697b272ed5e81183d15c0eac3d3fb19883805b3dd01d19029d8f5fdab713a106",
         "infrastructure/deploy/tools/product_identity.py": "bffa1a0f9fd0b4e2d9dcd3f3b60ac18a75622118650d40f2c7b79ebdec281710",
@@ -604,15 +609,15 @@
         "infrastructure/deploy/tools/test_design.py": "1a21dd0d63f8f70ba5a4a25c42d0691500ecabc8d6553f7cad05988cb4c563be",
         "infrastructure/deploy/tools/tool_hub.py": "98e957acc3aad1a3366a266776ad2d84ca2fb7fbba164a03a01927bd16c5e2f4",
         "infrastructure/deploy/tools/upgrade_references.py": "31896fdd570f6505a268173348d62a9b37075259789c92925541ecaa2d7d2810",
-        "infrastructure/deploy/tools/upgrade_rehearsal.py": "078040480a421ff2862674bf73bbc894d646151d3119971f5fccf5a8c4890253",
+        "infrastructure/deploy/tools/upgrade_rehearsal.py": "9df05b3de33cd0ebf44738dc0c9088a7556480a273247f8fb06b45620403f95c",
         "infrastructure/deploy/tools/workflow_client.py": "c5562b9a5363cb33b3d3e4eaa773757e09527a34b01d89a6f0fa6d3de68f0c7f",
         "infrastructure/deploy/tools/workflow_entry.py": "8729d5dc47ea222b076c64b5c2258b87d5f1d94588e75f0db43ddf1e76884949",
-        "infrastructure/deploy/tools/workspace.py": "d3ed3f4d6c161f2e8569311d6ccf36fad135fb0f02412f506093d532961f5b9c",
+        "infrastructure/deploy/tools/workspace.py": "e53c379fe73715c215cce4d2a29bb192fc95aff6dc17eaec0481b73c17341ebb",
         "infrastructure/deploy/tools/workspace_checkpoint.py": "c799bdcaad24da47493aec8a57102684dc8073e0a632031de609e765e43d1911",
         "infrastructure/deploy/tools/workspace_claims.py": "0b48354143d5f4773d550fd39bef8e5db500009bd6b48a2f9565d3807ab30397",
         "infrastructure/deploy/tools/workspace_clients.py": "f36b89843a0d9dc9925f7889686da360f8279c9e91cde236df2835a32ab0a73a",
         "infrastructure/deploy/tools/workspace_isolation.py": "6b8a38adeaa8022471f34ea407318f423f0011237a853dfcdaaf1ad0ac177642",
-        "infrastructure/deploy/tools/workspace_layout.py": "e8450b483dcb70349c84da2d10c8445883d85a148cc76f1363f94a021837e946",
+        "infrastructure/deploy/tools/workspace_layout.py": "452915a09015e7ee4ba8c08164e7372c85f7252f656726702fffe9a069920d04",
         "infrastructure/deploy/tools/workspace_media.py": "b4bfd956f745a33e1e341aa138ab925332908d8ee42bedf12b54370e7c1d26b5",
         "infrastructure/deploy/tools/workspace_monitor.py": "4a36cb96db60f7837b9c323b1d0768659881306ab4fa7176b3627ca840e6a513",
         "infrastructure/deploy/tools/workspace_objects.py": "930f2381d2e490242f64eea4d5eac757a9b90667ce924db526b14b8d9067a443",
@@ -623,13 +628,12 @@
         "infrastructure/deploy/tools/workspace_storage.py": "d7be08685b5445cb8d510e0742449d1a9828e848ac90dd903c3a572e8c843372",
         "infrastructure/deploy/tools/workspace_task.py": "d1817e06c4c7d0d166aa02ea045073528ff1438049fc4d4d81dd2c2242133bf6",
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
-        "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2",
-        "infrastructure/deploy/tools/product_cpp_ast.py": "54d918f693a1df5ed6e1ba0be3e4a1e92082e5d21037e239ee8d9f20a9e940aa"
+        "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-16T22:07:07.105210+00:00",
-      "actor": "Codex",
+      "checkedAt": "2026-12-17T08:50:17.342233+00:00",
+      "actor": "AGPK",
       "evidence": [
-        "Reviewed repository environment isolation for the Dolt transport. The exact checkpoint and journal identity rules are unchanged."
+        "Reviewed exact checkout, manifest bootstrap and opt-in delivery against workspace lifecycle. Publication tests and Lean Publication.lean."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

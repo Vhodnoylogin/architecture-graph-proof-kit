@@ -213,6 +213,14 @@ def command(args):
     result = task_command(task,op,spec,opts)
     if op in ('start','resume','checkpoint','run','review') or (op=='end' and opts.apply):
         notify(task,opts.session,op,result,before)
+        if op=='start' or (op=='end' and task.load()['phase']=='done'):
+            try:
+                from graph_mirror import dispatch
+                delivery=dispatch(layout)
+                if delivery:
+                    result['publications']=delivery
+            except (ValueError,KeyError,OSError,TypeError,subprocess.SubprocessError) as exc:
+                result['publications']=dict(status='pending',error=type(exc).__name__)
     return result
 
 

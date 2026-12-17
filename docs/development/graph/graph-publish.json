@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "graph-publish",
+  "product": "architecture-toolkit",
+  "base": "5f98b2a8088172ae19b33f3283d9837cb082d7c7",
+  "features": [
+    "graph-publication"
+  ],
+  "requirements": [
+    "REQ-PORTABLE-PUBLICATIONS"
+  ],
+  "obligations": [
+    "EXACT-CHECKOUT",
+    "BOUND-ISSUE",
+    "VERIFY-RELEASE",
+    "RENDER-SNAPSHOT",
+    "LOSSLESS-ARCHIVE",
+    "PROJECT-LAYOUT"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "agpk-recoverable-working-state",
+        "kind": "requirement"
+      },
+      {
+        "id": "graph-publication",
+        "kind": "feature"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-recoverable-working-state",
+        "relation": "specifies",
+        "target_id": "graph-publication"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "graph-publication",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/upgrade_rehearsal.py",
+    "infrastructure/deploy/tools/graph_publication.py",
+    "infrastructure/deploy/tools/graph_mirror.py",
+    "infrastructure/deploy/tools/workspace_layout.py"
+  ]
+}

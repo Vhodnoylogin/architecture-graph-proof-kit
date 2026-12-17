@@ -103,7 +103,7 @@ def _import(repo, dest, pid, head):
         raise ValueError('Rehearsal repository redirected outside the new directory')
     _git(dest, 'fetch', '--no-tags', '--no-recurse-submodules', repo.as_uri(), head)
     _git(dest, 'sparse-checkout', 'set', '--cone', project_relative(pid))
-    _git(dest, 'checkout', '-q', '-b', project_relative(pid), 'FETCH_HEAD')
+    _git(dest, 'checkout', '-q', '-b', project_relative(pid), head)
     if journal_head(dest) != head or _git(dest, '--no-optional-locks', 'status', '--porcelain'):
         raise ValueError('Could not recover the exact clean journal revision')
 

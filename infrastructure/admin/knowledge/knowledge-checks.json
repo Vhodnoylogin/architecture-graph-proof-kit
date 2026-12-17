@@ -188,7 +188,7 @@
         "infrastructure/deploy/components/core.md": "10dca02d0edf2442bbe28288e815d930ee4d053c0315bd57360feef1c00232ee",
         "infrastructure/deploy/components/recommended.md": "0ab66b2eff19e1d3bd6c2726520521da6e45de44aa3d99343a305cec4238bf68",
         "infrastructure/deploy/components/required.md": "968a880d9df8de8685a985a237f6dc5be76b9cd5223f3b90585187b3cb7ae6fb",
-        "infrastructure/deploy/components/start.md": "78ea6e4df60a85d3fb26642abadb5160c5bcb7da769c9e2287438c357dd475c1",
+        "infrastructure/deploy/components/start.md": "bc34349726cb31708e8321d1e1adaae8380b68931662014ab2860ffc9b21c5da",
         "infrastructure/deploy/examples/product-architecture/gateway-model.json": "af4c727596b98180911c08d30f11813783e8ede4d52aa2a20dbef555d1f3391b",
         "infrastructure/deploy/examples/product-architecture/gateway-proofs.json": "671a9652c5a304a5f968fa80483df98b94ccc8bf8d54cd9da07a6d8e6165e0c7",
         "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "06af23942578195317efa55cde47804513e4248c80e731dac762291b8312ff75",
@@ -204,7 +204,7 @@
         "infrastructure/deploy/knowledge/product-controls.md": "e254a4e0f1df99270bcae061a3d14feb20afe1dba8e5b46914e7ead20a80d22f",
         "infrastructure/deploy/knowledge/product-intake.md": "f70499c602eed9b717efeb858063de11af3d8c2859ecf7dd5019b57f719ce872",
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
-        "infrastructure/deploy/knowledge/project-architecture.md": "884a50a3d4fa97ef33e6fb832b95b5e85953a2a359a212ec67a056dee27f9346",
+        "infrastructure/deploy/knowledge/project-architecture.md": "9775eb0e88e9f6912870b26524762d3b69c3da8da8464beb159635406134b560",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
         "infrastructure/deploy/knowledge/workflow-entry.md": "ec37209e3ea8c268df1943241444feca8672d7c247a5f8339e0d375d8af9a684",
@@ -308,7 +308,7 @@
         "infrastructure/deploy/tools/product_test_efficacy.py": "8b319eb5533bbf248ce96d7221fc3815854bc7084e247b538844bbc95a638778",
         "infrastructure/deploy/tools/product_test_run.py": "38790931d98b2c6f2c37d881d04cc9b5cad3f4340e4f995e208ebb1eccd23922",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
-        "infrastructure/deploy/tools/profile_bundle.py": "d434d95b992c77ec01d977629a414c7536070db085b1d5d74ffa7eaab70b5898",
+        "infrastructure/deploy/tools/profile_bundle.py": "590965f75a9d9ce351c0dd9e822a31794641e566c7ed3c4a5a50cb486b62ad6a",
         "infrastructure/deploy/tools/project_adapter.py": "ee4c540ebdc8f3cc096594770981e6fe0fa9d09ae12e9c8c67c39ca03c8ee7d9",
         "infrastructure/deploy/tools/project_architecture.py": "a6ac08a59fd254a1723f55012476591af3f0b535a5de3c2a0b80b27ce60dc062",
         "infrastructure/deploy/tools/project_module.py": "c63d51c63e2cf08ff648af5f3763676492ae29de444cd0e23619bc03a7dd2090",
@@ -347,7 +347,7 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T13:19:42.832921+00:00",
+      "checkedAt": "2026-12-17T13:21:07.188950+00:00",
       "actor": "AGPK",
       "evidence": [
         "Reviewed project API 1 and domain composition. Existing runtime consumes adopted procedures only. Tested local overrides and conflict rejection. Description.lean and product description tests."
@@ -493,7 +493,7 @@
         "infrastructure/admin/tools/tests/test_workspace_lifecycle.py": "6d824705daad50f1a4cd61f324d7b5f8629051dfcc2e7155a81a75dd7c7403aa",
         "infrastructure/deploy/components/components.json": "c9da7caf9f25eb253177f32e764e7cd653a499858735a784c8f1e91841a195db",
         "infrastructure/deploy/components/core.md": "10dca02d0edf2442bbe28288e815d930ee4d053c0315bd57360feef1c00232ee",
-        "infrastructure/deploy/components/start.md": "78ea6e4df60a85d3fb26642abadb5160c5bcb7da769c9e2287438c357dd475c1",
+        "infrastructure/deploy/components/start.md": "bc34349726cb31708e8321d1e1adaae8380b68931662014ab2860ffc9b21c5da",
         "infrastructure/deploy/examples/product-architecture/gateway-model.json": "af4c727596b98180911c08d30f11813783e8ede4d52aa2a20dbef555d1f3391b",
         "infrastructure/deploy/examples/product-architecture/gateway-proofs.json": "671a9652c5a304a5f968fa80483df98b94ccc8bf8d54cd9da07a6d8e6165e0c7",
         "infrastructure/deploy/knowledge/WorkspaceLifecycle.lean": "06af23942578195317efa55cde47804513e4248c80e731dac762291b8312ff75",
@@ -507,7 +507,7 @@
         "infrastructure/deploy/knowledge/product-controls.md": "e254a4e0f1df99270bcae061a3d14feb20afe1dba8e5b46914e7ead20a80d22f",
         "infrastructure/deploy/knowledge/product-intake.md": "f70499c602eed9b717efeb858063de11af3d8c2859ecf7dd5019b57f719ce872",
         "infrastructure/deploy/knowledge/project-adoption.md": "eecf30290a10aee5b3b49c06074f51e2f2d64faf0cfc82c07d821bfa41292e47",
-        "infrastructure/deploy/knowledge/project-architecture.md": "884a50a3d4fa97ef33e6fb832b95b5e85953a2a359a212ec67a056dee27f9346",
+        "infrastructure/deploy/knowledge/project-architecture.md": "9775eb0e88e9f6912870b26524762d3b69c3da8da8464beb159635406134b560",
         "infrastructure/deploy/knowledge/releases.md": "64143daa2db93f9921cf5d187ffd56fd36d4cf60498c72f85c00b7f221f81388",
         "infrastructure/deploy/knowledge/resource-manager.md": "3006c9a94eef3af1d8e75fa737e69dc4da8e6fda5cd31168343c2925888ce58a",
         "infrastructure/deploy/knowledge/tool-runtime-placement.md": "5f0c59889682716125bc1672504c6cec2a17d0af410e0458c6872a2731f05125",
@@ -603,7 +603,7 @@
         "infrastructure/deploy/tools/product_test_efficacy.py": "8b319eb5533bbf248ce96d7221fc3815854bc7084e247b538844bbc95a638778",
         "infrastructure/deploy/tools/product_test_run.py": "38790931d98b2c6f2c37d881d04cc9b5cad3f4340e4f995e208ebb1eccd23922",
         "infrastructure/deploy/tools/product_validation.py": "3bbac3462b53563ae11562d40371f9929939c7cb1873e2ef23b1ba41f7e04fcd",
-        "infrastructure/deploy/tools/profile_bundle.py": "d434d95b992c77ec01d977629a414c7536070db085b1d5d74ffa7eaab70b5898",
+        "infrastructure/deploy/tools/profile_bundle.py": "590965f75a9d9ce351c0dd9e822a31794641e566c7ed3c4a5a50cb486b62ad6a",
         "infrastructure/deploy/tools/project_adapter.py": "ee4c540ebdc8f3cc096594770981e6fe0fa9d09ae12e9c8c67c39ca03c8ee7d9",
         "infrastructure/deploy/tools/project_architecture.py": "a6ac08a59fd254a1723f55012476591af3f0b535a5de3c2a0b80b27ce60dc062",
         "infrastructure/deploy/tools/project_module.py": "c63d51c63e2cf08ff648af5f3763676492ae29de444cd0e23619bc03a7dd2090",
@@ -642,7 +642,7 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T13:19:43.059901+00:00",
+      "checkedAt": "2026-12-17T13:21:07.361668+00:00",
       "actor": "AGPK",
       "evidence": [
         "Reviewed project API 1 and domain composition. Existing runtime consumes adopted procedures only. Tested local overrides and conflict rejection. Description.lean and product description tests."

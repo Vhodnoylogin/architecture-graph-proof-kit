@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from domain_profiles import analyze
+from domain_profiles import analyze, compose
 
 
 class ProfileEvidence(unittest.TestCase):
@@ -27,21 +27,26 @@ class ProfileEvidence(unittest.TestCase):
 
         git('init', '-q')
 
-        def source(pid, *, base=None, action='Read draft.', state='adopted'):
+        def source(pid, *, base=None, action='Read draft.', state='adopted', imported=False):
             path = repo / 'projects' / pid / 'architecture' / 'profile.json'
             path.parent.mkdir(parents=True, exist_ok=True)
             rows = {
                 pid: dict(state='adopted', after=[], action=action, check='Verify draft.'),
                 'compare': dict(state=state, after=[pid], action='Compare dates.', check='Report gaps.'),
             }
+            if imported:
+                domain = dict(id='writing', version=1, purpose='Compare events.', procedures=rows)
+                bundle = compose(dict(api=1, project=pid, procedures={}), [domain])
+                path.with_name('domains.lock.json').write_text(json.dumps(bundle['lock']), encoding='utf8')
             path.write_text(json.dumps(dict(api=1, project=pid, procedures=rows)), encoding='utf8')
             git('read-tree', base['commit'] if base else '--empty')
-            git('add', '--', path.relative_to(repo).as_posix())
+            git('add', '--', path.parent.relative_to(repo).as_posix())
             parents = ['-p', base['commit']] if base else []
             revision = git('commit-tree', git('write-tree'), *parents, '-m', pid)
             return dict(repo=str(repo), commit=revision, project=pid, step='compare',
                         lineage=base['lineage'] if base else pid, domain='writing', problem='continuity')
 
+        cls.imported = source('book-e', imported=True)
         cls.a = source('book-a')
         cls.b = source('book-b')
         cls.fork = source('book-fork', base=cls.a)
@@ -65,3 +70,6 @@ class ProfileEvidence(unittest.TestCase):
         rows = analyze([self.a, dict(self.b, domain='history')])
         self.assertEqual([row['route'] for row in rows], ['core-review'])
 
+    def test_adoption_of_imported_step_is_not_independent_evidence(self):
+        with self.assertRaises(ValueError):
+            analyze([self.a, self.imported])

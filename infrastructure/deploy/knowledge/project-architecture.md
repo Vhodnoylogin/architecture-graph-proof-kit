@@ -33,7 +33,7 @@ kit root. Replace REV with the full journal SHA and use a fresh external staging
     python infrastructure/deploy/tools/profile_bundle.py --project demo
     python infrastructure/deploy/tools/profile_bundle.py --project demo --domain writing --domain mathematics --journal JOURNAL --commit REV --out STAGE
 
-For a new project with no journal omit both journal arguments. Inspect both staged
+For a new project with no journal omit both journal arguments. For an existing journal repeat the command with --verify before scoped save. Keep receipt.json outside Git. This is a point-in-time check, so use the same expected SHA at save. Inspect both staged
 files and their diff against the same revision. On concurrent change regenerate.
 Commit profile.json and domains.lock.json together under projects/demo/architecture
 through the scoped project save. Never overwrite work in progress. The lock stores

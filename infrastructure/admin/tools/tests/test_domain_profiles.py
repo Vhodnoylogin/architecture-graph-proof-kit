@@ -87,3 +87,32 @@ class DomainProfiles(unittest.TestCase):
     def test_boolean_is_not_a_version(self):
         with self.assertRaises(ValueError):
             compose(journal(), [profile(True)])
+
+    def test_same_version_cannot_change_body(self):
+        first = initial()
+        altered = profile()
+        altered['procedures']['timeline']['check'] = 'Verify chapter order.'
+        with self.assertRaises(ValueError):
+            compose(first['document'], [altered], previous=first['lock'])
+
+    def test_damaged_lock_is_rejected(self):
+        first = initial()
+        first['lock']['sha256'] = '0' * 64
+        with self.assertRaises(ValueError):
+            compose(first['document'], [profile()], previous=first['lock'])
+
+    def test_new_version_cannot_replace_an_adopted_body(self):
+        first = initial()
+        first['document']['procedures']['timeline']['state'] = 'adopted'
+        newer = profile(2)
+        newer['procedures']['timeline']['action'] = 'Compare dates.'
+        with self.assertRaises(ValueError):
+            compose(first['document'], [newer], previous=first['lock'])
+
+    def test_unmodified_proposal_updates_without_adoption(self):
+        first = initial()
+        newer = profile(2)
+        newer['procedures']['timeline']['action'] = 'Compare dates.'
+        result = compose(first['document'], [newer], previous=first['lock'])
+        self.assertEqual(result['document']['procedures']['timeline'],
+                         dict(procedure('Compare dates.'), state='proposed'))

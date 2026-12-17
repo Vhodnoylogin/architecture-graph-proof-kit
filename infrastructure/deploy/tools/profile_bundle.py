@@ -48,6 +48,15 @@ def lock_for(project, domains):
     return dict(**body, sha256=sha256(encode(body)).hexdigest())
 
 
+def validate_lock(project, previous):
+    if not isinstance(previous, dict) or 'profiles' not in previous:
+        raise ValueError('Invalid domain lock')
+    old = index(previous['profiles'])
+    if encode(previous) != encode(lock_for(project, old)):
+        raise ValueError('Wrong project or damaged profile lock')
+    return old
+
+
 def compose(current, profiles, previous=None):
     """Three-way update. Never apply a project decision or replace an active step."""
     project = key(current['project'])
@@ -58,9 +67,7 @@ def compose(current, profiles, previous=None):
     selected = index(profiles)
     old = {}
     if previous is not None:
-        old = index(previous['profiles'])
-        if encode(previous) != encode(lock_for(project, old)):
-            raise ValueError('Wrong project or damaged profile lock')
+        old = validate_lock(project, previous)
     for name, base in old.items():
         incoming = selected.get(name)
         if not incoming or not base['procedures'].keys() <= incoming['procedures'].keys():
@@ -88,16 +95,19 @@ def main():
     cli.add_argument('--domain', action='append', default=[])
     cli.add_argument('--journal', type=Path, help='Read a committed project and lock from this checkout')
     cli.add_argument('--commit')
+    cli.add_argument('--verify', action='store_true', help='Recompute and check staged files against a clean journal scope')
     cli.add_argument('--out', type=Path, help='Fresh staging folder, outside the journal')
     args = cli.parse_args()
     catalog = index(read(Path(__file__).with_name('domains.json')))
+    if args.verify and (not args.domain or not args.journal):
+        cli.error('Verification needs a pinned journal and selected domains')
     if not args.domain:
         print(encode({k: v['purpose'] for k,v in catalog.items()}).decode())
         return
     project = key(args.project)
     if not args.out or bool(args.journal) != bool(args.commit):
         cli.error('Specify --out and pair --journal with --commit')
-    previous = None
+    previous = raw = lock = None
     current = dict(api=1, project=project, procedures={})
     if args.journal:
         from federated_graph_sources import GitTree
@@ -115,11 +125,27 @@ def main():
             if raw is None:
                 raise ValueError('Missing locked project document')
             previous = json.loads(lock, object_pairs_hook=unique)
+            validate_lock(project, previous)
     result = compose(current, [catalog[k] for k in args.domain], previous)
-    args.out.mkdir(parents=True, exist_ok=False)
-    for name, value in [('profile.json',result['document']), ('domains.lock.json',result['lock'])]:
-        with (args.out/name).open('xb') as stream:
-            stream.write(encode(value))
+    files = {'profile.json': encode(result['document']), 'domains.lock.json': encode(result['lock'])}
+    receipt = dict(project=project, commit=args.commit,
+                   inputs=[sha256(v).hexdigest() if v is not None else None for v in (raw,lock)],
+                   outputs={k:sha256(v).hexdigest() for k,v in files.items()})
+    files['receipt.json'] = encode(receipt)
+    if args.verify:
+        for name, data in files.items():
+            if (args.out/name).read_bytes() != data:
+                raise ValueError('Stale or altered proposal: '+name)
+        if (tree.run('status','--porcelain','--ignored','--',prefix+'profile.json',
+                     prefix+'domains.lock.json').stdout
+                or tree.run('rev-parse','HEAD').stdout.decode().strip() != args.commit
+                or tree.run('branch','--show-current').stdout.decode().strip() != 'projects/'+project):
+            raise ValueError('Reconcile journal scope and regenerate before saving')
+    else:
+        args.out.mkdir(parents=True, exist_ok=False)
+        for name, data in files.items():
+            with (args.out/name).open('xb') as stream:
+                stream.write(data)
     print(result['lock']['sha256'])
 
 

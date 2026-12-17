@@ -5,6 +5,8 @@ Read the [component catalog](components.json) and the guides for
 [core](core.md), [required graph and database](required.md), and
 [recommended runtimes and profiles](recommended.md).
 
+For setup or an explicit architecture update, review optional [domain profiles](../knowledge/project-architecture.md#domain-profiles) with the lead before selecting tools. Keep existing project decisions.
+
 ## Select tools by capability
 
 The main model owns [tool selection](../knowledge/tool-roles.md). Before

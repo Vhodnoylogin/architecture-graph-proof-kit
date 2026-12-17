@@ -5,7 +5,9 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'deploy/tools'))
-from profile_bundle import compose, encode, index, read
+from profile_bundle import compose, encode, read, validate_lock
+from workspace_policy import unique
+import json
 from project_architecture import compile_profile, FILE
 from federated_graph_sources import GitTree
 from layout import project_relative
@@ -19,6 +21,12 @@ def fingerprint(rows, step, cache):
         parents = sorted(fingerprint(rows, dep, cache) for dep in item['after'])
         cache[step] = sha256(encode([item['action'], item['check'], parents])).hexdigest()
     return cache[step]
+
+
+def signature(rows, step):
+    cache = {}
+    root = fingerprint(rows, step, cache)
+    return sha256(encode([root, sorted(cache.values())])).hexdigest()
 
 
 def analyze(sources):
@@ -38,7 +46,14 @@ def analyze(sources):
         if identity in seen:
             raise ValueError('Duplicate source observation')
         seen.add(identity)
-        digest = fingerprint(data['procedures'], step, {})
+        digest = signature(data['procedures'], step)
+        lock = tree.blob(project_relative(pid)+'/architecture/domains.lock.json', optional=True)
+        if lock is not None:
+            origins = validate_lock(pid, json.loads(lock, object_pairs_hook=unique))
+            for item in origins.values():
+                rows = item['procedures']
+                if any(signature(rows, k) == digest for k in rows):
+                    raise ValueError('Inherited procedure is not independent evidence: '+step)
         entry = dict(lineage=lineage, domain=area, project=pid, commit=revision, path=path,
                      step=step, document=data['digest'])
         groups.setdefault((problem,digest), []).append(entry)

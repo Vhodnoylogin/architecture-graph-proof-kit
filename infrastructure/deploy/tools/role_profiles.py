@@ -61,11 +61,29 @@ def proposal(project,names):
 
 def parse(raw,project):
     doc = json.loads(raw,object_pairs_hook=unique)
-    expected = proposal(project,doc['policy']['profiles'])
-    if doc.get('state') == 'adopted':
-        expected['state'] = 'adopted'
-    if json.dumps(doc,sort_keys=True) != json.dumps(expected,sort_keys=True):
+    policy = doc['policy']
+    if (set(doc) != {'policy','project','state','digest'} or doc['project'] != project
+            or doc['state'] not in ('adopted','proposed')
+            or doc['digest'] != sha256(json.dumps(policy,sort_keys=True).encode()).hexdigest()
+            or set(policy) != {'version','profiles','resources','roles','domains'}
+            or type(policy['version']) is not int or policy['version'] != 1
+            or policy['resources'] not in ('small','host') or not policy['profiles']
+            or set(policy['roles']) != set(BASE)):
         raise ValueError('Review role policy version, identity or drift')
+    # Version 1 wire contract is independent of the current template catalog.
+    def identifiers(values):
+        return (isinstance(values,list) and len(values) <= 64
+                and values == sorted({key(v) for v in values}))
+    if not identifiers(policy['profiles']) or not identifiers(policy['domains']):
+        raise ValueError('Invalid profile list')
+    for role,(floor,positions,_) in BASE.items():
+        rule = policy['roles'][role]
+        limit = 0 if role == 'free' else (1 if floor else 64)
+        if (set(rule) != {'positions','minimum','capabilities'}
+                or rule['positions'] != positions or type(rule['minimum']) is not int
+                or not floor <= rule['minimum'] <= limit or not rule['capabilities']
+                or not identifiers(rule['capabilities']) or BASE[role][2] not in rule['capabilities']):
+            raise ValueError('Invalid role contract: '+role)
     return doc
 
 

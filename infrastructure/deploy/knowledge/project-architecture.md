@@ -77,8 +77,7 @@ Repeat with --verify. Inspect receipt.json and save only the named outputs under
 projects/demo/architecture using the same expected SHA. For a new journal omit both
 source arguments. Treat role-plan.json as a proposal. Review locally and set its state
 to adopted in a separate project decision before using it in context. To replace a plan
-provide --replace-role-digest with its existing digest. Keep the active plan until the
-replacement is reviewed. Revert the journal change to recover. Procedure adoption is
+provide --replace-role-digest with its existing digest. A replacement of an adopted plan goes to role-plan.next.json. Keep the active plan until review. On acceptance replace role-plan.json with the adopted replacement and remove the pending file together in one scoped save. Revert the journal change to recover. Procedure adoption is
 separate. Existing journals with no role plan have no new obligations.
 
 The policy is a portable target for work requiring those roles. Merge minima by maximum,

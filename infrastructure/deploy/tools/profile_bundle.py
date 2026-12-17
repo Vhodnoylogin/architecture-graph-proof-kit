@@ -133,13 +133,18 @@ def main():
             validate_lock(project, previous)
     files = {}
     if role:
+        target = 'role-plan.json'
         if saved is not None:
             existing = rp.parse(saved,project)
             if existing['digest'] == role['digest']:
                 role = existing
             elif args.replace_role_digest != existing['digest']:
                 raise ValueError('Review existing roles and explicitly identify the policy to replace')
-        files['role-plan.json'] = encode(role)
+            elif existing['state'] == 'adopted':
+                target = 'role-plan.next.json'
+                if tree.blob(prefix+target, optional=True) is not None:
+                    raise ValueError('Resolve existing replacement before proposing another')
+        files[target] = encode(role)
     domains = set(args.domain)
     if role and role['policy']['domains']:
         domains.update(role['policy']['domains'])
@@ -157,7 +162,7 @@ def main():
             if (args.out/name).read_bytes() != data:
                 raise ValueError('Stale or altered proposal: '+name)
         if (tree.run('status','--porcelain','--ignored','--',prefix+'profile.json',
-                     prefix+'domains.lock.json',prefix+'role-plan.json').stdout
+                     prefix+'domains.lock.json',prefix+'role-plan.json',prefix+'role-plan.next.json').stdout
                 or tree.run('rev-parse','HEAD').stdout.decode().strip() != args.commit
                 or tree.run('branch','--show-current').stdout.decode().strip() != 'projects/'+project):
             raise ValueError('Reconcile journal scope and regenerate before saving')

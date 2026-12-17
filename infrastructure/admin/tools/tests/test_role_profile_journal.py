@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 TOOLS = Path(__file__).resolve().parents[3] / 'deploy/tools'
 sys.path.insert(0, str(TOOLS))
@@ -52,6 +53,8 @@ class RoleJournal(unittest.TestCase):
         data['state'] = 'adopted'
         role.write_bytes(json.dumps(data).encode())
         cls.adopted = commit('Adopt role plan only')
+        cls.digest = data['digest']
+        cls.env = env
         cls.stale = subprocess.run(command + ['--verify'], cwd=root, env=env, capture_output=True)
 
     def test_proposal_remains_readable_after_adoption(self):
@@ -72,3 +75,16 @@ class RoleJournal(unittest.TestCase):
 
     def test_verified_proposal_expires_after_head_moves(self):
         self.assertNotEqual(self.stale.returncode, 0, self.stale.stdout)
+
+    def test_pinned_context_survives_catalog_removal(self):
+        with patch('role_profiles.CATALOG', {}):
+            self.assertIn('writer', brief(self.repo, 'demo', self.adopted))
+
+    def test_replacement_is_staged_separately_from_active_plan(self):
+        stage = self.repo.parent / 'replacement'
+        subprocess.check_output(
+            [sys.executable, '-B', str(TOOLS / 'profile_bundle.py'), '--project', 'demo',
+             '--role-profile', 'indie', '--replace-role-digest', self.digest,
+             '--journal', str(self.repo), '--commit', self.adopted, '--out', str(stage)],
+            cwd=self.repo.parent, env=self.env)
+        self.assertEqual({p.name for p in stage.glob('role-plan*.json')}, {'role-plan.next.json'})

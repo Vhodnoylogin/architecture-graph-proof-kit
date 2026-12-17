@@ -395,6 +395,30 @@ def load_sources(journal, project, journal_commit, manifest, bindings):
     if not isinstance(bindings, dict) or set(bindings) != ids:
         raise ValueError('Local product checkout bindings must exactly match the pinned manifest roster')
     dolt, nodes, journal_edges = _journal_snapshot(source, project)
+    return _compose(source, project, journal_commit, saved, bindings, dolt, nodes, journal_edges)
+
+
+def workflow_rows(journal, project, commit, pin, rows, edges):
+    """Apply the same pinned graph overlays to historical and live Dolt inputs."""
+    prefix = project_relative(project) + '/'
+    source = GitTree(journal, commit)
+    if source.entry(prefix+MANIFEST) is None:
+        return rows, edges
+    manifest = graph.parse(source.blob(prefix + MANIFEST))
+    ids = validate_manifest(manifest, project)
+    config = source.repo.parent / 'local/graph-bindings' / (project + '.json')
+    if config.resolve() != config:
+        raise ValueError('Use direct graph bindings')
+    bindings = graph.parse(config.read_bytes()) if config.exists() else {}
+    if not isinstance(bindings,dict) or not ids <= bindings.keys():
+        raise ValueError('Restore graph bindings for the pinned workflow roster')
+    full = _compose(source, project, commit, manifest, bindings, pin,
+                    dict(graph.validate(rows,edges)), edges)
+    return [graph.node_row(n) for n in full['nodes']], full['edges']
+
+
+def _compose(source, project, journal_commit, saved, bindings, dolt, nodes, journal_edges):
+    prefix = project_relative(project) + '/'
     baseline = dict(nodes)
     registered = {i for i, n in baseline.items() if n['kind'] == 'product'}
     journal_origin = _origin('journal', 'journal:'+project, dolt)

@@ -131,7 +131,9 @@ class Snapshot:
     def rows(self):
         store = self.store or ProjectStore(self.repo,self.pid)
         store.require_readable()
-        rows,edges = store.native.graph_snapshot(self.cli.git_pin(self.repo,self.pid,self.head))
+        from federated_graph_sources import workflow_rows
+        pin = self.cli.git_pin(self.repo,self.pid,self.head)
+        rows,edges = workflow_rows(self.repo,self.pid,self.head,pin,*store.native.graph_snapshot(pin))
         return graph.validate(rows,edges),edges
 
     @cached_property

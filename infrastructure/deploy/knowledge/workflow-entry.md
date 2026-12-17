@@ -82,3 +82,18 @@ with the saved journal and feature IDs through the normal manifest and machine r
 workspace observation cannot replace the exact product record. A passing model proves
 properties of its declared domain. Source correspondence checks and tests are additional
 evidence, not a general proof of program equivalence.
+
+## Distributed inputs and client recovery
+
+W3/W4 read the graph manifest at each journal revision. Restore the matching
+local product bindings before replay. The same composer joins historical Dolt
+rows and current working rows separately with pinned Git objects. Review
+missing contract links, obligations and architecture claims before requesting
+approval. A graph reference alone never grants owner authority.
+
+For an active registered Codex session missing its project hook, invoke
+`python <active-journal>/infrastructure/deploy/tools/workspace.py --project <id> client-context`.
+This reads fresh shared context without recording delivery or redirecting edits.
+Reopen the reported root to receive hooks. Startup reference data can reach
+delegated turns without a user prompt. Only actual prompt events count toward
+prompt delivery. Never infer client trust from a successful explicit read.

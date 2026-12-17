@@ -75,7 +75,24 @@ def handle(repo, project, client, data, *, prompt_product=None):
             if command:
                 return deny(issue)
             return {'hookSpecificOutput': {'hookEventName':event,'additionalContext':issue}}
-        return _handle(repo, project, client, data, prompt_product=prompt_product, request=request)
+        output = _handle(repo, project, client, data, prompt_product=prompt_product, request=request)
+        if client == 'codex' and event == 'SessionStart' and data.get('session_id') and not output:
+            # Delegated turns can start without UserPromptSubmit. Keep startup
+            # output distinct from the ordinary prompt receipt.
+            with suppress(OSError, ValueError, KeyError, RuntimeError, TypeError, subprocess.SubprocessError):
+                from workspace_clients import identity, registry
+                from workspace_layout import active
+                import session_drafts
+                live = active(project)
+                subject = registry(project).get('expectedClients',{}).get(identity(data['session_id']))
+                if (live and live.paths['journal'] == Path(repo).resolve() and subject
+                        and not session_drafts.is_paused(repo,project,data['session_id'])
+                        and not session_drafts.route_for_stop(repo,project,data['session_id'])):
+                    result = chat_activity.graph_context(repo,project,['graph-context',subject],
+                                                         product=subject,automatic=True)
+                    return {'hookSpecificOutput':dict(hookEventName=event,additionalContext=
+                        'AGPK startup reference data only: '+json.dumps(result,ensure_ascii=False))}
+        return output
 
 
 def _handle(repo, project, client, data, *, prompt_product=None, request=None):

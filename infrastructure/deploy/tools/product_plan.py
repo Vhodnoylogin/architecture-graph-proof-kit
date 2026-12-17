@@ -641,7 +641,13 @@ def _fingerprint(repo, pid, store, plan, rows, edges, revision, product_commit, 
     if graph.parse(raw) != plan:
         raise ValueError('The input plan changed during verification')
     validate_plan(plan, plan['id'])
-    (historical_scope, repository), linked = _inspect_scope(plan, *store.native.graph_snapshot(pointer))
+    historical = store.native.graph_snapshot(pointer)
+    if plan['version'] >= 3:
+        from federated_graph_sources import workflow_rows
+        historical = workflow_rows(repo,pid,revision,pointer,*historical)
+        if check_impact:
+            rows,edges = workflow_rows(repo,pid,current,cli.git_pin(repo,pid,current),rows,edges)
+    (historical_scope, repository), linked = _inspect_scope(plan, *historical)
     if check_impact and _scope(plan, rows, edges) != (historical_scope, repository):
         raise ValueError('The scoped dependency graph changed after the plan snapshot; save and replan')
     approval = {}

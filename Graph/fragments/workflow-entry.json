@@ -14,7 +14,9 @@
     "model-before-implementation",
     "missing-only-portable-debt",
     "recheck-scoped-inputs",
-    "separate-model-and-implementation"
+    "separate-model-and-implementation",
+    "read-pinned-product-scope",
+    "separate-startup-from-prompt-receipts"
   ],
   "graph": {
     "nodes": [
@@ -56,6 +58,10 @@
     "infrastructure/deploy/tools/workspace_review.py",
     "infrastructure/deploy/tools/cycle_supervisor.py",
     "infrastructure/deploy/tools/product_plan.py",
-    "docs/development/workflow-entry-review.md"
+    "docs/development/workflow-entry-review.md",
+    "docs/development/FederatedAdmission.lean",
+    "infrastructure/deploy/tools/product_baselines.py",
+    "infrastructure/deploy/tools/workspace_clients.py",
+    "infrastructure/deploy/tools/federated_graph_sources.py"
   ]
 }

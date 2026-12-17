@@ -205,6 +205,28 @@ def status(layout, *, cwd=_UNSPECIFIED, clientProject=None, handler=None, truste
                     reportedTrust='unknown' if trusted is None else 'trusted' if trusted else 'declined',
                     trustSource=str(repo.parent/'.codex/hooks.json'),desktopDelivery='independent-confirmation-required')
 
+def registered_context(layout, session):
+    """Read-only recovery. Never synthesize a prompt, turn or delivery receipt."""
+    from workspace_storage import route_lease
+    from chat_activity import graph_context
+    with route_lease(layout.project):
+        route = registry(layout.project)
+        if layout.machine != route['machine'] or layout.manifest != route['manifest']:
+            raise ValueError('Reload the active workspace')
+        subject = route.get('expectedClients',{}).get(identity(session))
+        if not subject:
+            raise ValueError('Register this client in the active workspace first')
+        repo = layout.paths['journal']
+        if issue := session_issue(repo,layout.project):
+            raise ValueError(issue)
+        import session_drafts
+        if session_drafts.is_paused(repo,layout.project,session) or session_drafts.route_for_stop(repo,layout.project,session):
+            raise ValueError('Inspect the private session route before reading shared context')
+        result = graph_context(repo,layout.project,['graph-context',subject],product=subject,automatic=True)
+        return dict(root=str(layout.root), journal=str(repo), context=result,
+                    delivery='explicit-read', automaticDeliveryConfirmed=False)
+
+
 def hook_event(repo,project,data,output):
     # This is local hook evidence only. It cannot identify a parent Desktop
     # process, prove UI trust or demonstrate that the user saw the output.

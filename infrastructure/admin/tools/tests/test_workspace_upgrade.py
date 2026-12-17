@@ -29,6 +29,11 @@ class PackageSwitchTests(unittest.TestCase):
         write(self.old.paths['state']/'activation.json',before)
         write(self.registry,upgrade._route(self.old,before))
 
+    def test_context_rejects_unregistered_session(self):
+        from workspace_clients import registered_context
+        with self.assertRaisesRegex(ValueError,'Register this client'):
+            registered_context(self.old,'unknown')
+
     def layout(self,name):
         return Layout(dict(project='demo',version=1,products=[],cacheBytes=0,
                            paths=dict(journal='book',state='state',tmp='tmp',cache='cache',recovery='backup')),

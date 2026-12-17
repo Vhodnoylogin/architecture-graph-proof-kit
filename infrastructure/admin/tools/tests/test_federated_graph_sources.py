@@ -69,6 +69,21 @@ class FederatedGraphTest(unittest.TestCase):
             return sources.load_sources(self.journal, 'demo', revision or self.rev, data,
                                         self.repos if bindings is None else bindings)
 
+    def workflow(self):
+        return sources.workflow_rows(self.journal,'demo',self.rev,'0'*32,
+                                     [graph.node_row(n) for n in self.shared],[])
+
+    def test_workflow_scope_reads_pinned_product_despite_dirty_snapshot(self):
+        from product_baselines import scope
+        self.put(self.root,'local/graph-bindings/demo.json',{k:str(v) for k,v in self.repos.items()})
+        self.put(self.repos['app'], sources.SNAPSHOT, {'version':999})
+        rows,edges = self.workflow()
+        self.assertIn(('uses-runtime','work','api'),scope(graph.validate(rows,edges),edges,'app')[2])
+
+    def test_workflow_cannot_silently_drop_missing_checkout(self):
+        with self.assertRaisesRegex(ValueError,'Restore graph bindings'):
+            self.workflow()
+
     def test_exact_objects_cross_links_and_changes(self):
         first = self.read()
         origin = first['origins']['nodes']['work'][0]

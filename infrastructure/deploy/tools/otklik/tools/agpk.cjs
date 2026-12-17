@@ -14,13 +14,13 @@ function stable(x) {
 function digest(x) {
   return createHash('sha256').update(JSON.stringify(stable(x))).digest('hex');
 }
-function compile({project,task,instance,node,definition}) {
-  for (const key of [project,task,instance,node])
+function compile({project,task,instance,form,node,definition}) {
+  for (const key of [project,task,instance,form,node])
     if (typeof key !== 'string' || !key.trim()) throw Error('Specify task scope and graph node');
   for (const q of definition.questions) {
     if (!q.id || (q.options || []).some(o=>!o.id)) throw Error('Require stable question and option IDs');
   }
-  const scope = {project,task,instance,node};
+  const scope = {project,task,instance,form,node};
   const seed = digest({scope,definition});
   const id = [seed.slice(0,8),seed.slice(8,12),'5'+seed.slice(13,16),'8'+seed.slice(17,20),seed.slice(20,32)].join('-');
   const stamp = '1970-01-01T00:00:00.000Z';

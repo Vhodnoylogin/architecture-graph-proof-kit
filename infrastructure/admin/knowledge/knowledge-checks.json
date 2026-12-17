@@ -314,7 +314,7 @@
         "infrastructure/deploy/tools/project_adapter.py": "ee4c540ebdc8f3cc096594770981e6fe0fa9d09ae12e9c8c67c39ca03c8ee7d9",
         "infrastructure/deploy/tools/project_architecture.py": "a2c4b62bcf98e53b79300f35af9bcd5e6b42a9427048454b30671437bc7f8a2c",
         "infrastructure/deploy/tools/project_module.py": "ad5f660c8279ef4b4c59fa6d71b16444f3eea7d2b1c67fa50cb625e7342212b2",
-        "infrastructure/deploy/tools/questionnaire.py": "84f0f22c77efa51ffbc5e9b83848288cfe6888b25800d0b246df88e0620fcbc7",
+        "infrastructure/deploy/tools/questionnaire.py": "3946bd5ec97149ae9070be713609c541f8b5ef6c1211e0e7864e367ed4ae8b17",
         "infrastructure/deploy/tools/resource_manager.py": "169f1dc5356f4b1b256f71093b68be75d14dd1f2b6f0c6dc6e94e2154dcaca57",
         "infrastructure/deploy/tools/retained_journal.py": "936cc4a0d0531db8dffcdd316efac17565ce70a712077066a130345d7e6a6f95",
         "infrastructure/deploy/tools/role_contract.py": "7e788925273c7d1e515915ee471f8b879800d37a792e095145eb3beb31ed9b16",
@@ -353,7 +353,7 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T16:09:39.455120+00:00",
+      "checkedAt": "2026-12-17T16:11:05.050635+00:00",
       "actor": "AGPK",
       "evidence": [
         "Reviewed guided setup, optional client files, pinned profiles and task-owned resource dispatch. AI responses, queued resume, fixed questionnaire and no implicit approval."
@@ -615,7 +615,7 @@
         "infrastructure/deploy/tools/project_adapter.py": "ee4c540ebdc8f3cc096594770981e6fe0fa9d09ae12e9c8c67c39ca03c8ee7d9",
         "infrastructure/deploy/tools/project_architecture.py": "a2c4b62bcf98e53b79300f35af9bcd5e6b42a9427048454b30671437bc7f8a2c",
         "infrastructure/deploy/tools/project_module.py": "ad5f660c8279ef4b4c59fa6d71b16444f3eea7d2b1c67fa50cb625e7342212b2",
-        "infrastructure/deploy/tools/questionnaire.py": "84f0f22c77efa51ffbc5e9b83848288cfe6888b25800d0b246df88e0620fcbc7",
+        "infrastructure/deploy/tools/questionnaire.py": "3946bd5ec97149ae9070be713609c541f8b5ef6c1211e0e7864e367ed4ae8b17",
         "infrastructure/deploy/tools/resource_manager.py": "169f1dc5356f4b1b256f71093b68be75d14dd1f2b6f0c6dc6e94e2154dcaca57",
         "infrastructure/deploy/tools/retained_journal.py": "936cc4a0d0531db8dffcdd316efac17565ce70a712077066a130345d7e6a6f95",
         "infrastructure/deploy/tools/role_contract.py": "7e788925273c7d1e515915ee471f8b879800d37a792e095145eb3beb31ed9b16",
@@ -654,7 +654,7 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T16:09:39.647487+00:00",
+      "checkedAt": "2026-12-17T16:11:05.238903+00:00",
       "actor": "AGPK",
       "evidence": [
         "Reviewed guided setup, optional client files, pinned profiles and task-owned resource dispatch. AI responses, queued resume, fixed questionnaire and no implicit approval."

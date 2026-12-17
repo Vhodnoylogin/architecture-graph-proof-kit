@@ -28,7 +28,7 @@ def questionnaire(task,spec,apply):
         if direct(folder/'responses.json').is_file() and (folder/'responses.json').stat().st_nlink != 1:
             raise ValueError('Shared response file')
         file = child(folder,'request.json')
-        scope = dict(project=layout.project,task=task.id,instance=state['instance'])
+        scope = dict(project=layout.project,task=task.id,instance=state['instance'],form=spec['id'])
         if action=='prepare':
             request = dict(scope,node=spec['node'],definition=spec['definition'])
             from federated_graph import local_store
@@ -64,5 +64,21 @@ def questionnaire(task,spec,apply):
         direct(folder/'responses.json')
     # No task lock while a human is answering. Ctrl+C ends the foreground server.
     with acquire('questionnaire',budget,project_id=layout.project):
-        subprocess.run(argv,input=raw,cwd=folder,check=True)
+        with task.locked():
+            current = task.load()
+            if (current['phase']!='active' or current['instance']!=state['instance']
+                    or read(file)!=request):
+                raise ValueError('Task or questionnaire changed in queue')
+            path = direct(folder/'responses.json')
+            if path.exists() and path.stat().st_nlink != 1:
+                raise ValueError('Shared response file')
+            proc = subprocess.Popen(argv,stdin=subprocess.PIPE,cwd=folder)
+        with proc:
+            try:
+                proc.communicate(raw)
+            except BaseException:
+                proc.terminate()
+                raise
+            if proc.returncode:
+                raise subprocess.CalledProcessError(proc.returncode,argv)
     return dict(status='stopped')

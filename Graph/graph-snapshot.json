@@ -2,10 +2,12 @@
   "version": 1,
   "product": "architecture-toolkit",
   "nodes": [
+    {"id":"domain-profiles","kind":"feature","payload":{"title":"Compile reusable domains into project-owned proposals","state":"planned"}},
     {"id":"product-description","kind":"feature","payload":{"title":"Derive a reviewed specification and track verification limits","state":"implemented"}},
     {"id":"graph-publication","kind":"feature","payload":{"title":"Verify scoped publication, render graph views and recover archives","state":"implemented"}},
     {"id":"project-journal-monitor","kind":"feature","payload":{"title":"Report journal source integrity separately from product admission and client delivery","state":"implemented"}},
     {"id":"task-journal-save","kind":"feature","payload":{"title":"Publish task proposals and observations independently","state":"implemented"}},
+    {"id":"agpk-profile-local-control","kind":"requirement","payload":{"entry":"agpk-profile-local-control"}},
     {"id":"agpk-journal-isolation","kind":"requirement","payload":{"entry":"agpk-journal-isolation"}},
     {"id": "project-procedures", "kind": "feature", "payload": {"title": "Load adopted project procedures from the graph revision in dependency order", "state": "implemented"}},
     {"id": "agpk-procedure-isolation", "kind": "requirement", "payload": {"entry": "agpk-procedure-isolation"}},
@@ -135,8 +137,10 @@
     {"id": "multi-product-turn", "kind": "feature", "payload": {"title": "Track every product context and result with independent journal and source revisions", "state": "implemented"}}
   ],
   "edges": [
+    {"source_id":"domain-profiles","relation":"belongs-to","target_id":"architecture-toolkit"},
     {"source_id":"product-description","relation":"belongs-to","target_id":"architecture-toolkit"},
     {"source_id":"graph-publication","relation":"belongs-to","target_id":"architecture-toolkit"},
+    {"source_id":"agpk-profile-local-control","relation":"specifies","target_id":"domain-profiles"},
     {"source_id":"agpk-journal-isolation","relation":"specifies","target_id":"product-description"},
     {"source_id":"agpk-journal-isolation","relation":"specifies","target_id":"graph-publication"},
     {"source_id":"project-journal-monitor","relation":"belongs-to","target_id":"architecture-toolkit"},

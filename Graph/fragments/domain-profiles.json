@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "id": "domain-profiles",
+  "product": "architecture-toolkit",
+  "base": "cd37d2ecee5a1c8a8a5368bd40c2a2454f074809",
+  "features": [
+    "domain-profiles"
+  ],
+  "requirements": [
+    "REQ-LOCAL-PROFILE-OWNERSHIP"
+  ],
+  "obligations": [
+    "DISTINCT-LINEAGES",
+    "NO-AUTO-ADOPTION",
+    "PRESERVE-LOCAL",
+    "REPLAY-LOCK"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "agpk-profile-local-control",
+        "kind": "requirement"
+      },
+      {
+        "id": "domain-profiles",
+        "kind": "feature"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-profile-local-control",
+        "relation": "specifies",
+        "target_id": "domain-profiles"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "domain-profiles",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/admin/tools/domain_profiles.py",
+    "infrastructure/deploy/tools/profile_bundle.py"
+  ]
+}

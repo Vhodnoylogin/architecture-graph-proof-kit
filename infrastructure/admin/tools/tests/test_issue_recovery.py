@@ -39,6 +39,7 @@ class AutomaticRecovery(unittest.TestCase):
         store.get.return_value = dict(journalCommit=self.head, graph=dict(journalGraph=idx))
         self.enterContext(patch('federated_graph.local_store', return_value=store))
         self.enterContext(patch('workspace_layout.git', return_value=self.head))
+        self.enterContext(patch('product_description.policy', return_value={}))
         self.enterContext(patch('workspace_task.scope', return_value=dict(
             contexts={p: dict(commit=sha) for p, sha in self.pins.items()})))
         self.enterContext(patch('journal_assignment.progress', return_value=[

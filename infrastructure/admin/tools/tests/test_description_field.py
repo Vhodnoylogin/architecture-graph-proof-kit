@@ -107,3 +107,23 @@ class Field(unittest.TestCase):
         api.gate(self.layout,self.task.load())
         graph = self.cli()['events'][-1]['result']['graph']
         self.assertEqual(graph['nodes']['field']['status'],'passed')
+
+    def test_previous_revision_cannot_block_new_subject(self):
+        self.doc['subject']='pricing'
+        self.prepare()
+        path = next(self.j.rglob('a'*32+'.json'))
+        rows = json.loads(path.read_bytes())
+        def put_result(path, sha, status):
+            result = dict(commit=sha,status=status)
+            write(path, rows+[dict(version=1,previous=api.digest(rows[-1]),
+                                   policy=rows[-1]['policy'],result=result)])
+        put_result(path, 'c'*40, 'limited')
+        put_result(path.with_name('b'*32+'.json'), 'd'*40, 'checked')
+        api.require_issue_result(self.layout,'billing','pricing',commit(self.j),'d'*40)
+
+    def test_matching_actual_and_fault_rejected(self):
+        case = dict(expected='30',oracle='Three seats cost thirty')
+        proof = dict(observed=case['oracle'],actual='30',negative='30',
+                     command='run',runner='example',outcome='assertion-failed')
+        with self.assertRaisesRegex(ValueError,'control'):
+            api.control(case,proof)

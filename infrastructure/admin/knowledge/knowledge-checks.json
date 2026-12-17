@@ -294,7 +294,7 @@
         "infrastructure/deploy/tools/product_controls.py": "67dabd3e0e898523369bec177d1c6b6c44e6f4cea7368df8dd2017d9304dd1da",
         "infrastructure/deploy/tools/product_cpp_ast.py": "54d918f693a1df5ed6e1ba0be3e4a1e92082e5d21037e239ee8d9f20a9e940aa",
         "infrastructure/deploy/tools/product_cpp_oracle.py": "5eaeb557216789429539a603c385c88e68295c4505837923c75421ac9fd6e71b",
-        "infrastructure/deploy/tools/product_description.py": "473030cb9c6753ea23e333e94b69427ffa211b8396265060f45eebd6b1df11f5",
+        "infrastructure/deploy/tools/product_description.py": "10dab89005715f341770234c5eceb1391be2f778b283c327903d0cad1140ab85",
         "infrastructure/deploy/tools/product_development.py": "697b272ed5e81183d15c0eac3d3fb19883805b3dd01d19029d8f5fdab713a106",
         "infrastructure/deploy/tools/product_identity.py": "bffa1a0f9fd0b4e2d9dcd3f3b60ac18a75622118650d40f2c7b79ebdec281710",
         "infrastructure/deploy/tools/product_intake.py": "7a273d719cefaf148f6caeac5bdc2e6d29e970da7bec53b07e0eb5c9a6a5b0c4",
@@ -343,7 +343,7 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T11:22:52.829833+00:00",
+      "checkedAt": "2026-12-17T11:38:06.712264+00:00",
       "actor": "AGPK",
       "evidence": [
         "Reviewed description enrollment, exact baseline and end checks, limited acceptance and independent W4 gates. Description.lean and product description tests."
@@ -585,7 +585,7 @@
         "infrastructure/deploy/tools/product_controls.py": "67dabd3e0e898523369bec177d1c6b6c44e6f4cea7368df8dd2017d9304dd1da",
         "infrastructure/deploy/tools/product_cpp_ast.py": "54d918f693a1df5ed6e1ba0be3e4a1e92082e5d21037e239ee8d9f20a9e940aa",
         "infrastructure/deploy/tools/product_cpp_oracle.py": "5eaeb557216789429539a603c385c88e68295c4505837923c75421ac9fd6e71b",
-        "infrastructure/deploy/tools/product_description.py": "473030cb9c6753ea23e333e94b69427ffa211b8396265060f45eebd6b1df11f5",
+        "infrastructure/deploy/tools/product_description.py": "10dab89005715f341770234c5eceb1391be2f778b283c327903d0cad1140ab85",
         "infrastructure/deploy/tools/product_development.py": "697b272ed5e81183d15c0eac3d3fb19883805b3dd01d19029d8f5fdab713a106",
         "infrastructure/deploy/tools/product_identity.py": "bffa1a0f9fd0b4e2d9dcd3f3b60ac18a75622118650d40f2c7b79ebdec281710",
         "infrastructure/deploy/tools/product_intake.py": "7a273d719cefaf148f6caeac5bdc2e6d29e970da7bec53b07e0eb5c9a6a5b0c4",
@@ -634,7 +634,7 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T11:22:53.014121+00:00",
+      "checkedAt": "2026-12-17T11:38:06.897183+00:00",
       "actor": "AGPK",
       "evidence": [
         "Reviewed description enrollment, exact baseline and end checks, limited acceptance and independent W4 gates. Description.lean and product description tests."

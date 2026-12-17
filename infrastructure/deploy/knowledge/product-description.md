@@ -51,7 +51,7 @@ Map changed paths to module, symbol, interface and requirement under technical.
 Report each result with test digest, commit, status and reason. For passed
 include detected fault, journal evidence path and SHA256 of the Git blob.
 The JSON artifact contains test digest, commit, runner, command, observed oracle,
-fault, distinct negative observation and outcome assertion-failed. These are
+fault, actual matching the case's expected string, distinct negative observation and outcome assertion-failed. These are
 reported controls. Retain the actual runner receipts and W4 evidence separately.
 Use product_test_efficacy for supported Python controls and supported compiler
 profiles for C++. Other runtimes need qualified project adapters.
@@ -70,7 +70,11 @@ It cannot prove the command covers other behavior. Never store secrets.
 Use field {} for execution or skipped with reason for missing access. Only
 non-code work can omit field use as na. See test_description_field.py.
 Supply a verified provider first. Exercise a candidate in an isolated consumer
-using exact dependency pins. Keep the installed version and old consumer until
+using exact dependency pins. For a proposed change add upgrades[provider]
+with previous (old revision) and instance (provider stream ID). Its checked
+result must already exist at the journal revision preceding consumer review.
+The consumer field run establishes eligibility only. Adopt explicitly through
+the existing project acceptance process. Keep the installed version and old consumer until
 explicit adoption. This protocol never switches dependency versions.
 
 Changed inputs invalidate the whole scoped review. Resubmit a skipped check on

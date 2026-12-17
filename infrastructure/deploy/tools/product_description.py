@@ -50,6 +50,7 @@ def evaluate(document, history):
     for name, value in d['dependencies'].items():
         key(name)
         revision(value)
+    require(set(d.get('upgrades',{})) <= set(d['dependencies']), 'Unknown provider')
     queue = d['backlog'] + d['bugs']
     require(len(queue) == len(set(queue)) and set(queue) == set(req), 'Reconcile backlog')
     require({'critic','formal'} <= d['checks'].keys() and type(d['budget']) is int and
@@ -65,6 +66,8 @@ def evaluate(document, history):
         fields(row, 'id requirement case oracle fault')
         name = key(row['id'])
         require(name not in tests and row['requirement'] in req, 'Duplicate or orphan case')
+        if 'expected' in row:
+            fields(row, 'expected')
         tests[name] = row
     require({t['requirement'] for t in tests.values()} == set(req), 'Uncovered requirement')
     if d['kind'] == 'code':
@@ -259,14 +262,13 @@ def implement(layout, checkout, product, frozen, data, adapters, apply, state):
         else:
             fields(result,'evidence detected')
             require(result['detected']==spec['tests'][name]['fault'], 'Wrong control')
+            fields(spec['tests'][name], 'expected')
             proof = verify_blob(layout.paths['journal'], result['evidence'], result['sha256'],
                                 git(layout.paths['journal'],'rev-parse','HEAD'))
             require(result['evidence'].startswith(root(layout.project)+'knowledge/'), 'Use journal evidence')
             require(proof['test']==result['test'] and proof['commit']==sha and
-                    proof['observed']==spec['tests'][name]['oracle'] and
-                    proof['fault']==result['detected'] and proof['negative']!=proof['observed'] and
-                    proof['outcome']=='assertion-failed', 'Unrelated test evidence')
-            fields(proof,'negative command runner')
+                    proof['fault']==result['detected'], 'Unrelated test evidence')
+            control(spec['tests'][name],proof)
     field = data['field']
     name = doc.get('adapter')
     if name:
@@ -286,6 +288,23 @@ def implement(layout, checkout, product, frozen, data, adapters, apply, state):
         if field['status']=='skipped':
             limits.append(dict(check='field',reason=field['reason'],inputs=digest([spec,sha])))
     graph = json.loads(json.dumps(frozen['review']['graph']))
+    for provider, pin in doc['dependencies'].items():
+        node = 'provider/'+provider
+        graph['nodes'][node] = dict(commit=pin,accepted=False)
+        graph['edges'].extend([['dependencies/'+provider,node],[node,'field']])
+        if provider in doc.get('upgrades',{}):
+            candidate = doc['upgrades'][provider]
+            old = candidate['previous']
+            revision(old)
+            require(old != pin, 'Supply previous dependency revision')
+            source = root(layout.project)+'knowledge/descriptions/'+provider+'/'+key(candidate['instance'])+'.json'
+            receipts = read_chain(layout.paths['journal'],source,frozen['journal'])
+            require(receipts and receipts[-1].get('result',{}).get('commit') == pin and
+                    receipts[-1]['result']['status']=='checked', 'Check provider before consumer')
+            graph['nodes'][node].update(previous=old,receipt=digest(receipts[-1]))
+            if field['status']=='na':
+                raise ValueError('Check provider changes through the consumer')
+            graph['nodes'][node]['eligibleForAdoption']=field['status']=='passed' and not (limits or failures or unknown)
     graph['nodes'].update(implementation=dict(commit=sha, files=data['technical']),
                           results=data['results'], field=field)
     graph['edges'].extend([['spec','implementation'],['implementation','results'],['results','field']])
@@ -300,6 +319,13 @@ def implement(layout, checkout, product, frozen, data, adapters, apply, state):
         graph['edges'].extend([[node,n] for n in ('spec','implementation','results','field')])
     return dict(spec=data['spec'],inputs=digest(doc),commit=sha,graph=graph,limitations=limits,failures=failures,unknown=unknown,
                 status='blocked' if failures or unknown else 'limited' if limits else 'checked')
+
+
+def control(case, proof):
+    fields(proof,'negative actual command runner')
+    require(proof['observed']==case['oracle'] and proof['actual']==case['expected']
+            and proof['negative']!=proof['actual'] and proof['outcome']=='assertion-failed',
+            'Check control observations')
 
 
 def verify_blob(repo, path, expected, sha):
@@ -394,9 +420,6 @@ def gate(layout,state,files=None):
 
 def require_issue_result(layout, product, subject, head, sha):
     repo = layout.paths['journal']
-    path = root(layout.project)+'architecture/descriptions.json'
-    if not (repo/'.git').exists():
-        return
     if product not in policy(repo, layout.project, head):
         return
     folder = root(layout.project)+'knowledge/descriptions/'+key(product)+'/'
@@ -406,6 +429,9 @@ def require_issue_result(layout, product, subject, head, sha):
         prior = next((row for row in reversed(rows) if 'document' in row),None)
         if prior and prior['document'].get('subject') == subject:
             result = rows[-1].get('result',{})
+            if result.get('commit') and result['commit'] != sha:
+                continue
+            dependencies(layout,prior['document'])
             matched.append(result.get('commit') == sha and result.get('status') == 'checked'
                            and rows[-1]['policy']==digest(policy(repo,layout.project,head)[product]))
     require(matched and all(matched), 'Pending description acceptance')

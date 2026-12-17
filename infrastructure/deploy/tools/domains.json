@@ -1,0 +1,65 @@
+[
+  {
+    "id": "mathematics",
+    "version": 1,
+    "purpose": "Formal reasoning and computational experiments",
+    "procedures": {
+      "math-assumptions": {
+        "action": "Separate axioms from goals. State the domain and exhibit a witness.",
+        "check": "Record the witness and a rejected counterexample.",
+        "state": "adopted",
+        "after": []
+      },
+      "math-replay": {
+        "action": "Select a compatible proof tool by role and budget the run with the shared resource manager.",
+        "check": "Replay the proof against pinned imports. Record tool version, resource use and any unproved obligations.",
+        "state": "adopted",
+        "after": [
+          "math-assumptions"
+        ]
+      }
+    }
+  },
+  {
+    "id": "writing",
+    "version": 1,
+    "purpose": "Long-form narrative continuity",
+    "procedures": {
+      "story-canon": {
+        "action": "Index characters, time, locations and established facts with chapter references.",
+        "check": "Trace each changed fact back to a passage or an explicit revision.",
+        "state": "adopted",
+        "after": []
+      },
+      "story-continuity": {
+        "action": "Compare a new chapter with earlier facts and planned reveals.",
+        "check": "Resolve conflicts or record intentional exceptions with chapter references.",
+        "state": "adopted",
+        "after": [
+          "story-canon"
+        ]
+      }
+    }
+  },
+  {
+    "id": "kit-development",
+    "version": 1,
+    "purpose": "Reusable infrastructure and independent project overlays",
+    "procedures": {
+      "kit-boundary": {
+        "action": "Separate portable guarantees from local customizations.",
+        "check": "Demonstrate the behavior on unrelated project fixtures.",
+        "state": "adopted",
+        "after": []
+      },
+      "kit-transfer": {
+        "action": "Check whether independent local remedies address the same limitation.",
+        "check": "Record source revisions, exceptions and the decision to keep local, propose a domain or review for core.",
+        "state": "adopted",
+        "after": [
+          "kit-boundary"
+        ]
+      }
+    }
+  }
+]

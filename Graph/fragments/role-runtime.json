@@ -13,7 +13,10 @@
     "ADOPTED",
     "CAPACITY",
     "DISTINCT",
-    "EXPLICIT-DELEGATION"
+    "EXPLICIT-DELEGATION",
+    "LOCAL-OPT-IN",
+    "ONE-PLAN-DISPATCH",
+    "FINAL-ANSWER"
   ],
   "graph": {
     "nodes": [
@@ -46,6 +49,7 @@
   },
   "implementationPaths": [
     "infrastructure/deploy/tools/role_runtime.py",
-    "infrastructure/deploy/tools/workspace.py"
+    "infrastructure/deploy/tools/workspace.py",
+    "infrastructure/deploy/tools/ai_executor.py"
   ]
 }

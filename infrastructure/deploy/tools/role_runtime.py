@@ -88,7 +88,8 @@ def dispatch(task,spec,apply):
         return _dispatch(task,spec,apply)
 
 
-def _dispatch(task,spec,apply):
+def _dispatch(task,spec,apply,expected=None):
+    import ai_executor
     from resource_manager import Resources,run,snapshot
     from project_architecture import resolve
     layout = task.layout
@@ -106,6 +107,8 @@ def _dispatch(task,spec,apply):
     if (registry['project'] != layout.project or registry['digest'] != doc['digest']
             or doc['state'] != 'adopted'):
         raise ValueError('Review host bindings for this exact adopted profile')
+    if expected is not None and registry != expected:
+        raise ValueError('Changed local dispatch consent')
     cap = snapshot(query_gpus=True)
     pool = []
     bindings = {}
@@ -115,6 +118,10 @@ def _dispatch(task,spec,apply):
         if name in bindings:
             raise ValueError('Duplicate executor')
         bindings[name] = entry
+        if entry.get('currentLead') is True:
+            if entry['position'] != 'lead-model' or entry['capabilities'] != ['decide']:
+                raise ValueError('Only reserve the current decision maker')
+            entry = dict(entry,sessionOwner=state['owner'],instance=state['instance'])
         if 'sessionOwner' in entry:
             if entry['position'] not in ('lead-model','provider-agent'):
                 raise ValueError('Only live client roles can be reserved')
@@ -130,6 +137,8 @@ def _dispatch(task,spec,apply):
         if (not isinstance(args,list) or not all(isinstance(x,str) for x in args)
                 or exe.suffix.lower() in ('.cmd','.bat') or not entry['qualification'].strip()):
             raise ValueError('Use qualified native adapters and fixed arguments')
+        if entry['position'] in ('provider-agent','local-agent','lead-model'):
+            ai_executor.validate(entry)
         files = entry.get('files',{})
         valid = (all(direct(Path(k)).is_file() and digest(direct(Path(k)))==v for k,v in files.items())
                  and exe.is_file() and os.access(exe,os.X_OK) and digest(exe)==entry['sha256']
@@ -164,21 +173,84 @@ def _dispatch(task,spec,apply):
                     or digest(direct(exe)) != entry['sha256']
                     or resolve(repo,layout.project,git(repo,'rev-parse','HEAD')).get('rolePlan')!=doc):
                 raise ValueError('Task, role plan or executable changed in queue')
+        ai = role in ('brain','critic','routine','free')
+        cwd = layout.root
+        if ai:
+            text = ai_executor.prompt(role,text)
+            cwd = child(task.root(state),'ai-'+uuid4().hex)
+            cwd.mkdir(exist_ok=False)
         event = dict(id=name,role=role,binary=entry['sha256'],identity=entry['identity'],
                      input=sha256(text.encode()).hexdigest(),status='requested')
         record['events'].append(event)
         write(receipt,record)
         env = {k:v for k,v in os.environ.items() if k.upper() in
                ('SYSTEMROOT','WINDIR','PATH','TEMP','TMP','LANG','HOME','USERPROFILE')}
-        proc = run(name,[str(exe),*entry['args']],resources=Resources(**entry['resources']),
-                   project_id=layout.project,prelaunch=check,cwd=layout.root,env=env,
+        try:
+            proc = run(name,[str(exe),*entry['args']],resources=Resources(**entry['resources']),
+                   project_id=layout.project,prelaunch=check,cwd=cwd,env=env,
                    input=text.encode(),capture_output=True,timeout=entry.get('timeout',120))
+        except (OSError,ValueError,RuntimeError,subprocess.SubprocessError):
+            event.update(status='failed')
+            write(receipt,record)
+            raise
+        finally:
+            if ai:
+                try:
+                    cwd.rmdir()
+                except OSError:
+                    event['retained'] = str(cwd)
         event.update(ticket=proc.resource_ticket,code=proc.returncode,status='failed' if proc.returncode else 'returned',
                      output=sha256(proc.stdout).hexdigest(),stderr=sha256(proc.stderr).hexdigest())
         write(receipt,record)
         proc.check_returncode()
+        if ai:
+            try:
+                output = ai_executor.answer(entry.get('protocol','text-utf8'),proc.stdout)
+            except ValueError:
+                event.update(status='invalid-response')
+                write(receipt,record)
+                raise
+            event.update(answer=sha256(output.encode()).hexdigest())
+            write(receipt,record)
+            return output
         return proc.stdout.decode('utf8',errors='replace')
 
     result = execute(doc,pool,jobs,launch,delegate)
     write(receipt,dict(record,status=result['status'],missing=result['missing']))
     return dict(result,receipt=str(receipt))
+
+def after_plan(task,plan):
+    """Only local registration can opt a project into plan transmission."""
+    path = child(task.layout.paths['state'],'role-executors.json')
+    if not path.exists():
+        return None
+    with task.locked():
+        registry = read(path)
+        roles = registry.get('autoPlan',[])
+        if not roles:
+            return None
+        if (not isinstance(roles,list) or len(set(roles)) != len(roles)
+                or not set(roles) <= {'critic','routine'}):
+            raise ValueError('Select critic and/or routine for automatic plans')
+        state = task.load()
+        if not isinstance(plan,str) or state['plan'] != plan:
+            raise ValueError('Changed or invalid plan')
+        keyhash = sha256(json.dumps([plan,registry],sort_keys=True).encode()).hexdigest()
+        marker = child(task.layout.paths['state'],'role-runs/'+state['instance']+'/'+keyhash+'.json')
+        if marker.exists():
+            # Even a cached answer needs the same adopted journal policy.
+            from project_architecture import resolve
+            repo = task.layout.paths['journal']
+            doc = resolve(repo,task.layout.project,git(repo,'rev-parse','HEAD')).get('rolePlan')
+            if not doc or doc['state']!='adopted' or doc['digest']!=registry['digest']:
+                raise ValueError('Changed role plan')
+            old = read(marker)
+            return dict(status='previous',previousStatus=old['status'],record=str(marker))
+        spec = dict(jobs={r:plan for r in roles})
+        preview = _dispatch(task,spec,False,registry)
+        if preview['missing']:
+            return dict(preview,status='blocked')
+        write(marker,dict(status='started'))
+        result = _dispatch(task,spec,True,registry)
+        write(marker,result)
+        return result

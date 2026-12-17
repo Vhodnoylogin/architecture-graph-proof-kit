@@ -308,9 +308,18 @@ def task_command(task,op,spec,opts):
                 result['publications']=dict(status='pending',error=type(exc).__name__)
         return result
     if op in ('start','resume'):
+        if spec.get('plan') and opts.project and os.getenv('CODEX_THREAD_ID',opts.session) != opts.session:
+            raise ValueError('Use the current session')
         state = task.start(**spec) if op=='start' else task.resume(**spec)
         if state['phase']=='starting':
             return dict(state,status='starting',repair='Inspect pool, then resume after a compatible checkout is available')
+        if spec.get('plan') and opts.project and state['phase']=='active':
+            from role_runtime import after_plan
+            batch = after_plan(task,spec['plan'])
+            if batch:
+                state = dict(state,roleRun=batch)
+                if batch['status'] in ('failed','blocked') or batch.get('previousStatus','complete')!='complete':
+                    state.update(returnCode=2)
         from test_design import workflow
         from workflow_entry import policies,guidance
         policy=policies(task.layout.paths['journal'],task.layout.project)

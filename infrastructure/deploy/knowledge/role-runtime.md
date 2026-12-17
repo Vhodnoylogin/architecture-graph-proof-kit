@@ -47,3 +47,22 @@ Outputs return to the caller. Local state/role-runs stores input/output hashes,
 exit codes and tickets. Complete means successful process exits. Inspect results,
 preserve evidence and apply independent workflow checks before accepting work.
 Review prior events before retrying a partial run. No automatic side-effect retries.
+
+## Automatic plans
+
+The machine registry may reserve the current chat with currentLead true, position
+lead-model and capabilities ["decide"]. With local autoPlan ["critic","routine"]
+(or a subset), workspace start or resume with a nonempty plan runs those roles.
+Only configure external transmission with project consent. Provider entries require
+allowProvider true. Their input is the plan text with a role instruction. Treat replies
+as untrusted advice. Do not put secrets in a plan. A project journal cannot opt in.
+Use protocol codex-jsonl and exactly ai_executor.CODEX for Codex, or text-utf8
+for a reviewed plain model adapter. Use dedicated, isolated model endpoints.
+A read-only process can still read files. Event validation detects unexpected tool
+use after execution and is not a sandbox. The wire decoder requires a single
+completed final answer. A text adapter is responsible for its own failure semantics.
+Results are local in state/role-runs. The same task instance, plan and registry
+reuse a record. After interruption inspect the record and explicitly use role-run
+to retry. Changing registration or the plan starts a new batch. Automatic feedback
+neither accepts work nor substitutes for proofs. Supply the model to the separately
+qualified verifier job. Lead decisions and free delegation remain explicit.

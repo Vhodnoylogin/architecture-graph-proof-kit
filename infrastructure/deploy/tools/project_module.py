@@ -2,7 +2,8 @@
 import json
 from pathlib import Path
 
-TEMPLATE_CLAUDE = """@{repo_rel}/CLAUDE.md
+TEMPLATE_CLAUDE = """@{repo_rel}/AI.md
+@{repo_rel}/infrastructure/adapters/claude/CLAUDE.md
 
 # Чат-проект: {name}
 

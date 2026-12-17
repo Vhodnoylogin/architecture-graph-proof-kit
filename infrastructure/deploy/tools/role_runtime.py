@@ -20,8 +20,12 @@ def select(policy, candidates, required=(), delegate=False):
         rule = seats['roles'][role]
         rule['minimum'] = max(1, rule['minimum'])
     seen = set()
+    ids = set()
     pool = []
     for item in candidates:
+        if key(item['id']) in ids:
+            raise ValueError('Duplicate executor')
+        ids.add(item['id'])
         identity = item['identity']
         if not isinstance(identity,str) or not identity.strip() or identity in seen:
             raise ValueError('Require distinct executor identities')
@@ -63,7 +67,28 @@ def fits(b,cap):
             and (not b.disk_bytes or shutil.disk_usage(b.disk_path).free >= b.disk_bytes))
 
 
+def host_binding(layout,entry):
+    """Use the queue budget and probe receipt of an already qualified hub profile."""
+    if 'toolRole' not in entry:
+        return entry
+    import tool_roles
+    import tool_hub
+    from dataclasses import asdict
+    name = key(entry['toolRole'])
+    item = tool_roles.selected(layout,tool_roles.roles(layout)[name])
+    exe,resources = tool_hub.resolve(item['profile'])
+    if not set(entry['capabilities']) <= set(item['capabilities']):
+        raise ValueError('Adapter needs a new capability probe')
+    return dict(entry,path=str(exe),resources=asdict(resources),sha256=item['sha256'],
+                qualification=tool_roles.fingerprint(item))
+
+
 def dispatch(task,spec,apply):
+    with task.locked():
+        return _dispatch(task,spec,apply)
+
+
+def _dispatch(task,spec,apply):
     from resource_manager import Resources,run,snapshot
     from project_architecture import resolve
     layout = task.layout
@@ -73,7 +98,9 @@ def dispatch(task,spec,apply):
     if state['phase'] != 'active' or not state.get('plan'):
         raise ValueError('Resume an active planned task')
     rev = git(repo,'rev-parse','HEAD')
-    doc = resolve(repo,layout.project,rev)['rolePlan']
+    doc = resolve(repo,layout.project,rev).get('rolePlan')
+    if not doc:
+        raise ValueError('Stage and adopt a profile using profile_bundle.py')
     path = child(layout.paths['state'],'role-executors.json')
     registry = read(path) if path.exists() else dict(project=layout.project,digest=doc['digest'],executors=[])
     if (registry['project'] != layout.project or registry['digest'] != doc['digest']
@@ -82,7 +109,8 @@ def dispatch(task,spec,apply):
     cap = snapshot(query_gpus=True)
     pool = []
     bindings = {}
-    for entry in registry['executors']:
+    for raw in registry['executors']:
+        entry = host_binding(layout,raw)
         name = key(entry['id'])
         if name in bindings:
             raise ValueError('Duplicate executor')
@@ -102,7 +130,9 @@ def dispatch(task,spec,apply):
         if (not isinstance(args,list) or not all(isinstance(x,str) for x in args)
                 or exe.suffix.lower() in ('.cmd','.bat') or not entry['qualification'].strip()):
             raise ValueError('Use qualified native adapters and fixed arguments')
-        valid = (exe.is_file() and os.access(exe,os.X_OK) and digest(exe)==entry['sha256']
+        files = entry.get('files',{})
+        valid = (all(direct(Path(k)).is_file() and digest(direct(Path(k)))==v for k,v in files.items())
+                 and exe.is_file() and os.access(exe,os.X_OK) and digest(exe)==entry['sha256']
                  and fits(budget,cap))
         pool.append(dict(id=name,identity=entry['identity'],position=entry['position'],
                          capabilities=entry['capabilities'],fits=valid,
@@ -123,10 +153,14 @@ def dispatch(task,spec,apply):
         entry = bindings[name]
         exe = direct(Path(entry['path']))
         def check():
+            original = next(e for e in registry['executors'] if e['id']==name)
+            if host_binding(layout,original)!=entry:
+                raise ValueError('Requalify changed hub binding')
             layout.require_current()
             current = task.load()
             if (current['phase'] != 'active' or current['instance'] != state['instance']
                     or current['plan'] != state['plan'] or read(path)!=registry
+                    or any(digest(direct(Path(k)))!=v for k,v in entry.get('files',{}).items())
                     or digest(direct(exe)) != entry['sha256']
                     or resolve(repo,layout.project,git(repo,'rev-parse','HEAD')).get('rolePlan')!=doc):
                 raise ValueError('Task, role plan or executable changed in queue')

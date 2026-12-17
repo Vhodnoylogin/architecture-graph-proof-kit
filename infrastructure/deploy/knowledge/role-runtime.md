@@ -25,6 +25,8 @@ entry describes a fixed native adapter, for example
      "sha256":"<binary SHA256>","args":["--stdin"],"resources":{"cpu_slots":1,"ram_mib":512},
      "qualification":"local known-answer receipt reference"}
 
+Prefer toolRole (a qualified tool-roles id) in place of path, sha256, resources and qualification. The dispatcher rechecks its receipt, capability set and hub budget. Pin any adapter scripts using files, a map from absolute path to SHA256.
+
 Use a distinct identity per independent executor. Review the entire invocation, dependencies,
 resource budget and supported task format. Never register an interpreter that executes
 untrusted stdin. A qualification label records operator judgment and cannot prove independence.

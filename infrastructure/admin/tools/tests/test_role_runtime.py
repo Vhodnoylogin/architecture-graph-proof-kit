@@ -95,3 +95,7 @@ class RoleRuntime(unittest.TestCase):
                 execute(self.doc, self.pool, {role: 'inspect'}, self.launch, delegate=True)
                 self.launch.assert_called_once_with(self.candidate(role), role, 'inspect')
 
+    def test_unfit_duplicate_cannot_redirect_job(self):
+        self.pool.append(dict(self.candidate('utility'), identity='wrong', fits=False))
+        with self.assertRaises(ValueError):
+            self.dispatch()

@@ -168,6 +168,14 @@ def sync_root(root, repo, pid: str, python: str = "") -> list:
     """<корень>\\.claude: копии навыков и подагентов из общего набора и журнала, хуки общего набора."""
     root, repo = Path(root), Path(repo)
     target = root / ".claude"
+    # Only generate the missing legacy import for the selected adapter.
+    legacy = repo / "CLAUDE.md"
+    source = root / "CLAUDE.md"
+    if (source.is_file() and not legacy.exists() and (repo / "AI.md").is_file()
+            and (repo / "infrastructure/adapters/claude/CLAUDE.md").is_file()
+            and ("@" + repo.name + "/CLAUDE.md") in source.read_text(encoding="utf-8-sig").splitlines()):
+        with legacy.open("x", encoding="utf-8") as stream:
+            stream.write("@AI.md\n@infrastructure/adapters/claude/CLAUDE.md\n")
     said = []
     for kind in ("skills", "agents"):
         said += sync_copies(repo, pid, target, kind)

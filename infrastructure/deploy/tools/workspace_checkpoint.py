@@ -171,6 +171,8 @@ def _record_result(task,spec):
     key = 'task-'+t['instance']
     packets = {role:{} for role in ['journal',*t['products']]}
     from workspace_media import preserve
+    from product_description import gate
+    gate(task.layout,t,spec.get('files',[]))
     durable = preserve(task,t,spec.get('captures',[]))
     targets = set()
     for file in spec.get('files',[]):

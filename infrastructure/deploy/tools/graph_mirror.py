@@ -519,6 +519,8 @@ def automatic(layout, cfg, graph, baseline, head, queue, scope, remote):
                 records={}
                 for p,(atom,path) in group.items():
                     sha=pins[p]
+                    from product_description import require_issue_result
+                    require_issue_result(layout,p,atom['subject'],head,sha)
                     key=binding(atom)
                     if children:
                         key=digest([key,children])

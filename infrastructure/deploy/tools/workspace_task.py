@@ -161,6 +161,12 @@ class Task:
                      policy=self.layout.manifest.get('retention',{}),started=time.time(),phase='starting',
                      binding=fingerprint([self.layout.manifest,self.layout.machine]),baseline=baseline,
                      context=initial,groups={},processes=[],receipts=[],removed=[],resources={})
+            from product_description import adoption
+            enrolled = adoption(self.layout,t)
+            if enrolled:
+                t['descriptions']=enrolled
+                t['requiredDescriptions']=list(enrolled)
+                t['descriptionBases']={p:initial['contexts'][p]['commit'] for p in enrolled}
             self.save(t)
             return self._open(t,root)
 
@@ -316,6 +322,8 @@ class Task:
     def _prepare(self,t,results,*,resume=False,maintenance=False):
         checked = self._check(t)
         from workflow_client import completion
+        from product_description import gate
+        descriptions = gate(self.layout,t)
         completion(self.layout,t)
         store = local_store(self.layout.paths['journal'],self.layout.project,self.layout.paths.get('graph'))
         full = store.get(checked['graph']['generation'])['graph']
@@ -380,7 +388,7 @@ class Task:
                     retained.append(name)
         from workspace_operations import plan_release
         backups = plan_release(self,t,full)
-        return dict(guard=fingerprint(checked),results=results,products=pins,graph=checked['graph'],backups=backups,
+        return dict(descriptions=descriptions,guard=fingerprint(checked),results=results,products=pins,graph=checked['graph'],backups=backups,
                     workflow={p:e['status'] for p,e in t.get('workflowEntry',{}).items()},
                     evidence=evidence,retained=retained,remove=removable,files=files,
                     logicalBytes=sum(v[4] for v in removable.values()),
@@ -529,6 +537,8 @@ class Task:
         t.update(phase='done',receipt=dict(task=self.id,returned=t.get('returned'),instance=t['instance'],guard=plan['guard'],
                  graph=plan['graph'],results=plan['results'],removed=t['removed'],uncertain=t.get('uncertain',[]),
                  freeBytesDelta=shutil.disk_usage(root.parent).free-before))
+        if plan.get('descriptions'):
+            t['receipt']['descriptions']=plan['descriptions']
         if plan.get('workflow'):
             t['receipt']['workflow']=plan['workflow']
             t['receipt']['plans']={p:dict(id=e.get('plan'),previous=e.get('previousPlan'),

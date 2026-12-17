@@ -155,6 +155,9 @@ def preflight(task, product, plan):
         repo, pid = task.layout.paths['journal'],task.layout.project
         checkout = checkout_for(task.layout,state,product)
         base = state['context']['contexts'][product]['commit']
+        if product in state.get('descriptions',{}):
+            from product_description import gate as description_gate
+            description_gate(task.layout,dict(state,descriptions={product:state['descriptions'][product]}),[])
         attempts = state.setdefault('workflowEntry',{})
         if attempts.get(product):
             state.setdefault('workflowHistory',[]).append(dict(product=product,entry=attempts[product]))

@@ -77,3 +77,5 @@ Define its expected result and counterexample before code. Delegate to a fresh
 writer and have the critic check independence and diagnostic precision.
 Return evidence to the same assignment. See the workspace guide in
 infrastructure/deploy/knowledge/workspace.md for the tests field.
+
+For enrolled products, follow the [description and specification protocol](../knowledge/product-description.md) before implementation.

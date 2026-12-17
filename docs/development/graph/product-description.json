@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "product-description",
+  "product": "architecture-toolkit",
+  "base": "ab0ba72e09c52ae061821d516729afc7f461440a",
+  "features": [
+    "product-description"
+  ],
+  "requirements": [
+    "REQ-DESCRIPTION-BEFORE-CODE"
+  ],
+  "obligations": [
+    "TRACE-REQUEST",
+    "REJECT-STALE-SPEC",
+    "REPLAY-LIMITATIONS",
+    "OBSERVE-INTERFACE"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "agpk-journal-isolation",
+        "kind": "requirement"
+      },
+      {
+        "id": "product-description",
+        "kind": "feature"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-journal-isolation",
+        "relation": "specifies",
+        "target_id": "product-description"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "product-description",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/product_description.py",
+    "infrastructure/deploy/tools/workspace.py",
+    "infrastructure/deploy/tools/workspace_task.py",
+    "infrastructure/deploy/tools/workspace_checkpoint.py"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "role-profiles",
+  "product": "architecture-toolkit",
+  "base": "819f9d1153ed9e1945a5bea1c209e0f0cfb709d3",
+  "features": [
+    "role-profiles"
+  ],
+  "requirements": [
+    "REQ-ROLE-SEPARATION"
+  ],
+  "obligations": [
+    "MONOTONE-COMPOSITION",
+    "DISTINCT-REVIEWERS",
+    "NO-IMPLICIT-ACTIVATION"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "agpk-role-separation",
+        "kind": "requirement"
+      },
+      {
+        "id": "role-profiles",
+        "kind": "feature"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-role-separation",
+        "relation": "specifies",
+        "target_id": "role-profiles"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "role-profiles",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/role_profiles.py",
+    "infrastructure/deploy/tools/project_architecture.py"
+  ]
+}

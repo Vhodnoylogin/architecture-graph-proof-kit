@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "id": "role-runtime",
+  "product": "architecture-toolkit",
+  "base": "bef188f08a930c7dcac2a58b55f6f25380af3f3a",
+  "features": [
+    "role-runtime"
+  ],
+  "requirements": [
+    "REQ-ROLE-SEPARATION"
+  ],
+  "obligations": [
+    "ADOPTED",
+    "CAPACITY",
+    "DISTINCT",
+    "EXPLICIT-DELEGATION"
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "agpk-role-separation",
+        "kind": "requirement"
+      },
+      {
+        "id": "role-runtime",
+        "kind": "feature"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      }
+    ],
+    "edges": [
+      {
+        "source_id": "agpk-role-separation",
+        "relation": "specifies",
+        "target_id": "role-runtime"
+      },
+      {
+        "relation": "belongs-to",
+        "source_id": "role-runtime",
+        "target_id": "architecture-toolkit"
+      }
+    ],
+    "removeEdges": []
+  },
+  "implementationPaths": [
+    "infrastructure/deploy/tools/role_runtime.py",
+    "infrastructure/deploy/tools/workspace.py"
+  ]
+}

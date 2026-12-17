@@ -81,7 +81,6 @@
   "implementationPaths": [
     "AGENTS.md",
     "AI.md",
-    "CLAUDE.md",
     "README.md",
     "infrastructure/admin/knowledge/knowledge-checks.json",
     "infrastructure/admin/tools/package_selftest.py",

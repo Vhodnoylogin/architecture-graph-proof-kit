@@ -60,7 +60,7 @@ def brief(repo, project, revision):
         minima = {k:v['minimum'] for k,v in policy['roles'].items() if v['minimum']}
         note = ('Project role targets '+json.dumps([policy['profiles'],policy['resources'],minima])+
                 ' Read workspace.py project-architecture for capabilities. Respect workflow, user choice, '
-                'host limits and independent review. No execution grant. ')
+                'host limits and independent review. Use workspace.py role-run for named jobs after planning. No execution grant. ')
     if not profile['active']:
         return note
     steps = [(n, profile['procedures'][n]['action'], profile['procedures'][n]['check'])

@@ -7,6 +7,29 @@ Read the [component catalog](components.json) and the guides for
 
 For setup or an explicit architecture update, review optional [domain profiles](../knowledge/project-architecture.md#domain-profiles) with the lead before selecting tools. Keep existing project decisions.
 
+## Guided setup and later changes
+
+For a URL read AGENTS.md at the selected revision first. Obtain the published release
+and verify its archive and source identity. Accept an existing clone or extracted
+package after checking its origin. Ask for the destination only if unknown.
+
+1. Determine whether this is a new project, restore, or configuration change. For a
+   journal read AI.md, its lock, goals, adopted role plan and tool requirements first.
+   Reuse those decisions. Ask only about missing data, drift or new machine choices.
+2. For a new project ask what outcome matters, who collaborates and which constraints
+   are critical. Recommend a profile or combination and explain tradeoffs. Confirm
+   the choice and lead model before detailed questions. Stage a proposal using
+   [profile classes and execution](../knowledge/role-runtime.md). Keep additions
+   minimal and justified before verification. Never weaken workflow requirements.
+3. Agree on the tool directory. Ask separately whether to persist AGPK_HOST_STATE
+   for discovery by other instances. Check existing queues first. Use the agreed
+   root for the process if persistence is declined. Install and qualify tools with
+   tool-roles and its checked inputs. Report unresolved roles. Generate client files
+   only for the chosen adapter. Preserve existing user settings and trust choices.
+4. After deployment answer configuration questions with workspace.py description,
+   project-architecture and tool-roles. Preview changes before adoption. For moves
+   use stage-relocation, verify the staged graph and use switch with rollback.
+
 ## Select tools by capability
 
 The main model owns [tool selection](../knowledge/tool-roles.md). Before

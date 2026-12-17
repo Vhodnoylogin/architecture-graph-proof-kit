@@ -87,7 +87,6 @@
   },
   "implementationPaths": [
     "AGENTS.md",
-    "CLAUDE.md",
     "README.md",
     "infrastructure/admin/knowledge/formal/unified-architecture/release-qualification.smt2",
     "infrastructure/admin/knowledge/formal/unified-architecture/run-smt.py",

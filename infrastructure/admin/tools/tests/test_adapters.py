@@ -259,7 +259,7 @@ class AdapterTests(unittest.TestCase):
             if source.is_dir():
                 shutil.copytree(source, self.repo / name, dirs_exist_ok=True,
                                 ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
-        for name in ('.gitignore', '.gitattributes', 'CLAUDE.md', 'AGENTS.md', 'README.md'):
+        for name in ('.gitignore', '.gitattributes', 'AGENTS.md', 'README.md'):
             shutil.copyfile(REPO / name, self.repo / name)
         self.paths.local.mkdir()
         (self.paths.local / 'paths.json').write_text('{"aiAdapter":"codex","projectId":"demo"}')

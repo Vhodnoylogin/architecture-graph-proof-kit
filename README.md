@@ -1,5 +1,15 @@
 # Architecture Graph & Proof Kit (AGPK)
 
+## Start in a chat
+
+Use a checkout, extracted release or just this prompt.
+
+> Разверни AGPK из https://github.com/Vhodnoylogin/architecture-graph-proof-kit.
+> Прочти AGENTS.md и infrastructure/deploy/components/start.md. Если уже открыт
+> проектный журнал, восстанови его по закреплённой версии. Иначе выясни цель,
+> согласуй профиль, корень проекта и каталог инструментов. Отдельно спроси
+> о регистрации общего хаба. Проверь результат и сообщи, что осталось недоступным.
+
 AGPK is licensed under the [Apache License, Version 2.0](LICENSE).
 The release ZIP includes the license at its root. Project journals, independent
 extensions and external tools retain their own licensing terms.

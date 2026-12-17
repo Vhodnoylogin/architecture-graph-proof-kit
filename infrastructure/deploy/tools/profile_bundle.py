@@ -96,13 +96,20 @@ def main():
     cli.add_argument('--journal', type=Path, help='Read a committed project and lock from this checkout')
     cli.add_argument('--commit')
     cli.add_argument('--role-profile',action='append',default=[],help='everyday indie enterprise shrapnel creative writer management')
+    cli.add_argument('--customize',type=Path,help='Justified additional role capabilities')
     cli.add_argument('--replace-role-digest',help='Explicitly propose replacing a pinned role policy')
     cli.add_argument('--verify', action='store_true', help='Recompute and check staged files against a clean journal scope')
     cli.add_argument('--out', type=Path, help='Fresh staging folder, outside the journal')
     args = cli.parse_args()
     catalog = index(read(Path(__file__).with_name('domains.json')))
     import role_profiles as rp
-    role = rp.proposal(args.project,args.role_profile) if args.role_profile else None
+    from profile_class import configure
+    if args.customize and not args.role_profile:
+        cli.error('Customize a named role profile')
+    changes = read(args.customize) if args.customize else {}
+    role = configure(args.project,args.role_profile,changes) if args.role_profile else None
+    if role:
+        rp.parse(encode(role),project=args.project)
     if args.verify and (not (args.domain or role) or not args.journal):
         cli.error('Verification needs a pinned journal and selected domains')
     if not args.domain and not role:
@@ -145,6 +152,8 @@ def main():
                 if tree.blob(prefix+target, optional=True) is not None:
                     raise ValueError('Resolve existing replacement before proposing another')
         files[target] = encode(role)
+        if changes:
+            files[target.replace('.json','.reasons.json')] = encode(dict(digest=role['digest'],changes=changes))
     domains = set(args.domain)
     if role and role['policy']['domains']:
         domains.update(role['policy']['domains'])

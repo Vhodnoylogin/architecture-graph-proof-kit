@@ -442,7 +442,7 @@ class Fixture:
             for checkout in checkouts:
                 expect((checkout / filename).read_bytes() == original,
                        f'Installed module file differs from the archive: {filename}')
-        for name in ('README.md', 'AI.md', 'AGENTS.md', 'CLAUDE.md'):
+        for name in ('README.md', 'AI.md', 'AGENTS.md'):
             expect(catalog['entrypoint'] in (launcher / name).read_text(encoding='utf-8'),
                    f'{name} does not discover the AGPK entrypoint')
         for checkout in checkouts:

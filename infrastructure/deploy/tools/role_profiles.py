@@ -5,58 +5,14 @@ from workspace_layout import key
 from workspace_policy import unique
 
 FILE = 'architecture/role-plan.json'
-# Ordered adapter preferences. Free delegation always requires a separate lead decision.
-BASE = {
-    'brain': (1, ['lead-model','local-agent'], 'decide'),
-    'critic': (0, ['provider-agent','local-agent'], 'independent-review'),
-    'routine': (0, ['local-agent','provider-agent'], 'bounded-task'),
-    'free': (0, ['provider-agent','local-agent'], 'delegated-task'),
-    'verifier': (0, ['formal-tool'], 'check-model'),
-    'utility': (0, ['deterministic-tool'], 'repeatable-operation'),
-    'graph': (1, ['graph-store'], 'task-subgraph'),
-    'history': (1, ['version-store'], 'revision-replay'),
-}
+from role_contract import BASE
 
-# Explicit defaults for substantive tasks. Concrete host limits and program names stay local.
-CATALOG = {
-    'everyday': ('small', {}, {'graph':['independent-tasks']}),
-    'indie': ('small', {'critic':1,'utility':1}, {'utility':['regression-test']}),
-    'enterprise': ('host', {'critic':2,'utility':1},
-                   {'critic':['documentation-review','license-review'],
-                    'history':['audit-trail'], 'utility':['provenance-inventory']}),
-    'shrapnel': ('host', {'critic':1,'utility':1},
-                 {'graph':['shared-platform','product-boundaries'],
-                  'utility':['compatibility-matrix']}),
-    'creative': ('host', {}, {'brain':['creative-direction'],'history':['variants']}),
-    'writer': ('host', {'critic':1}, {'critic':['continuity'],'graph':['canon','chronology']}),
-    'management': ('host', {'utility':1}, {'brain':['preserve-baseline'],
-                   'utility':['detect-drift'],'history':['rollback']}),
-}
-PARENTS = {'writer':'creative'}
-DOMAINS = {'writer':'writing'}
-
-
-def plan(names):
-    if not isinstance(names,list) or not names or not all(isinstance(n,str) and n in CATALOG for n in names):
-        raise ValueError('Select known project profiles')
-    names = sorted(set(names) | {PARENTS[n] for n in names if n in PARENTS})
-    roles = {}
-    for role,(floor,positions,capability) in BASE.items():
-        caps = {capability}
-        for name in names:
-            _,minimum,extra = CATALOG[name]
-            caps.update(extra.get(role,[]))
-            floor = max(floor,minimum.get(role,0))
-        roles[role] = dict(minimum=floor,positions=list(positions),capabilities=sorted(caps))
-    return dict(version=1, profiles=names, roles=roles,
-                resources='small' if any(CATALOG[n][0]=='small' for n in names) else 'host',
-                domains=sorted({DOMAINS[n] for n in names if n in DOMAINS}))
-
-
-def proposal(project,names):
-    policy = plan(names)
-    return dict(project=key(project), state='proposed', policy=policy,
-                digest=sha256(json.dumps(policy,sort_keys=True).encode()).hexdigest())
+# Compatibility API. A client reading a pinned profile needs no catalog.
+def __getattr__(name):
+    if name in ('CATALOG','PARENTS','DOMAINS','proposal','plan'):
+        import profile_class
+        return getattr(profile_class,name)
+    raise AttributeError(name)
 
 
 def parse(raw,project):
@@ -87,7 +43,7 @@ def parse(raw,project):
     return doc
 
 
-def assign(policy,candidates):
+def assign(policy,candidates,*,delegate=False):
     """Maximum matching of mandatory seats, keeping the lead ahead of optional delegation."""
     pool = {}
     for item in candidates:
@@ -114,7 +70,7 @@ def assign(policy,candidates):
 
     result = {role:[] for role in BASE}
     for role in BASE:
-        if role != 'free':
+        if role != 'free' or delegate is True:
             for i in range(roles[role]['minimum']):
                 fill((role,i),set())
     for name,(role,_) in held.items():

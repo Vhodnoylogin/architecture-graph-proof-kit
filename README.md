@@ -4,6 +4,11 @@ AGPK is licensed under the [Apache License, Version 2.0](LICENSE).
 The release ZIP includes the license at its root. Project journals, independent
 extensions and external tools retain their own licensing terms.
 
+For upgrades from releases before Apache-2.0 packaging, use the verified
+**new source checkout** to run `infrastructure/deploy/tools/upgrade_rehearsal.py`
+and update the package. Older readers reject the new ZIP member. The new
+reader supports rollback archives and keeps the journal's own LICENSE intact.
+
 AGPK helps a chat develop one application or several connected products. It keeps
 decisions traceable, checks whether requirements can hold together and returns
 verified results and open questions to the next developer.

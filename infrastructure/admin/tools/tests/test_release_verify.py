@@ -175,6 +175,17 @@ class LocalReleaseVerificationTests(unittest.TestCase):
         return {'commit': pin['sourceCommit'], 'status': 'passed', 'results': [
             {'check': name, 'status': 'passed', 'testCount': 2, 'skippedTests': 0} for name in stages]}
 
+    def test_consistent_pre_license_archive_cannot_qualify_as_new_release(self):
+        from package_runtime import build_release
+        (self.repo / 'AI.md').write_text('Legacy source', encoding='ascii')
+        self.git('add', '--', 'AI.md')
+        self.git('-c', 'user.name=Local Check', '-c', 'user.email=local@example.invalid',
+                 '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Historical source')
+        pin = build_release(self.repo, 'HEAD', self.logs / 'candidate')
+        self.receipt(pin)
+        with self.assertRaisesRegex(ValueError, 'Apache-2.0 LICENSE'):
+            tool.qualify(self.report(pin), self.logs, full=True)
+
     def test_control_receipt_cannot_be_replaced_after_observation(self):
         pin = self.build_candidate('Source')
         self.receipt(pin)

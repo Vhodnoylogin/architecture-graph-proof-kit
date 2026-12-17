@@ -56,7 +56,7 @@
       "documentSha256": "016e78888198d71362dea6b43ec223b9378a53a3fc40d817699df80549b97a8d",
       "sources": {
         ".gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e",
-        "README.md": "f9867ef9c3333c2f5047cd38c54142addffae768cc7aa20fe706f38af1dca702",
+        "README.md": "0f23106fa89827cd1d843dbf31058857b89d78b059c44d33385849b1d8b4c049",
         "infrastructure/adapters/codex/AGENTS.md": "7cb01699029cc3387fab66e257223da48e47bd1c731bdd7ec1d4477501a07920",
         "infrastructure/admin/knowledge/dependency-graph.md": "0bc057f5b7742b063c7e8e16be3ee0870597602905aa8cf77bc966ea66b675fb",
         "infrastructure/admin/knowledge/formal/unified-architecture/AdvisoryWorkflow.lean": "b66d299e42fc04d71bff9e785757192be74cd4fc26e63fc0b2d4d56e3d4102fa",
@@ -169,7 +169,8 @@
         "infrastructure/admin/tools/tests/test_project_adapter.py": "1025cdc0dbc42ec1f23eb4f2b73fadccd390e4d535c9b23fc4a305e8bc7457d8",
         "infrastructure/admin/tools/tests/test_project_adapter_response.py": "b00a4b9558941ecd3e298af0fc9a6e7c63ded6cdc0356665cceadf0e782c2435",
         "infrastructure/admin/tools/tests/test_projected_dependencies.py": "63fff8b2b4f35925b93f489b02f26e0e7cb3e274c73ce79ea090ef0caf817274",
-        "infrastructure/admin/tools/tests/test_release_verify.py": "e69eb237db1195e819f7129f5a94e06598a3e7a0596d6155ffc2b0c3bf08c755",
+        "infrastructure/admin/tools/tests/test_release_license.py": "2567d4bcba4cbf8334d9e009173b2ddf0594fad0eac0d9aac793c7fab95770a0",
+        "infrastructure/admin/tools/tests/test_release_verify.py": "3ed124e3709e7c4c390bf50f993cabd3305f157637e6b8e2d89a1cc2296ebf62",
         "infrastructure/admin/tools/tests/test_requirements_graph.py": "047a1428e957b59ca5f37aaa6e36453238da11bf8a88462479d2e5b6e903c6a5",
         "infrastructure/admin/tools/tests/test_resource_manager.py": "a4f90b248a74176b4fd1775bd54e384ce6db6a4a64e9df777705c6cc7f1a9097",
         "infrastructure/admin/tools/tests/test_resume_after_fault.py": "ed6d10a260e0e7dcd17820bc9b464c719872985fdf7023fc09ded187415550da",
@@ -344,17 +345,17 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T12:26:15.805870+00:00",
+      "checkedAt": "2026-12-17T12:28:02.495677+00:00",
       "actor": "AGPK",
       "evidence": [
-        "Reviewed Apache-2.0 root license, ZIP digest validation, legacy rollback and separation from journal projection."
+        "Reviewed LICENSE digest, Windows byte preservation, projection isolation, negative release control and legacy rollback via candidate reader."
       ]
     },
     "infrastructure/admin/knowledge/architecture.md": {
       "documentSha256": "2801e6421a915c91108783123d58a8df9038f2f3ae748de0cf10c5d94605f472",
       "sources": {
         ".gitattributes": "b5a87978e7c57f4a8dd84bd0ffd69b2031eb60d6337c746d6900a7752aa09b5e",
-        "README.md": "f9867ef9c3333c2f5047cd38c54142addffae768cc7aa20fe706f38af1dca702",
+        "README.md": "0f23106fa89827cd1d843dbf31058857b89d78b059c44d33385849b1d8b4c049",
         "infrastructure/adapters/codex/AGENTS.md": "7cb01699029cc3387fab66e257223da48e47bd1c731bdd7ec1d4477501a07920",
         "infrastructure/admin/knowledge/code-architecture.md": "592561f95e529bd24f0004022b85a616d57ee3a7e4069a3c7e0bb2d8eed140fd",
         "infrastructure/admin/knowledge/dependency-graph.md": "0bc057f5b7742b063c7e8e16be3ee0870597602905aa8cf77bc966ea66b675fb",
@@ -472,7 +473,8 @@
         "infrastructure/admin/tools/tests/test_project_adapter.py": "1025cdc0dbc42ec1f23eb4f2b73fadccd390e4d535c9b23fc4a305e8bc7457d8",
         "infrastructure/admin/tools/tests/test_project_adapter_response.py": "b00a4b9558941ecd3e298af0fc9a6e7c63ded6cdc0356665cceadf0e782c2435",
         "infrastructure/admin/tools/tests/test_projected_dependencies.py": "63fff8b2b4f35925b93f489b02f26e0e7cb3e274c73ce79ea090ef0caf817274",
-        "infrastructure/admin/tools/tests/test_release_verify.py": "e69eb237db1195e819f7129f5a94e06598a3e7a0596d6155ffc2b0c3bf08c755",
+        "infrastructure/admin/tools/tests/test_release_license.py": "2567d4bcba4cbf8334d9e009173b2ddf0594fad0eac0d9aac793c7fab95770a0",
+        "infrastructure/admin/tools/tests/test_release_verify.py": "3ed124e3709e7c4c390bf50f993cabd3305f157637e6b8e2d89a1cc2296ebf62",
         "infrastructure/admin/tools/tests/test_requirements_graph.py": "047a1428e957b59ca5f37aaa6e36453238da11bf8a88462479d2e5b6e903c6a5",
         "infrastructure/admin/tools/tests/test_resource_manager.py": "a4f90b248a74176b4fd1775bd54e384ce6db6a4a64e9df777705c6cc7f1a9097",
         "infrastructure/admin/tools/tests/test_resume_after_fault.py": "ed6d10a260e0e7dcd17820bc9b464c719872985fdf7023fc09ded187415550da",
@@ -636,10 +638,10 @@
         "infrastructure/deploy/tools/workspace_transport.py": "564c0413d01ed75f75ded58bf74214fe177b925e02de0e4e2ac07d2f41942ba0",
         "infrastructure/deploy/tools/workspace_upgrade.py": "4378f308e8342c12faab6f82021d7a738b8184f5643025240a3ac65b503c67c2"
       },
-      "checkedAt": "2026-12-17T12:26:16.118446+00:00",
+      "checkedAt": "2026-12-17T12:28:02.684514+00:00",
       "actor": "AGPK",
       "evidence": [
-        "Reviewed Apache-2.0 root license, ZIP digest validation, legacy rollback and separation from journal projection."
+        "Reviewed LICENSE digest, Windows byte preservation, projection isolation, negative release control and legacy rollback via candidate reader."
       ]
     },
     "infrastructure/deploy/knowledge/layout-transition.md": {

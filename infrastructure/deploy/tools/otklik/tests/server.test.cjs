@@ -18,7 +18,7 @@ const definition = (title = 'Проверка') => ({ title, reviewer: { kind: '
 ] });
 async function fixture(t) {
   await fsp.mkdir(QA, { recursive: true });
-  const dir = await fsp.mkdtemp(path.join(QA, 'server-'));
+  const dir = await fresh('server-');
   const dataFile = path.join(dir, 'store.json');
   let server;
   async function start() {
@@ -166,7 +166,7 @@ test('imports validate atomically, merge duplicates and retain standalone result
 
 test('corrupt stores fail closed without replacing evidence', async () => {
   await fsp.mkdir(QA, { recursive: true });
-  const dir = await fsp.mkdtemp(path.join(QA, 'corrupt-'));
+  const dir = await fresh('corrupt-');
   const file = path.join(dir, 'store.json'), content = '{broken';
   await fsp.writeFile(file, content);
   assert.throws(() => createServer({ dataFile: file }), { code: 'STORE_CORRUPT' });
@@ -271,7 +271,7 @@ test('failed binds and closing an unstarted server release its store', async t =
 
 test('a killed process leaves a recoverable lock and competing recovery has one owner', async t => {
   await fsp.mkdir(QA, { recursive: true });
-  const dir = await fsp.mkdtemp(path.join(QA, 'dead-owner-')), dataFile = path.join(dir, 'store.json');
+  const dir = await fresh('dead-owner-'), dataFile = path.join(dir, 'store.json');
   const original = await childOwner(t, dataFile);
   const response = await fetch('http://127.0.0.1:' + original.port + '/api/surveys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(definition('До аварии')) });
   assert.equal(response.status, 201);
@@ -304,5 +304,24 @@ test('unverifiable ownership fails closed and data destinations stay within the 
   await assert.rejects(fsp.stat(path.dirname(outside)), { code: 'ENOENT' });
   const junction = path.join(f.dir, 'outside-junction');
   await fsp.symlink(path.resolve(__dirname, '../..'), junction, 'junction');
-  assert.throws(() => createServer({ dataFile: path.join(junction, 'outside-otklik-' + randomUUID(), 'store.json') }), { code: 'VALIDATION' });
+  try {
+    assert.throws(() => createServer({ dataFile: path.join(junction, 'outside-otklik-' + randomUUID(), 'store.json') }), { code: 'VALIDATION' });
+  } finally {
+    await fsp.unlink(junction);
+  }
+});
+
+
+const owned = new Set();
+async function fresh(prefix) {
+  const dir = await fsp.mkdtemp(path.join(QA, prefix));
+  owned.add(dir);
+  return dir;
+}
+test.after(async () => {
+  for (const dir of owned) {
+    assert.equal(path.dirname(dir), QA);
+    assert.equal(await fsp.realpath(dir), dir);
+    await fsp.rm(dir, {recursive:true});
+  }
 });

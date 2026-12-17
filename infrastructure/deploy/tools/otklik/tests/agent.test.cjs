@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, '..'), QA = path.join(ROOT, '.local-runtime
 const CLI = path.join(ROOT, 'tools/agent.cjs');
 async function setup(t) {
   await fsp.mkdir(QA, { recursive: true });
-  const dir = await fsp.mkdtemp(path.join(QA, 'agent-'));
+  const dir = await fresh('agent-');
   const server = createServer({ dataFile: path.join(dir, 'store.json') });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); });
@@ -59,4 +59,19 @@ test('CLI rejects remote origins, oversized inputs and outputs outside its proje
   await fsp.writeFile(large, ' '.repeat(5 * 1024 * 1024 + 1));
   await assert.rejects(f.cli('create', large), error => /5 MiB/.test(error.stderr));
   assert.deepEqual(JSON.parse((await f.cli('surveys')).stdout), []);
+});
+
+
+const owned = new Set();
+async function fresh(prefix) {
+  const dir = await fsp.mkdtemp(path.join(QA, prefix));
+  owned.add(dir);
+  return dir;
+}
+test.after(async () => {
+  for (const dir of owned) {
+    assert.equal(path.dirname(dir), QA);
+    assert.equal(await fsp.realpath(dir), dir);
+    await fsp.rm(dir, {recursive:true});
+  }
 });

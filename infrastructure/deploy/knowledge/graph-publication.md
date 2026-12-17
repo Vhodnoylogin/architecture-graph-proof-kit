@@ -45,4 +45,3 @@ SHA-256. Creation checks main and tag and creates only a draft. Upload assets
 separately and repeat to check reported digests. No automatic release promotion.
 This is an explicit adapter, not a background poller. Provider requests cannot
 enforce atomic compare-and-swap across multiple machines. Use one publisher.
-

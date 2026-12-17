@@ -114,4 +114,3 @@ class Mirror(unittest.TestCase):
         self.host.tag = 'c' * 40
         with self.assertRaises(ValueError):
             self.sync()
-

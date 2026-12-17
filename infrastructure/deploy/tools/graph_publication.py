@@ -133,9 +133,29 @@ def permitted(record):
                for x in (record,record.get('payload',{})))
 
 
+def progress(graph, config):
+    nodes=[]
+    for n in graph['nodes']:
+        item=config['registry'].get(n['id'])
+        if item:
+            receipt=config.get('accepted',{}).get(item['uuid'])
+            status=item['event']
+            if status=='done' and (not receipt or receipt!=dict(
+                    uuid=item['uuid'],project=graph['project'],product=item['product'],
+                    revision=item['revision'],status='accepted',receipt=item.get('receipt'))
+                    or not re.fullmatch('[a-f0-9]{64}',item.get('receipt',''))):
+                status='pending'
+            n=dict(n,status=status)
+        nodes.append(n)
+    return dict(graph,nodes=nodes)
+
+
 def markdown(graph):
     snapshot = digest(graph)
     graph = graph.get('graph', graph)
+    journal=graph.get('journalGraph') or {}
+    graph=dict(graph,nodes=graph['nodes']+journal.get('nodes',[]),
+               edges=graph['edges']+journal.get('edges',[]))
     docs = {}
     for name, heading in [('OVERVIEW','Описание проекта'), ('STATUS','Состояние разработки')]:
         lines = ['# '+heading, '', 'SHA-256 `'+snapshot+'`', '']
@@ -149,7 +169,7 @@ def markdown(graph):
                 continue
             visible.add(n['id'])
             lines.append('- `{}` **{}** {} — {}'.format(safe(n['id']), safe(kind),
-                         safe(n.get('title',payload.get('title',payload.get('entry','')))), safe(n.get('status',payload.get('state','статус не указан')))))
+                         safe(n.get('title',payload.get('title',payload.get('entry','')))), safe(n.get('status',payload.get('state',n.get('sourceStatus','статус не указан'))))))
         lines.extend(['', '## Связи', ''])
         for e in sorted(graph['edges'], key=encode):
             if 'source_id' in e:
@@ -187,11 +207,14 @@ if __name__ == '__main__':
     parser.add_argument('snapshot', type=Path)
     parser.add_argument('folder', type=Path)
     parser.add_argument('ids', nargs='*')
+    parser.add_argument('--progress',type=Path)
     parser.add_argument('--repo',type=Path)
     parser.add_argument('--pin',nargs=2)
     args = parser.parse_args()
     data = json.loads(args.snapshot.read_bytes())
     if args.operation in ('render','check'):
+        if args.progress:
+            data=progress(data,json.loads(args.progress.read_bytes()))
         changed = render(data,args.folder,args.operation=='check')
         print(json.dumps(changed))
         raise SystemExit(int(bool(changed) and args.operation=='check'))

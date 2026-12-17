@@ -61,7 +61,8 @@ def _snapshot(repo, pid, drafts):
     position = store.native.retained_position()
     if store.point_at(state['head']) != position['base']:
         raise ValueError('Recheck the Git and Dolt checkpoint pair after the concurrent save')
-    published = Store(store.local / 'federated-graphs' / pid, pid)
+    from federated_graph import local_store
+    published = local_store(repo, pid)
     generation = published.current()
     if generation:
         published.get(generation)

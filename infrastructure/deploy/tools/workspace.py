@@ -73,7 +73,7 @@ def command(args):
         return bootstrap(spec['root'],opts.project,spec.get('products',[]))
     if opts.project:
         from workspace_layout import active
-        if opts.manifest or opts.machine or opts.operation not in ('transaction','project-architecture','enroll-product','claim','workflow-readiness','owner-review','owner-register','assignment','retain-revision','proof-debt','preflight','start','resume','status','objects','retention-review','effective','temporary','media','monitor','replace-client','migration-status'):
+        if opts.manifest or opts.machine or opts.operation not in ('transaction','project-architecture','enroll-product','claim','workflow-readiness','owner-review','owner-register','assignment','retain-revision','proof-debt','preflight','start','resume','status','end','checkpoint','objects','retention-review','effective','temporary','media','monitor','replace-client','migration-status'):
             raise ValueError('Use a supported active project operation or provide manifest and machine')
         layout = active(opts.project)
         if not layout:

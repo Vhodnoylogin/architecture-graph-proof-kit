@@ -50,6 +50,7 @@
     "infrastructure/deploy/tools/upgrade_rehearsal.py",
     "infrastructure/deploy/tools/graph_publication.py",
     "infrastructure/deploy/tools/graph_mirror.py",
+    "infrastructure/deploy/tools/workspace.py",
     "infrastructure/deploy/tools/workspace_layout.py"
   ]
 }

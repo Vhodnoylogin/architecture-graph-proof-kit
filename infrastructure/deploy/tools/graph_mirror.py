@@ -61,6 +61,10 @@ def sync(folder, scope, atom, key, remote=None, accepted=None, *, assets=None, p
         def save():
             durable_bytes(path, encode(state))
 
+        if atom['event']=='done' and (not accepted or accepted != dict(
+                uuid=atom['uuid'], project=atom['project'], product=atom['product'],
+                revision=atom['revision'], status='accepted', receipt=atom['receipt'])):
+            raise ValueError('No matching acceptance in trusted graph')
         event = digest(atom)
         if state.get('pending',atom) != atom:
             raise ValueError('Reconcile pending event first')
@@ -71,14 +75,11 @@ def sync(folder, scope, atom, key, remote=None, accepted=None, *, assets=None, p
         if not replay:
             state['pending'] = atom
             save()
+        state.pop('published',None)
         state.pop('confidence',None)
         save()
         if remote is None:
             return state
-        if atom['event']=='done' and (not accepted or accepted != dict(
-                uuid=atom['uuid'], project=atom['project'], product=atom['product'],
-                revision=atom['revision'], status='accepted', receipt=atom['receipt'])):
-            raise ValueError('No matching acceptance in trusted graph')
         if remote.scope() != scope:
             raise ValueError('Repository changed')
         token = sign(key, [identity,'create'])
@@ -87,17 +88,22 @@ def sync(folder, scope, atom, key, remote=None, accepted=None, *, assets=None, p
         if obj is None:
             if state.get('creating') or state.get('object'):
                 raise ValueError('Missing or uncertain delivery')
+            remote.precheck(atom)
+            state['creator']=remote.creator()
             state['creating'] = True
             save()
             obj = remote.create(atom,marker)
             state['object'] = obj['node_id']
             save()
             obj = remote.find(atom,marker)
-        if obj and state.get('creating') and 'object' not in state:
+        if obj and state.get('creating'):
+            author=obj.get('user') or obj.get('author') or {}
+            if state.get('creator')!=author.get('node_id'):
+                raise ValueError('Unexpected creator')
             if (obj.get('title',obj.get('name'))!=atom['title']
                     or obj['body'] != encode(atom).decode()+'\n'+marker):
                 raise ValueError('Lost response cannot be reconciled')
-            state['object']=obj['node_id']
+            state.setdefault('object',obj['node_id'])
             save()
         if not obj or state.get('object') != obj['node_id']:
             raise ValueError('Unbound or replaced object, reconcile by immutable ID')
@@ -109,6 +115,8 @@ def sync(folder, scope, atom, key, remote=None, accepted=None, *, assets=None, p
         if atom['kind']=='release':
             if obj['body'] != encode(atom).decode()+'\n'+marker:
                 raise ValueError('Release manifest differs')
+            if remote.scope()!=scope:
+                raise ValueError('Changed release repository')
             if assets is not None:
                 remote.release_assets(obj,atom['manifest'],assets)
             remote.verify(obj,atom['manifest'])
@@ -159,8 +167,25 @@ class GitHub:
         self.repository = repo
         self.root = 'repos/'+repo
 
+    def creator(self):
+        if type(self).api is not GitHub.api:
+            return None
+        return json.loads(subprocess.check_output(
+            ['gh','api','--hostname','github.com','user']))['node_id']
+
+    def precheck(self,a):
+        if a['kind']=='release':
+            self.check_tag(a['manifest'])
+            if self.api('/git/ref/heads/main')['object']['sha']!=a['manifest']['commit']:
+                raise ValueError('Not current main')
+
     def release_assets(self, obj, manifest, folder):
         self.check_tag(manifest)
+        current=self.api('/releases/%d'%obj['id'])
+        if (current['node_id']!=obj['node_id'] or current['body']!=obj['body']
+                or current['tag_name']!=manifest['tag'] or current['draft']!=obj['draft']
+                or self.api('/git/ref/heads/main')['object']['sha']!=manifest['commit']):
+            raise ValueError('Changed release target')
         existing = {a['name']:a for a in self.api('/releases/%d/assets'%obj['id'],pages=True)}
         if set(existing)-set(manifest['assets']):
             raise ValueError('Unexpected assets')
@@ -260,7 +285,7 @@ def journal_events(graph, registry):
 
 def dispatch(layout):
     """Only a machine grant may activate previously reviewed journal bytes."""
-    from graph_publication import git_snapshot, render
+    from graph_publication import git_snapshot, render, progress
     root=layout.paths['state']
     grant=direct(root/'publication-grant.json')
     if not grant.exists():
@@ -277,7 +302,12 @@ def dispatch(layout):
     config=read('architecture/publications.json')
     if graph['project']!=layout.project or digest(config)!=cfg['configDigest']:
         raise ValueError('Changed projection')
-    render(graph,direct(root/'publication-docs'))
+    head=subprocess.check_output(['git','-C',str(journal),'rev-parse','HEAD'],text=True).strip()
+    current=git_snapshot(journal,head,prefix+'index/journal-graph.json')
+    if (config!=git_snapshot(journal,head,prefix+'architecture/publications.json')
+            or list(journal_events(graph,config['registry']))!=list(journal_events(current,config['registry']))):
+        raise ValueError('Reviewed projection is stale')
+    render(progress(current,config),direct(root/'publication-docs'))
     online=cfg['mode']=='required-when-available' and config.get('enabled') is True
     remote=GitHub(config['repository']) if online else None
     result={}
@@ -292,7 +322,7 @@ def dispatch(layout):
 
 def deliver(queue,scope,atom,remote,accepted=None):
     key=os.getenv('AGPK_MIRROR_KEY','')
-    sync(queue,scope,atom,b'')
+    sync(queue,scope,atom,b'',accepted=accepted)
     if not remote or not key:
         return dict(status='queued')
     state=sync(queue,scope,atom,bytes.fromhex(key),remote,accepted)
@@ -313,7 +343,9 @@ if __name__=='__main__':
     events=journal_events(data,config['registry']) if 'registry' in config else [data]
     for atom in events:
         accepted=None
-        if api and atom['event']=='done':
+        if api and atom['event']=='done' and 'accepted' in config:
+            accepted=config['accepted'][atom['uuid']]
+        elif api and atom['event']=='done':
             graph=json.loads(Path(config['acceptanceGraph']).read_bytes())
             matches=[n for n in graph['nodes'] if n.get('uuid')==atom['uuid']]
             if len(matches)!=1:

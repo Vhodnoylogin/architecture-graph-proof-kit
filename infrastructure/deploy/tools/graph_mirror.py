@@ -167,6 +167,25 @@ class GitHub:
         self.repository = repo
         self.root = 'repos/'+repo
 
+    def attach(self,parent,child,child_api):
+        def lookup(api,item):
+            prefix='https://github.com/'+api.repository+'/issues/'
+            if not item['url'].startswith(prefix):
+                raise ValueError('Wrong issue repository')
+            number=int(item['url'][len(prefix):])
+            row=api.api('/issues/%d'%number)
+            if row['node_id']!=item['object'] or 'pull_request' in row or row['html_url']!=item['url']:
+                raise ValueError('Issue identity changed')
+            return row
+        a,b=lookup(self,parent),lookup(child_api,child)
+        path='/issues/%d/sub_issues'%a['number']
+        def linked():
+            return any(r['node_id']==b['node_id'] and r['id']==b['id'] for r in self.api(path,pages=True))
+        if not linked():
+            self.api(path,'POST',dict(sub_issue_id=b['id']))
+            if not linked():
+                raise ValueError('Unconfirmed issue relationship')
+
     def creator(self):
         if type(self).api is not GitHub.api:
             return None
@@ -294,7 +313,7 @@ def journal_events(graph, registry):
         yield dict(item,project=graph['project'],title=task['title'],kind='issue')
 
 
-def discover(graph, baseline, product):
+def discover(graph, baseline, product, *, shared=False):
     from uuid import uuid5, NAMESPACE_URL
     for node in graph['nodes']:
         name=node['id']
@@ -303,7 +322,7 @@ def discover(graph, baseline, product):
             continue
         targets={e['target'][7:] for e in graph['edges'] if e['source']==name
                  and e['relation']=='references' and e['target'].startswith('@graph/')}
-        if targets and targets!={product}:
+        if targets and (product not in targets or (not shared and len(targets)>1)):
             continue
         uid=str(uuid5(NAMESPACE_URL,digest([graph['project'],product,name])))
         yield dict(uuid=uid,kind='issue',project=graph['project'],product=product,
@@ -336,7 +355,8 @@ def probes(layout, atom, rules, sha):
             raise ValueError('Dirty or stale product')
         env={k:v for k,v in os.environ.items() if k not in
              ('AGPK_MIRROR_KEY','GH_TOKEN','GITHUB_TOKEN')}
-        env.update(AGPK_SUBJECT=atom['subject'],AGPK_REVISION=sha,AGPK_UUID=atom['uuid'])
+        env.update(AGPK_SUBJECT=atom['subject'],AGPK_REVISION=sha,AGPK_UUID=atom['uuid'],
+                   AGPK_PRODUCT=atom['product'],AGPK_PINS=json.dumps(atom.get('pins',{atom['product']:sha}),sort_keys=True))
         proc=run('workspace-task',argv,cwd=repo,env=env,capture_output=True,
                  resources=Resources(**rules.get('resources',{})),project_id=layout.project)
         if proc.returncode or git(repo,'rev-parse','HEAD')!=sha or git(repo,'status','--porcelain'):
@@ -350,16 +370,55 @@ def probes(layout, atom, rules, sha):
     return rows
 
 
+def routes(graph, baseline, products):
+    """Only explicit decomposition is transitive. Side work never gates delivery."""
+    from graphlib import TopologicalSorter
+    from collections import defaultdict
+    targets, children = defaultdict(set), defaultdict(set)
+    parent = {}
+    for e in graph['edges']:
+        a,b=e['source'],e['target']
+        if e['relation']=='references' and b.startswith('@graph/'):
+            targets[a].add(b[7:])
+        if e['relation']=='part-of':
+            if parent.setdefault(a,b)!=b:
+                raise ValueError('Ambiguous issue parent')
+            children[b].add(a)
+    order=TopologicalSorter()
+    for n in graph['nodes']:
+        order.add(n['id'],*children[n['id']])
+    atoms={}
+    for product in sorted(products):
+        for atom in discover(graph,baseline,product,shared=True):
+            name=atom['subject']
+            if targets[name] and targets[name]<=products:
+                atoms[name,product]=dict(atom,parent=parent.get(name),
+                    products=sorted(targets[name]),children=sorted(children[name]))
+    return [atoms[name,p] for name in order.static_order()
+            for p in sorted(targets[name]) if (name,p) in atoms]
+
+
 def automatic(layout, cfg, graph, baseline, head, queue, scope, remote):
     from federated_graph import local_store
     from journal_assignment import progress
     from workspace_layout import git
     from workspace_task import scope as checked
-    product=cfg['product']
+    rules=cfg.get('products')
+    if rules is None:
+        rules={cfg['product']:dict(probes=cfg.get('probes'))}
+    if not isinstance(rules,dict) or not set(rules)<=set(layout.manifest['products']):
+        raise ValueError('Use enrolled products')
+    endpoints={}
+    for p,rule in rules.items():
+        if 'repository' in rule:
+            endpoints[p]=(rule['scope'],GitHub(rule['repository']) if remote else None)
+        else:
+            endpoints[p]=(scope,remote)
     journal=layout.paths['journal']
     git(journal,'merge-base','--is-ancestor',cfg['commit'],head)
     store=local_store(journal,layout.project,layout.paths.get('graph'))
-    snapshot=store.get(store.current())
+    generation=store.current()
+    snapshot=store.get(generation)
     if snapshot['journalCommit']!=head:
         raise ValueError('Refresh journal before delivery')
     idx=snapshot['graph']['journalGraph']
@@ -371,11 +430,38 @@ def automatic(layout, cfg, graph, baseline, head, queue, scope, remote):
                  and e['target_id'] in verified
                  and nodes.get(e['source_id'],{}).get('kind')=='defect'
                  and nodes[e['target_id']]['kind']=='evidence')
-    routed={e['source_id'] for e in idx['edges'] if e['relation']=='references'
-            and e['target_id']==product}
+    routed={(e['source_id'],e['target_id']) for e in idx['edges'] if e['relation']=='references'}
     excluded={e['source_id'] for e in idx['edges'] if e['relation']=='tests-assignment'}
-    def binding(subject):
-        dependencies={subject}
+    result,groups,done,bindings={}, {}, {}, {}
+    failures=(OSError,ValueError,KeyError,RuntimeError,TypeError,subprocess.SubprocessError)
+    direct(queue).mkdir(parents=True,exist_ok=True)
+    for atom in routes(graph,baseline,set(rules)):
+        name,p,uid=atom['subject'],atom['product'],atom['uuid']
+        subject='@journal/'+name
+        if subject not in verified or subject in excluded or (subject,p) not in routed:
+            continue
+        sc,api=endpoints[p]
+        receipt=direct(queue/(digest([sc,uid])+'.receipt'))
+        groups.setdefault(name,{})[p]=(atom,receipt)
+        try:
+            if receipt.exists():
+                saved=json.loads(receipt.read_bytes())
+                bindings[uid]=saved.get('completed') or saved.get('opened')
+                result[uid]=dict(status='pending',reason='awaiting-revalidation')
+            else:
+                bindings[uid]=result[uid]=deliver(queue,sc,atom,api)
+        except failures as exc:
+            result[uid]=dict(status='pending',error=type(exc).__name__)
+
+    def current(products):
+        ctx=checked(layout,products)['contexts']
+        if git(journal,'rev-parse','HEAD')!=head or store.current()!=generation:
+            raise ValueError('Changed journal or graph')
+        return {p:ctx[p]['commit'] for p in products}
+
+    def binding(atom):
+        product=atom['product']
+        dependencies={'@journal/'+atom['subject']}
         while True:
             old=len(dependencies)
             dependencies.update(e['target_id'] for e in idx['edges']
@@ -385,50 +471,90 @@ def automatic(layout, cfg, graph, baseline, head, queue, scope, remote):
                 break
         if not dependencies<=verified:
             raise ValueError('Unverified dependency')
-        return digest([scope,product,cfg.get('probes'),[nodes[k] for k in sorted(dependencies)],
+        return digest([endpoints[product][0],product,rules[product]['probes'],
+                       [nodes[k] for k in sorted(dependencies)],
                        sorted([e for e in idx['edges'] if e['source_id'] in dependencies],key=encode)])
-    result={}
-    direct(queue).mkdir(parents=True,exist_ok=True)
-    for atom in discover(graph,baseline,product):
-        subject='@journal/'+atom['subject']
-        if subject not in verified or subject not in routed or subject in excluded:
-            continue
-        uid=atom['uuid']
-        receipt=direct(queue/(digest([scope,uid])+'.receipt'))
+
+    def link(atom):
+        parent=atom['parent']
+        if not parent:
+            return
+        group=groups[parent]
+        p=atom['product']
+        other=p if p in group else sorted(group)[0]
+        target=group[other][0]
+        a,b=bindings[target['uuid']],bindings[atom['uuid']]
+        if a['status']!='confirmed' or b['status']!='confirmed':
+            raise ValueError('Parent or child delivery pending')
+        for k in (p,other):
+            if not endpoints[k][1] or endpoints[k][1].scope()!=endpoints[k][0]:
+                raise ValueError('Changed repository')
+        endpoints[other][1].attach(a,b,endpoints[p][1])
+
+    for name,group in groups.items():
+        first=next(iter(group.values()))[0]
+        products=first['products']
         try:
-            with SaveLock(direct(queue/(uid+'.lock')),report=False):
-                if receipt.exists():
-                    saved=json.loads(receipt.read_bytes())
-                    if saved['binding']!=binding(subject):
-                        raise ValueError('Changed assignment or acceptance inputs')
-                    rows=saved['rows']
-                    sha=saved['commit']
-                else:
-                    opened=deliver(queue,scope,atom,remote)
-                    result[uid]=opened
-                    if subject not in ready or opened['status']!='confirmed':
-                        continue
-                    sha=checked(layout,[product])['contexts'][product]['commit']
-                    binding(subject)
-                    rows=probes(layout,atom,cfg['probes'],sha)
-                    accept_probes(atom,sha,rows)
-                    if git(journal,'rev-parse','HEAD')!=head:
-                        raise ValueError('Journal changed during probes')
-                    durable_bytes(receipt,encode(dict(binding=binding(subject),commit=sha,rows=rows)))
-                value=accept_probes(atom,sha,rows)
-                if (subject not in ready or git(journal,'rev-parse','HEAD')!=head
-                        or (not (receipt.exists() and json.loads(receipt.read_bytes()).get('completed'))
-                            and checked(layout,[product])['contexts'][product]['commit']!=sha)):
-                    raise ValueError('Stale completion')
-                done=dict(atom,event='done',revision=2,previous=digest(validate(atom)),
-                          receipt=value,note='Synthetic and field checks passed on '+sha)
-                accepted=dict(uuid=uid,product=product,project=layout.project,revision=2,
-                              status='accepted',receipt=value)
-                result[uid]=deliver(queue,scope,done,remote,accepted)
-                if result[uid]['status']=='confirmed':
-                    durable_bytes(receipt,encode(dict(binding=binding(subject),commit=sha,rows=rows,completed=result[uid])))
-        except (OSError,ValueError,KeyError,RuntimeError,subprocess.SubprocessError) as exc:
-            result[uid]=dict(status='pending',error=type(exc).__name__)
+            if set(group)!=set(products):
+                raise ValueError('Incomplete product routes')
+            if any(not bindings.get(a['uuid']) or bindings[a['uuid']]['status']!='confirmed'
+                   for a,_ in group.values()):
+                continue
+            if first['parent'] and first['parent'] not in groups:
+                raise ValueError('Enroll parent in the automatic inventory')
+            for atom,path in group.values():
+                if not path.exists():
+                    link(atom)
+            if '@journal/'+name not in ready or not set(first['children'])<=done.keys():
+                continue
+            with SaveLock(direct(queue/(digest([layout.project,name])+'.lock')),report=False):
+                saved={p:json.loads(path.read_bytes()) for p,(_,path) in group.items() if path.exists()}
+                children={k:done[k] for k in first['children']}
+                involved=sorted(set(products).union(*(set(c['pins']) for c in children.values())))
+                pins=current(involved)
+                if any(pins[k]!=v for c in children.values() for k,v in c['pins'].items()):
+                    raise ValueError('Obsolete child')
+                records={}
+                for p,(atom,path) in group.items():
+                    sha=pins[p]
+                    key=binding(atom)
+                    if children:
+                        key=digest([key,children])
+                    if p in saved:
+                        record=saved[p]
+                        if record['commit']!=sha or record['binding']!=key or record.get('pins',{p:record['commit']})!=pins:
+                            raise ValueError('Stale acceptance')
+                    else:
+                        rows=probes(layout,dict(atom,pins=pins),rules[p]['probes'],sha)
+                        record=dict(binding=key,commit=sha,rows=rows,pins=pins,opened=bindings[atom['uuid']])
+                    accept_probes(atom,sha,record['rows'])
+                    records[p]=record
+                if current(involved)!=pins:
+                    raise ValueError('Products moved')
+                for p,(_,path) in group.items():
+                    durable_bytes(path,encode(records[p]))
+                for p,(atom,path) in group.items():
+                    if current(involved)!=pins:
+                        raise ValueError('Products moved')
+                    uid=atom['uuid']
+                    value=accept_probes(atom,pins[p],records[p]['rows'])
+                    if len(products)>1:
+                        value=digest([[k,pins[k],records[k]['rows']] for k in products])
+                    if children:
+                        value=digest([value,children])
+                    event=dict(atom,event='done',revision=2,previous=digest(validate(atom)),
+                               receipt=value,note='Synthetic and field checks passed on '+pins[p])
+                    accepted=dict(uuid=uid,product=p,project=layout.project,revision=2,
+                                  status='accepted',receipt=value)
+                    result[uid]=deliver(queue,endpoints[p][0],event,endpoints[p][1],accepted)
+                    if result[uid]['status']!='confirmed':
+                        raise ValueError('Unconfirmed completion')
+                    durable_bytes(path,encode(dict(records[p],completed=result[uid])))
+                    link(atom)
+                done[name]=dict(pins=pins,events=[result[a['uuid']]['event'] for a,_ in group.values()])
+        except failures as exc:
+            for atom,_ in group.values():
+                result[atom['uuid']]=dict(status='pending',error=type(exc).__name__)
     return result
 
 

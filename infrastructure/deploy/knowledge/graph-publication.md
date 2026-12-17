@@ -64,7 +64,7 @@ grant commit is the inventory baseline. New public assignments and defects
 on the configured product route receive stable UUIDs. Technical stages and
 individual tests stay in the graph. Public titles are pseudonymous. Give an
 independent deliverable its own assignment, including an integration goal
-with its own acceptance checks. Use one publisher and one product per grant.
+with its own acceptance checks. Use one publisher per binding.
 
 Assignment save, start and end reconcile the active graph. A verified
 assignment with all obligations recorded can launch both probes. Supply
@@ -76,3 +76,28 @@ realUse true. Choose a runner that actually exercises the deployed product.
 The runner is a trust boundary. A Boolean cannot establish realism.
 Missing evidence keeps the issue open. Local outbox receipts record both
 command and observation hashes. Move them with the publisher state.
+
+## Independent results and integration
+
+Use partOf in a child assignment to identify an existing parent assignment.
+This emits a part-of edge. A sideOf research task has no completion dependency.
+Use ordinary stages for work without its own acceptance. Give the parent its
+own integration checks. Both parent and children must be in the automatic
+inventory after the grant baseline. Do not add children to closed outcomes.
+Create a successor assignment if scope changes.
+
+For several products replace the local product and probes fields with a products
+map. Each enrolled product maps to an object with probes and optionally
+repository (owner/name) and scope (github.com and immutable repository node ID
+as a two-element array). Otherwise the journal publication endpoint applies.
+Assign all product references explicitly. One shared outcome has one UUID per
+product. Each child links to the parent in the same product when possible,
+otherwise to the first parent product in lexical order. GitHub allows one parent.
+No automatic reparenting. A missing grant excludes the shared outcome.
+
+AGPK_PRODUCT and AGPK_PINS identify the local product and JSON revision map
+including child inputs for integration. Verify those pins in the field runner.
+The parent requires all child receipts plus its own checks. One failed probe
+prevents closure across that group. HTTP writes are separate and can partially
+succeed. Replay the same assignment at the same pins to reconcile. A changed
+input leaves a pending result, never an implicit reopening. Preserve the outbox.

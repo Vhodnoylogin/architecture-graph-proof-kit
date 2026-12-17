@@ -24,7 +24,7 @@ def _title(value):
 def prepare(index, plan, products, *, inherited=None, design=None):
     """Build an immutable subgraph before changing the journal or choosing products."""
     from workspace_checkpoint import _encode, _insert
-    if (set(plan)-{'id','title','origin','steps','questions','sideOf','reasoning','interval'} or
+    if (set(plan)-{'id','title','origin','steps','questions','sideOf','partOf','reasoning','interval'} or
             not isinstance(plan['origin'],str) or not plan['origin'].strip() or
             not isinstance(plan['steps'],list) or not plan['steps']):
         raise ValueError('Supply assignment source, purpose and steps')
@@ -75,6 +75,12 @@ def prepare(index, plan, products, *, inherited=None, design=None):
         test_design.project(design,add,link)
     if 'reasoning' in plan:
         requirement_analysis.project(plan['reasoning'],analysis['assessment'],root,add,link)
+    if 'partOf' in plan:
+        parent=_key(plan['partOf'])
+        if parent==root or 'sideOf' in plan or not any(
+                n['id']==parent and n['kind']=='assignment' for n in index['nodes']):
+            raise ValueError('Select one existing integration assignment')
+        link(root,'part-of',parent)
     if 'sideOf' in plan:
         parent = _key(plan['sideOf'])
         if parent==root or not any(n['id']==parent and n['kind']=='assignment' for n in index['nodes']):
@@ -219,6 +225,19 @@ def progress(index, subject=None):
             testing.append(dict(id=key,status=status,ready=child.get('ready',[]),recorded=recorded))
         row['testing'] = testing
         row['allRecorded'] = row['allRecorded'] and all(t['recorded'] for t in testing)
+    hierarchy=TopologicalSorter()
+    for name,row in by_id.items():
+        for parent in links[name,'part-of']:
+            if parent in by_id:
+                hierarchy.add(parent,name)
+                by_id[parent].setdefault('children',[]).append(name)
+                row['partOf']=parent
+    for name in hierarchy.static_order():
+        row=by_id[name]
+        if 'children' in row:
+            row['children'].sort()
+            row['allRecorded']=row['allRecorded'] and all(
+                by_id[k]['allRecorded'] and not by_id[k].get('revisedBy') for k in row['children'])
     return sorted((r for r in result if not subject or subject==r['id']
                    or subject in links[r['id'],'references']),key=lambda r:bool(r['sideOf']))
 

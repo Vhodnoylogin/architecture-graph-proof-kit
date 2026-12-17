@@ -95,7 +95,7 @@ def sync(folder, scope, atom, key, remote=None, accepted=None, *, assets=None, p
             obj = remote.create(atom,marker)
             state['object'] = obj['node_id']
             save()
-            obj = remote.find(atom,marker)
+            obj = remote.read_created(atom,obj,marker)
         if obj and state.get('creating'):
             author=obj.get('user') or obj.get('author') or {}
             if state.get('creator')!=author.get('node_id'):
@@ -122,7 +122,7 @@ def sync(folder, scope, atom, key, remote=None, accepted=None, *, assets=None, p
             remote.verify(obj,atom['manifest'])
             if publish:
                 remote.publish(obj,atom['manifest'])
-                current=remote.find(atom,marker)
+                current=remote.read_created(atom,obj,marker)
                 if not current or current['node_id']!=state['object'] or current['draft'] or current['body']!=obj['body']:
                     raise ValueError('Publication readback failed')
                 remote.verify(current,atom['manifest'])
@@ -144,7 +144,7 @@ def sync(folder, scope, atom, key, remote=None, accepted=None, *, assets=None, p
             if atom['event']=='done':
                 if obj['state']=='open' and not replay:
                     remote.close(obj)
-                    obj = remote.find(atom,marker)
+                    obj = remote.read_created(atom,obj,marker)
                 if not obj or obj['node_id']!=state['object'] or obj['state']!='closed' or obj.get('state_reason')!='completed':
                     raise ValueError('Completion mismatch')
                 state['confidence']='confirmed'
@@ -199,10 +199,14 @@ class GitHub:
             raw=direct(Path(folder).absolute()/name).read_bytes()
             if not obj['draft'] or digest_bytes(raw)!=checksum:
                 raise ValueError('Unverified upload')
-            subprocess.run(['gh','api','https://uploads.github.com/'+self.root+
-                            '/releases/%d/assets?name='%obj['id']+name,
-                            '-H','Content-Type: application/octet-stream','--input','-'],
-                            input=raw,stdout=subprocess.DEVNULL,check=True)
+            # gh release upload sends a sized file. A pipe to gh api uses
+            # chunked transfer, which the GitHub upload endpoint rejects.
+            from tempfile import TemporaryDirectory
+            with TemporaryDirectory() as tmp:
+                staged=Path(tmp)/name
+                staged.write_bytes(raw)
+                subprocess.run(['gh','release','upload','--repo','github.com/'+self.repository,
+                                '--',manifest['tag'],str(staged)],check=True)
         self.verify(obj,manifest)
 
     def publish(self,obj,m):
@@ -227,6 +231,13 @@ class GitHub:
 
     def scope(self):
         return ['github.com',self.api()['node_id']]
+
+    def read_created(self,atom,obj,marker):
+        if type(self).api is not GitHub.api:
+            return self.find(atom,marker)
+        path=('/issues/%d'%obj['number'] if atom['kind']=='issue'
+              else '/releases/%d'%obj['id'])
+        return self.api(path)
 
     def find(self,a,marker):
         issue=a['kind']=='issue'

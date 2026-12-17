@@ -66,3 +66,7 @@ reuse a record. After interruption inspect the record and explicitly use role-ru
 to retry. Changing registration or the plan starts a new batch. Automatic feedback
 neither accepts work nor substitutes for proofs. Supply the model to the separately
 qualified verifier job. Lead decisions and free delegation remain explicit.
+
+For failed or interrupted plan batches, inspect prior receipts before
+resume with the same plan and retryPlan true. This retries the whole batch,
+including any earlier successful requests. A complete batch is never retried.

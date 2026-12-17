@@ -3,7 +3,7 @@ import json
 from workspace_policy import unique
 
 CODEX = ['exec','--ignore-user-config','--ephemeral','--sandbox','read-only',
-         '--skip-git-repo-check','--json','-']
+         '--skip-git-repo-check','--disable','shell_tool','-c','project_doc_max_bytes=0','--json','-']
 
 
 def answer(protocol, stdout):

@@ -83,3 +83,62 @@ class TestAIAnswer(unittest.TestCase):
     def test_unsafe_invocation(self):
         with self.assertRaises(ValueError):
             validate(dict(position='provider-agent',protocol='codex-jsonl',args=[],allowProvider=True))
+
+from unittest.mock import Mock,patch
+from contextlib import nullcontext
+from tempfile import TemporaryDirectory
+from workspace_layout import write
+from role_runtime import after_plan, registration
+
+
+class PlanLaunch(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name).resolve()/'role-executors.json'
+        self.task = Mock()
+        self.task.layout.paths = dict(state=self.path.parent,journal=self.path.parent)
+        self.task.locked.side_effect = nullcontext
+        self.task.load.return_value = dict(instance='lab',plan='check')
+        write(self.path,dict(autoPlan=['critic'],digest='pin'))
+        def replace(name,**kw):
+            p=patch(name,**kw)
+            self.addCleanup(p.stop)
+            return p.start()
+        replace('role_runtime.git',return_value='sha')
+        self.resolve=replace('project_architecture.resolve',return_value=dict(
+            rolePlan=dict(state='adopted',digest='pin')))
+        self.launch=replace('role_runtime._dispatch',side_effect=[
+            dict(missing={}),dict(status='complete')])
+
+    def test_no_opt_in(self):
+        write(self.path,{})
+        after_plan(self.task,'check')
+        self.launch.assert_not_called()
+
+    def test_no_duplicate(self):
+        after_plan(self.task,'check')
+        after_plan(self.task,'check',retry=True)
+        self.assertEqual(self.launch.call_count,2)
+
+    def test_failure_requires_explicit_retry(self):
+        self.launch.side_effect=[dict(missing={}),dict(status='failed')]
+        after_plan(self.task,'check')
+        self.assertEqual(after_plan(self.task,'check')['previousStatus'],'failed')
+
+    def test_retry(self):
+        self.launch.side_effect=[dict(missing={}),dict(status='failed'),
+                                 dict(missing={}),dict(status='complete')]
+        after_plan(self.task,'check')
+        self.assertEqual(after_plan(self.task,'check',retry=True)['status'],'complete')
+
+    def test_drift(self):
+        after_plan(self.task,'check')
+        self.resolve.return_value={}
+        with self.assertRaises(ValueError):
+            after_plan(self.task,'check')
+
+    def test_ambiguous_consent(self):
+        self.path.write_bytes(b'{"allowProvider":false,"allowProvider":true}')
+        with self.assertRaises(ValueError):
+            registration(self.path)

@@ -189,6 +189,8 @@ class Task:
         with self.locked():
             t = self.load()
             if t['phase']=='starting':
+                if plan:
+                    t.update(plan=plan,planNeeded=False)
                 return self._open(t,child(self.layout.paths['tmp'],t['instance']))
             if t['phase']=='active':
                 self.root(t)

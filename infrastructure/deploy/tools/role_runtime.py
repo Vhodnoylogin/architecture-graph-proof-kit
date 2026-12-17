@@ -83,6 +83,15 @@ def host_binding(layout,entry):
                 qualification=tool_roles.fingerprint(item))
 
 
+def registration(path):
+    from workspace_policy import unique
+    return json.loads(direct(path).read_bytes(),object_pairs_hook=unique)
+
+
+def canonical(value):
+    return json.dumps(value,sort_keys=True,allow_nan=False)
+
+
 def dispatch(task,spec,apply):
     with task.locked():
         return _dispatch(task,spec,apply)
@@ -103,11 +112,11 @@ def _dispatch(task,spec,apply,expected=None):
     if not doc:
         raise ValueError('Stage and adopt a profile using profile_bundle.py')
     path = child(layout.paths['state'],'role-executors.json')
-    registry = read(path) if path.exists() else dict(project=layout.project,digest=doc['digest'],executors=[])
+    registry = registration(path) if path.exists() else dict(project=layout.project,digest=doc['digest'],executors=[])
     if (registry['project'] != layout.project or registry['digest'] != doc['digest']
             or doc['state'] != 'adopted'):
         raise ValueError('Review host bindings for this exact adopted profile')
-    if expected is not None and registry != expected:
+    if expected is not None and canonical(registry) != canonical(expected):
         raise ValueError('Changed local dispatch consent')
     cap = snapshot(query_gpus=True)
     pool = []
@@ -168,7 +177,7 @@ def _dispatch(task,spec,apply,expected=None):
             layout.require_current()
             current = task.load()
             if (current['phase'] != 'active' or current['instance'] != state['instance']
-                    or current['plan'] != state['plan'] or read(path)!=registry
+                    or current['plan'] != state['plan'] or canonical(registration(path))!=canonical(registry)
                     or any(digest(direct(Path(k)))!=v for k,v in entry.get('files',{}).items())
                     or digest(direct(exe)) != entry['sha256']
                     or resolve(repo,layout.project,git(repo,'rev-parse','HEAD')).get('rolePlan')!=doc):
@@ -199,7 +208,7 @@ def _dispatch(task,spec,apply,expected=None):
                     cwd.rmdir()
                 except OSError:
                     event['retained'] = str(cwd)
-        event.update(ticket=proc.resource_ticket,code=proc.returncode,status='failed' if proc.returncode else 'returned',
+        event.update(ticket=proc.resource_ticket,code=proc.returncode,status='failed' if proc.returncode else ('decoding' if ai else 'returned'),
                      output=sha256(proc.stdout).hexdigest(),stderr=sha256(proc.stderr).hexdigest())
         write(receipt,record)
         proc.check_returncode()
@@ -210,7 +219,15 @@ def _dispatch(task,spec,apply,expected=None):
                 event.update(status='invalid-response')
                 write(receipt,record)
                 raise
-            event.update(answer=sha256(output.encode()).hexdigest())
+            if entry.get('protocol') == 'codex-jsonl':
+                stream = proc.stdout.decode().strip().splitlines()
+                session = sha256(json.loads(stream[0])['thread_id'].encode()).hexdigest()
+                if any(x.get('threadDigest')==session for x in record['events']):
+                    event.update(status='duplicate-session')
+                    write(receipt,record)
+                    raise ValueError('Repeated provider session')
+                event.update(threadDigest=session)
+            event.update(status='returned',answer=sha256(output.encode()).hexdigest())
             write(receipt,record)
             return output
         return proc.stdout.decode('utf8',errors='replace')
@@ -219,13 +236,13 @@ def _dispatch(task,spec,apply,expected=None):
     write(receipt,dict(record,status=result['status'],missing=result['missing']))
     return dict(result,receipt=str(receipt))
 
-def after_plan(task,plan):
+def after_plan(task,plan,*,retry=False):
     """Only local registration can opt a project into plan transmission."""
     path = child(task.layout.paths['state'],'role-executors.json')
     if not path.exists():
         return None
     with task.locked():
-        registry = read(path)
+        registry = registration(path)
         roles = registry.get('autoPlan',[])
         if not roles:
             return None
@@ -245,7 +262,9 @@ def after_plan(task,plan):
             if not doc or doc['state']!='adopted' or doc['digest']!=registry['digest']:
                 raise ValueError('Changed role plan')
             old = read(marker)
-            return dict(status='previous',previousStatus=old['status'],record=str(marker))
+            if retry is not True or old['status']=='complete':
+                return dict(status='previous',previousStatus=old['status'],record=str(marker))
+            write(marker.with_name(uuid4().hex+'.json'),old)
         spec = dict(jobs={r:plan for r in roles})
         preview = _dispatch(task,spec,False,registry)
         if preview['missing']:

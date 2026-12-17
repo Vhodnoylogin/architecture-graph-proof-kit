@@ -308,14 +308,19 @@ def task_command(task,op,spec,opts):
                 result['publications']=dict(status='pending',error=type(exc).__name__)
         return result
     if op in ('start','resume'):
-        if spec.get('plan') and opts.project and os.getenv('CODEX_THREAD_ID',opts.session) != opts.session:
+        retry = spec.pop('retryPlan',False) if op=='resume' else False
+        waiting = op in ('start','resume') and task.path.exists() and task.load()['phase']=='starting'
+        if (waiting or spec.get('plan')) and opts.project and os.getenv('CODEX_THREAD_ID',opts.session) != opts.session:
             raise ValueError('Use the current session')
         state = task.start(**spec) if op=='start' else task.resume(**spec)
         if state['phase']=='starting':
             return dict(state,status='starting',repair='Inspect pool, then resume after a compatible checkout is available')
-        if spec.get('plan') and opts.project and state['phase']=='active':
+        if waiting and spec.get('plan') and state.get('plan')!=spec['plan']:
+            state = task.resume(**spec)
+        plan = spec.get('plan') or (state.get('plan') if waiting else None)
+        if plan and opts.project and state['phase']=='active':
             from role_runtime import after_plan
-            batch = after_plan(task,spec['plan'])
+            batch = after_plan(task,plan,retry=retry)
             if batch:
                 state = dict(state,roleRun=batch)
                 if batch['status'] in ('failed','blocked') or batch.get('previousStatus','complete')!='complete':

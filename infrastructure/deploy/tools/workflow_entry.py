@@ -48,6 +48,7 @@ def guidance(policy, product):
                       'and internal refactors. Missing requirements mean prepare. Assignment is not proof.',
                       after='Check staged source correspondence, tests, independent reviews and exact saved change.',
                       formal=['lean','z3'])
+        result['next'] = result['next'] + ' Reuse a current signed baseline across journal saves. A requested consent transition takes effect only after qualification and authenticated activation. Technical checks stay mandatory.'
     return result
 
 

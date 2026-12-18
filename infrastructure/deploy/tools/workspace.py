@@ -134,7 +134,40 @@ def command(args):
                            task=opts.task,release=spec.get('release',False))
     if op in ('workflow-readiness','owner-review','owner-register'):
         from product_baselines import operation
-        return operation(layout,op,spec,opts.apply)
+        result = operation(layout,op,spec,opts.apply)
+        if op == 'workflow-readiness' and spec:
+            if opts.apply:
+                raise ValueError('workflow-readiness preview is read-only')
+            if not isinstance(spec, dict):
+                raise ValueError('workflow-readiness preview requires an object spec')
+            if set(spec) != {'product','target'}:
+                raise ValueError('workflow-readiness preview requires exactly product and target')
+            product = spec['product']
+            target = spec['target']
+            if not isinstance(product, str):
+                raise ValueError('product must be a string')
+            if isinstance(target, bool) or not isinstance(target, int) or target not in (1,2,3):
+                raise ValueError('target must be an integer in 1..3')
+            products = result.get('products') if isinstance(result, dict) else None
+            entry = products.get(product) if isinstance(products, dict) else None
+            if not isinstance(entry, dict):
+                raise ValueError('unknown product')
+            if (entry.get('status') != 'ready'
+                    or entry.get('source') != 'signed-product'
+                    or entry.get('workflow') != 4
+                    or entry.get('approval') != 'approved'):
+                raise ValueError('product is not an approved active legacy signed baseline')
+            required_evidence = {1:'signed-exit',2:'signed-mandate',3:'signed-baseline'}
+            return dict(result, consentPreview=dict(
+                product=product,
+                sourceLevel=3,
+                targetLevel=target,
+                requiredEvidence=required_evidence[target],
+                workflow=4,
+                activation=False,
+                unchecked=['profile-floor','authenticated-owner','scope','epoch','qualification'],
+            ))
+        return result
     if op == 'proof-debt':
         from workflow_entry import deferred
         return [row for p in layout.manifest['products'] for row in deferred(layout,p)]

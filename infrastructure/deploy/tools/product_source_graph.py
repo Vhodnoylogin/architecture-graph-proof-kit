@@ -152,6 +152,45 @@ def _supporting_path(path):
             or (len(path.parts) == 1 or path.parts[0] == 'docs') and path.suffix in {'.md', '.rst'})
 
 
+def document_locator(locator):
+    """Parse a signed whole-document transition without normalizing its path."""
+    import re
+    from product_architecture import _source_locator
+
+    _source_locator(locator, 'markdown-blob-v1')
+    path = PurePosixPath(locator['path'])
+    match = re.fullmatch(r'markdown-blob-v1:([0-9a-f]{64}):([0-9a-f]{64})', locator['symbol'])
+    if (not match or match[1] == match[2] or path.suffix != '.md'
+            or path.parts[0].casefold() == 'local'):
+        raise ValueError(f'Expected a canonical Markdown path and distinct SHA-256 digests: {path}')
+    return match.groups()
+
+
+def verify_document_transition(checkout, base, tree, locator):
+    """Read exact Git bytes, never the worktree, filters or a symlink target."""
+    from product_documentation import documentation_errors
+
+    before, after = document_locator(locator)
+    path = PurePosixPath(locator['path'])
+    entries = [_entry(checkout, revision, path) for revision in (base, tree)]
+    missing = entries.count(None)
+    modes = sum(entry is not None and entry[:2] != ('100644', 'blob') for entry in entries)
+    hashes = []
+    for entry in entries:
+        if not entry or entry[:2] != ('100644', 'blob'):
+            hashes.append(None)
+            continue
+        if int(checkout.run('cat-file', '-s', entry[2]).stdout) > 2 * 1024 * 1024:
+            raise ValueError(f'Markdown blob exceeds 2 MiB: {path}')
+        raw = checkout.run('cat-file', 'blob', entry[2]).stdout
+        if not raw or any(byte < 32 and byte not in (9, 10, 13) for byte in raw):
+            raise ValueError(f'Expected nonempty Markdown text: {path}')
+        raw.decode('utf-8')
+        hashes.append(graph.digest(raw))
+    if documentation_errors(missing, int(hashes[0] != before), int(hashes[1] != after), modes):
+        raise ValueError(f'Markdown transition requires exact before/after hashes and regular mode 100644: {path}')
+
+
 def validate_tests(plan):
     """Resolve declared tests against the selected approved architecture judgments."""
     from product_architecture import _closure, _index
@@ -169,6 +208,14 @@ def validate_tests(plan):
     tests = _index(plan.get('tests'), 'product tests', maximum=64)
     nodes = _index(topology.get('nodes'), 'test architecture nodes')
     judgments = _index(topology.get('judgments'), 'test architecture judgments')
+    documents = set()
+    for item in nodes.values():
+        if item['kind'] == 'function' and item['locator']['path'].lower().endswith('.md'):
+            document_locator(item['locator'])
+            key = item['locator']['path'].casefold()
+            if plan.get('version') != 4 or key in documents:
+                raise ValueError('Use one exact Markdown locator per path under Workflow 4')
+            documents.add(key)
     by_obligation = {}
     for judgment in judgments.values():
         node, premises = judgment.get('node'), judgment.get('premises')
@@ -177,7 +224,7 @@ def validate_tests(plan):
             raise ValueError('A test requires well-formed proofs in the architecture topology')
         if nodes[node]['kind'] == 'function':
             path = PurePosixPath(nodes[node]['locator']['path'])
-            if path.suffix.lower() not in {'.py', '.pyw', *cpp.SUFFIXES}:
+            if path.suffix.lower() not in {'.py', '.pyw', '.md', *cpp.SUFFIXES}:
                 raise ValueError(f'Workflow 4 has no exact source reader for {path}')
         if 'obligation' in judgment:
             obligation = judgment['obligation']
@@ -186,6 +233,13 @@ def validate_tests(plan):
                 raise ValueError('Use distinct requirement obligations in the architecture topology')
             by_obligation[obligation] = judgment
     selected = {item['obligation'] for item in models}
+    if documents:
+        roots = [item['id'] for key, item in by_obligation.items() if key in selected]
+        contributing = _closure(roots, judgments) & judgments.keys()
+        linked = {judgments[key]['node'] for key in contributing}
+        if any(item['kind'] == 'function' and item['locator']['path'].endswith('.md')
+               and item['id'] not in linked for item in nodes.values()):
+            raise ValueError('Each Markdown transition must support a selected obligation')
     declared, used_paths = set(), set()
     for identifier, spec in tests.items():
         validate(spec, topology)
@@ -323,6 +377,18 @@ def _architecture_sources(checkout, base, tree, plan, paths):
                 raise ValueError(f'Use one architecture function for the source declaration {path}:{symbol}')
             locators[path][symbol] = node['id']
     changed = {PurePosixPath(path) for path in paths}
+    documents = {path for path in locators if path.suffix.lower() == '.md'}
+    if documents:
+        if plan.get('version') != 4:
+            raise ValueError('Markdown transitions require Workflow 4')
+        tests = validate_tests(plan)
+        test_paths = {PurePosixPath(spec['locator']['path']) for spec in tests.values()}
+        if not documents <= changed or changed - documents - test_paths:
+            raise ValueError('Change only the declared Markdown documents and their registered tests')
+        for path in sorted(documents):
+            symbol, = locators.pop(path)
+            verify_document_transition(checkout, base, tree, dict(path=path.as_posix(), symbol=symbol))
+        changed -= documents
     headers, includes = _oracle_headers(checkout, base, tree, plan, changed)
     uncovered = sorted(path for path in changed - locators.keys() - headers.keys() if not _supporting_path(path))
     if uncovered:

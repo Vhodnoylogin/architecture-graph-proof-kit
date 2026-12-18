@@ -35,7 +35,7 @@ ADMIN_VERIFIERS = ('requirements_graph.py', 'knowledge_freshness.py', 'decision_
 TEST_VERIFIERS = ('product_test_efficacy.py', 'product_source_graph.py', 'product_test_run.py',
                   'agent_review.py', 'agent_workflow.py', 'agent_capture.py')
 VERIFIER_PATHS = {'infrastructure/deploy/tools/' + name for name in
-                  (*VERIFIER_FILES, *ARCHITECTURE_VERIFIERS, *TEST_VERIFIERS, 'product_identity.py',
+                  (*VERIFIER_FILES, *ARCHITECTURE_VERIFIERS, *TEST_VERIFIERS, 'product_documentation.py', 'product_identity.py',
                    'product_authority.py', 'product_baselines.py', 'product_cpp_oracle.py', 'product_structured_oracle.py', 'agent_composition.py')}
 VERIFIER_PATHS.update('infrastructure/admin/tools/' + name for name in ADMIN_VERIFIERS)
 
@@ -497,6 +497,9 @@ def _file_inputs(repo, pid, plan, revision, read_package, *, minimum_architectur
     if 'tests' in plan:
         from product_structured_oracle import PROFILE as STRUCTURED
         verifiers += TEST_VERIFIERS
+        if any(node['kind'] == 'function' and node['locator']['path'].endswith('.md')
+               for node in plan['architecture']['topology']['nodes']):
+            verifiers += ('product_documentation.py',)
         composition = 'infrastructure/deploy/tools/agent_composition.py'
         # The historical package or tracked Git snapshot selects its verifier set.
         if (not historical_verifiers or read_package(composition, cli.MAX_FILE) is not None

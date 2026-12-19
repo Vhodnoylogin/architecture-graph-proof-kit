@@ -166,12 +166,15 @@ def command(args):
                     or consent.get('technicalWorkflow') != 4):
                 raise ValueError('product consent is not a signed legacy baseline level 3')
             source_level = consent['level']
-            required_evidence = {1:'signed-exit',2:'signed-mandate',3:'signed-baseline'}
+            required_evidence = {1:'signed-exit',2:None,3:'signed-baseline'}
+            route = {1:'migration-needs-trusted-host',2:'no-direct-legacy-route',3:'keep-signed-baseline'}[target]
             return dict(result, consentPreview=dict(
                 product=product,
                 sourceLevel=source_level,
                 targetLevel=target,
                 requiredEvidence=required_evidence[target],
+                route=route,
+                signatureRequested=False,
                 workflow=entry['workflow'],
                 activation=False,
                 affectedProducts=[product],

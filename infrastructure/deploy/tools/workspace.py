@@ -157,15 +157,29 @@ def command(args):
                     or entry.get('workflow') != 4
                     or entry.get('approval') != 'approved'):
                 raise ValueError('product is not an approved active legacy signed baseline')
+            consent = entry.get('consent')
+            if not isinstance(consent, dict):
+                raise ValueError('product consent is missing')
+            if (consent.get('mode') != 'signed-baseline'
+                    or type(consent.get('level')) is not int
+                    or consent.get('level') != 3
+                    or consent.get('technicalWorkflow') != 4):
+                raise ValueError('product consent is not a signed legacy baseline level 3')
+            source_level = consent['level']
             required_evidence = {1:'signed-exit',2:'signed-mandate',3:'signed-baseline'}
             return dict(result, consentPreview=dict(
                 product=product,
-                sourceLevel=3,
+                sourceLevel=source_level,
                 targetLevel=target,
                 requiredEvidence=required_evidence[target],
-                workflow=4,
+                workflow=entry['workflow'],
                 activation=False,
-                unchecked=['profile-floor','authenticated-owner','scope','epoch','qualification'],
+                affectedProducts=[product],
+                authorized=False,
+                reportFloor=None,
+                revokedGrants=None,
+                outstandingTasks=None,
+                unchecked=['profile-floor','authenticated-owner','scope','epoch','qualification','revoked-grants','outstanding-tasks','installation'],
             ))
         return result
     if op == 'proof-debt':

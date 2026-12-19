@@ -61,11 +61,13 @@ def read_epoch(host):
 def preview(old, new):
     validate_policy(old)
     validate_policy(new)
-    for field in ('instance', 'product', 'owner'):
-        if old[field] != new[field]:
-            raise ValueError('preview: %s must be unchanged' % field)
-    if new['epoch'] != old['epoch'] + 1:
-        raise ValueError('preview: new epoch must be exactly old + 1')
+    identityErrors = int(old['owner'] != new['owner'])
+    scopeErrors = int(old['instance'] != new['instance']) + int(old['product'] != new['product'])
+    policyErrors = int(old['workflow'] != new['workflow'])
+    epochErrors = int(new['epoch'] != old['epoch'] + 1)
+    total = consent_errors(identityErrors, scopeErrors, policyErrors, epochErrors)
+    if total != 0:
+        raise ValueError('preview: %d consent error(s)' % total)
     if new['level'] == 2:
         return 'mandate'
     if new['level'] == 3:
@@ -98,11 +100,23 @@ def record_request(event):
 
 
 def commit_epoch(host, event, old, new):
-    if read_epoch(host) != old:
+    current = host.read()
+    validate_policy(current)
+    verify_owner(host, current)
+    if current != old:
         raise ValueError('commit_epoch: current epoch differs from old')
-    preview(old, new)
-    enforce_floor(new, host.floor())
+    kind = preview(old, new)
+    floor = host.floor()
+    enforce_floor(new, floor)
     verify_owner(host, new)
+    if old['level'] < floor:
+        if host.legacy(old) is not False:
+            raise ValueError('commit_epoch: legacy must be False')
+        if kind not in ('mandate', 'baseline'):
+            raise ValueError('commit_epoch: recovery requires mandate or baseline')
+        verify_envelope(host, event, old, new, kind)
+        if kind == 'mandate':
+            validate_mandate(host, event, new, 'transition')
     if host.cas(old, new, event) is not True:
         raise ValueError('commit_epoch: CAS rejected')
     return new
@@ -110,7 +124,10 @@ def commit_epoch(host, event, old, new):
 
 def transition(host, event, new):
     with host.lock():
-        p = read_epoch(host)
+        p = host.read()
+        validate_policy(p)
+        verify_owner(host, p)
+        enforce_floor(new, host.floor())
         record_request(event)
         if host.legacy(p) is not False:
             raise ValueError('transition: legacy must be False')

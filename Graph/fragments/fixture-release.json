@@ -1,0 +1,272 @@
+{
+  "architecture": {
+    "edges": [
+      {
+        "relation": "addresses",
+        "source_id": "agpk-exact-verification-evidence-guard",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "doc-check-0",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "doc-check-1",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "doc-check-2",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "allocates",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "agpk-exact-verification-evidence-design"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "doc-check-0"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "doc-check-1"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "doc-check-2"
+      },
+      {
+        "relation": "declares",
+        "source_id": "architecture-toolkit",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "decomposes-into",
+        "source_id": "agpk-exact-verification-evidence-design",
+        "target_id": "agpk-exact-verification-evidence-input"
+      },
+      {
+        "relation": "designed-as",
+        "source_id": "architecture-toolkit",
+        "target_id": "agpk-exact-verification-evidence-design"
+      },
+      {
+        "relation": "exposes-contract",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "doc-check-0",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "doc-check-1",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "doc-check-2",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      }
+    ],
+    "judgments": [
+      {
+        "id": "doc-check-0-law",
+        "node": "doc-check-0",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "doc-check-1-law",
+        "node": "doc-check-1",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "doc-check-2-law",
+        "node": "doc-check-2",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "exact-count",
+        "node": "agpk-exact-verification-evidence-guard",
+        "premises": [
+          "doc-check-0-law",
+          "doc-check-1-law",
+          "doc-check-2-law"
+        ]
+      },
+      {
+        "id": "exact-proof",
+        "node": "agpk-exact-verification-evidence",
+        "obligation": "agpk-exact-verification-evidence-check",
+        "premises": [
+          "exact-count"
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "entry": "agpk-exact-verification-evidence",
+        "id": "agpk-exact-verification-evidence",
+        "kind": "requirement",
+        "title": "verified completion permitted"
+      },
+      {
+        "id": "agpk-exact-verification-evidence-design",
+        "kind": "architecture",
+        "title": "Independent release regression evidence"
+      },
+      {
+        "id": "agpk-exact-verification-evidence-guard",
+        "kind": "module-contract",
+        "title": "No omitted mismatches"
+      },
+      {
+        "id": "agpk-exact-verification-evidence-input",
+        "kind": "module",
+        "title": "Compare shortest paths and both execution orders on clean fixtures"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product",
+        "title": "architecture-toolkit"
+      },
+      {
+        "id": "doc-check-0",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/admin/tools/tests/release_fixture.py",
+          "symbol": "fixture_errors"
+        },
+        "title": "fixture_errors"
+      },
+      {
+        "id": "doc-check-1",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/admin/tools/tests/test_campaign_blind.py",
+          "symbol": "distances"
+        },
+        "title": "distances"
+      },
+      {
+        "id": "doc-check-2",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/admin/tools/tests/test_interval_design.py",
+          "symbol": "IntervalDesign.export"
+        },
+        "title": "IntervalDesign.export"
+      }
+    ],
+    "product": "architecture-toolkit"
+  },
+  "base": "426da13e112f8ce79b3f76a90888de3f02ab6e8a",
+  "features": [
+    "product-architecture-graph"
+  ],
+  "graph": {
+    "edges": [],
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "product-architecture-graph",
+        "kind": "feature"
+      }
+    ],
+    "removeEdges": []
+  },
+  "id": "fixture-release",
+  "implementationPaths": [
+    "infrastructure/admin/tools/tests/release_fixture.py",
+    "infrastructure/admin/tools/tests/test_campaign_blind.py",
+    "infrastructure/admin/tools/tests/test_interval_design.py",
+    "tests/test_release_fixture.py"
+  ],
+  "obligations": [
+    "agpk-exact-verification-evidence-check"
+  ],
+  "planSha256": "8d6d98d3ccf777ae58cf18392ff9255ec008f36cdaafac8f133a96db386bb908",
+  "product": "architecture-toolkit",
+  "proofSha256": "7f20ff26389322d7c62019ad248cb89b02b5d7ed157952d6ceef8e3cd0694b9e",
+  "requirements": [
+    "agpk-exact-verification-evidence"
+  ],
+  "tests": {
+    "edges": [
+      {
+        "relation": "declares-test",
+        "source_id": "architecture-toolkit",
+        "target_id": "release-fixture-check"
+      },
+      {
+        "relation": "tests-function",
+        "source_id": "release-fixture-check",
+        "target_id": "doc-check-0"
+      },
+      {
+        "relation": "verifies",
+        "source_id": "release-fixture-check",
+        "target_id": "agpk-exact-verification-evidence"
+      }
+    ],
+    "nodes": [
+      {
+        "binding": {
+          "assertionLines": [
+            16,
+            18,
+            20,
+            22,
+            24,
+            26
+          ],
+          "controlSourceSha256": [
+            "7d431a7f29a67bf16e1e3b8eef98a41d908bf8ff4dc71e14963ba0ece3daae17",
+            "593e69a370067cb7f5aaf8dde37822a33c3c25cc4fff348814e535739afb71a3",
+            "e6073f2c410bbefcd45b0580025f037aac2529537fe48997067e6a6a776e6228",
+            "4180a4fbecd29728ad2d81e10ffb6fbd1ceb558417a21f99e75163c50d6b01f6",
+            "3829afcb7662ba4fd1c92d6a0e58084d139b68bdfc4422216eaff8daf753dade",
+            "232f76cb3b8dd3ba82dfe72eb4cb4cc47d53b48c435fdd88fc5fbbeef01dedcd"
+          ],
+          "definitionSha256": "90fc04eadc39660b987cf441278a732bfb264a93f6dfd07a89801921602c9e64",
+          "functionSource": {
+            "path": "infrastructure/admin/tools/tests/release_fixture.py",
+            "sha256": "4e9c7b77be65fb477abb30e622c45e9b0318c205590c1c863899bf36d86b2010",
+            "symbol": "fixture_errors"
+          },
+          "testSource": {
+            "path": "tests/test_release_fixture.py",
+            "sha256": "8601b1893399d8c0e7d89bf52f69c10871b2668f83ed14280bfdf237f5b8e4cf",
+            "symbol": "test_release_fixture"
+          }
+        },
+        "id": "release-fixture-check",
+        "kind": "test",
+        "obligation": "agpk-exact-verification-evidence-check"
+      }
+    ]
+  },
+  "version": 3
+}

@@ -46,9 +46,9 @@ def distances(edges, relation, seed):
     arcs = []
     for edge in edges:
         a, b = edge["source_id"], edge["target_id"]
-        if edge[relation] == "requires":
+        if edge[relation] in ('requires', 'defines'):
             arcs.append((b, a, edge))
-        elif edge[relation] == "specifies":
+        if edge[relation] in ('specifies', 'defines', 'checked-by'):
             arcs.append((a, b, edge))
     depth = {seed: 0}
     while True:

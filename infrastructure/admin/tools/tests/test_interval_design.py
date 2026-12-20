@@ -63,6 +63,10 @@ class IntervalDesign(unittest.TestCase):
             if advance:
                 advance(name,tips)
             return tips[name]
+        # Eager import: workspace_review does `from workspace_layout import git`,
+        # so importing it inside the mock context would capture `tip` instead of
+        # the real git module (lazy import leak).
+        import workspace_review
         with (patch('workspace_task.scope',return_value=view),
               patch('workspace_layout.git',side_effect=tip),
               patch('federated_graph_sources.GitTree',return_value=self)):

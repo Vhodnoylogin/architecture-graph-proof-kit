@@ -99,13 +99,15 @@ class Task:
             raise ValueError('Different project or task')
         if task['binding'] != fingerprint([self.layout.manifest,self.layout.machine]):
             raise ValueError('Restore original machine binding or revalidate the task')
+        if task.get('continuation') and (not task.get('directory') or task.get('priorInstance')==task['instance']):
+            raise ValueError('Invalid successor')
         if task['instance'] != key(task['instance']) or len(task['instance']) != 32:
             raise ValueError('Invalid task instance')
         return task
 
     def root(self,t):
         root = child(self.layout.paths['tmp'],t['instance'])
-        if folder_id(root) != t['directory']:
+        if folder_id(root) != t['directory'] or t.get('continuation') and str(root)!=t['workspace']:
             raise ValueError('Temporary root was replaced')
         return root
 
@@ -123,7 +125,7 @@ class Task:
         t['updated'] = time.time()
         write(self.path,t)
 
-    def start(self,products,objective,plan=None,worktree=None):
+    def start(self,products,objective,plan=None,worktree=None,*,continuation=None):
         if (not self.path.exists() and self.layout.machine.get('acceptedPolicy')
                 and 'operations' in self.layout.paths):
             from workspace_operations import review
@@ -131,6 +133,8 @@ class Task:
             if any(row['reason']=='remove' for row in retention['objects']):
                 review(self.layout,'start',apply=True,preview=retention['preview'])
         with self.locked():
+            if continuation is not None and self.path.exists():
+                raise ValueError('Successor already created. Resume normally')
             if self.path.exists():
                 t = self.load()
                 if (t['products'],t['objective'],t.get('worktreeRole')) != (products,objective,worktree):
@@ -140,6 +144,22 @@ class Task:
                 if t['phase']=='starting':
                     return self._open(t,child(self.layout.paths['tmp'],t['instance']))
                 return t
+            prior = child(self.layout.paths['state'],'continuations/records/'+self.id+'.json')
+            from resource_manager import host_state
+            registry = direct(host_state()/'workspaces'/(self.layout.project+'.json'))
+            seals = read(registry).get('continuations',{}) if registry.exists() else {}
+            if prior.exists() or continuation is not None or self.id in seals:
+                from workspace_upgrade import _continuations
+                if (not continuation or self.session!=os.environ.get('CODEX_THREAD_ID')
+                        or self.id not in seals or seals[self.id]['token']!=continuation
+                        or _continuations(self.layout,archive=True)!=seals):
+                    raise ValueError('Resume with the verified continuation in the current client')
+                raw = direct(prior).read_bytes()
+                if sha256(raw).hexdigest()!=seals[self.id]['record']:
+                    raise ValueError('Changed task record')
+                previous = json.loads(raw)
+                products,objective = previous['products'],previous['objective']
+                plan = worktree = None
             if not objective or not isinstance(products,list):
                 raise ValueError('Supply objective and product list')
             if not set(products) <= set(self.layout.manifest['products']):
@@ -167,6 +187,20 @@ class Task:
                 t['descriptions']=enrolled
                 t['requiredDescriptions']=list(enrolled)
                 t['descriptionBases']={p:initial['contexts'][p]['commit'] for p in enrolled}
+            if continuation is not None:
+                root.mkdir(mode=0o700)
+                identity = folder_id(root)
+                if (_continuations(self.layout,archive=True,destination=child(root,'prior'),resume=self.id)!=seals
+                        or folder_id(root)!=identity):
+                    raise ValueError('Changed task archive')
+                t.update(phase='active',directory=identity,workspace=str(root),
+                         continuation=seals[self.id],priorInstance=previous['instance'])
+                t['groups']['prior'] = dict(category='recovery',purpose='Suspended work',
+                                             recipe=None,hold=True,files=scan(root))
+                if read(registry).get('continuations')!=seals:
+                    raise ValueError('Changed continuation route')
+                self.save(t)
+                return t
             self.save(t)
             return self._open(t,root)
 
@@ -185,7 +219,11 @@ class Task:
         self.save(t)
         return t
 
-    def resume(self, *,plan=None):
+    def resume(self, *,plan=None,continuation=None):
+        if continuation is not None:
+            if plan or not isinstance(continuation,str):
+                raise ValueError('Revalidate plans separately after restoration')
+            return self.start([],'',continuation=continuation)
         with self.locked():
             t = self.load()
             if t['phase']=='starting':

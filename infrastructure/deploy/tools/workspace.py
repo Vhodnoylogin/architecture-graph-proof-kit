@@ -241,7 +241,12 @@ def command(args):
         from product_description import operation
         return operation(task,spec,opts.apply)
     before = task.load() if op in ('end','checkpoint') else {}
-    result = task_command(task,op,spec,opts)
+    if op=='resume' and 'continuation' in spec:
+        if set(spec)!={'continuation'} or not spec['continuation']:
+            raise ValueError('Supply only the continuation digest')
+        result = task.resume(continuation=spec['continuation'])
+    else:
+        result = task_command(task,op,spec,opts)
     if op in ('start','resume','checkpoint','run','review') or (op=='end' and opts.apply):
         notify(task,opts.session,op,result,before)
         if op=='start' or (op=='end' and task.load()['phase']=='done'):

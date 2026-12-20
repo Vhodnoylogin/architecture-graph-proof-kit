@@ -35,10 +35,118 @@ def _offline():
         os.environ.update(inherited)
 
 
-def _idle(layout):
+def _continuations(layout, *, archive=False, destination=None, resume=None):
+    import re
+    import shutil
+    from workspace_layout import key
+    from workspace_storage import folder_id, stamp
+    from workspace_task import cleanup_digest, fingerprint
+    state = layout.paths['state']
+    vault = child(state,'continuations')
+    if archive and not vault.exists():
+        return {}
+    if archive and {p.name for p in vault.iterdir()} != {'records','trees'}:
+        raise ValueError('Incomplete task archive')
+    tasks = child(vault,'records') if archive else child(state,'tasks')
+    tmp = child(vault,'trees') if archive else layout.paths['tmp']
+    rows,instances = {},set()
+    if destination is not None:
+        destination.mkdir(mode=0o700)
+        if resume is None:
+            for part in ('records','trees'):
+                child(destination,part).mkdir()
+
+    def transfer(path,out):
+        before = stamp(path)
+        if out is not None:
+            with path.open('rb') as source, out.open('xb') as target:
+                shutil.copyfileobj(source,target)
+            if stamp(out)[-1]!=before[-1] or stamp(path)!=before:
+                raise ValueError('Task changed during transfer')
+        return before[-1]
+
+    def tree(folder,out,volume):
+        identity = folder_id(folder)
+        if identity[0]!=volume:
+            raise ValueError('Task crosses volumes')
+        entries = {}
+        for item in sorted(folder.iterdir()):
+            entry = child(folder,item.name)
+            target = child(out,item.name) if out is not None else None
+            if entry.is_dir():
+                if target is not None:
+                    target.mkdir()
+                entries[item.name] = tree(entry,target,volume)
+            else:
+                entries[item.name] = transfer(entry,target)
+        if folder_id(folder)!=identity:
+            raise ValueError('Task directory changed')
+        return entries
+
+    for path in sorted(tasks.glob('*.json')):
+        from hashlib import sha256
+        import json
+        raw = direct(path).read_bytes()
+        row = json.loads(raw)
+        if not archive and row['phase']=='done':
+            continue
+        name,instance = key(path.stem),row['instance']
+        if (row['id']!=name or row['project']!=layout.project or row['version']!=1
+                or not re.fullmatch('[0-9a-f]{64}',row['owner'])
+                or not re.fullmatch('[0-9a-f]{32}',instance) or instance in instances
+                or not archive and row['binding']!=fingerprint([layout.manifest,layout.machine])):
+            raise ValueError('Invalid task identity')
+        if (row['phase']!='active' or any(row.get(k) for k in
+                ('checkout','worktreeRole','resources','processes','runner'))
+                or row.get('cleanupRequested') and row['cleanupRequested']!=cleanup_digest(row)):
+            raise ValueError('Review nonportable task '+name)
+        instances.add(instance)
+        root = child(tmp,instance)
+        identity = folder_id(root)
+        if not archive and identity!=row['directory']:
+            raise ValueError('Replaced task directory')
+        out = record = None
+        if destination is not None and resume is None:
+            record = child(destination,'records/'+path.name)
+            out = child(destination,'trees/'+instance)
+            out.mkdir()
+        elif name==resume:
+            out = destination
+        seal = transfer(path,record)
+        content = tree(root,out,identity[0])
+        if sha256(raw).hexdigest()!=seal or read(path)!=row or folder_id(root)!=identity:
+            raise ValueError('Unstable task')
+        rows[name] = dict(record=seal,tree=fingerprint(content),token=fingerprint([seal,content]))
+    if archive and ({p.name for p in tmp.iterdir()}!=instances or
+                    {p.name for p in tasks.iterdir()}!={k+'.json' for k in rows}):
+        raise ValueError('Extra task data')
+    return rows
+
+
+def _stage_tasks(old,candidate,expected):
+    vault = child(candidate.paths['state'],'continuations')
+    if vault.exists():
+        raise ValueError('Preserve existing task archive')
+    if expected:
+        vault.parent.mkdir(parents=True,exist_ok=True)
+        if (_continuations(old,destination=vault)!=expected
+                or _continuations(candidate,archive=True)!=expected):
+            raise ValueError('Task transfer mismatch')
+
+
+def _idle(layout, *, suspend=False):
+    if suspend:
+        pending = _continuations(layout,archive=True)
+        for name in pending:
+            prior = read(child(layout.paths['state'],'tasks/'+name+'.json'))
+            if prior.get('continuation')!=pending[name]:
+                raise ValueError('Unresolved previous task archive')
+        return _continuations(layout)
     for item in direct(layout.paths['state']/'tasks').glob('*.json'):
-        if read(item)['phase']!='done':
+        row = read(item)
+        if row['phase']!='done' or row.get('continuation'):
             raise ValueError('Resume or finish open tasks in their original root before switching')
+    return _continuations(layout,archive=True)
 
 
 def _receipt(path, expected, project):
@@ -152,8 +260,10 @@ importlib.import_module(sys.argv[2]+'_harness').sync_root(repo.parent,repo,sys.a
 
 
 def _state(layout, stage, pins, source, *, original):
-    _idle(layout)
+    tasks = _idle(layout,suspend=original)
     repo, pid = layout.paths['journal'], layout.project
+    if tasks and not original and not child(repo,trial.TOOLS.as_posix()+'/task_continuity_violations.py').is_file():
+        raise ValueError('Choose a candidate with task continuation support')
     audit = layout.audit()
     if audit['issues']:
         raise ValueError('Repair the staged deployment or refresh the graph: '+repr(audit['issues']))
@@ -197,7 +307,7 @@ def _state(layout, stage, pins, source, *, original):
     if (journal['changes']!=source['changes'] or journal['head']!=stage['head']
             or original and journal['index']!=source['index']):
         raise ValueError('Journal draft changed. Reconcile both Git layers before switching')
-    return dict(audit=audit,settings=settings,client=_client_files(repo,pid),bindings=bindings,drafts=drafts,position=position,
+    return dict(audit=audit,tasks=tasks,settings=settings,client=_client_files(repo,pid),bindings=bindings,drafts=drafts,position=position,
                 graphToken=list(local_store(repo,pid,layout.paths.get('graph')).refresh_token()))
 
 
@@ -236,6 +346,12 @@ def _pair(old,new,source,target, *, relocate=False):
                 raise ValueError('Only the rehearsed package lock may change')
         elif before!=after or before['head']!=a['head'] or after['head']!=b['head']:
             raise ValueError('Reconcile the exact product checkout and drafts for '+role)
+    from task_continuity_violations import task_continuity_violations
+    left,right = source.get('tasks',{}),target.get('tasks',{})
+    # Drafts, writer exclusion and separate rollback roots are hard gates above.
+    if task_continuity_violations(0,int(left.keys()!=right.keys()),0,0,
+                                  sum(left[k]!=right[k] for k in left.keys() & right.keys())):
+        raise ValueError('Suspended task mismatch')
 
 
 def _route(layout,snapshot):
@@ -367,7 +483,7 @@ def stage(candidate, *, originalMachine, receipt, sha256, apply=False, originalM
                 if _drafts(candidate.paths[k])!=left['drafts'][k]:
                     raise ValueError('Restore the exact product draft layers before staging '+k)
             result = dict(project=pid,journal=str(repo),dolt=source['dolt'],package=pins[0],
-                          changes=len(source['changes']),activated=False)
+                          changes=len(source['changes']),activated=False,continuations=left['tasks'])
             if not apply:
                 return dict(result,status='preview')
             repo.parent.mkdir(parents=True,exist_ok=True)
@@ -413,6 +529,7 @@ def stage(candidate, *, originalMachine, receipt, sha256, apply=False, originalM
             if (right['changes']!=source['changes'] or right['head']!=after['head']
                     or right['withoutLock']!=left['drafts']['journal']['withoutLock']):
                 raise ValueError('Check restored journal drafts before continuing')
+            _stage_tasks(old,candidate,left['tasks'])
             if left!=_state(old,before,r['originalPackages'],source,original=True):
                 raise ValueError('Source changed while staging. Keep both roots and rehearse again')
             return dict(result,status='staged',generation=rebuilt['generation'],
@@ -494,12 +611,14 @@ def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=Fals
             right = _state(candidate,r['stages']['candidate'],[r['candidatePackage'],*pins[1:]],
                            source,original=False)
             _pair(old,candidate,left,right,relocate=relocate)
+            if direction=='rollback' and current.get('continuations',{})!=right['tasks']:
+                raise ValueError('Rollback archive changed')
             return left,right
         left,right = inspect()
         token = trial._digest([direction,sha256,current,old.manifest,old.machine,
                                candidate.manifest,candidate.machine,left,right,roster])
         summary = dict(preview=token,clientCount=len(roster),root=str(end.root),direction=direction,project=pid,
-                       clientTrust='verify-in-client',
+                       clientTrust='verify-in-client',continuations=right['tasks'],
                        package=end.machine.get('packageDigest') or (right if end is candidate else left)['audit']['package'])
         if not apply:
             return dict(summary,status='preview')
@@ -509,6 +628,8 @@ def switch(candidate, *, originalMachine, receipt, sha256, direction, apply=Fals
         snapshot = dict(destination['audit'],clientFiles=destination['client'])
         route = dict(_route(end,snapshot),switch=token,direction=direction,rehearsal=sha256,
                      expectedClients=roster,activationId=str(uuid4()))
+        if direction!='rollback' and right['tasks']:
+            route['continuations'] = right['tasks']
         record = child(registry.parent,'switches/'+token+'.json')
         write(record,dict(status='prepared',previous=current,route=route))
         def verify():

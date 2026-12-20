@@ -1,0 +1,602 @@
+{
+  "architecture": {
+    "edges": [
+      {
+        "relation": "addresses",
+        "source_id": "agpk-recoverable-working-state-evaluate",
+        "target_id": "agpk-recoverable-working-state"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-recoverable-working-state-guard",
+        "target_id": "agpk-recoverable-working-state"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-recoverable-working-state-input",
+        "target_id": "agpk-recoverable-working-state"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-recoverable-working-state-part-2",
+        "target_id": "agpk-recoverable-working-state"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-recoverable-working-state-part-3",
+        "target_id": "agpk-recoverable-working-state"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-recoverable-working-state-part-4",
+        "target_id": "agpk-recoverable-working-state"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-recoverable-working-state-part-5",
+        "target_id": "agpk-recoverable-working-state"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-recoverable-working-state-part-6",
+        "target_id": "agpk-recoverable-working-state"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-recoverable-working-state-part-7",
+        "target_id": "agpk-recoverable-working-state"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-recoverable-working-state-report",
+        "target_id": "agpk-recoverable-working-state"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "task-continuity-admission",
+        "target_id": "agpk-recoverable-working-state"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "task-continuity-admission-extra-0",
+        "target_id": "agpk-recoverable-working-state"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "task-continuity-admission-extra-1",
+        "target_id": "agpk-recoverable-working-state"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "task-continuity-admission-extra-2",
+        "target_id": "agpk-recoverable-working-state"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "task-continuity-admission-extra-3",
+        "target_id": "agpk-recoverable-working-state"
+      },
+      {
+        "relation": "allocates",
+        "source_id": "agpk-recoverable-working-state",
+        "target_id": "agpk-recoverable-working-state-design"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-recoverable-working-state-input",
+        "target_id": "agpk-recoverable-working-state-evaluate"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-recoverable-working-state-input",
+        "target_id": "agpk-recoverable-working-state-part-2"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-recoverable-working-state-input",
+        "target_id": "agpk-recoverable-working-state-part-3"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-recoverable-working-state-input",
+        "target_id": "agpk-recoverable-working-state-part-4"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-recoverable-working-state-input",
+        "target_id": "agpk-recoverable-working-state-part-5"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-recoverable-working-state-input",
+        "target_id": "agpk-recoverable-working-state-part-6"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-recoverable-working-state-input",
+        "target_id": "agpk-recoverable-working-state-part-7"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-recoverable-working-state-input",
+        "target_id": "agpk-recoverable-working-state-report"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-recoverable-working-state-input",
+        "target_id": "task-continuity-admission"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-recoverable-working-state-input",
+        "target_id": "task-continuity-admission-extra-0"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-recoverable-working-state-input",
+        "target_id": "task-continuity-admission-extra-1"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-recoverable-working-state-input",
+        "target_id": "task-continuity-admission-extra-2"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-recoverable-working-state-input",
+        "target_id": "task-continuity-admission-extra-3"
+      },
+      {
+        "relation": "declares",
+        "source_id": "architecture-toolkit",
+        "target_id": "agpk-recoverable-working-state"
+      },
+      {
+        "relation": "decomposes-into",
+        "source_id": "agpk-recoverable-working-state-design",
+        "target_id": "agpk-recoverable-working-state-input"
+      },
+      {
+        "relation": "designed-as",
+        "source_id": "architecture-toolkit",
+        "target_id": "agpk-recoverable-working-state-design"
+      },
+      {
+        "relation": "exposes-contract",
+        "source_id": "agpk-recoverable-working-state-input",
+        "target_id": "agpk-recoverable-working-state-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-recoverable-working-state-evaluate",
+        "target_id": "agpk-recoverable-working-state-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-recoverable-working-state-part-2",
+        "target_id": "agpk-recoverable-working-state-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-recoverable-working-state-part-3",
+        "target_id": "agpk-recoverable-working-state-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-recoverable-working-state-part-4",
+        "target_id": "agpk-recoverable-working-state-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-recoverable-working-state-part-5",
+        "target_id": "agpk-recoverable-working-state-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-recoverable-working-state-part-6",
+        "target_id": "agpk-recoverable-working-state-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-recoverable-working-state-part-7",
+        "target_id": "agpk-recoverable-working-state-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-recoverable-working-state-report",
+        "target_id": "agpk-recoverable-working-state-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "task-continuity-admission",
+        "target_id": "agpk-recoverable-working-state-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "task-continuity-admission-extra-0",
+        "target_id": "agpk-recoverable-working-state-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "task-continuity-admission-extra-1",
+        "target_id": "agpk-recoverable-working-state-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "task-continuity-admission-extra-2",
+        "target_id": "agpk-recoverable-working-state-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "task-continuity-admission-extra-3",
+        "target_id": "agpk-recoverable-working-state-guard"
+      }
+    ],
+    "judgments": [
+      {
+        "id": "exact-count",
+        "node": "agpk-recoverable-working-state-guard",
+        "premises": [
+          "task-continuity-admission-law",
+          "task-continuity-admission-use-0",
+          "task-continuity-admission-use-1",
+          "task-continuity-admission-use-2",
+          "task-continuity-admission-use-3",
+          "task-continuity-admission-use-4",
+          "task-continuity-admission-use-5",
+          "task-continuity-admission-use-6",
+          "task-continuity-admission-use-7",
+          "task-continuity-admission-use-8",
+          "task-continuity-admission-use-9",
+          "task-continuity-admission-use-10",
+          "task-continuity-admission-use-11"
+        ]
+      },
+      {
+        "id": "exact-proof",
+        "node": "agpk-recoverable-working-state",
+        "obligation": "agpk-recoverable-working-state-check",
+        "premises": [
+          "exact-count"
+        ]
+      },
+      {
+        "id": "task-continuity-admission-law",
+        "node": "task-continuity-admission",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "task-continuity-admission-use-0",
+        "node": "agpk-recoverable-working-state-evaluate",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "task-continuity-admission-use-1",
+        "node": "agpk-recoverable-working-state-report",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "task-continuity-admission-use-10",
+        "node": "task-continuity-admission-extra-2",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "task-continuity-admission-use-11",
+        "node": "task-continuity-admission-extra-3",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "task-continuity-admission-use-2",
+        "node": "agpk-recoverable-working-state-part-2",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "task-continuity-admission-use-3",
+        "node": "agpk-recoverable-working-state-part-3",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "task-continuity-admission-use-4",
+        "node": "agpk-recoverable-working-state-part-4",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "task-continuity-admission-use-5",
+        "node": "agpk-recoverable-working-state-part-5",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "task-continuity-admission-use-6",
+        "node": "agpk-recoverable-working-state-part-6",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "task-continuity-admission-use-7",
+        "node": "agpk-recoverable-working-state-part-7",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "task-continuity-admission-use-8",
+        "node": "task-continuity-admission-extra-0",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "task-continuity-admission-use-9",
+        "node": "task-continuity-admission-extra-1",
+        "premises": [
+          "exact-inputs"
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "entry": "agpk-recoverable-working-state",
+        "id": "agpk-recoverable-working-state",
+        "kind": "requirement",
+        "title": "Offer continuity exactly for recoverable tasks"
+      },
+      {
+        "id": "agpk-recoverable-working-state-design",
+        "kind": "architecture",
+        "title": "task-continuity admission and integration"
+      },
+      {
+        "id": "agpk-recoverable-working-state-evaluate",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workspace_upgrade.py",
+          "symbol": "_state"
+        },
+        "title": "workspace_upgrade._state"
+      },
+      {
+        "id": "agpk-recoverable-working-state-guard",
+        "kind": "module-contract",
+        "title": "No omitted mismatches"
+      },
+      {
+        "id": "agpk-recoverable-working-state-input",
+        "kind": "module",
+        "title": "Measure failed conditions and report every violation"
+      },
+      {
+        "id": "agpk-recoverable-working-state-part-2",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workspace_upgrade.py",
+          "symbol": "_idle"
+        },
+        "title": "workspace_upgrade._idle"
+      },
+      {
+        "id": "agpk-recoverable-working-state-part-3",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workspace_upgrade.py",
+          "symbol": "stage"
+        },
+        "title": "workspace_upgrade.stage"
+      },
+      {
+        "id": "agpk-recoverable-working-state-part-4",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workspace_upgrade.py",
+          "symbol": "_pair"
+        },
+        "title": "workspace_upgrade._pair"
+      },
+      {
+        "id": "agpk-recoverable-working-state-part-5",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workspace_task.py",
+          "symbol": "Task.resume"
+        },
+        "title": "workspace_task.Task.resume"
+      },
+      {
+        "id": "agpk-recoverable-working-state-part-6",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workspace_task.py",
+          "symbol": "Task._bound_record"
+        },
+        "title": "workspace_task.Task._bound_record"
+      },
+      {
+        "id": "agpk-recoverable-working-state-part-7",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workspace_task.py",
+          "symbol": "Task.root"
+        },
+        "title": "workspace_task.Task.root"
+      },
+      {
+        "id": "agpk-recoverable-working-state-report",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workspace_upgrade.py",
+          "symbol": "switch"
+        },
+        "title": "workspace_upgrade.switch"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product",
+        "title": "architecture-toolkit"
+      },
+      {
+        "id": "task-continuity-admission",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/task_continuity_violations.py",
+          "symbol": "task_continuity_violations"
+        },
+        "title": "task_continuity_violations"
+      },
+      {
+        "id": "task-continuity-admission-extra-0",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workspace_upgrade.py",
+          "symbol": "_continuations"
+        },
+        "title": "workspace_upgrade._continuations"
+      },
+      {
+        "id": "task-continuity-admission-extra-1",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workspace_upgrade.py",
+          "symbol": "_stage_tasks"
+        },
+        "title": "workspace_upgrade._stage_tasks"
+      },
+      {
+        "id": "task-continuity-admission-extra-2",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workspace_task.py",
+          "symbol": "Task.start"
+        },
+        "title": "workspace_task.Task.start"
+      },
+      {
+        "id": "task-continuity-admission-extra-3",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workspace.py",
+          "symbol": "command"
+        },
+        "title": "workspace.command"
+      }
+    ],
+    "product": "architecture-toolkit"
+  },
+  "base": "889b1d9c867a5e86ba530806112c2e9f928f5cf1",
+  "features": [
+    "managed-project-upgrade",
+    "managed-task-lifecycle"
+  ],
+  "graph": {
+    "edges": [],
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "managed-project-upgrade",
+        "kind": "feature"
+      },
+      {
+        "id": "managed-task-lifecycle",
+        "kind": "feature"
+      }
+    ],
+    "removeEdges": []
+  },
+  "id": "continuity-runtime",
+  "implementationPaths": [
+    "infrastructure/deploy/tools/task_continuity_violations.py",
+    "infrastructure/deploy/tools/workspace.py",
+    "infrastructure/deploy/tools/workspace_task.py",
+    "infrastructure/deploy/tools/workspace_upgrade.py",
+    "tests/test_task_continuity_violations.py"
+  ],
+  "obligations": [
+    "agpk-recoverable-working-state-check"
+  ],
+  "planSha256": "ff4bcda853856a16651978d8e3f379c900de88722558206a1fa98af037d4ebd3",
+  "product": "architecture-toolkit",
+  "proofSha256": "db926f77e5cdf49ad88f0d33e0af2eeee10bddad0b8a7b5ffd0271ebd1c54a36",
+  "requirements": [
+    "agpk-recoverable-working-state"
+  ],
+  "tests": {
+    "edges": [
+      {
+        "relation": "declares-test",
+        "source_id": "architecture-toolkit",
+        "target_id": "task-continuity-admission-test"
+      },
+      {
+        "relation": "tests-function",
+        "source_id": "task-continuity-admission-test",
+        "target_id": "task-continuity-admission"
+      },
+      {
+        "relation": "verifies",
+        "source_id": "task-continuity-admission-test",
+        "target_id": "agpk-recoverable-working-state"
+      }
+    ],
+    "nodes": [
+      {
+        "binding": {
+          "assertionLines": [
+            5,
+            7,
+            9,
+            11,
+            13,
+            15,
+            17,
+            19
+          ],
+          "controlSourceSha256": [
+            "8b230c6fc68a7f2987e6d2ebd91d2c5a4df02e898d77dea229af9f4426421bb0",
+            "9221ca4cdd5bd4f89525e87ead215a58d4d2307b628ce8ccb8fe954f81b428b9",
+            "5befa59463d6c792d6a4c6e51390890c1ea807338e35165c79fecfe233e3ae2f",
+            "9f3a6c70d8ae4e60e621ffafbf68f5252cd0dc66757021e0ca926cf3279c69d5",
+            "b0e94deff02e640e7af189f44c3c77ac1555fb7b48a20345b5851ef49bcda0be",
+            "8c4088a64e8ec67d1b8923ae7d582034ccd508df3ec965594a9ec26abfa3ffbc",
+            "30dacc14fc48c68ac825e4b3fee8489c8da7732e3277e37de1f86fa53ab55906",
+            "fe07fa125f4ef93d2069578306e97516cac69cb9c6915b03fefa24638f30cee2"
+          ],
+          "definitionSha256": "2e15943574e1cca71466d77fa2a414657939136ae628d4192fc816b0f151c3f5",
+          "functionSource": {
+            "path": "infrastructure/deploy/tools/task_continuity_violations.py",
+            "sha256": "7ebc689109292618a41619cc9f576f8bfc4fa8f5d6ca686ad606bf9f072a8a69",
+            "symbol": "task_continuity_violations"
+          },
+          "testSource": {
+            "path": "tests/test_task_continuity_violations.py",
+            "sha256": "3bccc4de7b579a9375ae1ca86f1843b57d5765db806c073e25d385d7f26be876",
+            "symbol": "test_task_continuity_violations"
+          }
+        },
+        "id": "task-continuity-admission-test",
+        "kind": "test",
+        "obligation": "agpk-recoverable-working-state-check"
+      }
+    ]
+  },
+  "version": 3
+}

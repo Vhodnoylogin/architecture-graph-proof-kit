@@ -217,11 +217,12 @@ def input_files(repo, pid, receipt):
           snapshot_members(repo, current, pid) as read_package):
         for path, closure, expected in receipt_inputs(repo, pid, receipt):
             name = path.relative_to(repo).as_posix()
-            if name in VERIFIER_PATHS or name == manifest and not closure:
+            verifier = name in VERIFIER_PATHS or name == 'infrastructure/deploy/tools/product_knowledge_record.py'
+            if verifier or name == manifest and not closure:
                 original_raw = cli.snapshot_input(repo, original, name, read_original)
                 if graph.digest(original_raw) != expected:
                     raise ValueError(f'The original checked product plan input differs: {name}')
-                if name in VERIFIER_PATHS:
+                if verifier:
                     continue
             if not path.is_file():
                 raise ValueError(f'Missing product plan input: {name}')
@@ -491,6 +492,9 @@ def _file_inputs(repo, pid, plan, revision, read_package, *, minimum_architectur
         if architecture[0]['version'] == 2:
             verifiers += ('product_authority.py',)
         from product_cpp_oracle import SUFFIXES
+        if any(node['kind'] == 'function' and node['locator']['path'] ==
+               'infrastructure/admin/knowledge/knowledge-checks.json' for node in architecture[0]['nodes']):
+            verifiers += ('product_knowledge_record.py',)
         if any(PurePosixPath(node['locator']['path']).suffix.lower() in SUFFIXES
                for node in architecture[0]['nodes'] if node['kind'] == 'function'):
             verifiers += ('product_cpp_oracle.py',)

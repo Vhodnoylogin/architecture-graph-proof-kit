@@ -152,6 +152,86 @@ def _supporting_path(path):
             or (len(path.parts) == 1 or path.parts[0] == 'docs') and path.suffix in {'.md', '.rst'})
 
 
+def knowledge_locator(locator):
+    """Only a signed topology can supply this exact transition and review inventory."""
+    import re
+    if locator['path'] != 'infrastructure/admin/knowledge/knowledge-checks.json':
+        return None
+    match = re.fullmatch(r'knowledge-v1:([a-f0-9]{40}):([a-f0-9]{64}):([a-f0-9]{64}):([a-f0-9]{64})',
+                         locator['symbol'])
+    if not match or match[2] == match[3]:
+        raise ValueError('Expected parent, two different record hashes and independent review digest')
+    return match.groups()
+
+
+def verify_knowledge_transition(checkout, base, tree, locator):
+    """Check one reviewed Git transition. Review authenticity belongs to W4 admission."""
+    from product_knowledge_record import knowledge_record_errors
+    from datetime import datetime
+    import re
+
+    parent, before, after, review = knowledge_locator(locator)
+    issues = {key: [] for key in ('path', 'base', 'content', 'mode')}
+
+    def unique(pairs):
+        if len(dict(pairs)) != len(pairs):
+            raise ValueError('Duplicate knowledge key')
+        return dict(pairs)
+
+    def read(rev, name):
+        path = PurePosixPath(name)
+        if (not path.parts or path.is_absolute() or path.as_posix() != name or '..' in path.parts
+                or '\\' in name or ':' in name or any(part.endswith((' ', '.')) for part in path.parts)):
+            raise ValueError('Noncanonical knowledge path')
+        entry = _entry(checkout, rev, path)
+        if not entry or entry[:2] != ('100644', 'blob'):
+            raise ValueError('Expected ordinary non-executable Git blob: ' + name)
+        return checkout.run('cat-file', 'blob', entry[2]).stdout
+
+    def records(rev, expected):
+        raw = read(rev, locator['path'])
+        if graph.digest(raw) != expected:
+            raise ValueError('Knowledge registry digest mismatch')
+        data = json.loads(raw.decode('utf-8'), object_pairs_hook=unique)
+        if (type(data) is not dict or data.keys() != {'version', 'records'}
+                or type(data['version']) is not int or data['version'] != 1
+                or type(data['records']) is not dict or not data['records']):
+            raise ValueError('Invalid knowledge registry')
+        return data['records']
+
+    if parent != base:
+        raise ValueError('Knowledge review belongs to another parent')
+    old, new = records(base, before), records(tree, after)
+    if old.keys() != new.keys():
+        raise ValueError('Cannot add or delete knowledge records')
+    reviews = {}
+    for doc, row in sorted(new.items()):
+        prior = old[doc]
+        if _serialize(row) == _serialize(prior):
+            continue
+        if (type(row) is not dict or type(prior) is not dict or row.keys() != prior.keys()
+                or row.keys() != {'actor', 'checkedAt', 'documentSha256', 'sources', 'evidence'}
+                or type(row['sources']) is not dict or not row['sources']
+                or type(prior['sources']) is not dict or row['sources'].keys() != prior['sources'].keys()
+                or type(row['actor']) is not str or not row['actor'].strip()
+                or type(row['checkedAt']) is not str or datetime.fromisoformat(row['checkedAt']).tzinfo is None
+                or type(row['evidence']) is not list or not row['evidence']
+                or any(type(item) is not str or not item.strip() for item in row['evidence'])):
+            raise ValueError('Invalid knowledge review for ' + doc)
+        evidence = re.fullmatch(r'review:([A-Za-z0-9_.-]+):([a-f0-9]{64})', row['evidence'][0])
+        if (not evidence or evidence[1].casefold() == row['actor'].strip().casefold()
+                or type(prior['evidence']) is not list or row['evidence'][0] in prior['evidence']):
+            raise ValueError('Fresh independent review required for ' + doc)
+        reviews[doc] = row['evidence'][0]
+        for name, digest in [(doc, row['documentSha256']), *row['sources'].items()]:
+            if graph.digest(read(tree, name)) != digest:
+                issues['content'].append(name)
+    if not reviews or graph.digest(_serialize(reviews).encode()) != review:
+        issues['content'].append('review inventory')
+    if knowledge_record_errors(issues):
+        raise ValueError('Stale knowledge input or unrelated review')
+
+
 def validate_tests(plan):
     """Resolve declared tests against the selected approved architecture judgments."""
     from product_architecture import _closure, _index
@@ -177,7 +257,8 @@ def validate_tests(plan):
             raise ValueError('A test requires well-formed proofs in the architecture topology')
         if nodes[node]['kind'] == 'function':
             path = PurePosixPath(nodes[node]['locator']['path'])
-            if path.suffix.lower() not in {'.py', '.pyw', *cpp.SUFFIXES}:
+            if (path.suffix.lower() not in {'.py', '.pyw', *cpp.SUFFIXES}
+                    and knowledge_locator(nodes[node]['locator']) is None):
                 raise ValueError(f'Workflow 4 has no exact source reader for {path}')
         if 'obligation' in judgment:
             obligation = judgment['obligation']
@@ -330,6 +411,13 @@ def _architecture_sources(checkout, base, tree, plan, paths):
     for path, declarations in locators.items():
         expected = {name for name, node in declarations.items() if node in modeled}
         if path not in changed and not expected:
+            continue
+        if path.as_posix() == 'infrastructure/admin/knowledge/knowledge-checks.json':
+            if (plan.get('version') != 4 or changed != {path} or len(declarations) != 1
+                    or expected != declarations.keys()):
+                raise ValueError('Require one isolated, modeled W4 knowledge transition')
+            verify_knowledge_transition(checkout, base, tree,
+                                        {'path': path.as_posix(), 'symbol': next(iter(expected))})
             continue
         actual = _source_symbols(checkout, tree, path)
         if path.suffix.lower() in cpp.SUFFIXES:

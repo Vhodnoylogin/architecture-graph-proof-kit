@@ -1,0 +1,402 @@
+{
+  "architecture": {
+    "edges": [
+      {
+        "relation": "addresses",
+        "source_id": "agpk-exact-verification-evidence-guard",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "doc-check-0",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "doc-check-1",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "doc-check-2",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "doc-check-3",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "doc-check-4",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "doc-check-5",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "doc-check-6",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "allocates",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "agpk-exact-verification-evidence-design"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "doc-check-0"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "doc-check-1"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "doc-check-2"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "doc-check-3"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "doc-check-4"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "doc-check-5"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "doc-check-6"
+      },
+      {
+        "relation": "declares",
+        "source_id": "architecture-toolkit",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "decomposes-into",
+        "source_id": "agpk-exact-verification-evidence-design",
+        "target_id": "agpk-exact-verification-evidence-input"
+      },
+      {
+        "relation": "designed-as",
+        "source_id": "architecture-toolkit",
+        "target_id": "agpk-exact-verification-evidence-design"
+      },
+      {
+        "relation": "exposes-contract",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "doc-check-0",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "doc-check-1",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "doc-check-2",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "doc-check-3",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "doc-check-4",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "doc-check-5",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "doc-check-6",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      }
+    ],
+    "judgments": [
+      {
+        "id": "doc-check-0-law",
+        "node": "doc-check-0",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "doc-check-1-law",
+        "node": "doc-check-1",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "doc-check-2-law",
+        "node": "doc-check-2",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "doc-check-3-law",
+        "node": "doc-check-3",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "doc-check-4-law",
+        "node": "doc-check-4",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "doc-check-5-law",
+        "node": "doc-check-5",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "doc-check-6-law",
+        "node": "doc-check-6",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "exact-count",
+        "node": "agpk-exact-verification-evidence-guard",
+        "premises": [
+          "doc-check-0-law",
+          "doc-check-1-law",
+          "doc-check-2-law",
+          "doc-check-3-law",
+          "doc-check-4-law",
+          "doc-check-5-law",
+          "doc-check-6-law"
+        ]
+      },
+      {
+        "id": "exact-proof",
+        "node": "agpk-exact-verification-evidence",
+        "obligation": "agpk-exact-verification-evidence-check",
+        "premises": [
+          "exact-count"
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "entry": "agpk-exact-verification-evidence",
+        "id": "agpk-exact-verification-evidence",
+        "kind": "requirement",
+        "title": "verified completion permitted"
+      },
+      {
+        "id": "agpk-exact-verification-evidence-design",
+        "kind": "architecture",
+        "title": "Exact evidence reader for infrastructure/admin/knowledge/knowledge-checks.json"
+      },
+      {
+        "id": "agpk-exact-verification-evidence-guard",
+        "kind": "module-contract",
+        "title": "No omitted mismatches"
+      },
+      {
+        "id": "agpk-exact-verification-evidence-input",
+        "kind": "module",
+        "title": "Review one existing regular Git record against the pinned parent and expected bytes"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product",
+        "title": "architecture-toolkit"
+      },
+      {
+        "id": "doc-check-0",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_knowledge_record.py",
+          "symbol": "knowledge_record_errors"
+        },
+        "title": "knowledge_record_errors"
+      },
+      {
+        "id": "doc-check-1",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_source_graph.py",
+          "symbol": "validate_tests"
+        },
+        "title": "validate_tests"
+      },
+      {
+        "id": "doc-check-2",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_source_graph.py",
+          "symbol": "_architecture_sources"
+        },
+        "title": "_architecture_sources"
+      },
+      {
+        "id": "doc-check-3",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_plan.py",
+          "symbol": "_file_inputs"
+        },
+        "title": "_file_inputs"
+      },
+      {
+        "id": "doc-check-4",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_plan.py",
+          "symbol": "input_files"
+        },
+        "title": "input_files"
+      },
+      {
+        "id": "doc-check-5",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_source_graph.py",
+          "symbol": "verify_knowledge_transition"
+        },
+        "title": "verify_knowledge_transition"
+      },
+      {
+        "id": "doc-check-6",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_source_graph.py",
+          "symbol": "knowledge_locator"
+        },
+        "title": "knowledge_locator"
+      }
+    ],
+    "product": "architecture-toolkit"
+  },
+  "base": "1012177e4bd50f52e46254017bffe282cb787420",
+  "features": [
+    "product-architecture-graph"
+  ],
+  "graph": {
+    "edges": [],
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "product-architecture-graph",
+        "kind": "feature"
+      }
+    ],
+    "removeEdges": []
+  },
+  "id": "knowledge-record-reader",
+  "implementationPaths": [
+    "infrastructure/deploy/tools/product_knowledge_record.py",
+    "infrastructure/deploy/tools/product_plan.py",
+    "infrastructure/deploy/tools/product_source_graph.py",
+    "tests/test_knowledge_record.py"
+  ],
+  "obligations": [
+    "agpk-exact-verification-evidence-check"
+  ],
+  "planSha256": "518b7a22870f8c74e90c18ad2aa344d6ef4ad4bee3a4bcbac8d0c14031cc03ce",
+  "product": "architecture-toolkit",
+  "proofSha256": "eeb521ee082af8bfa895f236b527d5a64b7f88965713bb56603830ffccbb1d88",
+  "requirements": [
+    "agpk-exact-verification-evidence"
+  ],
+  "tests": {
+    "edges": [
+      {
+        "relation": "declares-test",
+        "source_id": "architecture-toolkit",
+        "target_id": "knowledge-record-reader"
+      },
+      {
+        "relation": "tests-function",
+        "source_id": "knowledge-record-reader",
+        "target_id": "doc-check-0"
+      },
+      {
+        "relation": "verifies",
+        "source_id": "knowledge-record-reader",
+        "target_id": "agpk-exact-verification-evidence"
+      }
+    ],
+    "nodes": [
+      {
+        "binding": {
+          "assertionLines": [
+            16,
+            18,
+            20,
+            22,
+            24,
+            26,
+            28
+          ],
+          "controlSourceSha256": [
+            "727c4ee9601f21cd9c3b1c480d176d85e3eb34a6617dbd2799c05a193271c7bf",
+            "8601f6ca32debf58456a46f1083acd41aa9875567c38f4bd1fcedf4df0b8497b",
+            "97d51f8f7d3b99980240394b3abd92184030fa170f1b42472b038b2f72e081ee",
+            "b12a5162a7295553259b623e6e29fed710d1aaec5b892c75d918f7d6f3e1be3c",
+            "93f725fdd4161a45979f728bd38dbf9a4cc98b9086ed8c9e07dd2636e08583c1",
+            "30ed927fd8028ae79a0f3bab96879ec90785653b67ddea533bb66beaad0729e9",
+            "1a1f17ce55625e7dc1d08a84d44b7825c83df0657de4b1f486887cf9cfe59186"
+          ],
+          "definitionSha256": "fcf0fa991d38f7569e2ec40f94f5f73f67cb3894f3f420f2fd9df7f91668639f",
+          "functionSource": {
+            "path": "infrastructure/deploy/tools/product_knowledge_record.py",
+            "sha256": "56b3ad21ee76cb65a2f9e6b018cd4c382bd4aa146d4a7e155888ae31375f0758",
+            "symbol": "knowledge_record_errors"
+          },
+          "testSource": {
+            "path": "tests/test_knowledge_record.py",
+            "sha256": "de4e1fc9d9492412421570a2e55a01b03b349bca3a8db49fc4f9a56a6659c6b0",
+            "symbol": "test_knowledge_record"
+          }
+        },
+        "id": "knowledge-record-reader",
+        "kind": "test",
+        "obligation": "agpk-exact-verification-evidence-check"
+      }
+    ]
+  },
+  "version": 3
+}

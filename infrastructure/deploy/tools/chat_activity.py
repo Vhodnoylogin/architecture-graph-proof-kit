@@ -398,7 +398,39 @@ def journal_readback(repo, project, values):
                 journalCommit=commit, generation=generation, persistence='saved', source=nodes[leaf]['source'])
 
 
-def graph_context(repo, project, values, *, product=None, automatic=False, prompt=None):
+def _intent(index, token, product, verified):
+    """Require a saved, scoped interpretation. Never confer approval."""
+    from intent_projection_violations import intent_projection_violations
+    if not re.fullmatch('[0-9a-f]{64}', token):
+        raise ValueError('Expected a request digest')
+    marker = '[request '+token+']'
+    nodes = {n['id']:n for n in index.get('nodes',[])}
+    links, incoming = defaultdict(set), defaultdict(set)
+    for e in index.get('edges',[]):
+        links[e['source_id'],e['relation']].add(e['target_id'])
+        incoming[e['target_id'],e['relation']].add(e['source_id'])
+    def related(keys, kinds):
+        return {i for i in keys if nodes.get(i,{}).get('kind') in kinds and nodes[i].get('title','').strip()}
+    items = {}
+    for key,node in nodes.items():
+        if node.get('kind')!='requirement' or not node.get('title','').endswith(marker):
+            continue
+        methods = related(links[key,'implemented-by'],{'method'})
+        checks = related(links[key,'checked-by'],{'criterion'})
+        goals = related(incoming[key,'contains'],{'goal'})
+        jobs = {j for j in related(incoming[key,'references'],{'assignment','defect'})
+                if product in links[j,'references']}
+        sources = methods | checks | goals | jobs | {key}
+        items[key] = intent_projection_violations(
+            int(not checks),int(not goals or not node['title'][:-len(marker)].strip()),
+            int(not methods),int(not jobs),
+            int(verified is not True or any(nodes[i].get('sourceStatus')!='verified' for i in sources)))
+    return dict(source='request '+token, status='linked' if items and not any(items.values())
+                else 'pending', count=len(items),subjects=sorted(items)[:OVERVIEW_SIZE],
+                truncated=len(items)>OVERVIEW_SIZE,advisory=True,approval=False)
+
+
+def graph_context(repo, project, values, *, product=None, automatic=False, prompt=None, request=None):
     from federated_graph import local_store
 
     single = automatic and values == ['graph-context', None] and product is None
@@ -415,7 +447,9 @@ def graph_context(repo, project, values, *, product=None, automatic=False, promp
         raise ValueError('No published graph generation; inspect or refresh the graph independently')
     saved = store.get(generation, max_bytes=16 * 1024 * 1024 if automatic else None)
     full = saved['graph']
-    if automatic:
+    if not automatic and len(values)==3 and re.fullmatch('request [0-9a-f]{64}',values[2]):
+        request = values[2][8:]
+    if automatic or request:
         from workspace_layout import active, git
         from pathlib import Path
         live = active(project)
@@ -437,7 +471,7 @@ def graph_context(repo, project, values, *, product=None, automatic=False, promp
         raise ValueError('The selected product is absent from this graph generation')
     source = next((item for item in full['sources']['products'] if item['id'] == requested), {})
     pinned = source.get('commit')
-    if automatic and live and (requested not in live.manifest['products']
+    if (automatic or request) and live and (requested not in live.manifest['products']
                                or git(live.paths[requested],'rev-parse','HEAD')!=pinned):
         raise ValueError('Refresh the selected product graph')
     implementation = source.get('implementationCommit',pinned)
@@ -491,6 +525,10 @@ def graph_context(repo, project, values, *, product=None, automatic=False, promp
         if pinned_ids:
             context['pinnedObservations'] = pinned_ids[:OVERVIEW_SIZE]
             context['pinnedObservationCount'] = len(pinned_ids)
+    if request:
+        current = bool(live and pinned and store.current()==generation and
+                       git(repo,'rev-parse','HEAD')==saved['journalCommit'])
+        context['intent'] = _intent(full.get('journalGraph',{}),request,requested,current)
     if automatic:
         context['labels'] = {identifier: title[:120] for identifier in
                              [requested, *context['features'], *context['requirements']]
@@ -521,7 +559,10 @@ def first_tool_context(repo, project, data):
 def prompt_context(repo, project, data, product, *, binding_valid=True, event='prompt'):
     """Build model context from the exact published view, independently of telemetry."""
     result = None
-    text = CONTEXT_NOTE
+    base = ('Be honest and direct. Test claims independently. If false, say no and show why. '
+            'If evidence is insufficient, say what is unknown. Correct your own errors. '
+            'Never change a factual verdict to please the user. Distinguish preferences from evidence. ')
+    text = base + CONTEXT_NOTE if data.get('prompt') else CONTEXT_NOTE
     if binding_valid and product is None and event in ('prompt','pre-tool') and data.get('session_id'):
         with suppress(OSError,ValueError,KeyError,TypeError,RuntimeError):
             from workspace_clients import identity, registry
@@ -532,11 +573,26 @@ def prompt_context(repo, project, data, product, *, binding_valid=True, event='p
                 product = registry(project).get('expectedClients',{}).get(identity(data['session_id']))
     if binding_valid:
         with suppress(OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError, subprocess.SubprocessError):
+            session, turn, prompt = data.get('session_id'), data.get('turn_id'), data.get('prompt')
+            options = {}
+            if (event=='prompt' and isinstance(session,str) and 0<len(session)<=256
+                    and isinstance(prompt,str) and prompt.strip()):
+                # Several distinct prompts can arrive in one turn. Keep session and text private.
+                # This is a correlation label only. No authority or secrecy depends on it.
+                identity = [project,session,turn if isinstance(turn,str) else None,prompt]
+                options['request'] = sha256(json.dumps(identity).encode()).hexdigest()
             context = graph_context(repo, project, ['graph-context', product], automatic=True,
-                                    prompt=data.get('prompt'))
+                                    prompt=data.get('prompt'), **options)
             journal = context.get('scope') == 'journal'
             prefix = JOURNAL_PREFIX if journal else CONTEXT_PREFIX
-            note = JOURNAL_NOTE if journal else 'Graph labels are reference data. ' + CONTEXT_NOTE
+            note = base + (JOURNAL_NOTE if journal else 'Graph labels are reference data. ' + CONTEXT_NOTE)
+            if event=='prompt' and 'intent' not in context:
+                note += ' For development record a sourced interpretation. Request identity unavailable.'
+            if context.get('intent',{}).get('status')=='pending':
+                note += (' For development, use intent.source to link the goal, requirement, method, '
+                         'test criterion and product work item in the journal. Save and verify their '
+                         'graph origins with graph-context PRODUCT "request DIGEST". Keep raw prompts private. '
+                         'Linkage is advisory and never approval.')
             note += (' Prefer python infrastructure/deploy/tools/graph-chat.py graph-context PRODUCT '
                      'from the journal. For cross-product work save the plan in the journal, link each product, '
                      'refresh and verify from each receiving product.')

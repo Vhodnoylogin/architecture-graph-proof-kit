@@ -445,7 +445,19 @@ def _intent(index, token, product, verified):
         if not bound and not title.endswith(marker):
             continue
         base = title[:-len(marker)] if title.endswith(marker) else title
-        base = re.sub(r"(?:request[\W_]*)?[0-9a-f]{64}", " ", base, flags=re.IGNORECASE)
+        # Split from the right so an adjacent ID or SHA-256 keeps its last hex digits.
+        parts = [p[::-1] for p in reversed(re.split(r"[0-9a-f]{64}", base[::-1], flags=re.IGNORECASE))]
+        metadata = {
+            "request", "requestid", "requestidentifier", "requestdigest", "requesthash",
+            "requestsha256", "requestidsha256", "requestidentifiersha256",
+            "id", "idsha256", "sha256", "digest", "hash", "identifier",
+            "идентификаторзапроса", "хешзапроса", "хэшзапроса", "idзапроса",
+        }
+        # Compare whole label segments only. Never strip a suffix from a real word.
+        base = " ".join([parts[-1]] + [
+            part for part in parts[:-1]
+            if "".join(ch for ch in part.casefold() if ch.isalnum()) not in metadata
+        ])
         base = base if any(ch.isalnum() for ch in base) else ""
         methods = related(links[key,'implemented-by'],{'method'})
         checks = related(links[key,'checked-by'],{'criterion'})

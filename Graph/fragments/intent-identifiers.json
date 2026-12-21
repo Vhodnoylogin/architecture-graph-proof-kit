@@ -1,0 +1,502 @@
+{
+  "architecture": {
+    "edges": [
+      {
+        "relation": "addresses",
+        "source_id": "agpk-chat-graph-observation-evaluate",
+        "target_id": "agpk-chat-graph-observation"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-chat-graph-observation-guard",
+        "target_id": "agpk-chat-graph-observation"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-chat-graph-observation-input",
+        "target_id": "agpk-chat-graph-observation"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-chat-graph-observation-part-2",
+        "target_id": "agpk-chat-graph-observation"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-chat-graph-observation-part-3",
+        "target_id": "agpk-chat-graph-observation"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-chat-graph-observation-part-4",
+        "target_id": "agpk-chat-graph-observation"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-chat-graph-observation-part-5",
+        "target_id": "agpk-chat-graph-observation"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-chat-graph-observation-part-6",
+        "target_id": "agpk-chat-graph-observation"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-chat-graph-observation-report",
+        "target_id": "agpk-chat-graph-observation"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "intent-projection-admission",
+        "target_id": "agpk-chat-graph-observation"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "intent-projection-admission-extra-0",
+        "target_id": "agpk-chat-graph-observation"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "intent-projection-admission-extra-1",
+        "target_id": "agpk-chat-graph-observation"
+      },
+      {
+        "relation": "allocates",
+        "source_id": "agpk-chat-graph-observation",
+        "target_id": "agpk-chat-graph-observation-design"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-chat-graph-observation-input",
+        "target_id": "agpk-chat-graph-observation-evaluate"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-chat-graph-observation-input",
+        "target_id": "agpk-chat-graph-observation-part-2"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-chat-graph-observation-input",
+        "target_id": "agpk-chat-graph-observation-part-3"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-chat-graph-observation-input",
+        "target_id": "agpk-chat-graph-observation-part-4"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-chat-graph-observation-input",
+        "target_id": "agpk-chat-graph-observation-part-5"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-chat-graph-observation-input",
+        "target_id": "agpk-chat-graph-observation-part-6"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-chat-graph-observation-input",
+        "target_id": "agpk-chat-graph-observation-report"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-chat-graph-observation-input",
+        "target_id": "intent-projection-admission"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-chat-graph-observation-input",
+        "target_id": "intent-projection-admission-extra-0"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-chat-graph-observation-input",
+        "target_id": "intent-projection-admission-extra-1"
+      },
+      {
+        "relation": "declares",
+        "source_id": "architecture-toolkit",
+        "target_id": "agpk-chat-graph-observation"
+      },
+      {
+        "relation": "decomposes-into",
+        "source_id": "agpk-chat-graph-observation-design",
+        "target_id": "agpk-chat-graph-observation-input"
+      },
+      {
+        "relation": "designed-as",
+        "source_id": "architecture-toolkit",
+        "target_id": "agpk-chat-graph-observation-design"
+      },
+      {
+        "relation": "exposes-contract",
+        "source_id": "agpk-chat-graph-observation-input",
+        "target_id": "agpk-chat-graph-observation-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-chat-graph-observation-evaluate",
+        "target_id": "agpk-chat-graph-observation-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-chat-graph-observation-part-2",
+        "target_id": "agpk-chat-graph-observation-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-chat-graph-observation-part-3",
+        "target_id": "agpk-chat-graph-observation-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-chat-graph-observation-part-4",
+        "target_id": "agpk-chat-graph-observation-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-chat-graph-observation-part-5",
+        "target_id": "agpk-chat-graph-observation-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-chat-graph-observation-part-6",
+        "target_id": "agpk-chat-graph-observation-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-chat-graph-observation-report",
+        "target_id": "agpk-chat-graph-observation-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "intent-projection-admission",
+        "target_id": "agpk-chat-graph-observation-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "intent-projection-admission-extra-0",
+        "target_id": "agpk-chat-graph-observation-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "intent-projection-admission-extra-1",
+        "target_id": "agpk-chat-graph-observation-guard"
+      }
+    ],
+    "judgments": [
+      {
+        "id": "exact-count",
+        "node": "agpk-chat-graph-observation-guard",
+        "premises": [
+          "intent-projection-admission-law",
+          "intent-projection-admission-use-0",
+          "intent-projection-admission-use-1",
+          "intent-projection-admission-use-2",
+          "intent-projection-admission-use-3",
+          "intent-projection-admission-use-4",
+          "intent-projection-admission-use-5",
+          "intent-projection-admission-use-6",
+          "intent-projection-admission-use-7",
+          "intent-projection-admission-use-8"
+        ]
+      },
+      {
+        "id": "exact-proof",
+        "node": "agpk-chat-graph-observation",
+        "obligation": "agpk-chat-graph-observation-check",
+        "premises": [
+          "exact-count"
+        ]
+      },
+      {
+        "id": "intent-projection-admission-law",
+        "node": "intent-projection-admission",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "intent-projection-admission-use-0",
+        "node": "agpk-chat-graph-observation-evaluate",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "intent-projection-admission-use-1",
+        "node": "agpk-chat-graph-observation-report",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "intent-projection-admission-use-2",
+        "node": "agpk-chat-graph-observation-part-2",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "intent-projection-admission-use-3",
+        "node": "agpk-chat-graph-observation-part-3",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "intent-projection-admission-use-4",
+        "node": "agpk-chat-graph-observation-part-4",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "intent-projection-admission-use-5",
+        "node": "agpk-chat-graph-observation-part-5",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "intent-projection-admission-use-6",
+        "node": "agpk-chat-graph-observation-part-6",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "intent-projection-admission-use-7",
+        "node": "intent-projection-admission-extra-0",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "intent-projection-admission-use-8",
+        "node": "intent-projection-admission-extra-1",
+        "premises": [
+          "exact-inputs"
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "entry": "agpk-chat-graph-observation",
+        "id": "agpk-chat-graph-observation",
+        "kind": "requirement",
+        "title": "Report complete capture only after connected graph readback"
+      },
+      {
+        "id": "agpk-chat-graph-observation-design",
+        "kind": "architecture",
+        "title": "intent-projection admission and integration"
+      },
+      {
+        "id": "agpk-chat-graph-observation-evaluate",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/chat_activity.py",
+          "symbol": "observe"
+        },
+        "title": "chat_activity.observe"
+      },
+      {
+        "id": "agpk-chat-graph-observation-guard",
+        "kind": "module-contract",
+        "title": "No omitted mismatches"
+      },
+      {
+        "id": "agpk-chat-graph-observation-input",
+        "kind": "module",
+        "title": "Measure failed conditions and report every violation"
+      },
+      {
+        "id": "agpk-chat-graph-observation-part-2",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/chat_graph_result.py",
+          "symbol": "_subject"
+        },
+        "title": "chat_graph_result._subject"
+      },
+      {
+        "id": "agpk-chat-graph-observation-part-3",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/chat_activity.py",
+          "symbol": "prompt_context"
+        },
+        "title": "chat_activity.prompt_context"
+      },
+      {
+        "id": "agpk-chat-graph-observation-part-4",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/chat_activity.py",
+          "symbol": "report"
+        },
+        "title": "chat_activity.report"
+      },
+      {
+        "id": "agpk-chat-graph-observation-part-5",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/chat_activity.py",
+          "symbol": "graph_context"
+        },
+        "title": "chat_activity.graph_context"
+      },
+      {
+        "id": "agpk-chat-graph-observation-part-6",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/chat_activity.py",
+          "symbol": "_apply_event"
+        },
+        "title": "chat_activity._apply_event"
+      },
+      {
+        "id": "agpk-chat-graph-observation-report",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/cycle_supervisor.py",
+          "symbol": "client_event"
+        },
+        "title": "cycle_supervisor.client_event"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product",
+        "title": "architecture-toolkit"
+      },
+      {
+        "id": "intent-projection-admission",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/intent_projection_violations.py",
+          "symbol": "intent_projection_violations"
+        },
+        "title": "intent_projection_violations"
+      },
+      {
+        "id": "intent-projection-admission-extra-0",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/chat_activity.py",
+          "symbol": "_intent"
+        },
+        "title": "chat_activity._intent"
+      },
+      {
+        "id": "intent-projection-admission-extra-1",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/chat_graph_result.py",
+          "symbol": "record"
+        },
+        "title": "chat_graph_result.record"
+      }
+    ],
+    "product": "architecture-toolkit"
+  },
+  "base": "84f903ecea4fd46553e2b59ae38d3b707ce1ee6c",
+  "features": [
+    "architecture-cycle-supervision",
+    "chat-graph-observation"
+  ],
+  "graph": {
+    "edges": [],
+    "nodes": [
+      {
+        "id": "architecture-cycle-supervision",
+        "kind": "feature"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "chat-graph-observation",
+        "kind": "feature"
+      }
+    ],
+    "removeEdges": []
+  },
+  "id": "intent-identifiers",
+  "implementationPaths": [
+    "infrastructure/deploy/tools/chat_activity.py"
+  ],
+  "obligations": [
+    "agpk-chat-graph-observation-check"
+  ],
+  "planSha256": "13f9c2b0858558491ab73f67a339ecb8da9d2a2167d166e42164ba2f78b97d17",
+  "product": "architecture-toolkit",
+  "proofSha256": "15facaec8aac42e0aab8ac6bf03208e66d747c2cb1bd1b9726ba0e161e578420",
+  "requirements": [
+    "agpk-chat-graph-observation"
+  ],
+  "tests": {
+    "edges": [
+      {
+        "relation": "declares-test",
+        "source_id": "architecture-toolkit",
+        "target_id": "intent-projection-admission-test"
+      },
+      {
+        "relation": "tests-function",
+        "source_id": "intent-projection-admission-test",
+        "target_id": "intent-projection-admission"
+      },
+      {
+        "relation": "verifies",
+        "source_id": "intent-projection-admission-test",
+        "target_id": "agpk-chat-graph-observation"
+      }
+    ],
+    "nodes": [
+      {
+        "binding": {
+          "assertionLines": [
+            5,
+            7,
+            9,
+            11,
+            13,
+            15,
+            17,
+            19
+          ],
+          "controlSourceSha256": [
+            "9db2b0b079fda3a0a60c592a87ccd75a439b618cbacbd7cc9429e052561d6932",
+            "df48196e7aa8703572c940f76fc0a0f720fea0b5226a2be35da57eabf775b99e",
+            "d8c34a3a98fde93f2eca88f334cfff03793631c28ca4ba8df2063ca96f90eb56",
+            "5ff7219f0148a230c675239448de6542f7fb5401a072f18d57cc8133c1862dfc",
+            "224202710c0c77848f554e40996d54adda9691491b74fc67364b14740f23bdd1",
+            "f8905a7cc78c44a376d34eba988b9a75c9cb4166c572e1933cc83ea7e2bee5b7",
+            "5566ca7d0a81d62c6d8c877f79893679e8e667c38ddb980c15815c1b4c7a0281",
+            "54b8c69c7f0a8e6bf20423d56052e6da3b7774bdc1e82ebe1c5a980f5602b30e"
+          ],
+          "definitionSha256": "64e823e3d002ed3b7c4dcee3c019fc8a687b524402f9fe565a6f745b9d95e04c",
+          "functionSource": {
+            "path": "infrastructure/deploy/tools/intent_projection_violations.py",
+            "sha256": "c0a0899793244dba3c92ba6adf919cac752ea529acabbe167edb8e3ed78eb0fd",
+            "symbol": "intent_projection_violations"
+          },
+          "testSource": {
+            "path": "tests/test_intent_projection_violations.py",
+            "sha256": "34a4daaef06dc1dc27de821d72893a6da08da60b6f10bdbff264f442089eb4e3",
+            "symbol": "test_intent_projection_violations"
+          }
+        },
+        "id": "intent-projection-admission-test",
+        "kind": "test",
+        "obligation": "agpk-chat-graph-observation-check"
+      }
+    ]
+  },
+  "version": 3
+}

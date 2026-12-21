@@ -1,0 +1,406 @@
+{
+  "architecture": {
+    "edges": [
+      {
+        "relation": "addresses",
+        "source_id": "agpk-advisory-client-policy-evaluate",
+        "target_id": "agpk-advisory-client-policy"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-advisory-client-policy-guard",
+        "target_id": "agpk-advisory-client-policy"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-advisory-client-policy-input",
+        "target_id": "agpk-advisory-client-policy"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-advisory-client-policy-part-2",
+        "target_id": "agpk-advisory-client-policy"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-advisory-client-policy-part-3",
+        "target_id": "agpk-advisory-client-policy"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-advisory-client-policy-part-4",
+        "target_id": "agpk-advisory-client-policy"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-advisory-client-policy-report",
+        "target_id": "agpk-advisory-client-policy"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "private-location-admission",
+        "target_id": "agpk-advisory-client-policy"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "private-location-admission-extra-0",
+        "target_id": "agpk-advisory-client-policy"
+      },
+      {
+        "relation": "allocates",
+        "source_id": "agpk-advisory-client-policy",
+        "target_id": "agpk-advisory-client-policy-design"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-advisory-client-policy-input",
+        "target_id": "agpk-advisory-client-policy-evaluate"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-advisory-client-policy-input",
+        "target_id": "agpk-advisory-client-policy-part-2"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-advisory-client-policy-input",
+        "target_id": "agpk-advisory-client-policy-part-3"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-advisory-client-policy-input",
+        "target_id": "agpk-advisory-client-policy-part-4"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-advisory-client-policy-input",
+        "target_id": "agpk-advisory-client-policy-report"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-advisory-client-policy-input",
+        "target_id": "private-location-admission"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-advisory-client-policy-input",
+        "target_id": "private-location-admission-extra-0"
+      },
+      {
+        "relation": "declares",
+        "source_id": "architecture-toolkit",
+        "target_id": "agpk-advisory-client-policy"
+      },
+      {
+        "relation": "decomposes-into",
+        "source_id": "agpk-advisory-client-policy-design",
+        "target_id": "agpk-advisory-client-policy-input"
+      },
+      {
+        "relation": "designed-as",
+        "source_id": "architecture-toolkit",
+        "target_id": "agpk-advisory-client-policy-design"
+      },
+      {
+        "relation": "exposes-contract",
+        "source_id": "agpk-advisory-client-policy-input",
+        "target_id": "agpk-advisory-client-policy-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-advisory-client-policy-evaluate",
+        "target_id": "agpk-advisory-client-policy-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-advisory-client-policy-part-2",
+        "target_id": "agpk-advisory-client-policy-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-advisory-client-policy-part-3",
+        "target_id": "agpk-advisory-client-policy-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-advisory-client-policy-part-4",
+        "target_id": "agpk-advisory-client-policy-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "agpk-advisory-client-policy-report",
+        "target_id": "agpk-advisory-client-policy-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "private-location-admission",
+        "target_id": "agpk-advisory-client-policy-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "private-location-admission-extra-0",
+        "target_id": "agpk-advisory-client-policy-guard"
+      }
+    ],
+    "judgments": [
+      {
+        "id": "exact-count",
+        "node": "agpk-advisory-client-policy-guard",
+        "premises": [
+          "private-location-admission-law",
+          "private-location-admission-use-0",
+          "private-location-admission-use-1",
+          "private-location-admission-use-2",
+          "private-location-admission-use-3",
+          "private-location-admission-use-4",
+          "private-location-admission-use-5"
+        ]
+      },
+      {
+        "id": "exact-proof",
+        "node": "agpk-advisory-client-policy",
+        "obligation": "agpk-advisory-client-policy-check",
+        "premises": [
+          "exact-count"
+        ]
+      },
+      {
+        "id": "private-location-admission-law",
+        "node": "private-location-admission",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "private-location-admission-use-0",
+        "node": "agpk-advisory-client-policy-evaluate",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "private-location-admission-use-1",
+        "node": "agpk-advisory-client-policy-report",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "private-location-admission-use-2",
+        "node": "agpk-advisory-client-policy-part-2",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "private-location-admission-use-3",
+        "node": "agpk-advisory-client-policy-part-3",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "private-location-admission-use-4",
+        "node": "agpk-advisory-client-policy-part-4",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "private-location-admission-use-5",
+        "node": "private-location-admission-extra-0",
+        "premises": [
+          "exact-inputs"
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "entry": "agpk-advisory-client-policy",
+        "id": "agpk-advisory-client-policy",
+        "kind": "requirement",
+        "title": "Recommend task-local destinations for private artifacts"
+      },
+      {
+        "id": "agpk-advisory-client-policy-design",
+        "kind": "architecture",
+        "title": "private-location admission and integration"
+      },
+      {
+        "id": "agpk-advisory-client-policy-evaluate",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/codex_harness.py",
+          "symbol": "sync_root"
+        },
+        "title": "codex_harness.sync_root"
+      },
+      {
+        "id": "agpk-advisory-client-policy-guard",
+        "kind": "module-contract",
+        "title": "No omitted mismatches"
+      },
+      {
+        "id": "agpk-advisory-client-policy-input",
+        "kind": "module",
+        "title": "Measure failed conditions and report every violation"
+      },
+      {
+        "id": "agpk-advisory-client-policy-part-2",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/cycle_supervisor.py",
+          "symbol": "add_client_hooks"
+        },
+        "title": "cycle_supervisor.add_client_hooks"
+      },
+      {
+        "id": "agpk-advisory-client-policy-part-3",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/chat_activity.py",
+          "symbol": "prompt_context"
+        },
+        "title": "chat_activity.prompt_context"
+      },
+      {
+        "id": "agpk-advisory-client-policy-part-4",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/chat_activity.py",
+          "symbol": "first_tool_context"
+        },
+        "title": "chat_activity.first_tool_context"
+      },
+      {
+        "id": "agpk-advisory-client-policy-report",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/cycle_supervisor.py",
+          "symbol": "client_event"
+        },
+        "title": "cycle_supervisor.client_event"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product",
+        "title": "architecture-toolkit"
+      },
+      {
+        "id": "private-location-admission",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/private_location_violations.py",
+          "symbol": "private_location_violations"
+        },
+        "title": "private_location_violations"
+      },
+      {
+        "id": "private-location-admission-extra-0",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/chat_activity.py",
+          "symbol": "_private_destination"
+        },
+        "title": "chat_activity._private_destination"
+      }
+    ],
+    "product": "architecture-toolkit"
+  },
+  "base": "4c09862f3621f9e471028a2196681bc95bab8174",
+  "features": [
+    "advisory-client-workflow",
+    "codex-advisory-hook"
+  ],
+  "graph": {
+    "edges": [],
+    "nodes": [
+      {
+        "id": "advisory-client-workflow",
+        "kind": "feature"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "codex-advisory-hook",
+        "kind": "feature"
+      }
+    ],
+    "removeEdges": []
+  },
+  "id": "private-budget",
+  "implementationPaths": [
+    "infrastructure/deploy/tools/chat_activity.py"
+  ],
+  "obligations": [
+    "agpk-advisory-client-policy-check"
+  ],
+  "planSha256": "a6289c05658d7bbcf379224eaa3a6c6b8919e940beb3394963a0571fb75f8877",
+  "product": "architecture-toolkit",
+  "proofSha256": "7e30be205ff00eb28a0244a11f47f9560d87ae04901be8dfe5fff7227b7e75ba",
+  "requirements": [
+    "agpk-advisory-client-policy"
+  ],
+  "tests": {
+    "edges": [
+      {
+        "relation": "declares-test",
+        "source_id": "architecture-toolkit",
+        "target_id": "private-location-admission-test"
+      },
+      {
+        "relation": "tests-function",
+        "source_id": "private-location-admission-test",
+        "target_id": "private-location-admission"
+      },
+      {
+        "relation": "verifies",
+        "source_id": "private-location-admission-test",
+        "target_id": "agpk-advisory-client-policy"
+      }
+    ],
+    "nodes": [
+      {
+        "binding": {
+          "assertionLines": [
+            5,
+            7,
+            9,
+            11,
+            13,
+            15,
+            17,
+            19
+          ],
+          "controlSourceSha256": [
+            "6a67e1f49998605f7e2a98bcdfdb30bb73ca977e8d56811617123cf2b8df50fe",
+            "bb04b5001400336634c3c79c846cfd7aa11c35b5a8bb58355c0afa8a14e7be37",
+            "2f42456ec8803edf6c4c2ebd10aa8fa27b2513d60577adbdb81b3003fe2a479a",
+            "2a40c391a7917bdc27482523e8bb535430efede0ee47da7d4484557164ee87b6",
+            "c7615271c483f0a250c6dedb41f8e0f07ce8ca99c39d06f295131a32913e0ef4",
+            "43779c2af62c601282ab4c8cf9e512381e20841bc9e2ddb3f942d051ba8c3461",
+            "1f59f213b291e2b742006583df18d35076881ce7b3ad0d41edf0a694dee91fe0",
+            "f518f34578d3f2b2bf5c2d50ac824741337d2163dcb3fd88c272356fe2f8cc1b"
+          ],
+          "definitionSha256": "22e70ffe6b37a9ede26876954a93bbf9aaa9a7cb87edda5c5ad71da1500030ab",
+          "functionSource": {
+            "path": "infrastructure/deploy/tools/private_location_violations.py",
+            "sha256": "6fec7e1c4d026f29d392ef16ba79566bc6bf31dad04278d89fdcdb808d1c8bd8",
+            "symbol": "private_location_violations"
+          },
+          "testSource": {
+            "path": "tests/test_private_location_violations.py",
+            "sha256": "25d21ea791388e85c709b09116a870a4da9240fbbd7c8ed2baadf4b8c96d827b",
+            "symbol": "test_private_location_violations"
+          }
+        },
+        "id": "private-location-admission-test",
+        "kind": "test",
+        "obligation": "agpk-advisory-client-policy-check"
+      }
+    ]
+  },
+  "version": 3
+}

@@ -667,12 +667,13 @@ def prompt_context(repo, project, data, product, *, binding_valid=True, event='p
             journal = context.get('scope') == 'journal'
             prefix = JOURNAL_PREFIX if journal else CONTEXT_PREFIX
             note = JUDGMENT + JOURNAL_NOTE if journal else 'Graph labels are reference data. ' + CONTEXT_NOTE
+            scratch_note = ''
             if isinstance(session, str) and 1 <= len(session) <= 256:
                 task_key = 'chat-' + sha256(json.dumps([project, session, turn if isinstance(turn, str) else None]).encode()).hexdigest()[:24]
                 with suppress(OSError, ValueError, TypeError, KeyError, RuntimeError, ImportError):
                     destination = _private_destination(repo, project, task_key, 'notes.txt')
                     if destination is not None:
-                        note += ' Private scratch only under workspace ' + '/'.join(destination.parts[-4:-1]) + '/ or the registered task temp directory. Keep tracked files and entrypoints in place.'
+                        scratch_note = ' Private scratch only under workspace ' + '/'.join(destination.parts[-4:-1]) + '/ or the registered task temp directory. Keep tracked files and entrypoints in place.'
             if event=='prompt' and 'intent' not in context:
                 note += ' For development record a sourced interpretation. Request identity unavailable.'
             if context.get('intent',{}).get('status')=='pending':
@@ -697,6 +698,8 @@ def prompt_context(repo, project, data, product, *, binding_valid=True, event='p
                 rendered = prefix + json.dumps(context, ensure_ascii=True, separators=(',', ':')) + '\n' + note
                 if len(rendered.encode('utf-8')) <= CONTEXT_BYTES:
                     text, result = rendered, context
+                    if scratch_note and len((rendered + scratch_note).encode('utf-8')) <= CONTEXT_BYTES:
+                        text += scratch_note
                     break
                 # Preserve the stable identifiers, links and pins ahead of optional labels.
                 if context.get('labels'):

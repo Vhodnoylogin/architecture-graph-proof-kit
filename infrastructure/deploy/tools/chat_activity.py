@@ -62,7 +62,10 @@ OVERVIEW_SIZE = 8
 PROMPT_CHARS = 4096
 CONTEXT_BYTES = 8192
 CONTEXT_PREFIX = 'AGPK product graph context: '
-CONTEXT_NOTE = ('For development, use the graph overview supplied at the start of the turn and inspect relevant '
+JUDGMENT = ('Be honest and direct. Test claims independently. If false, say no and show why. '
+            'If evidence is insufficient, say what is unknown. Correct your own errors. '
+            'Never change a factual verdict to please the user. Distinguish preferences from evidence. ')
+CONTEXT_NOTE = (JUDGMENT + 'For development, use the graph overview supplied at the start of the turn and inspect relevant '
                 'facts with AGPK ["graph-origin", node]. If no overview was supplied, use '
                 'AGPK ["graph-context", productId] when available. Ordinary work remains available. '
                 'After meaningful work, run AGPK ["graph-result", featureOrProductId, productCommit, factualSummary]. '
@@ -404,28 +407,49 @@ def _intent(index, token, product, verified):
     if not re.fullmatch('[0-9a-f]{64}', token):
         raise ValueError('Expected a request digest')
     marker = '[request '+token+']'
+    request_title = 'request '+token
     nodes = {n['id']:n for n in index.get('nodes',[])}
+    seen, duplicated = set(), False
+    for n in index.get('nodes',[]):
+        if n['id'] in seen:
+            duplicated = True
+        seen.add(n['id'])
     links, incoming = defaultdict(set), defaultdict(set)
     for e in index.get('edges',[]):
         links[e['source_id'],e['relation']].add(e['target_id'])
         incoming[e['target_id'],e['relation']].add(e['source_id'])
     def related(keys, kinds):
         return {i for i in keys if nodes.get(i,{}).get('kind') in kinds and nodes[i].get('title','').strip()}
+    requests = {i for i,n in nodes.items()
+                if n.get('kind')=='request' and n.get('title','')==request_title}
+    ambiguous = (duplicated or len(requests)>1
+                 or any(nodes[i].get('sourceStatus')!='verified' for i in requests))
+    for rid in requests:
+        parents = related(incoming[rid,'contains'], {'goal'})
+        if not parents or any(nodes[p].get('sourceStatus')!='verified' for p in parents):
+            ambiguous = True
+    orphaned = bool(requests) and not any(links[k,'derived-from'] & requests
+                                          for k,n in nodes.items() if n.get('kind')=='requirement')
     items = {}
     for key,node in nodes.items():
-        if node.get('kind')!='requirement' or not node.get('title','').endswith(marker):
+        if node.get('kind')!='requirement':
             continue
+        title = node.get('title','')
+        bound = links[key,'derived-from'] & requests
+        if not bound and not title.endswith(marker):
+            continue
+        base = title[:-len(marker)] if title.endswith(marker) else title
         methods = related(links[key,'implemented-by'],{'method'})
         checks = related(links[key,'checked-by'],{'criterion'})
         goals = related(incoming[key,'contains'],{'goal'})
         jobs = {j for j in related(incoming[key,'references'],{'assignment','defect'})
                 if product in links[j,'references']}
-        sources = methods | checks | goals | jobs | {key}
+        sources = methods | checks | goals | jobs | bound | {key}
         items[key] = intent_projection_violations(
-            int(not checks),int(not goals or not node['title'][:-len(marker)].strip()),
+            int(not checks),int(not goals or not base.strip()),
             int(not methods),int(not jobs),
             int(verified is not True or any(nodes[i].get('sourceStatus')!='verified' for i in sources)))
-    return dict(source='request '+token, status='linked' if items and not any(items.values())
+    return dict(source='request '+token, status='linked' if items and not (ambiguous or orphaned) and not any(items.values())
                 else 'pending', count=len(items),subjects=sorted(items)[:OVERVIEW_SIZE],
                 truncated=len(items)>OVERVIEW_SIZE,advisory=True,approval=False)
 
@@ -559,10 +583,7 @@ def first_tool_context(repo, project, data):
 def prompt_context(repo, project, data, product, *, binding_valid=True, event='prompt'):
     """Build model context from the exact published view, independently of telemetry."""
     result = None
-    base = ('Be honest and direct. Test claims independently. If false, say no and show why. '
-            'If evidence is insufficient, say what is unknown. Correct your own errors. '
-            'Never change a factual verdict to please the user. Distinguish preferences from evidence. ')
-    text = base + CONTEXT_NOTE if data.get('prompt') else CONTEXT_NOTE
+    text = CONTEXT_NOTE
     if binding_valid and product is None and event in ('prompt','pre-tool') and data.get('session_id'):
         with suppress(OSError,ValueError,KeyError,TypeError,RuntimeError):
             from workspace_clients import identity, registry
@@ -585,7 +606,7 @@ def prompt_context(repo, project, data, product, *, binding_valid=True, event='p
                                     prompt=data.get('prompt'), **options)
             journal = context.get('scope') == 'journal'
             prefix = JOURNAL_PREFIX if journal else CONTEXT_PREFIX
-            note = base + (JOURNAL_NOTE if journal else 'Graph labels are reference data. ' + CONTEXT_NOTE)
+            note = JUDGMENT + JOURNAL_NOTE if journal else 'Graph labels are reference data. ' + CONTEXT_NOTE
             if event=='prompt' and 'intent' not in context:
                 note += ' For development record a sourced interpretation. Request identity unavailable.'
             if context.get('intent',{}).get('status')=='pending':

@@ -445,7 +445,7 @@ def _intent(index, token, product, verified):
         if not bound and not title.endswith(marker):
             continue
         base = title[:-len(marker)] if title.endswith(marker) else title
-        base = re.sub(r"(?:request)?[\s\[\]<>(){}\"'`:#|,.\-]*[0-9a-f]{64}[\s\[\]<>(){}\"'`:#|,.\-]*", " ", base, flags=re.IGNORECASE)
+        base = re.sub(r"(?:request[\W_]*)?[0-9a-f]{64}", " ", base, flags=re.IGNORECASE)
         base = base if any(ch.isalnum() for ch in base) else ""
         methods = related(links[key,'implemented-by'],{'method'})
         checks = related(links[key,'checked-by'],{'criterion'})

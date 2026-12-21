@@ -96,14 +96,53 @@ def _continuations(layout, *, archive=False, destination=None, resume=None):
                 or not re.fullmatch('[0-9a-f]{32}',instance) or instance in instances
                 or not archive and row['binding']!=fingerprint([layout.manifest,layout.machine])):
             raise ValueError('Invalid task identity')
-        if (row['phase']!='active' or any(row.get(k) for k in
+        if row['phase']=='starting':
+            roles = row.get('products')
+            role = row.get('worktreeRole')
+            if not isinstance(roles, list) or not isinstance(role, str) or not role.strip():
+                raise ValueError('Review starting task '+name)
+            if role not in roles:
+                raise ValueError('Review starting task '+name)
+            objective = row.get('objective')
+            if not isinstance(objective, str) or not objective.strip():
+                raise ValueError('Review starting task '+name)
+            if 'checkout' in row or name==resume:
+                raise ValueError('Review starting task '+name)
+            if any(row.get(k) for k in ('groups','receipts','request','cleanupRequested','continuation','directory','workspace','workflowEntry','verified','savedJournal','removed','runner','processes','resources')):
+                raise ValueError('Review starting task '+name)
+            if not archive:
+                import sqlite3
+                from contextlib import closing
+                queue = direct(host_state()/'resource-queue-v1.sqlite3')
+                try:
+                    with closing(sqlite3.connect(queue.as_uri()+'?mode=ro', uri=True)) as conn:
+                        for table, column in (('checkout_pool','record'),('checkout_history','event')):
+                            if conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone() is None:
+                                continue
+                            for cell, in conn.execute("SELECT "+column+" FROM "+table):
+                                try:
+                                    lease = json.loads(cell)
+                                except Exception:
+                                    raise ValueError('Review starting task '+name)
+                                if not isinstance(lease, dict) or not isinstance(lease.get('instance'), str) or not lease['instance'].strip():
+                                    raise ValueError('Review starting task '+name)
+                                if lease['instance']==instance:
+                                    raise ValueError('Review starting task '+name)
+                except ValueError:
+                    raise
+                except Exception:
+                    raise ValueError('Review starting task '+name)
+        elif (row['phase']!='active' or any(row.get(k) for k in
                 ('checkout','worktreeRole','resources','processes','runner'))
                 or row.get('cleanupRequested') and row['cleanupRequested']!=cleanup_digest(row)):
             raise ValueError('Review nonportable task '+name)
         instances.add(instance)
         root = child(tmp,instance)
         identity = folder_id(root)
-        if not archive and identity!=row['directory']:
+        if row['phase']=='starting':
+            if any(root.iterdir()) or name==resume:
+                raise ValueError('Starting task must be empty')
+        elif not archive and identity!=row['directory']:
             raise ValueError('Replaced task directory')
         out = record = None
         if destination is not None and resume is None:
@@ -114,6 +153,8 @@ def _continuations(layout, *, archive=False, destination=None, resume=None):
             out = destination
         seal = transfer(path,record)
         content = tree(root,out,identity[0])
+        if row['phase']=='starting' and (content or any(root.iterdir())):
+            raise ValueError('Unstable starting task')
         if sha256(raw).hexdigest()!=seal or read(path)!=row or folder_id(root)!=identity:
             raise ValueError('Unstable task')
         rows[name] = dict(record=seal,tree=fingerprint(content),token=fingerprint([seal,content]))
@@ -142,10 +183,15 @@ def _idle(layout, *, suspend=False):
             if prior.get('continuation')!=pending[name]:
                 raise ValueError('Unresolved previous task archive')
         return _continuations(layout)
+    from workspace_storage import stamp
     for item in direct(layout.paths['state']/'tasks').glob('*.json'):
-        row = read(item)
-        if row['phase']!='done' or row.get('continuation'):
+        before = stamp(item)
+        if read(item)['phase']!='done':
             raise ValueError('Resume or finish open tasks in their original root before switching')
+        if read(item).get('continuation'):
+            raise ValueError('Resume or finish open tasks in their original root before switching: completed task still holds continuation evidence')
+        if stamp(item)!=before:
+            raise ValueError('Task evidence changed while checking for open tasks')
     return _continuations(layout,archive=True)
 
 

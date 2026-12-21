@@ -126,6 +126,10 @@ class Task:
         write(self.path,t)
 
     def start(self,products,objective,plan=None,worktree=None,*,continuation=None):
+        if worktree is not None and not self.path.exists():
+            limit = self.layout.manifest.get('worktreeLimit')
+            if not isinstance(limit, int) or isinstance(limit, bool) or limit <= 0:
+                raise ValueError('worktreeLimit must be a positive integer')
         if (not self.path.exists() and self.layout.machine.get('acceptedPolicy')
                 and 'operations' in self.layout.paths):
             from workspace_operations import review
@@ -160,6 +164,12 @@ class Task:
                 previous = json.loads(raw)
                 products,objective = previous['products'],previous['objective']
                 plan = worktree = None
+                if previous['phase']=='starting':
+                    worktree = previous['worktreeRole']
+                    limit = self.layout.manifest.get('worktreeLimit')
+                    if (not isinstance(worktree,str) or not worktree
+                            or type(limit) is not int or limit<=0):
+                        raise ValueError('worktreeLimit must be a positive integer')
             if not objective or not isinstance(products,list):
                 raise ValueError('Supply objective and product list')
             if not set(products) <= set(self.layout.manifest['products']):
@@ -190,6 +200,16 @@ class Task:
             if continuation is not None:
                 root.mkdir(mode=0o700)
                 identity = folder_id(root)
+                if previous['phase']=='starting':
+                    if (read(registry).get('continuations')!=seals
+                            or _continuations(self.layout,archive=True)!=seals
+                            or folder_id(root)!=identity
+                            or any(root.iterdir())):
+                        raise ValueError('Changed held request')
+                    t.update(directory=identity,workspace=str(root),
+                             continuation=seals[self.id],priorInstance=previous['instance'])
+                    self.save(t)
+                    return self._open(t,root)
                 if (_continuations(self.layout,archive=True,destination=child(root,'prior'),resume=self.id)!=seals
                         or folder_id(root)!=identity):
                     raise ValueError('Changed task archive')

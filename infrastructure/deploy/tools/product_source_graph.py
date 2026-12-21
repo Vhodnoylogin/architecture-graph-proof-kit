@@ -298,10 +298,13 @@ def validate_tests(plan):
     from product_architecture import _source_locator
     documents = set()
     for item in nodes.values():
-        if item['kind'] == 'function' and item['locator']['path'].lower().endswith('.md'):
-            _source_locator(item['locator'], item['id'])
-            document_locator(item['locator'])
-            key = item['locator']['path'].casefold()
+        if item['kind'] != 'function':
+            continue
+        locator = item.get('locator')
+        _source_locator(locator, item['id'])
+        if locator['path'].lower().endswith('.md') or locator['symbol'].startswith('markdown-blob-v1:'):
+            document_locator(locator)
+            key = locator['path'].casefold()
             if plan.get('version') != 4 or key in documents:
                 raise ValueError('Use one exact Markdown locator per path under Workflow 4')
             documents.add(key)
@@ -461,7 +464,12 @@ def _architecture_sources(checkout, base, tree, plan, paths):
     locators = defaultdict(dict)
     for node in topology['nodes']:
         if node['kind'] == 'function':
-            locator = node['locator']
+            locator = node.get('locator')
+            if plan.get('version') == 4:
+                from product_architecture import _source_locator
+                _source_locator(locator, node['id'])
+                if locator['symbol'].startswith('markdown-blob-v1:'):
+                    document_locator(locator)
             path, symbol = PurePosixPath(locator['path']), locator['symbol']
             if symbol in locators[path]:
                 raise ValueError(f'Use one architecture function for the source declaration {path}:{symbol}')
@@ -469,10 +477,9 @@ def _architecture_sources(checkout, base, tree, plan, paths):
     changed = {PurePosixPath(path) for path in paths}
     documents = {path for path in locators if path.suffix.lower() == '.md'}
     if documents:
-        tests = validate_tests(plan)
-        test_paths = {PurePosixPath(spec['locator']['path']) for spec in tests.values()}
-        if not documents <= changed or changed - documents - test_paths:
-            raise ValueError('Change only declared Markdown documents and registered tests')
+        validate_tests(plan)
+        if changed != documents:
+            raise ValueError('Change only the exact declared Markdown documents')
         for path in sorted(documents):
             symbol, = locators.pop(path)
             verify_document_transition(checkout, base, tree, dict(path=path.as_posix(), symbol=symbol))

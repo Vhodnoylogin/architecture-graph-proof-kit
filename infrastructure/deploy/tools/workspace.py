@@ -134,7 +134,12 @@ def command(args):
                            task=opts.task,release=spec.get('release',False))
     if op in ('workflow-readiness','owner-review','owner-register'):
         from product_baselines import operation
-        return operation(layout,op,spec,opts.apply)
+        from product_authority import TASK_SELECTOR
+        token=TASK_SELECTOR.set(opts.task)
+        try:
+            return operation(layout,op,spec,opts.apply)
+        finally:
+            TASK_SELECTOR.reset(token)
     if op == 'proof-debt':
         from workflow_entry import deferred
         return [row for p in layout.manifest['products'] for row in deferred(layout,p)]
@@ -246,7 +251,12 @@ def command(args):
             raise ValueError('Supply only the continuation digest')
         result = task.resume(continuation=spec['continuation'])
     else:
-        result = task_command(task,op,spec,opts)
+        from product_authority import TASK_SELECTOR
+        token=TASK_SELECTOR.set(task.id)
+        try:
+            result = task_command(task,op,spec,opts)
+        finally:
+            TASK_SELECTOR.reset(token)
     if op in ('start','resume','checkpoint','run','review') or (op=='end' and opts.apply):
         notify(task,opts.session,op,result,before)
         if op=='start' or (op=='end' and task.load()['phase']=='done'):

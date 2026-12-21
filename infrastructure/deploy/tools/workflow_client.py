@@ -135,7 +135,12 @@ def enforce(layout, session, data):
                 current=Task(layout,state['id'],session).load()
                 if current['phase']!='active' or current.get('request'):
                     continue
-                status=validate(layout,current,product,root,files)
+                from product_authority import TASK_SELECTOR
+                token=TASK_SELECTOR.set(current['id'])
+                try:
+                    status=validate(layout,current,product,root,files)
+                finally:
+                    TASK_SELECTOR.reset(token)
                 if status=='unverified':
                     note='Unverified development. Preserve the outstanding obligations and rerun preflight.'
                 break

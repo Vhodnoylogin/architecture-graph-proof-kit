@@ -1,5 +1,6 @@
 """Select owner approval or a distinctly attributed primary-model baseline."""
 from pathlib import Path
+from contextvars import ContextVar
 import re
 import subprocess
 from tempfile import TemporaryDirectory
@@ -9,6 +10,7 @@ from layout import project_relative
 
 
 MANIFEST = 'knowledge/owner-baseline.json'
+TASK_SELECTOR = ContextVar('agpk_consent_task',default=None)
 SIGNATURE = MANIFEST + '.sig'
 REQUIREMENTS = 'knowledge/requirements.json'
 NAMESPACE = 'agpk-owner-baseline-v1'
@@ -25,7 +27,75 @@ def _signer(repo, pid):
     return repo.parent / 'local' / 'product-authority' / (pid + '.allowed-signers')
 
 
-def configured(repo, pid):
+def configured(repo,pid,*,selection=None):
+    if selection is not None:
+        import os,socket,secrets,ssl
+        from hashlib import sha256
+        if os.name!='nt':
+            return None
+        import winreg
+        location=os.path.normcase(str(repo.resolve(strict=True)))
+        subject=dict(journal=location,instance=pid,product=selection['product'])
+        key=graph.digest(graph.compact([pid,selection['product']]).encode())
+        path=chr(92).join(['SOFTWARE','AGPK','Consent',key])
+        try:
+            enrollment=winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,path,0,winreg.KEY_READ | winreg.KEY_WOW64_64KEY)
+        except FileNotFoundError:
+            return None
+        with enrollment as handle:
+            port,t0=winreg.QueryValueEx(handle,'Port')
+            cert,t1=winreg.QueryValueEx(handle,'CertificateSHA256')
+            install,t2=winreg.QueryValueEx(handle,'Installation')
+            journal,t3=winreg.QueryValueEx(handle,'Journal')
+        if (t0,t1,t2,t3)!=(winreg.REG_DWORD,winreg.REG_SZ,winreg.REG_SZ,winreg.REG_SZ):
+            raise ValueError('Invalid host registration')
+        if type(port) is not int or not 1<=port<=65535:
+            raise ValueError('Invalid host registration')
+        if not graph.DIGEST.fullmatch(cert) or not graph.DIGEST.fullmatch(install):
+            raise ValueError('Invalid host registration')
+        if os.path.normcase(journal)!=location:
+            raise ValueError('Invalid host registration')
+        from task_journal import owner
+        selected=owner(repo,pid,selection['product'],TASK_SELECTOR.get())
+        session=os.getenv('CODEX_THREAD_ID')
+        if not session or selected is None or selected.session!=session or os.getenv('AGPK_CHAT_ID',session)!=session:
+            raise ValueError('Invalid host registration')
+        state=selected.load()
+        if state['phase']!='active' or state.get('request') or selection['product'] not in state['products']:
+            raise ValueError('Invalid host registration')
+        request=dict(protocol='agpk-admission-v1',installation=install,challenge=secrets.token_hex(32),subject=subject,session=sha256(session.encode()).hexdigest(),task=selected.id,taskInstance=state['instance'],selection=selection)
+        payload=graph.compact(request).encode()
+        if len(payload)>8192:
+            raise ValueError('Invalid host registration')
+        pin=cert
+        context=ssl.create_default_context()
+        with socket.create_connection(('127.0.0.1',port),timeout=10) as sock:
+            with context.wrap_socket(sock,server_hostname='localhost') as channel:
+                if not secrets.compare_digest(sha256(channel.getpeercert(binary_form=True)).hexdigest(),pin):
+                    raise ValueError('Invalid host registration')
+                channel.sendall(payload+b'\n')
+                with channel.makefile('rb') as stream:
+                    line=stream.readline(1025)
+        if len(line)>1024 or not line.endswith(b'\n') or line==b'denied\n':
+            raise ValueError('Invalid host registration')
+        reply=graph.parse(line)
+        if selected.load()!=state:
+            raise ValueError('Invalid host registration')
+        if type(reply) is not dict or set(reply)!={'request','level','epoch','floor','grant'}:
+            raise ValueError('Invalid host registration')
+        if reply['request']!=graph.digest(payload):
+            raise ValueError('Invalid host registration')
+        epoch=reply['epoch']
+        level=reply['level']
+        floor=reply['floor']
+        grant=reply['grant']
+        if type(epoch) is not int or type(level) is not int or type(floor) is not int:
+            raise ValueError('Invalid host registration')
+        if epoch<1 or not 1<=floor<=level<=3:
+            raise ValueError('Invalid host registration')
+        if type(grant) is not str or not graph.DIGEST.fullmatch(grant):
+            raise ValueError('Invalid host registration')
+        return dict(level=level,epoch=epoch,floor=floor,grant=grant)
     path = _signer(repo, pid).with_suffix('.json')
     if path.resolve() != path:
         raise ValueError('Use a direct local owner requirements authority file')

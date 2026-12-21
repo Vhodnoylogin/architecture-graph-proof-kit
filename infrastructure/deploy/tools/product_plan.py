@@ -675,7 +675,9 @@ def _fingerprint(repo, pid, store, plan, rows, edges, revision, product_commit, 
         if active_pin is None and approval.get('mode') != 'signed':
             raise ValueError(f'Run workspace.py --project {pid} workflow-readiness and request signed owner review')
         if not historical_verifiers:
-            pin = revision if primary_selected else active_pin
+            # v3 receipts bind the consent-bearing revision; the rest of this
+            # function still verifies active_pin independently.
+            pin = revision if primary_selected or approval.get('version') == 3 else active_pin
     if provenance is not None:
         from product_authority import ASSIGNMENT
         if (not isinstance(provenance, dict) or provenance.keys() != {'mode', 'assignment'}
@@ -708,6 +710,36 @@ def _fingerprint(repo, pid, store, plan, rows, edges, revision, product_commit, 
         inputs['requirementsCommit'] = pin
     if provenance is not None:
         inputs['authority'] = provenance
+    # Only the validated stable consent fields (level/floor/epoch/stable grant)
+    # enter the receipt; unrelated journal saves leave this map unchanged.
+    if approval.get('version') == 3:
+        inputs['consent'] = approval['consent']
+    # Historical replay only: equality of a saved receipt is checked against the
+    # committed journal head, never against live admission (check_impact=True).
+    if historical_verifiers and not check_impact and plan['version'] == 4 and pin == revision:
+        name = project_relative(pid) + '/' + DIRECTORY + '/' + plan['id'] + '.receipt.json'
+        if cli.git(repo, 'ls-tree', '-z', current, '--', name).stdout:
+            saved = graph.parse(cli.blob(repo, current, name))
+            if 'consent' in saved['inputs']:
+                if (saved['version'] != 1 or saved['product'] != plan['product']
+                        or saved['id'] != plan['id']
+                        or saved['productCommit'] != product_commit
+                        or saved['journalCommit'] != revision
+                        or saved['planSha256'] != graph.digest(raw)
+                        or saved['inputs']['requirementsCommit'] != revision):
+                    raise ValueError('historical consent receipt does not match the replayed plan')
+                consent = saved['inputs']['consent']
+                if not isinstance(consent, dict) or set(consent) != {'level', 'floor', 'epoch', 'grant'}:
+                    raise ValueError('malformed historical consent')
+                level, floor, epoch, grant = consent['level'], consent['floor'], consent['epoch'], consent['grant']
+                for value in (level, floor, epoch):
+                    if not isinstance(value, int) or isinstance(value, bool):
+                        raise ValueError('malformed historical consent')
+                if not 1 <= floor <= level <= 3 or epoch < 1:
+                    raise ValueError('malformed historical consent')
+                if not isinstance(grant, str) or not SHA256.fullmatch(grant):
+                    raise ValueError('malformed historical consent')
+                inputs['consent'] = {'level': level, 'floor': floor, 'epoch': epoch, 'grant': grant}
     return {
         'version': 1, 'id': plan['id'], 'product': plan['product'], 'productCommit': product_commit,
         'journalCommit': revision, 'doltRevision': pointer, 'planSha256': graph.digest(raw),
@@ -805,6 +837,9 @@ def _check(repo, pid, store, plan, receipt, rows, edges, product_commit, *, chec
 
 def check_scope(repo, pid, store, plan, receipt, rows, edges, product_commit, *, check_impact=True, session_hash=None):
     """Check an already sealed receipt's scoped inputs without invoking the solver."""
+    # Consent-bearing receipts always re-run impact checks, even post-commit.
+    if 'consent' in receipt.get('inputs', {}):
+        check_impact = True
     _check(repo, pid, store, plan, receipt, rows, edges, product_commit, check_impact=check_impact, session_hash=session_hash)
     return receipt
 

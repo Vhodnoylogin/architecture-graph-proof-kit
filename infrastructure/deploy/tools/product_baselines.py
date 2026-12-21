@@ -254,15 +254,32 @@ class Snapshot:
         git(self.repo,'merge-base','--is-ancestor',pin,self.head)
         signed = body['products'][p]['baseline']
         now = self.baseline(p)
+        try:
+            grant = authority.configured(self.repo,self.pid,selection=dict(
+                product=p,baseline=plans.sha(now),predecessor=previous(raw),
+                signer=graph.digest(signer(self.repo,self.pid).read_bytes()),
+                revision=self.head,plan=plans.sha(plan) if plan else None))
+        except ERRORS as exc:
+            raise ValueError('consent-unavailable: '+str(exc)) from exc
+        if grant is not None:
+            if (now['policy'] != signed['policy']
+                    or now['policy'].get('workflow') != 4
+                    or (plan is not None and plan.get('version') != 4)):
+                raise ValueError('technical verification failed: consent grant requires workflow 4')
         if graph.compact(signed) != graph.compact(now):
-            if signed['dependencies']!=now['dependencies'] or signed['contracts']!=now['contracts']:
+            if grant is not None and grant['level'] in (1,2):
+                pin = self.head
+            elif signed['dependencies']!=now['dependencies'] or signed['contracts']!=now['contracts']:
                 raise ValueError('dependencies-changed')
-            raise ValueError('approval-stale')
+            else:
+                raise ValueError('approval-stale')
         if plan:
             if (self.prefix+plan['architecture']['model'] not in now['models']
                     or any(self.prefix+m['contract'] not in now['contracts'] for m in plan['models'])
                     or not set(plan['features'])<=set(now['features'])):
                 raise ValueError('Plan is outside the signed product scope')
+        if grant is not None:
+            return dict(version=3,commit=pin,consent=grant)
         return dict(version=2,commit=pin)
 
 
@@ -472,7 +489,7 @@ def _inspect(snap,products):
                     inventory[version]=inventory_for(snap.repo,snap.pid,version)
                 row['tools'][version]=inventory[version]
             config = snap.approved(p)
-            pin = config['commit'] if config['version']==2 else legacy(snap,p,config,baseline)
+            pin = config['commit'] if config['version'] in (2,3) else legacy(snap,p,config,baseline)
             if not pin:
                 waiting.append(p)
                 row.update(status='awaiting-owner')
@@ -481,11 +498,18 @@ def _inspect(snap,products):
             if config['version'] == 2:
                 row['consent'] = dict(mode='signed-baseline', level=3, technicalWorkflow=wf,
                                       signatureRequested=False, activation=False)
+            elif config['version'] == 3:
+                row['source'] = {1:'owner-chat',2:'owner-mandate',3:'signed-product'}[config['consent']['level']]
+                row['consent'] = dict(config['consent'], mode=row['source'], technicalWorkflow=wf,
+                                      signatureRequested=False, activation=True)
             states = {state for tools in row['tools'].values() for state in tools.values()}
             row.update(status='tools-unavailable' if states-{'available','absent'} else
                        'unverified-only' if 'absent' in states else 'ready',proof='preflight-required')
         except ERRORS as exc:
             row.update(reason=str(exc))
+            if str(exc).startswith('consent-unavailable:'):
+                row.update(approval='consent-unavailable',status='pending')
+                continue
             if row.get('requirements'):
                 row.update(approval=str(exc) if str(exc) in ('dependencies-changed','approval-stale') else 'invalid')
                 waiting.append(p)

@@ -187,13 +187,29 @@ def authorize(host, event, action):
         return p
 
 
-def current_grant(host, task, action):
+def current_grant(host, task, action, *, selection=None):
+    """Admit against the current protected selection; scope is a 64-char lowercase hex digest."""
     with host.lock():
         p = read_epoch(host)
+        if type(task) is not str or not task or task != task.strip():
+            raise ValueError('current_grant: invalid task')
         if action not in ('develop', 'document'):
             raise ValueError('current_grant: action not allowed')
         if host.current(p, task, action) is not True:
             raise ValueError('current_grant: no current grant')
+        if selection is not None:
+            if type(selection) is not dict:
+                raise ValueError('current_grant: invalid selection')
+            if set(selection) != {'instance', 'product', 'owner', 'epoch', 'workflow', 'scope'}:
+                raise ValueError('current_grant: invalid selection fields')
+            for k in ('instance', 'product', 'owner', 'epoch', 'workflow'):
+                if type(selection[k]) is not type(p[k]) or selection[k] != p[k]:
+                    raise ValueError('current_grant: selection mismatch')
+            scope = selection['scope']
+            if type(scope) is not str or re.fullmatch(r'[0-9a-f]{64}', scope) is None:
+                raise ValueError('current_grant: invalid scope')
+            if host.bound(p, task, action, selection) is not True:
+                raise ValueError('current_grant: no current binding')
         return p
 
 

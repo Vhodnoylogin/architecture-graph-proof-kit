@@ -1,0 +1,1332 @@
+{
+  "architecture": {
+    "edges": [
+      {
+        "relation": "addresses",
+        "source_id": "agpk-approval-levels-guard",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-0",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-1",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-10",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-11",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-12",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-13",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-14",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-15",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-16",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-17",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-18",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-19",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-2",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-20",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-21",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-22",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-23",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-24",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-25",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-26",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-27",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-28",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-29",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-3",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-30",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-31",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-32",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-33",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-34",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-35",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-4",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-5",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-6",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-7",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-8",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "consent-check-9",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "allocates",
+        "source_id": "agpk-approval-levels",
+        "target_id": "agpk-approval-levels-design"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-0"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-1"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-10"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-11"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-12"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-13"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-14"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-15"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-16"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-17"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-18"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-19"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-2"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-20"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-21"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-22"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-23"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-24"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-25"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-26"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-27"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-28"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-29"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-3"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-30"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-31"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-32"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-33"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-34"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-35"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-4"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-5"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-6"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-7"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-8"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "consent-check-9"
+      },
+      {
+        "relation": "declares",
+        "source_id": "architecture-toolkit",
+        "target_id": "agpk-approval-levels"
+      },
+      {
+        "relation": "decomposes-into",
+        "source_id": "agpk-approval-levels-design",
+        "target_id": "agpk-approval-levels-input"
+      },
+      {
+        "relation": "designed-as",
+        "source_id": "architecture-toolkit",
+        "target_id": "agpk-approval-levels-design"
+      },
+      {
+        "relation": "exposes-contract",
+        "source_id": "agpk-approval-levels-input",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-0",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-1",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-10",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-11",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-12",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-13",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-14",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-15",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-16",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-17",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-18",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-19",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-2",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-20",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-21",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-22",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-23",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-24",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-25",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-26",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-27",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-28",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-29",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-3",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-30",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-31",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-32",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-33",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-34",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-35",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-4",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-5",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-6",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-7",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-8",
+        "target_id": "agpk-approval-levels-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "consent-check-9",
+        "target_id": "agpk-approval-levels-guard"
+      }
+    ],
+    "judgments": [
+      {
+        "id": "consent-check-0-law",
+        "node": "consent-check-0",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-1-law",
+        "node": "consent-check-1",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-10-law",
+        "node": "consent-check-10",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-11-law",
+        "node": "consent-check-11",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-12-law",
+        "node": "consent-check-12",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-13-law",
+        "node": "consent-check-13",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-14-law",
+        "node": "consent-check-14",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-15-law",
+        "node": "consent-check-15",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-16-law",
+        "node": "consent-check-16",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-17-law",
+        "node": "consent-check-17",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-18-law",
+        "node": "consent-check-18",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-19-law",
+        "node": "consent-check-19",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-2-law",
+        "node": "consent-check-2",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-20-law",
+        "node": "consent-check-20",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-21-law",
+        "node": "consent-check-21",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-22-law",
+        "node": "consent-check-22",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-23-law",
+        "node": "consent-check-23",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-24-law",
+        "node": "consent-check-24",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-25-law",
+        "node": "consent-check-25",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-26-law",
+        "node": "consent-check-26",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-27-law",
+        "node": "consent-check-27",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-28-law",
+        "node": "consent-check-28",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-29-law",
+        "node": "consent-check-29",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-3-law",
+        "node": "consent-check-3",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-30-law",
+        "node": "consent-check-30",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-31-law",
+        "node": "consent-check-31",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-32-law",
+        "node": "consent-check-32",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-33-law",
+        "node": "consent-check-33",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-34-law",
+        "node": "consent-check-34",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-35-law",
+        "node": "consent-check-35",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-4-law",
+        "node": "consent-check-4",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-5-law",
+        "node": "consent-check-5",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-6-law",
+        "node": "consent-check-6",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-7-law",
+        "node": "consent-check-7",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-8-law",
+        "node": "consent-check-8",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "consent-check-9-law",
+        "node": "consent-check-9",
+        "premises": [
+          "exact-inputs"
+        ]
+      },
+      {
+        "id": "exact-count",
+        "node": "agpk-approval-levels-guard",
+        "premises": [
+          "consent-check-0-law",
+          "consent-check-1-law",
+          "consent-check-2-law",
+          "consent-check-3-law",
+          "consent-check-4-law",
+          "consent-check-5-law",
+          "consent-check-6-law",
+          "consent-check-7-law",
+          "consent-check-8-law",
+          "consent-check-9-law",
+          "consent-check-10-law",
+          "consent-check-11-law",
+          "consent-check-12-law",
+          "consent-check-13-law",
+          "consent-check-14-law",
+          "consent-check-15-law",
+          "consent-check-16-law",
+          "consent-check-17-law",
+          "consent-check-18-law",
+          "consent-check-19-law",
+          "consent-check-20-law",
+          "consent-check-21-law",
+          "consent-check-22-law",
+          "consent-check-23-law",
+          "consent-check-24-law",
+          "consent-check-25-law",
+          "consent-check-26-law",
+          "consent-check-27-law",
+          "consent-check-28-law",
+          "consent-check-29-law",
+          "consent-check-30-law",
+          "consent-check-31-law",
+          "consent-check-32-law",
+          "consent-check-33-law",
+          "consent-check-34-law",
+          "consent-check-35-law"
+        ]
+      },
+      {
+        "id": "exact-proof",
+        "node": "agpk-approval-levels",
+        "obligation": "agpk-approval-levels-check",
+        "premises": [
+          "exact-count"
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "entry": "agpk-approval-levels",
+        "id": "agpk-approval-levels",
+        "kind": "requirement",
+        "title": "Consent transitions"
+      },
+      {
+        "id": "agpk-approval-levels-design",
+        "kind": "architecture",
+        "title": "Owner policy"
+      },
+      {
+        "id": "agpk-approval-levels-guard",
+        "kind": "module-contract",
+        "title": "All admission faults accounted for"
+      },
+      {
+        "id": "agpk-approval-levels-input",
+        "kind": "module",
+        "title": "Instance scope"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product",
+        "title": "architecture-toolkit"
+      },
+      {
+        "id": "consent-check-0",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/owner_consent.py",
+          "symbol": "consent_errors"
+        },
+        "title": "owner_consent.consent_errors"
+      },
+      {
+        "id": "consent-check-1",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/owner_consent.py",
+          "symbol": "validate_policy"
+        },
+        "title": "owner_consent.validate_policy"
+      },
+      {
+        "id": "consent-check-10",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/owner_consent.py",
+          "symbol": "verify_envelope"
+        },
+        "title": "owner_consent.verify_envelope"
+      },
+      {
+        "id": "consent-check-11",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/owner_consent.py",
+          "symbol": "enforce_floor"
+        },
+        "title": "owner_consent.enforce_floor"
+      },
+      {
+        "id": "consent-check-12",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/owner_consent.py",
+          "symbol": "read_epoch"
+        },
+        "title": "owner_consent.read_epoch"
+      },
+      {
+        "id": "consent-check-13",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/owner_consent.py",
+          "symbol": "commit_epoch"
+        },
+        "title": "owner_consent.commit_epoch"
+      },
+      {
+        "id": "consent-check-14",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/owner_consent.py",
+          "symbol": "verify_owner"
+        },
+        "title": "owner_consent.verify_owner"
+      },
+      {
+        "id": "consent-check-15",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/owner_consent.py",
+          "symbol": "record_request"
+        },
+        "title": "owner_consent.record_request"
+      },
+      {
+        "id": "consent-check-16",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workflow_client.py",
+          "symbol": "brief"
+        },
+        "title": "workflow_client.brief"
+      },
+      {
+        "id": "consent-check-17",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workflow_client.py",
+          "symbol": "enforce"
+        },
+        "title": "workflow_client.enforce"
+      },
+      {
+        "id": "consent-check-18",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/hooks/cycle-client-hook.py",
+          "symbol": "handle"
+        },
+        "title": "hooks/cycle-client-hook.handle"
+      },
+      {
+        "id": "consent-check-19",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_baselines.py",
+          "symbol": "Snapshot.approved"
+        },
+        "title": "product_baselines.Snapshot.approved"
+      },
+      {
+        "id": "consent-check-2",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/owner_consent.py",
+          "symbol": "current_grant"
+        },
+        "title": "owner_consent.current_grant"
+      },
+      {
+        "id": "consent-check-20",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_baselines.py",
+          "symbol": "resolve"
+        },
+        "title": "product_baselines.resolve"
+      },
+      {
+        "id": "consent-check-21",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_baselines.py",
+          "symbol": "register"
+        },
+        "title": "product_baselines.register"
+      },
+      {
+        "id": "consent-check-22",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_baselines.py",
+          "symbol": "_inspect"
+        },
+        "title": "product_baselines._inspect"
+      },
+      {
+        "id": "consent-check-23",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_baselines.py",
+          "symbol": "prepare"
+        },
+        "title": "product_baselines.prepare"
+      },
+      {
+        "id": "consent-check-24",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_baselines.py",
+          "symbol": "preserve"
+        },
+        "title": "product_baselines.preserve"
+      },
+      {
+        "id": "consent-check-25",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_baselines.py",
+          "symbol": "check_registration"
+        },
+        "title": "product_baselines.check_registration"
+      },
+      {
+        "id": "consent-check-26",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_authority.py",
+          "symbol": "configured"
+        },
+        "title": "product_authority.configured"
+      },
+      {
+        "id": "consent-check-27",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_authority.py",
+          "symbol": "preserve"
+        },
+        "title": "product_authority.preserve"
+      },
+      {
+        "id": "consent-check-28",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_plan.py",
+          "symbol": "_fingerprint"
+        },
+        "title": "product_plan._fingerprint"
+      },
+      {
+        "id": "consent-check-29",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_plan.py",
+          "symbol": "check_scope"
+        },
+        "title": "product_plan.check_scope"
+      },
+      {
+        "id": "consent-check-3",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/owner_consent.py",
+          "symbol": "preview"
+        },
+        "title": "owner_consent.preview"
+      },
+      {
+        "id": "consent-check-30",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_controls.py",
+          "symbol": "check_policy"
+        },
+        "title": "product_controls.check_policy"
+      },
+      {
+        "id": "consent-check-31",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_controls.py",
+          "symbol": "verification_inputs"
+        },
+        "title": "product_controls.verification_inputs"
+      },
+      {
+        "id": "consent-check-32",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workflow_entry.py",
+          "symbol": "guidance"
+        },
+        "title": "workflow_entry.guidance"
+      },
+      {
+        "id": "consent-check-33",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workflow_entry.py",
+          "symbol": "preflight"
+        },
+        "title": "workflow_entry.preflight"
+      },
+      {
+        "id": "consent-check-34",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workflow_entry.py",
+          "symbol": "validate"
+        },
+        "title": "workflow_entry.validate"
+      },
+      {
+        "id": "consent-check-35",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/workspace.py",
+          "symbol": "command"
+        },
+        "title": "workspace.command"
+      },
+      {
+        "id": "consent-check-4",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/owner_consent.py",
+          "symbol": "transition"
+        },
+        "title": "owner_consent.transition"
+      },
+      {
+        "id": "consent-check-5",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/owner_consent.py",
+          "symbol": "authorize"
+        },
+        "title": "owner_consent.authorize"
+      },
+      {
+        "id": "consent-check-6",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/owner_consent.py",
+          "symbol": "validate_mandate"
+        },
+        "title": "owner_consent.validate_mandate"
+      },
+      {
+        "id": "consent-check-7",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/owner_consent.py",
+          "symbol": "verify_event"
+        },
+        "title": "owner_consent.verify_event"
+      },
+      {
+        "id": "consent-check-8",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/owner_consent.py",
+          "symbol": "revoke"
+        },
+        "title": "owner_consent.revoke"
+      },
+      {
+        "id": "consent-check-9",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/owner_consent.py",
+          "symbol": "migrate_legacy"
+        },
+        "title": "owner_consent.migrate_legacy"
+      }
+    ],
+    "product": "architecture-toolkit"
+  },
+  "base": "61b47b90372d44edb56226872908717797ef3804",
+  "features": [
+    "owner-consent-levels"
+  ],
+  "graph": {
+    "edges": [],
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "owner-consent-levels",
+        "kind": "feature"
+      }
+    ],
+    "removeEdges": []
+  },
+  "id": "consent-release",
+  "implementationPaths": [
+    "infrastructure/deploy/tools/owner_consent.py",
+    "infrastructure/deploy/tools/product_authority.py",
+    "infrastructure/deploy/tools/product_baselines.py",
+    "infrastructure/deploy/tools/product_plan.py",
+    "infrastructure/deploy/tools/workflow_client.py",
+    "infrastructure/deploy/tools/workspace.py"
+  ],
+  "obligations": [
+    "agpk-approval-levels-check"
+  ],
+  "planSha256": "1266b47da4efe56e73ba5f89f051ba6e96c24cb40a0212c2d588c18e92d57c1c",
+  "product": "architecture-toolkit",
+  "proofSha256": "ca35d79dbfa40fdc5fd6954c1ee5b4637eb83b971a78cfbfb6fcbb01798d4c74",
+  "requirements": [
+    "agpk-approval-levels"
+  ],
+  "tests": {
+    "edges": [
+      {
+        "relation": "declares-test",
+        "source_id": "architecture-toolkit",
+        "target_id": "consent-admission-test"
+      },
+      {
+        "relation": "tests-function",
+        "source_id": "consent-admission-test",
+        "target_id": "consent-check-0"
+      },
+      {
+        "relation": "verifies",
+        "source_id": "consent-admission-test",
+        "target_id": "agpk-approval-levels"
+      }
+    ],
+    "nodes": [
+      {
+        "binding": {
+          "assertionLines": [
+            7,
+            10,
+            13,
+            16,
+            19,
+            22,
+            25
+          ],
+          "controlSourceSha256": [
+            "b56cc679f7d2fac02d7b7318fd2f6b578ad8e1533deaf38a34bae660edd12f9e",
+            "50844c289678b120240be4c5e671fa0d32aff8211c9f14ad48b6dd5fa9ab748c",
+            "a4d17a4925adbe11522b132192551f131f880bb2f15a36008433ce869a4e8a91",
+            "18ae2a878dd476a67a83abc9c7094cd937d7ba9b9d2c3b98bd18528633767c9d",
+            "bd5ca2ea1150a083dcb757be7703436bea4ec697a249060ac9e446b4cd5328c2",
+            "746838dafea3d306221a8d6c090e801277bf17eb4ab70d5f5bcd0e0b29e5ea23",
+            "c89957a3e5ff5d2adcb124148bf9e79be00c30891fad6fde5c3bd7420617c182"
+          ],
+          "definitionSha256": "d7d6b6e1c90d25aeb5519bd71b78c82bf6a908a636ac4b1efb0ef823fb06d9e3",
+          "functionSource": {
+            "path": "infrastructure/deploy/tools/owner_consent.py",
+            "sha256": "eff8b8ef6e39d5f95af2feee2ed20a3bebeb64a5c12deaba7d9d0dc46b3febc1",
+            "symbol": "consent_errors"
+          },
+          "testSource": {
+            "path": "tests/test_consent_errors.py",
+            "sha256": "57136a9ac8f338524df895828f63aab3f586e22321867abe59592a6805d1b719",
+            "symbol": "test_consent_errors"
+          }
+        },
+        "id": "consent-admission-test",
+        "kind": "test",
+        "obligation": "agpk-approval-levels-check"
+      }
+    ]
+  },
+  "version": 3
+}

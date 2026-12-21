@@ -232,6 +232,52 @@ def verify_knowledge_transition(checkout, base, tree, locator):
         raise ValueError('Stale knowledge input or unrelated review')
 
 
+def document_locator(locator):
+    """Read a UTF-8 Git path. Signed plans also need the architecture path grammar."""
+    import re
+    from product_architecture import _shape, _text
+
+    _shape(locator, 'path symbol', 'Markdown')
+    name, symbol = locator['path'], locator['symbol']
+    _text(name, 'Markdown path')
+    _text(symbol, 'Markdown selector')
+    for part in name.split('/'):
+        if (not re.fullmatch(r'[\w-](?:[\w. -]*[\w-])?', part)
+                or re.match(r'(?:con|aux|prn|nul|(?:lpt|com)[1-9¹²³]) *(?:\.|$)', part, re.I)):
+            raise ValueError('Noncanonical Markdown path')
+    path = PurePosixPath(name)
+    match = re.fullmatch(r'markdown-blob-v1:([0-9a-f]{64}):([0-9a-f]{64})', symbol)
+    if (not match or match[1] == match[2] or path.suffix != '.md'
+            or path.parts[0].casefold() == 'local'):
+        raise ValueError(f'Expected a canonical Markdown path and distinct SHA-256 digests: {path}')
+    return match.groups()
+
+
+def verify_document_transition(checkout, base, tree, locator):
+    from product_documentation import documentation_errors
+
+    before, after = document_locator(locator)
+    path = PurePosixPath(locator['path'])
+    entries = [_entry(checkout, revision, path) for revision in (base, tree)]
+    missing = entries.count(None)
+    modes = sum(entry is not None and entry[:2] != ('100644', 'blob') for entry in entries)
+    hashes = []
+    for entry in entries:
+        if not entry or entry[:2] != ('100644', 'blob'):
+            hashes.append(None)
+            continue
+        size = int(checkout.run('cat-file', '-s', entry[2]).stdout)
+        if size > 2 * 1024 * 1024:
+            raise ValueError(f'Markdown blob exceeds 2 MiB: {path}')
+        raw = checkout.run('cat-file', 'blob', entry[2]).stdout
+        if not raw or len(raw) != size or any(byte < 32 and byte not in (9, 10, 13) for byte in raw):
+            raise ValueError(f'Expected nonempty Markdown text: {path}')
+        raw.decode('utf-8')
+        hashes.append(graph.digest(raw))
+    if documentation_errors(missing, int(hashes[0] != before), int(hashes[1] != after), modes):
+        raise ValueError(f'Markdown transition requires exact before/after hashes and regular mode 100644: {path}')
+
+
 def validate_tests(plan):
     """Resolve declared tests against the selected approved architecture judgments."""
     from product_architecture import _closure, _index
@@ -249,6 +295,16 @@ def validate_tests(plan):
     tests = _index(plan.get('tests'), 'product tests', maximum=64)
     nodes = _index(topology.get('nodes'), 'test architecture nodes')
     judgments = _index(topology.get('judgments'), 'test architecture judgments')
+    from product_architecture import _source_locator
+    documents = set()
+    for item in nodes.values():
+        if item['kind'] == 'function' and item['locator']['path'].lower().endswith('.md'):
+            _source_locator(item['locator'], item['id'])
+            document_locator(item['locator'])
+            key = item['locator']['path'].casefold()
+            if plan.get('version') != 4 or key in documents:
+                raise ValueError('Use one exact Markdown locator per path under Workflow 4')
+            documents.add(key)
     by_obligation = {}
     for judgment in judgments.values():
         node, premises = judgment.get('node'), judgment.get('premises')
@@ -257,7 +313,7 @@ def validate_tests(plan):
             raise ValueError('A test requires well-formed proofs in the architecture topology')
         if nodes[node]['kind'] == 'function':
             path = PurePosixPath(nodes[node]['locator']['path'])
-            if (path.suffix.lower() not in {'.py', '.pyw', *cpp.SUFFIXES}
+            if (path.suffix.lower() not in {'.py', '.pyw', '.md', *cpp.SUFFIXES}
                     and knowledge_locator(nodes[node]['locator']) is None):
                 raise ValueError(f'Workflow 4 has no exact source reader for {path}')
         if 'obligation' in judgment:
@@ -267,6 +323,13 @@ def validate_tests(plan):
                 raise ValueError('Use distinct requirement obligations in the architecture topology')
             by_obligation[obligation] = judgment
     selected = {item['obligation'] for item in models}
+    if documents:
+        roots = [item['id'] for key, item in by_obligation.items() if key in selected]
+        contributing = _closure(roots, judgments) & judgments.keys()
+        linked = {judgments[key]['node'] for key in contributing}
+        if any(item['kind'] == 'function' and item['locator']['path'].endswith('.md')
+               and item['id'] not in linked for item in nodes.values()):
+            raise ValueError('Each Markdown transition must support a selected obligation')
     declared, used_paths = set(), set()
     for identifier, spec in tests.items():
         validate(spec, topology)
@@ -404,6 +467,16 @@ def _architecture_sources(checkout, base, tree, plan, paths):
                 raise ValueError(f'Use one architecture function for the source declaration {path}:{symbol}')
             locators[path][symbol] = node['id']
     changed = {PurePosixPath(path) for path in paths}
+    documents = {path for path in locators if path.suffix.lower() == '.md'}
+    if documents:
+        tests = validate_tests(plan)
+        test_paths = {PurePosixPath(spec['locator']['path']) for spec in tests.values()}
+        if not documents <= changed or changed - documents - test_paths:
+            raise ValueError('Change only declared Markdown documents and registered tests')
+        for path in sorted(documents):
+            symbol, = locators.pop(path)
+            verify_document_transition(checkout, base, tree, dict(path=path.as_posix(), symbol=symbol))
+        changed -= documents
     headers, includes = _oracle_headers(checkout, base, tree, plan, changed)
     uncovered = sorted(path for path in changed - locators.keys() - headers.keys() if not _supporting_path(path))
     if uncovered:

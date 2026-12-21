@@ -35,7 +35,8 @@ ADMIN_VERIFIERS = ('requirements_graph.py', 'knowledge_freshness.py', 'decision_
 TEST_VERIFIERS = ('product_test_efficacy.py', 'product_source_graph.py', 'product_test_run.py',
                   'agent_review.py', 'agent_workflow.py', 'agent_capture.py')
 VERIFIER_PATHS = {'infrastructure/deploy/tools/' + name for name in
-                  (*VERIFIER_FILES, *ARCHITECTURE_VERIFIERS, *TEST_VERIFIERS, 'product_identity.py',
+                  (*VERIFIER_FILES, *ARCHITECTURE_VERIFIERS, *TEST_VERIFIERS,
+                   'product_documentation.py', 'product_knowledge_record.py', 'product_identity.py',
                    'product_authority.py', 'product_baselines.py', 'product_cpp_oracle.py', 'product_structured_oracle.py', 'agent_composition.py')}
 VERIFIER_PATHS.update('infrastructure/admin/tools/' + name for name in ADMIN_VERIFIERS)
 
@@ -217,7 +218,7 @@ def input_files(repo, pid, receipt):
           snapshot_members(repo, current, pid) as read_package):
         for path, closure, expected in receipt_inputs(repo, pid, receipt):
             name = path.relative_to(repo).as_posix()
-            verifier = name in VERIFIER_PATHS or name == 'infrastructure/deploy/tools/product_knowledge_record.py'
+            verifier = name in VERIFIER_PATHS
             if verifier or name == manifest and not closure:
                 original_raw = cli.snapshot_input(repo, original, name, read_original)
                 if graph.digest(original_raw) != expected:
@@ -495,6 +496,9 @@ def _file_inputs(repo, pid, plan, revision, read_package, *, minimum_architectur
         if any(node['kind'] == 'function' and node['locator']['path'] ==
                'infrastructure/admin/knowledge/knowledge-checks.json' for node in architecture[0]['nodes']):
             verifiers += ('product_knowledge_record.py',)
+        if any(node['kind'] == 'function' and node['locator']['path'].lower().endswith('.md')
+               for node in architecture[0]['nodes']):
+            verifiers += ('product_documentation.py',)
         if any(PurePosixPath(node['locator']['path']).suffix.lower() in SUFFIXES
                for node in architecture[0]['nodes'] if node['kind'] == 'function'):
             verifiers += ('product_cpp_oracle.py',)

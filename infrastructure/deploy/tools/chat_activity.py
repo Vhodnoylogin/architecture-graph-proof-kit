@@ -422,8 +422,14 @@ def _intent(index, token, product, verified):
         return {i for i in keys if nodes.get(i,{}).get('kind') in kinds and nodes[i].get('title','').strip()}
     requests = {i for i,n in nodes.items()
                 if n.get('kind')=='request' and n.get('title','')==request_title}
+    alias = any(n.get('kind')=='request'
+                and n.get('title','')!=request_title
+                and re.fullmatch(r'\s*request\s*' + token + r'\s*',
+                                 n.get('title',''), re.IGNORECASE)
+                for n in nodes.values())
     ambiguous = (duplicated or len(requests)>1
-                 or any(nodes[i].get('sourceStatus')!='verified' for i in requests))
+                 or any(nodes[i].get('sourceStatus')!='verified' for i in requests)
+                 or alias)
     for rid in requests:
         parents = related(incoming[rid,'contains'], {'goal'})
         if not parents or any(nodes[p].get('sourceStatus')!='verified' for p in parents):
@@ -439,6 +445,8 @@ def _intent(index, token, product, verified):
         if not bound and not title.endswith(marker):
             continue
         base = title[:-len(marker)] if title.endswith(marker) else title
+        base = re.sub(r"(?:request)?[\s\[\]<>(){}\"'`:#|,.\-]*[0-9a-f]{64}[\s\[\]<>(){}\"'`:#|,.\-]*", " ", base, flags=re.IGNORECASE)
+        base = base if any(ch.isalnum() for ch in base) else ""
         methods = related(links[key,'implemented-by'],{'method'})
         checks = related(links[key,'checked-by'],{'criterion'})
         goals = related(incoming[key,'contains'],{'goal'})

@@ -478,6 +478,9 @@ def _inspect(snap,products):
                 row.update(status='awaiting-owner')
                 continue
             row.update(approval='approved',commit=pin,source='signed-product' if config['version']==2 else 'legacy')
+            if config['version'] == 2:
+                row['consent'] = dict(mode='signed-baseline', level=3, technicalWorkflow=wf,
+                                      signatureRequested=False, activation=False)
             states = {state for tools in row['tools'].values() for state in tools.values()}
             row.update(status='tools-unavailable' if states-{'available','absent'} else
                        'unverified-only' if 'absent' in states else 'ready',proof='preflight-required')

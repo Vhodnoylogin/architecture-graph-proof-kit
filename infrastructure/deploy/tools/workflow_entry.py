@@ -48,6 +48,8 @@ def guidance(policy, product):
                       'and internal refactors. Missing requirements mean prepare. Assignment is not proof.',
                       after='Check staged source correspondence, tests, independent reviews and exact saved change.',
                       formal=['lean','z3'])
+        result['next'] += (' Reuse an unchanged owner approval across saves. A signed exit selection'
+                           ' requires authenticated host activation before chat consent takes effect.')
     return result
 
 

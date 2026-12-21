@@ -418,6 +418,29 @@ def _intent(index, token, product, verified):
     for e in index.get('edges',[]):
         links[e['source_id'],e['relation']].add(e['target_id'])
         incoming[e['target_id'],e['relation']].add(e['source_id'])
+    def substantive(title, legacy=False):
+        base = title
+        if legacy and title.endswith(marker):
+            prefix = title[:-len(marker)]
+            # A standalone noun before a separate legacy reference is still prose.
+            if re.fullmatch(r"\s*(?:id|identifier|request|digest|hash)\s+", prefix, re.IGNORECASE):
+                base = prefix
+        # Right-to-left matching preserves the D of ID and the digits of SHA-256.
+        parts = [p[::-1] for p in re.split(r"[0-9a-f]{64}", base[::-1], flags=re.IGNORECASE)]
+        label = re.compile(
+            r"[\W_]*(?:(?:идентификатор|х[еэ]ш|id)[\W_]*запроса|"
+            r"request|identifier|id|digest|hash|sha[\W_]*256)", re.IGNORECASE)
+        # Consume whole labels only at the start of a digest segment. Do not
+        # join unrelated fragments of words or discard text after the last hash.
+        if any(ch.isalnum() for ch in parts[0]):
+            return True
+        for part in parts[1:]:
+            pos = 0
+            while match := label.match(part, pos):
+                pos = match.end()
+            if any(ch.isalnum() for ch in part[pos:]):
+                return True
+        return False
     def related(keys, kinds):
         return {i for i in keys if nodes.get(i,{}).get('kind') in kinds and nodes[i].get('title','').strip()}
     requests = {i for i,n in nodes.items()
@@ -432,7 +455,7 @@ def _intent(index, token, product, verified):
                  or alias)
     for rid in requests:
         parents = related(incoming[rid,'contains'], {'goal'})
-        if not parents or any(nodes[p].get('sourceStatus')!='verified' for p in parents):
+        if not parents or any(nodes[p].get('sourceStatus')!='verified' or not substantive(nodes[p]['title']) for p in parents):
             ambiguous = True
     orphaned = bool(requests) and not any(links[k,'derived-from'] & requests
                                           for k,n in nodes.items() if n.get('kind')=='requirement')
@@ -444,21 +467,7 @@ def _intent(index, token, product, verified):
         bound = links[key,'derived-from'] & requests
         if not bound and not title.endswith(marker):
             continue
-        base = title[:-len(marker)] if title.endswith(marker) else title
-        # Split from the right so an adjacent ID or SHA-256 keeps its last hex digits.
-        parts = [p[::-1] for p in reversed(re.split(r"[0-9a-f]{64}", base[::-1], flags=re.IGNORECASE))]
-        metadata = {
-            "request", "requestid", "requestidentifier", "requestdigest", "requesthash",
-            "requestsha256", "requestidsha256", "requestidentifiersha256",
-            "id", "idsha256", "sha256", "digest", "hash", "identifier",
-            "идентификаторзапроса", "хешзапроса", "хэшзапроса", "idзапроса",
-        }
-        # Compare whole label segments only. Never strip a suffix from a real word.
-        base = " ".join([parts[-1]] + [
-            part for part in parts[:-1]
-            if "".join(ch for ch in part.casefold() if ch.isalnum()) not in metadata
-        ])
-        base = base if any(ch.isalnum() for ch in base) else ""
+        base = title if substantive(title, legacy=True) else ""
         methods = related(links[key,'implemented-by'],{'method'})
         checks = related(links[key,'checked-by'],{'criterion'})
         goals = related(incoming[key,'contains'],{'goal'})
@@ -468,7 +477,8 @@ def _intent(index, token, product, verified):
         items[key] = intent_projection_violations(
             int(not checks),int(not goals or not base.strip()),
             int(not methods),int(not jobs),
-            int(verified is not True or any(nodes[i].get('sourceStatus')!='verified' for i in sources)))
+            int(verified is not True or any(nodes[i].get('sourceStatus')!='verified' for i in sources)
+                or any(not substantive(nodes[i]['title']) for i in methods | checks | goals | jobs)))
     return dict(source='request '+token, status='linked' if items and not (ambiguous or orphaned) and not any(items.values())
                 else 'pending', count=len(items),subjects=sorted(items)[:OVERVIEW_SIZE],
                 truncated=len(items)>OVERVIEW_SIZE,advisory=True,approval=False)

@@ -70,6 +70,7 @@ def sync_root(root, repo, pid: str, *, hooks=False, push=False, python=None):
              'Read the shared map: `' + (repo / 'AI.md').as_posix() + '`.\n'
              'Read the active journal map: `' + project_map.as_posix() + '`.\n'
              'Client-specific knowledge: `' + (repo / 'infrastructure/deploy/knowledge/codex.md').as_posix() + '`.\n'
+             'Keep private notes, scripts, downloads and test output only under the active workspace local/scratch/<task>/ (use the configured directory spelling) or its registered task temp directory. Verify the route before writing. Keep versioned files and managed entrypoints in place.\n'
              'Before saving, record the result and next step in your report or goal. Use English for internal records.\n' + END)
     if BEGIN in text:
         start, finish = text.index(BEGIN), text.index(END)

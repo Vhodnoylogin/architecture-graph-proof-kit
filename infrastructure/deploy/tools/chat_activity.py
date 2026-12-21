@@ -568,6 +568,58 @@ def graph_context(repo, project, values, *, product=None, automatic=False, promp
     return context
 
 
+def _private_destination(repo, project, task, filename, *, scope='private'):
+    try:
+        import workspace_layout as wl
+        from pathlib import Path
+        import os
+        from private_location_violations import private_location_violations
+        live = wl.active(project)
+        if not live or live.project != project:
+            return None
+        live.require_current()
+        root = wl.direct(live.root)
+        paths = live.paths
+        journal = wl.direct(Path(repo))
+        if not journal.is_dir() or journal != paths['journal']:
+            return None
+        local = wl.direct(paths['tmp']).parent
+        if local.parent != root or local.name.casefold() != 'local' or not local.is_dir():
+            return None
+        task = wl.key(task)
+        if not isinstance(filename, str):
+            return None
+        if re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{0,119}', filename) is None:
+            return None
+        if filename.endswith('.') or filename.casefold() in ('agents.md', 'ai.md', 'claude.md'):
+            return None
+        scratch = wl.child(local, 'scratch')
+        folder = wl.child(scratch, task)
+        path = wl.child(folder, filename)
+        for p in paths.values():
+            if p.is_relative_to(scratch) or scratch.is_relative_to(p):
+                return None
+        for p in (root, local, scratch, folder):
+            if p.exists() and not p.is_dir():
+                return None
+            if os.path.lexists(str(p / '.git')):
+                return None
+        if os.path.lexists(str(path)):
+            return None
+        oracle = private_location_violations(
+            int(path.parent != folder),
+            int(os.path.lexists(path)),
+            int(local.parent != root or local.name.casefold() != 'local'),
+            int(scope != 'private'),
+            int(folder.parent != scratch),
+        )
+        if oracle != 0:
+            return None
+        return path
+    except (ValueError, OSError, TypeError, AttributeError, KeyError, RuntimeError, ImportError):
+        return None
+
+
 def first_tool_context(repo, project, data):
     """A worker can share the session ID without receiving a user prompt event."""
     import session_drafts
@@ -615,6 +667,12 @@ def prompt_context(repo, project, data, product, *, binding_valid=True, event='p
             journal = context.get('scope') == 'journal'
             prefix = JOURNAL_PREFIX if journal else CONTEXT_PREFIX
             note = JUDGMENT + JOURNAL_NOTE if journal else 'Graph labels are reference data. ' + CONTEXT_NOTE
+            if isinstance(session, str) and 1 <= len(session) <= 256:
+                task_key = 'chat-' + sha256(json.dumps([project, session, turn if isinstance(turn, str) else None]).encode()).hexdigest()[:24]
+                with suppress(OSError, ValueError, TypeError, KeyError, RuntimeError, ImportError):
+                    destination = _private_destination(repo, project, task_key, 'notes.txt')
+                    if destination is not None:
+                        note += ' Private scratch only under workspace ' + '/'.join(destination.parts[-4:-1]) + '/ or the registered task temp directory. Keep tracked files and entrypoints in place.'
             if event=='prompt' and 'intent' not in context:
                 note += ' For development record a sourced interpretation. Request identity unavailable.'
             if context.get('intent',{}).get('status')=='pending':

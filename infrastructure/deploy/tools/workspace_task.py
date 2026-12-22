@@ -215,8 +215,9 @@ class Task:
                     raise ValueError('Changed task archive')
                 t.update(phase='active',directory=identity,workspace=str(root),
                          continuation=seals[self.id],priorInstance=previous['instance'])
+                from workspace_isolation import _extended
                 t['groups']['prior'] = dict(category='recovery',purpose='Suspended work',
-                                             recipe=None,hold=True,files=scan(root))
+                                             recipe=None,hold=True,files=scan(_extended(root)))
                 if read(registry).get('continuations')!=seals:
                     raise ValueError('Changed continuation route')
                 self.save(t)

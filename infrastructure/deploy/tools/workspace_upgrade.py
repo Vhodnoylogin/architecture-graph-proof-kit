@@ -152,7 +152,8 @@ def _continuations(layout, *, archive=False, destination=None, resume=None):
         elif name==resume:
             out = destination
         seal = transfer(path,record)
-        content = tree(root,out,identity[0])
+        from workspace_isolation import _extended
+        content = tree(_extended(root),_extended(out) if out is not None else None,identity[0])
         if row['phase']=='starting' and (content or any(root.iterdir())):
             raise ValueError('Unstable starting task')
         if sha256(raw).hexdigest()!=seal or read(path)!=row or folder_id(root)!=identity:

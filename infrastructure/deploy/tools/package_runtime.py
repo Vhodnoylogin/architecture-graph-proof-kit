@@ -191,7 +191,7 @@ def belongs(name, pid):
     )
 
 
-def selected_source(repo, revision, pid):
+def selected_source(repo, revision, pid, *, blob_ids=None):
     scope = (project_relative(pid),) if pid else tuple(sorted(SHARED_PATHS))
     result = git(repo, "ls-tree", "-r", "-z", revision, "--", *scope).stdout.decode("utf-8")
     files = {}
@@ -199,10 +199,12 @@ def selected_source(repo, revision, pid):
         metadata, name = line.split("\t", 1)
         if belongs(name, pid):
             safe_name(name)
-            mode, kind, _ = metadata.split()
+            mode, kind, oid = metadata.split()
             if kind != "blob" or mode not in {"100644", "100755"}:
                 raise ValueError(f"Package source must be a regular file: {name}")
             files[name] = mode == "100755"
+            if blob_ids is not None:
+                blob_ids[name] = oid
     return files
 
 
@@ -225,12 +227,15 @@ def write_member(bundle, name, content, *, executable=False):
 
 
 def build_release(repo, revision, release_dir, pid=None):
+    from archive_selection_errors import archive_selection_errors
+
     sha = git(repo, "rev-parse", "--verify", f"{revision}^{{commit}}").stdout.decode().strip()
     kind = "extension" if pid else "architecture"
     identity = {"version": 1, "kind": kind, "sourceCommit": sha}
     if pid:
         identity["projectId"] = pid
-    selected = selected_source(repo, sha, pid)
+    blobs = {}
+    selected = selected_source(repo, sha, pid, blob_ids=blobs)
     if not selected:
         raise ValueError(f"No {kind} source at {sha}")
     # Historical source revisions can be reconstructed without a license.
@@ -240,6 +245,7 @@ def build_release(repo, revision, release_dir, pid=None):
         if not license_entry.startswith(b"100644 blob "):
             raise ValueError("Expected a regular LICENSE file")
         selected["LICENSE"] = False
+        blobs["LICENSE"] = license_entry.split()[2].decode("ascii")
     if not pid and git(repo, "ls-tree", "-r", sha, "--", ".github/workflows", "projects").stdout:
         raise ValueError("Build architecture releases from the separate source repository main")
     release_dir = Path(release_dir).resolve()
@@ -247,14 +253,57 @@ def build_release(repo, revision, release_dir, pid=None):
     with tempfile.TemporaryDirectory(dir=release_dir) as temporary:
         tar_path = Path(temporary) / "source.tar"
         zip_path = Path(temporary) / "release.zip"
-        git(repo, "archive", "--format=tar", "-o", str(tar_path), sha, "--", *selected)
+        # Preserve Git archive semantics. Only core roots are wholly selected.
+        # An extension can have private siblings under index/, so partition its
+        # exact, sorted file list without ever passing the project directory.
+        paths = sorted(selected)
+        if len({name.casefold() for name in paths}) != len(paths):
+            raise ValueError("Aliased package paths")
+        command = ["archive", "--format=tar", "-o", str(tar_path), sha, "--"]
+        prefix = ["git", "--no-replace-objects", "--literal-pathspecs", "-C", str(repo), *command]
+        fixed = len(subprocess.list2cmdline(prefix).encode("utf-16-le")) // 2 + 1
+        if pid:
+            groups = []
+            names = []
+            length = fixed
+            for name in paths:
+                units = 1 + len(subprocess.list2cmdline([name]).encode("utf-16-le")) // 2
+                if names and length + units > 32767:
+                    groups.append((names, names))
+                    names, length = [], fixed
+                names.append(name)
+                length += units
+            groups.append((names, names))
+        else:
+            groups = [(sorted({name.split("/")[0] for name in paths}), paths)]
         manifest = dict(identity, files={})
-        with tarfile.open(tar_path) as source, zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as bundle:
-            for name, executable in sorted(selected.items()):
-                with source.extractfile(name) as member:
-                    content = member.read()
-                manifest["files"][name] = {"sha256": digest(content), "executable": executable}
-                write_member(bundle, name, content, executable=executable)
+        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as bundle:
+            for specs, expected in groups:
+                units = len(subprocess.list2cmdline([*prefix, *specs]).encode("utf-16-le")) // 2 + 1
+                if archive_selection_errors(units, 0, 0, 0, 0, 0):
+                    raise ValueError("Single Git archive selection exceeds Windows command limit")
+                git(repo, *command, *specs)
+                with tarfile.open(tar_path) as source:
+                    entries = [m for m in source if not m.isdir()]
+                    members = {m.name: m for m in entries}
+                    wanted = set(expected)
+                    if archive_selection_errors(units, len(wanted - members.keys()),
+                            len(members.keys() - wanted), len(entries) - len(members),
+                            sum(not m.isfile() for m in entries),
+                            int(source.pax_headers.get("comment") != sha)):
+                        raise ValueError("Git archive inventory or commit differs from selection")
+                    for name in expected:
+                        executable = selected[name]
+                        info = members[name]
+                        with source.extractfile(info) as member:
+                            content = member.read()
+                        oid = blobs[name]
+                        actual = hashlib.new("sha1" if len(oid) == 40 else "sha256",
+                                             b"blob " + str(len(content)).encode() + b"\0" + content)
+                        if actual.hexdigest() != oid or bool(info.mode & 0o111) != executable:
+                            raise ValueError(f"Git archive differs from source blob: {name}")
+                        manifest["files"][name] = {"sha256": digest(content), "executable": executable}
+                        write_member(bundle, name, content, executable=executable)
             write_member(bundle, MANIFEST, encode(manifest))
         if "LICENSE" in selected:
             with zipfile.ZipFile(zip_path) as bundle:
@@ -485,7 +534,8 @@ def convert_checkout(repo, architecture, release_dir, pid=None, extension=None):
         pins.append(pin_path)
     paths = list(filter(None, drop)) + list(extension_files)
     if paths:
-        git(root, "rm", "-q", "--", *paths)
+        git(root, "rm", "-q", "--pathspec-from-file=-", "--pathspec-file-nul",
+            data=b"".join(path.encode("utf-8") + b"\0" for path in paths))
     git(root, "add", "--", ".gitignore", *pins)
 
 

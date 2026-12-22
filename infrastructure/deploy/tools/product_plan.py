@@ -37,6 +37,7 @@ TEST_VERIFIERS = ('product_test_efficacy.py', 'product_source_graph.py', 'produc
 VERIFIER_PATHS = {'infrastructure/deploy/tools/' + name for name in
                   (*VERIFIER_FILES, *ARCHITECTURE_VERIFIERS, *TEST_VERIFIERS,
                    'product_documentation.py', 'product_knowledge_record.py', 'product_identity.py',
+                   'product_verifier.py', 'trusted_checker_errors.py',
                    'product_authority.py', 'product_baselines.py', 'product_cpp_oracle.py', 'product_structured_oracle.py', 'agent_composition.py')}
 VERIFIER_PATHS.update('infrastructure/admin/tools/' + name for name in ADMIN_VERIFIERS)
 
@@ -505,6 +506,27 @@ def _file_inputs(repo, pid, plan, revision, read_package, *, minimum_architectur
     if 'tests' in plan:
         from product_structured_oracle import PROFILE as STRUCTURED
         verifiers += TEST_VERIFIERS
+        if plan.get('version') == 4:
+            # Legacy packages predate both modules. A partial pair is never valid.
+            helpers = ('product_verifier.py', 'trusted_checker_errors.py')
+            if historical_verifiers:
+                paths = ['infrastructure/deploy/tools/' + name for name in helpers]
+                from package_runtime import read_pin
+                if read_pin(repo, revision) is not None:
+                    def member(path):
+                        return read_package(path, cli.MAX_FILE)
+                else:
+                    def member(path):
+                        result = cli.git(repo, 'show', revision + ':' + path, check=False)
+                        return None if result.returncode else result.stdout
+                reader = member('infrastructure/deploy/tools/product_plan.py')
+                present = [member(path) is not None for path in paths]
+                if not reader or any(present) != all(present) or (
+                        b'product_verifier.py' in reader) != all(present):
+                    raise ValueError('Inconsistent successor checker inventory')
+                if not all(present):
+                    helpers = ()
+            verifiers += helpers
         composition = 'infrastructure/deploy/tools/agent_composition.py'
         # The historical package or tracked Git snapshot selects its verifier set.
         if (not historical_verifiers or read_package(composition, cli.MAX_FILE) is not None
@@ -862,10 +884,17 @@ def prove_replay(repo, prepared, checks):
 
 
 def check_plan(repo, pid, store, plan, receipt, rows, edges, product_commit, *, record=None, check_impact=True,
-               replay_proof=True):
+               replay_proof=True, successor=None):
     """Revalidate pinned evidence and optionally replay the SMT proof and counterexample."""
+    if successor is not None and (record is None or not replay_proof or not check_impact):
+        raise ValueError('Successor comparison requires complete W4 replay')
     source = prepare_replay(repo, pid, store, plan, receipt, rows, edges, product_commit,
                             record=record, check_impact=check_impact)
     if replay_proof:
         prove_replay(repo, source, receipt['checks'])
+    if successor is not None:
+        # A certificate is inert unless selected by the protected operator.
+        # The comparison never grants admission or modifies the original receipt.
+        from product_verifier import qualified_successor
+        qualified_successor(repo, pid, plan, receipt, record, successor)
     return receipt

@@ -1,0 +1,597 @@
+{
+  "architecture": {
+    "edges": [
+      {
+        "relation": "addresses",
+        "source_id": "agpk-exact-verification-evidence-guard",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "trusted-checker-fn-0",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "trusted-checker-fn-1",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "trusted-checker-fn-10",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "trusted-checker-fn-11",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "trusted-checker-fn-12",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "trusted-checker-fn-2",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "trusted-checker-fn-3",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "trusted-checker-fn-4",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "trusted-checker-fn-5",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "trusted-checker-fn-6",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "trusted-checker-fn-7",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "trusted-checker-fn-8",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "addresses",
+        "source_id": "trusted-checker-fn-9",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "allocates",
+        "source_id": "agpk-exact-verification-evidence",
+        "target_id": "agpk-exact-verification-evidence-design"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "trusted-checker-fn-0"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "trusted-checker-fn-1"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "trusted-checker-fn-10"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "trusted-checker-fn-11"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "trusted-checker-fn-12"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "trusted-checker-fn-2"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "trusted-checker-fn-3"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "trusted-checker-fn-4"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "trusted-checker-fn-5"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "trusted-checker-fn-6"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "trusted-checker-fn-7"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "trusted-checker-fn-8"
+      },
+      {
+        "relation": "contains-function",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "trusted-checker-fn-9"
+      },
+      {
+        "relation": "declares",
+        "source_id": "architecture-toolkit",
+        "target_id": "agpk-exact-verification-evidence"
+      },
+      {
+        "relation": "decomposes-into",
+        "source_id": "agpk-exact-verification-evidence-design",
+        "target_id": "agpk-exact-verification-evidence-input"
+      },
+      {
+        "relation": "designed-as",
+        "source_id": "architecture-toolkit",
+        "target_id": "agpk-exact-verification-evidence-design"
+      },
+      {
+        "relation": "exposes-contract",
+        "source_id": "agpk-exact-verification-evidence-input",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "trusted-checker-fn-0",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "trusted-checker-fn-1",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "trusted-checker-fn-10",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "trusted-checker-fn-11",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "trusted-checker-fn-12",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "trusted-checker-fn-2",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "trusted-checker-fn-3",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "trusted-checker-fn-4",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "trusted-checker-fn-5",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "trusted-checker-fn-6",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "trusted-checker-fn-7",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "trusted-checker-fn-8",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      },
+      {
+        "relation": "implements-contract",
+        "source_id": "trusted-checker-fn-9",
+        "target_id": "agpk-exact-verification-evidence-guard"
+      }
+    ],
+    "judgments": [
+      {
+        "id": "checked-result",
+        "node": "agpk-exact-verification-evidence",
+        "obligation": "agpk-exact-verification-evidence-check",
+        "premises": [
+          "measurement-contract"
+        ]
+      },
+      {
+        "id": "measurement-contract",
+        "node": "agpk-exact-verification-evidence-guard",
+        "premises": [
+          "trusted-checker-fn-0-law",
+          "trusted-checker-fn-1-law",
+          "trusted-checker-fn-2-law",
+          "trusted-checker-fn-3-law",
+          "trusted-checker-fn-4-law",
+          "trusted-checker-fn-5-law",
+          "trusted-checker-fn-6-law"
+        ]
+      },
+      {
+        "id": "trusted-checker-fn-0-law",
+        "node": "trusted-checker-fn-0",
+        "premises": [
+          "measured"
+        ]
+      },
+      {
+        "id": "trusted-checker-fn-1-law",
+        "node": "trusted-checker-fn-1",
+        "premises": [
+          "measured"
+        ]
+      },
+      {
+        "id": "trusted-checker-fn-10-law",
+        "node": "trusted-checker-fn-10",
+        "premises": [
+          "measured"
+        ]
+      },
+      {
+        "id": "trusted-checker-fn-11-law",
+        "node": "trusted-checker-fn-11",
+        "premises": [
+          "measured"
+        ]
+      },
+      {
+        "id": "trusted-checker-fn-12-law",
+        "node": "trusted-checker-fn-12",
+        "premises": [
+          "measured"
+        ]
+      },
+      {
+        "id": "trusted-checker-fn-2-law",
+        "node": "trusted-checker-fn-2",
+        "premises": [
+          "measured"
+        ]
+      },
+      {
+        "id": "trusted-checker-fn-3-law",
+        "node": "trusted-checker-fn-3",
+        "premises": [
+          "measured"
+        ]
+      },
+      {
+        "id": "trusted-checker-fn-4-law",
+        "node": "trusted-checker-fn-4",
+        "premises": [
+          "measured"
+        ]
+      },
+      {
+        "id": "trusted-checker-fn-5-law",
+        "node": "trusted-checker-fn-5",
+        "premises": [
+          "measured"
+        ]
+      },
+      {
+        "id": "trusted-checker-fn-6-law",
+        "node": "trusted-checker-fn-6",
+        "premises": [
+          "measured"
+        ]
+      },
+      {
+        "id": "trusted-checker-fn-7-law",
+        "node": "trusted-checker-fn-7",
+        "premises": [
+          "measured"
+        ]
+      },
+      {
+        "id": "trusted-checker-fn-8-law",
+        "node": "trusted-checker-fn-8",
+        "premises": [
+          "measured"
+        ]
+      },
+      {
+        "id": "trusted-checker-fn-9-law",
+        "node": "trusted-checker-fn-9",
+        "premises": [
+          "measured"
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "entry": "agpk-exact-verification-evidence",
+        "id": "agpk-exact-verification-evidence",
+        "kind": "requirement",
+        "title": "verified completion permitted"
+      },
+      {
+        "id": "agpk-exact-verification-evidence-design",
+        "kind": "architecture",
+        "title": "Bind a successor checker to a separately verified predecessor"
+      },
+      {
+        "id": "agpk-exact-verification-evidence-guard",
+        "kind": "module-contract",
+        "title": "No zero result while any measured condition fails"
+      },
+      {
+        "id": "agpk-exact-verification-evidence-input",
+        "kind": "module",
+        "title": "Independent observations"
+      },
+      {
+        "id": "architecture-toolkit",
+        "kind": "product",
+        "title": "architecture-toolkit"
+      },
+      {
+        "id": "trusted-checker-fn-0",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/trusted_checker_errors.py",
+          "symbol": "trusted_checker_errors"
+        },
+        "title": "trusted_checker_errors:trusted_checker_errors"
+      },
+      {
+        "id": "trusted-checker-fn-1",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_verifier.py",
+          "symbol": "qualified_successor"
+        },
+        "title": "product_verifier:qualified_successor"
+      },
+      {
+        "id": "trusted-checker-fn-10",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_baselines.py",
+          "symbol": "resolve"
+        },
+        "title": "product_baselines:resolve"
+      },
+      {
+        "id": "trusted-checker-fn-11",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_baselines.py",
+          "symbol": "check_registration"
+        },
+        "title": "product_baselines:check_registration"
+      },
+      {
+        "id": "trusted-checker-fn-12",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_plan.py",
+          "symbol": "_file_inputs"
+        },
+        "title": "product_plan:_file_inputs"
+      },
+      {
+        "id": "trusted-checker-fn-2",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_plan.py",
+          "symbol": "_verify_pinned_inputs"
+        },
+        "title": "product_plan:_verify_pinned_inputs"
+      },
+      {
+        "id": "trusted-checker-fn-3",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_plan.py",
+          "symbol": "verify_test_proofs"
+        },
+        "title": "product_plan:verify_test_proofs"
+      },
+      {
+        "id": "trusted-checker-fn-4",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_plan.py",
+          "symbol": "verify_saved_architecture"
+        },
+        "title": "product_plan:verify_saved_architecture"
+      },
+      {
+        "id": "trusted-checker-fn-5",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_plan.py",
+          "symbol": "check_scope"
+        },
+        "title": "product_plan:check_scope"
+      },
+      {
+        "id": "trusted-checker-fn-6",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_plan.py",
+          "symbol": "verify_saved_inputs"
+        },
+        "title": "product_plan:verify_saved_inputs"
+      },
+      {
+        "id": "trusted-checker-fn-7",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_plan.py",
+          "symbol": "check_plan"
+        },
+        "title": "product_plan:check_plan"
+      },
+      {
+        "id": "trusted-checker-fn-8",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_source_graph.py",
+          "symbol": "check"
+        },
+        "title": "product_source_graph:check"
+      },
+      {
+        "id": "trusted-checker-fn-9",
+        "kind": "function",
+        "locator": {
+          "path": "infrastructure/deploy/tools/product_plan.py",
+          "symbol": "verify"
+        },
+        "title": "product_plan:verify"
+      }
+    ],
+    "product": "architecture-toolkit"
+  },
+  "base": "11ef5aa5bd143d0b5c229380d228b279df4da31c",
+  "features": [
+    "pinned-product-proof",
+    "product-architecture-graph"
+  ],
+  "graph": {
+    "edges": [],
+    "nodes": [
+      {
+        "id": "architecture-toolkit",
+        "kind": "product"
+      },
+      {
+        "id": "pinned-product-proof",
+        "kind": "feature"
+      },
+      {
+        "id": "product-architecture-graph",
+        "kind": "feature"
+      }
+    ],
+    "removeEdges": []
+  },
+  "id": "trusted-checker",
+  "implementationPaths": [
+    "infrastructure/deploy/tools/product_plan.py",
+    "infrastructure/deploy/tools/product_verifier.py",
+    "infrastructure/deploy/tools/trusted_checker_errors.py",
+    "tests/test_trusted_checker_errors.py"
+  ],
+  "obligations": [
+    "agpk-exact-verification-evidence-check"
+  ],
+  "planSha256": "f327acc30182545af8222c386a754a7fd130ab91c511b4ecebf5d136054c8a82",
+  "product": "architecture-toolkit",
+  "proofSha256": "ecafae5fc6eec4f3253fc70e801ceada803c6532c54d28fccfe38e7e2bc8f9a9",
+  "requirements": [
+    "agpk-exact-verification-evidence"
+  ],
+  "tests": {
+    "edges": [
+      {
+        "relation": "declares-test",
+        "source_id": "architecture-toolkit",
+        "target_id": "trusted-checker-test"
+      },
+      {
+        "relation": "tests-function",
+        "source_id": "trusted-checker-test",
+        "target_id": "trusted-checker-fn-0"
+      },
+      {
+        "relation": "verifies",
+        "source_id": "trusted-checker-test",
+        "target_id": "agpk-exact-verification-evidence"
+      }
+    ],
+    "nodes": [
+      {
+        "binding": {
+          "assertionLines": [
+            6,
+            8,
+            10,
+            12,
+            14,
+            16,
+            18,
+            20,
+            22
+          ],
+          "controlSourceSha256": [
+            "2fb3d4069eb56680e7b27c1c46d52004dc55a632c10cd9479abc03803917def7",
+            "3364ca85fd0eb4e05861d3ae37fb0d24a99404653d1195f2af9c708f81465809",
+            "d690a0b428878e8b6433d9d4458945eba9f107cce010351e23e81c89a20586ab",
+            "c965e9644aaa835f1774fcf21245b3f6a21e5a440a718fcc5660c21f8da96a1b",
+            "43d7850f47e415b591635c2701cd0fb164bf6f0df41f317016b959487bf72cc9",
+            "22938f95daae25c1e19439631af1b1414d2404d2da5be3fec41d27bad69a1db7",
+            "bbbdef118e36dda00eeabfa0d3db8f3d75af53a982ac48131a581fc8b73e7e65",
+            "5b266ba014cff4ab24ae2b63fab7e1acb6f57fe51f8e7600165ae47c373ce05b",
+            "4cf07e8b6f48aeaff8c0dee39ed0e6961d0920ea87c2f3bcebfa93b053418ac7"
+          ],
+          "definitionSha256": "6921a51b0000cf0155e0b4302f13831fad15f0f57ed438b34eef3a66fe347b59",
+          "functionSource": {
+            "path": "infrastructure/deploy/tools/trusted_checker_errors.py",
+            "sha256": "510e4409d259df360a199ae9ee4deab33628199cefaf82d9c3059a639642b0bd",
+            "symbol": "trusted_checker_errors"
+          },
+          "testSource": {
+            "path": "tests/test_trusted_checker_errors.py",
+            "sha256": "0704a5e59e0ad2b035498ddc15aca1b2461652f4bb597fb835c7ca1f4667b488",
+            "symbol": "test_trusted_checker_errors"
+          }
+        },
+        "id": "trusted-checker-test",
+        "kind": "test",
+        "obligation": "agpk-exact-verification-evidence-check"
+      }
+    ]
+  },
+  "version": 3
+}
